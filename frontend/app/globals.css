@@ -331,14 +331,11 @@ p {
 .desktop-sidebar-bottom .theme-toggle { justify-content: flex-start; padding-inline: 10px; }
 .desktop-nav-link { display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 10px; border-radius: 6px; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; }
 .desktop-nav-link:hover { background: var(--surface); color: var(--text); }
-.desktop-nav-link[aria-current="page"] { background: var(--surface); color: var(--accent-strong); }
+.desktop-nav-link[aria-current] { background: var(--surface); color: var(--accent-strong); }
 .desktop-nav-icon { width: 20px; text-align: center; font-size: 17px; }
 .desktop-content { min-width: 0; }
 .desktop-content .skillhub-shell { width: calc(100% - 48px); max-width: none; }
 .desktop-content .library-shell { margin-top: 12px; }
-.settings-section { display: grid; justify-items: start; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
-.settings-section h2 { font-size: 16px; }
-.settings-section p { color: var(--muted); font-size: 14px; }
 
 @media (max-width: 720px) {
   .desktop-app { grid-template-columns: 60px minmax(0, 1fr); }

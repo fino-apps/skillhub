@@ -27,20 +27,13 @@ export default function AppLayout() {
           <NavLink className="desktop-nav-link" to="/workspace" title="工作区">
             <span className="desktop-nav-icon" aria-hidden="true">▢</span><span className="desktop-nav-label">工作区</span>
           </NavLink>
-          {!isDesktop && <>
-            <NavLink className="desktop-nav-link" to="/console" title="API Console">
-              <span className="desktop-nav-icon" aria-hidden="true">⌘</span><span className="desktop-nav-label">API Console</span>
-            </NavLink>
-            <NavLink className="desktop-nav-link" to="/issues" title="Issues">
-              <span className="desktop-nav-icon" aria-hidden="true">☷</span><span className="desktop-nav-label">Issues</span>
-            </NavLink>
-          </>}
         </nav>
         <nav className="desktop-sidebar-bottom" aria-label="应用设置">
           {!isDesktop && <ThemeToggle />}
-          <NavLink className="desktop-nav-link" to="/settings" title="设置">
+          <Link className="desktop-nav-link" to="/settings" title="设置"
+            aria-current={pathname === "/settings" ? "page" : !isDesktop && (pathname === "/console" || pathname === "/issues") ? "location" : undefined}>
             <span className="desktop-nav-icon" aria-hidden="true">⚙</span><span className="desktop-nav-label">设置</span>
-          </NavLink>
+          </Link>
         </nav>
       </aside>
       <div className="desktop-content">{isDesktop && <ThemeToggle followSystem />}<Outlet /></div>
