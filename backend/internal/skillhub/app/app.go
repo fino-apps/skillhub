@@ -753,3 +753,14 @@ func (s skillhubServer) SearchDiscovery(ctx context.Context, in *pb.SearchDiscov
 
 	return searchDiscovery(ctx, in.GetQuery())
 }
+
+// ListDiscovery implements Interface. fino:req-fields 1=Board
+func (s skillhubServer) ListDiscovery(ctx context.Context, in *pb.ListDiscoveryRequest) (*pb.ListDiscoveryResponse, error) {
+	logs.Ctx(ctx).Debugw("ListDiscovery")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid list_discovery request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	return listDiscovery(ctx, in.GetBoard())
+}

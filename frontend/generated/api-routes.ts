@@ -144,6 +144,19 @@ export const apiRoutes = {
       projectPath: "",
     },
   },
+  listDiscovery: {
+    service: "SkillhubService",
+    rpc: "ListDiscovery",
+    binding: "ListDiscovery",
+    method: "GET",
+    path: "/skillhub/v1/discovery",
+    pathParams: [],
+    queryParams: ["board"],
+    body: "",
+    defaultPayload: {
+      board: "",
+    },
+  },
   searchDiscovery: {
     service: "SkillhubService",
     rpc: "SearchDiscovery",

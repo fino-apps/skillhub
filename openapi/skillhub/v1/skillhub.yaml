@@ -19,6 +19,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.SelectLocalDirectoryResponse'
+  /skillhub/v1/discovery:
+    get:
+      operationId: ListDiscovery
+      parameters:
+        - name: board
+          in: query
+          schema:
+            type: string
+            maxLength: 16
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ListDiscoveryResponse'
   /skillhub/v1/discovery:search:
     get:
       operationId: SearchDiscovery
@@ -1142,6 +1158,21 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.ImportFailure'
+    skillhub.v1.ListDiscoveryRequest:
+      title: skillhub.v1.ListDiscoveryRequest
+      type: object
+      properties:
+        board:
+          type: string
+          maxLength: 16
+    skillhub.v1.ListDiscoveryResponse:
+      title: skillhub.v1.ListDiscoveryResponse
+      type: object
+      properties:
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.DiscoverySkill'
     skillhub.v1.ListFacetsRequest:
       title: skillhub.v1.ListFacetsRequest
       type: object

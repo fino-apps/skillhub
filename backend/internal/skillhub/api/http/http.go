@@ -242,6 +242,26 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "ListDiscovery",
+			BindingName: "ListDiscovery",
+			Method:      "GET",
+			Path:        "/skillhub/v1/discovery",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ListDiscoveryEndpoint,
+					DecodeHTTPListDiscoveryRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "SearchDiscovery",
 			BindingName: "SearchDiscovery",
 			Method:      "GET",
@@ -1074,6 +1094,27 @@ func DecodeHTTPScanProjectRequest(_ context.Context, r *http.Request) (interface
 
 	queryParams := core.NewUrlQueryFrom(r.URL.Query())
 	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPListDiscoveryRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded listdiscovery request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPListDiscoveryRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ListDiscoveryRequest
+	var err error
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalQueryParam(queryParams, &req.Board, "board")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the board query parameter")
+	}
 
 	return &req, nil
 }

@@ -1,6 +1,10 @@
 .skillhub-shell { width: var(--site-content-width); max-width: 1120px; margin: 48px auto 80px; }
 .library-shell { margin-top: 24px; }
 .discover-intro { margin: 6px 0 24px; color: var(--muted); font-size: 14px; line-height: 1.6; }
+.discover-site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; max-width: 760px; margin-bottom: 22px; font-size: 13px; }
+.discover-site-nav span { color: var(--muted); }
+.discover-site-nav a { color: var(--accent); text-decoration: none; }
+.discover-site-nav a:hover { text-decoration: underline; }
 .discover-directory { max-width: 760px; }
 .discover-search { height: 42px; }
 .discover-directory-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-top: 28px; padding-bottom: 12px; }
@@ -8,6 +12,10 @@
 .discover-directory-heading p { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
 .discover-directory-heading > a { flex: none; color: var(--accent); font-size: 13px; text-decoration: none; }
 .discover-directory-heading > a:hover { text-decoration: underline; }
+.discover-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.discover-tabs button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); background: var(--surface-muted); }
+.discover-rank { width: 30px; flex: none; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.discover-item-copy { flex: 1; }
 .discover-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .discover-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 8px; border-bottom: 1px solid var(--line); }
 .discover-item:hover, .discover-item:focus-within { background: var(--surface-muted); }

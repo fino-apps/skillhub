@@ -263,6 +263,31 @@ POST /skillhub/v1/projects:scan
 | `skills` | `Array<skillhub.v1.SkillCandidate>` |  | 否 |  |  |
 
 
+## List Discovery
+
+### 请求路径
+
+```http
+GET /skillhub/v1/discovery
+```
+
+### 请求参数
+
+#### Query 参数
+
+| 参数名 | 参数类型 | 格式类型 | 是否必须 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `board` | `string` |  | 否 |  | 最大长度为 16 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `skills` | `Array<skillhub.v1.DiscoverySkill>` |  | 否 |  |  |
+
+
 ## Search Discovery
 
 ### 请求路径

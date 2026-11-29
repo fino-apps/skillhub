@@ -43,6 +43,10 @@ service SkillhubService {
     option (google.api.http) = {post: "/skillhub/v1/projects:scan" body: "*"};
   }
 
+  rpc ListDiscovery(ListDiscoveryRequest) returns (ListDiscoveryResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/discovery"};
+  }
+
   rpc SearchDiscovery(SearchDiscoveryRequest) returns (SearchDiscoveryResponse) {
     option (google.api.http) = {get: "/skillhub/v1/discovery:search"};
   }
@@ -593,5 +597,13 @@ message DiscoverySkill {
 }
 
 message SearchDiscoveryResponse {
+  repeated DiscoverySkill skills = 1;
+}
+
+message ListDiscoveryRequest {
+  string board = 1 [(fino.validate) = {omitempty: true max: 16}];
+}
+
+message ListDiscoveryResponse {
   repeated DiscoverySkill skills = 1;
 }

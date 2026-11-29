@@ -42,6 +42,7 @@ type Endpoints struct {
 	ListVersionsEndpoint             endpoint.Endpoint
 	CreateVersionEndpoint            endpoint.Endpoint
 	ScanProjectEndpoint              endpoint.Endpoint
+	ListDiscoveryEndpoint            endpoint.Endpoint
 	SearchDiscoveryEndpoint          endpoint.Endpoint
 	PreviewImportEndpoint            endpoint.Endpoint
 	ImportSkillEndpoint              endpoint.Endpoint
@@ -78,6 +79,7 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		ListVersionsEndpoint:             MakeListVersionsEndpoint(service),
 		CreateVersionEndpoint:            MakeCreateVersionEndpoint(service),
 		ScanProjectEndpoint:              MakeScanProjectEndpoint(service),
+		ListDiscoveryEndpoint:            MakeListDiscoveryEndpoint(service),
 		SearchDiscoveryEndpoint:          MakeSearchDiscoveryEndpoint(service),
 		PreviewImportEndpoint:            MakePreviewImportEndpoint(service),
 		ImportSkillEndpoint:              MakeImportSkillEndpoint(service),
@@ -235,6 +237,23 @@ func MakeScanProjectEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 			return nil, fmt.Errorf("unexpected ScanProject request type %T", request)
 		}
 		v, err := s.ScanProject(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeListDiscoveryEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ListDiscovery")
+		}
+		req, ok := request.(*pb.ListDiscoveryRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ListDiscovery request type %T", request)
+		}
+		v, err := s.ListDiscovery(ctx, req)
 		if err != nil {
 			return nil, err
 		}
@@ -646,6 +665,7 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.ListVersionsEndpoint = middleware(e.ListVersionsEndpoint)
 	e.CreateVersionEndpoint = middleware(e.CreateVersionEndpoint)
 	e.ScanProjectEndpoint = middleware(e.ScanProjectEndpoint)
+	e.ListDiscoveryEndpoint = middleware(e.ListDiscoveryEndpoint)
 	e.SearchDiscoveryEndpoint = middleware(e.SearchDiscoveryEndpoint)
 	e.PreviewImportEndpoint = middleware(e.PreviewImportEndpoint)
 	e.ImportSkillEndpoint = middleware(e.ImportSkillEndpoint)
@@ -687,6 +707,7 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.ListVersionsEndpoint = middleware("ListVersions", e.ListVersionsEndpoint)
 	e.CreateVersionEndpoint = middleware("CreateVersion", e.CreateVersionEndpoint)
 	e.ScanProjectEndpoint = middleware("ScanProject", e.ScanProjectEndpoint)
+	e.ListDiscoveryEndpoint = middleware("ListDiscovery", e.ListDiscoveryEndpoint)
 	e.SearchDiscoveryEndpoint = middleware("SearchDiscovery", e.SearchDiscoveryEndpoint)
 	e.PreviewImportEndpoint = middleware("PreviewImport", e.PreviewImportEndpoint)
 	e.ImportSkillEndpoint = middleware("ImportSkill", e.ImportSkillEndpoint)
