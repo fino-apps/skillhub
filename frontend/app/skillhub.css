@@ -268,14 +268,11 @@
   overflow-wrap: anywhere;
 }
 .library-table thead th { padding-block: 9px; font-weight: 600; }
-.library-table .skillhub-entry td { padding-block: 9px; vertical-align: middle; }
+.library-table .skillhub-entry td { padding-block: 9px; vertical-align: top; }
 .library-table .skillhub-entry:hover td, .library-table .skillhub-entry:focus-within td,
 .library-table .skillhub-entry[data-selected] td { background: var(--surface-muted); }
 .library-table .library-name { display: inline-block; color: var(--text); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
 .library-table .library-name:hover { color: var(--accent); text-decoration: underline; }
-.skill-name-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-.skill-short-purpose { min-width: 0; color: #fb8c00; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
-html[data-theme="dark"] .skill-short-purpose { font-weight: 400; }
 .library-purpose { color: var(--muted); overflow-wrap: anywhere; }
 .library-table .library-purpose {
   display: -webkit-box;
@@ -287,7 +284,7 @@ html[data-theme="dark"] .skill-short-purpose { font-weight: 400; }
 .library-mobile-source { display: none; }
 .library-table .library-row-actions { padding-inline-end: 3px; }
 .library-row-controls { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
-.library-row-controls > button { min-height: 36px; }
+.library-row-controls > button { min-height: 24px; }
 .library-overlays {
   position: fixed;
   z-index: 5;
