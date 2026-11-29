@@ -683,6 +683,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.ImportSkillResponse'
+  /skillhub/v1/workspaces/skill:
+    get:
+      operationId: GetWorkspaceSkill
+      parameters:
+        - name: directory
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 2048
+        - name: filePath
+          in: query
+          schema:
+            type: string
+            maxLength: 2048
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetWorkspaceSkillResponse'
   /skillhub/v1/workspaces/user:
     get:
       operationId: ListUserWorkspaces
@@ -1103,6 +1125,39 @@ components:
       properties:
         binary:
           type: boolean
+        size:
+          type: integer
+          format: int32
+        text:
+          type: string
+        tooLarge:
+          type: boolean
+    skillhub.v1.GetWorkspaceSkillRequest:
+      title: skillhub.v1.GetWorkspaceSkillRequest
+      type: object
+      properties:
+        directory:
+          type: string
+          maxLength: 2048
+        filePath:
+          type: string
+          maxLength: 2048
+      required:
+        - directory
+    skillhub.v1.GetWorkspaceSkillResponse:
+      title: skillhub.v1.GetWorkspaceSkillResponse
+      type: object
+      properties:
+        binary:
+          type: boolean
+        description:
+          type: string
+        files:
+          type: array
+          items:
+            type: string
+        name:
+          type: string
         size:
           type: integer
           format: int32

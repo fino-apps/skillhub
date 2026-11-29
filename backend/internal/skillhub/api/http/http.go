@@ -242,6 +242,26 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "GetWorkspaceSkill",
+			BindingName: "GetWorkspaceSkill",
+			Method:      "GET",
+			Path:        "/skillhub/v1/workspaces/skill",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.GetWorkspaceSkillEndpoint,
+					DecodeHTTPGetWorkspaceSkillRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "ListUserWorkspaces",
 			BindingName: "ListUserWorkspaces",
 			Method:      "GET",
@@ -1134,6 +1154,32 @@ func DecodeHTTPScanProjectRequest(_ context.Context, r *http.Request) (interface
 
 	queryParams := core.NewUrlQueryFrom(r.URL.Query())
 	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPGetWorkspaceSkillRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded getworkspaceskill request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPGetWorkspaceSkillRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.GetWorkspaceSkillRequest
+	var err error
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalQueryParam(queryParams, &req.Directory, "directory")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the directory query parameter")
+	}
+
+	err = unmarshalQueryParam(queryParams, &req.FilePath, "filePath")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the filePath query parameter")
+	}
 
 	return &req, nil
 }

@@ -4,6 +4,7 @@ export type Workspace = { id: string; name: string; scope: "user" | "project"; p
 export type WorkspaceState = { items: Workspace[]; selected: string };
 export type WorkspaceContext = { state: WorkspaceState; setState: Dispatch<SetStateAction<WorkspaceState>>; storageError: boolean };
 export const storageKey = "skillhub-workspaces-v1";
+export const workspaceNavigation: { workspaceId: string; scroll: number } = { workspaceId: "", scroll: 0 };
 export const defaults: Workspace[] = [
   { id: "user-agents", name: "共享技能", scope: "user", path: "" },
   { id: "user-codex", name: "Codex 用户技能", scope: "user", path: "" },

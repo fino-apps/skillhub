@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useOutletContext, useSearchParams } from "react-router-dom";
-import { defaults, type Workspace, type WorkspaceContext } from "./workspace-state";
-import { listUserWorkspaces, scanProject } from "@/generated/api-client";
-import { canPickDirectory, message, pickDirectory, type Candidate } from "./library-api";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { defaults, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
+import { importSkill, listUserWorkspaces, scanProject } from "@/generated/api-client";
+import { canPickDirectory, libraryNavigation, localCandidate, message, pickDirectory, type Candidate, type ImportResult } from "./library-api";
 import { Dialog } from "./skill-ui";
 import "./skillhub.css";
 
@@ -30,7 +30,7 @@ export default function WorkspacePage() {
   const [userLoading, setUserLoading] = useState(true);
   const [userError, setUserError] = useState("");
   const [userRevision, setUserRevision] = useState(0);
-  const request = useRef(0);
+  const [projectRevision, setProjectRevision] = useState(0);
   const selected = state.items.find((item) => item.id === state.selected) || state.items[0];
   const defaultResult = userResults.find((item) => item.id === selected.id);
   const defaultWorkspace = defaults.some((item) => item.id === selected.id);
@@ -50,7 +50,6 @@ export default function WorkspacePage() {
   }, [userRevision]);
 
   useEffect(() => {
-    request.current += 1;
     setBusy(false);
     setResult(null);
     setFeedback("");
@@ -59,10 +58,30 @@ export default function WorkspacePage() {
   }, [state.selected]);
 
   useEffect(() => {
+    if (defaultWorkspace || !selected.path || invalidUserPath) return;
+    const controller = new AbortController();
+    setBusy(true);
+    setFeedback("");
+    scanProject<{ skills?: Candidate[] }>({ projectPath: selected.path }, { signal: controller.signal }).then((response) => {
+      if (!controller.signal.aborted) setResult({ path: selected.path, skills: response.skills ?? [], time: new Date() });
+    }).catch((error) => {
+      if (!controller.signal.aborted) setFeedback(`扫描失败：${message(error)}。请检查目录是否存在及访问权限。`);
+    }).finally(() => { if (!controller.signal.aborted) setBusy(false); });
+    return () => controller.abort();
+  }, [selected.id, selected.path, defaultWorkspace, invalidUserPath, projectRevision]);
+
+  useEffect(() => {
     if (searchParams.get("add") !== "project") return;
     setEditing({ id: crypto.randomUUID(), name: "", scope: "project", path: "" });
     setSearchParams((previous) => { const next = new URLSearchParams(previous); next.delete("add"); return next; }, { replace: true });
   }, [searchParams, setSearchParams]);
+
+  useEffect(() => {
+    if (workspaceNavigation.workspaceId !== selected.id) return;
+    if (defaultWorkspace ? !defaultResult : result?.path !== selected.path) return;
+    window.scrollTo(0, workspaceNavigation.scroll);
+    workspaceNavigation.workspaceId = "";
+  }, [selected.id, selected.path, defaultWorkspace, defaultResult, result]);
 
   async function chooseDirectory() {
     if (!editing) return;
@@ -93,9 +112,7 @@ export default function WorkspacePage() {
       return;
     }
     setState((previous) => ({ items: previous.items.some((other) => other.id === item.id) ? previous.items.map((other) => other.id === item.id ? item : other) : [...previous.items, item], selected: item.id }));
-    request.current += 1;
-    setResult(null);
-    setBusy(false);
+    if (item.id !== selected.id || item.path !== selected.path) setResult(null);
     setFeedback("");
     setEditing(null);
     setNotice("工作区已保存。");
@@ -103,7 +120,6 @@ export default function WorkspacePage() {
 
   function remove() {
     if (defaultWorkspace || !window.confirm(`移除“${selected.name}”的工作区记录？目录和技能文件不会被删除。`)) return;
-    request.current += 1;
     setState((previous) => ({ items: previous.items.filter((item) => item.id !== selected.id), selected: defaults[0].id }));
     setResult(null);
     setFeedback("");
@@ -111,21 +127,10 @@ export default function WorkspacePage() {
     setNotice("工作区记录已移除，文件未受影响。");
   }
 
-  async function scan() {
+  function scan() {
     if (defaultWorkspace) { setUserRevision((value) => value + 1); return; }
-    if (!selected.path) return;
-    const current = ++request.current;
-    setBusy(true);
-    setFeedback("");
     setNotice("");
-    try {
-      const response = await scanProject<{ skills?: Candidate[] }>({ projectPath: selected.path });
-      if (current === request.current) setResult({ path: selected.path, skills: response.skills ?? [], time: new Date() });
-    } catch (error) {
-      if (current === request.current) setFeedback(`扫描失败：${message(error)}。请检查目录是否存在及访问权限。`);
-    } finally {
-      if (current === request.current) setBusy(false);
-    }
+    setProjectRevision((value) => value + 1);
   }
 
   return <main className="skillhub-shell workspace-shell">
@@ -148,10 +153,10 @@ export default function WorkspacePage() {
         {defaultWorkspace && userError && <p className="skillhub-alert" role="alert">{userError}</p>}
         {defaultWorkspace && defaultResult?.missing && <div className="skillhub-empty"><strong>目录不存在</strong><p>该工具的用户技能目录尚未创建；不会自动创建目录。</p></div>}
         {defaultWorkspace && defaultResult?.error && <p className="skillhub-alert" role="alert">{defaultResult.error}</p>}
-        {defaultWorkspace && defaultResult && !defaultResult.missing && !defaultResult.error && <div className="workspace-results"><div className="workspace-summary"><strong>技能 · {defaultResult.skills?.length ?? 0}</strong></div><SkillList skills={defaultResult.skills ?? []} /></div>}
-        {!defaultWorkspace && result ? <div className="workspace-results"><div className="workspace-summary"><strong>技能 · {result.skills.length}</strong><span>扫描于 {result.time.toLocaleString("zh-CN")}</span></div>
-          <SkillList skills={result.skills} />
-        </div> : !defaultWorkspace && !invalidUserPath && <div className="skillhub-empty"><strong>{selected.path ? "扫描当前工作区" : "设置目标目录"}</strong><p>{selected.path ? "扫描后查看目标目录中实际保存的技能。" : "设置 Codex 技能目录后即可扫描。"}</p></div>}
+        {defaultWorkspace && defaultResult && !defaultResult.missing && !defaultResult.error && <div className="workspace-results"><div className="workspace-summary"><strong>技能 · {defaultResult.skills?.length ?? 0}</strong></div><SkillList key={selected.id} skills={defaultResult.skills ?? []} root={defaultResult.path} workspaceId={selected.id} /></div>}
+        {!defaultWorkspace && result?.path === selected.path ? <div className="workspace-results"><div className="workspace-summary"><strong>技能 · {result.skills.length}</strong><span>扫描于 {result.time.toLocaleString("zh-CN")}</span></div>
+          <SkillList key={selected.id} skills={result.skills} root={result.path} workspaceId={selected.id} />
+        </div> : !defaultWorkspace && !invalidUserPath && !feedback && <div className="skillhub-empty"><strong>{busy ? "正在扫描…" : selected.path ? "准备扫描工作区" : "设置目标目录"}</strong>{!busy && !selected.path && <p>设置技能目录后即可扫描。</p>}</div>}
       </section>
     </div>
     {editing && <Dialog title={state.items.some((item) => item.id === editing.id) ? "编辑工作区" : "添加项目"} compact onClose={() => { setEditing(null); setFeedback(""); }}><form onSubmit={save} className="workspace-editor-form">
@@ -164,7 +169,29 @@ export default function WorkspacePage() {
   </main>;
 }
 
-function SkillList({ skills }: { skills: Candidate[] }) {
+function SkillList({ skills, root, workspaceId }: { skills: Candidate[]; root: string; workspaceId: string }) {
+  const [selected, setSelected] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  async function collect(paths: string[]) {
+    setBusy(true); setFeedback("");
+    try {
+      const result = await importSkill<ImportResult>({ skillPaths: paths.map((path) => localCandidate(root, path)) });
+      libraryNavigation.revision += 1;
+      const failures = result.failures ?? [];
+      setSelected(paths.filter((path) => failures.some((item) => item.path === localCandidate(root, path))));
+      setFeedback(`新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项。${failures.length ? `失败 ${failures.length} 项：${failures.map((item) => item.message).join("；")}` : ""}`);
+    } catch (error) { setFeedback(message(error)); }
+    finally { setBusy(false); }
+  }
   if (!skills.length) return <div className="skillhub-empty"><strong>目录中没有发现技能</strong><p>确认目录中包含带有效 SKILL.md 的技能后重新扫描。</p></div>;
-  return <div className="workspace-table-wrap" tabIndex={0} aria-label="技能列表"><table className="skillhub-table"><thead><tr><th scope="col">技能</th><th scope="col">目录</th><th scope="col">描述</th></tr></thead><tbody>{skills.map((skill) => <tr className="skillhub-entry" key={skill.path}><td><strong>{skill.name}</strong></td><td><code>{skill.path || "."}</code></td><td>{skill.description || "—"}</td></tr>)}</tbody></table></div>;
+  return <>
+    {selected.length > 0 && <div className="workspace-collect-bar"><span>已选 {selected.length} 项</span><button type="button" className="secondary" disabled={busy} onClick={() => void collect(selected)}>收录所选</button></div>}
+    {feedback && <p className="workspace-notice" role="status">{feedback}</p>}
+    <div className="workspace-table-wrap" tabIndex={0} aria-label="技能列表"><table className="skillhub-table library-table workspace-skill-table"><thead><tr><th scope="col"><span className="sr-only">选择</span></th><th scope="col">Skill / 用途</th><th scope="col">目录</th><th scope="col">操作</th></tr></thead><tbody>{skills.map((skill) => {
+      const path = skill.path || ".";
+      const query = new URLSearchParams({ workspace: workspaceId, path });
+      return <tr className="skillhub-entry" key={path}><td><input type="checkbox" aria-label={`选择 ${skill.name}`} checked={selected.includes(path)} disabled={busy || (selected.length >= 100 && !selected.includes(path))} onChange={(event) => { const checked = event.target.checked; setSelected((previous) => checked ? [...previous, path] : previous.filter((item) => item !== path)); }} /></td><td><Link className="library-name" to={`/workspace/skill?${query}`} onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.scroll = window.scrollY; }}>{skill.name}</Link>{skill.description && <span className="library-purpose" title={skill.description}>{skill.description}</span>}</td><td><code>{path}</code></td><td><button type="button" className="skillhub-text-button" disabled={busy} onClick={() => void collect([path])}>收录</button></td></tr>;
+    })}</tbody></table></div>
+  </>;
 }

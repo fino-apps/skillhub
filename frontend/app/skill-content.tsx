@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { getVersionContent, getVersionFile } from "@/generated/api-client";
+import { getVersionContent, getVersionFile, getWorkspaceSkill } from "@/generated/api-client";
 import { message } from "./library-api";
 import { Failure } from "./skill-ui";
 
@@ -65,8 +65,8 @@ function markdownBody(text: string, skillName: string) {
   return title && normalize(title[1]) === normalize(skillName) ? body.slice(title[0].length) : body;
 }
 
-export default function SkillContent({ skillId, skillName, versionId, available, description }: {
-  skillId: string; skillName: string; versionId: string; available: boolean; description: string;
+export default function SkillContent({ skillId, skillName, versionId, available, description, workspaceDirectory }: {
+  skillId: string; skillName: string; versionId: string; available: boolean; description: string; workspaceDirectory?: string;
 }) {
   const [contents, setContents] = useState<Contents>({});
   const [path, setPath] = useState("SKILL.md");
@@ -81,21 +81,23 @@ export default function SkillContent({ skillId, skillName, versionId, available,
   useEffect(() => {
     if (!available) return;
     const controller = new AbortController();
-    void getVersionContent<Contents>({ skillId, versionId }, { signal: controller.signal })
+    const load = workspaceDirectory ? getWorkspaceSkill<Contents>({ directory: workspaceDirectory }, { signal: controller.signal }) : getVersionContent<Contents>({ skillId, versionId }, { signal: controller.signal });
+    void load
       .then(setContents, (err) => { if (!controller.signal.aborted) setError(message(err)); });
     return () => controller.abort();
-  }, [skillId, versionId, available]);
+  }, [skillId, versionId, available, workspaceDirectory]);
 
   useEffect(() => {
     if (!available) return;
     const controller = new AbortController();
     setPreview(null);
     setError("");
-    void getVersionFile<Preview>({ skillId, versionId, path }, { signal: controller.signal }).then((result) => {
+    const load = workspaceDirectory ? getWorkspaceSkill<Preview>({ directory: workspaceDirectory, filePath: path }, { signal: controller.signal }) : getVersionFile<Preview>({ skillId, versionId, path }, { signal: controller.signal });
+    void load.then((result) => {
       if (!controller.signal.aborted) setPreview(result);
     }, (err) => { if (!controller.signal.aborted) setError(message(err)); });
     return () => controller.abort();
-  }, [skillId, versionId, path, available]);
+  }, [skillId, versionId, path, available, workspaceDirectory]);
 
   useEffect(() => {
     if (!preview && !error) return;
@@ -151,7 +153,7 @@ export default function SkillContent({ skillId, skillName, versionId, available,
     <Failure error={error} />
     {!preview && !error && <p role="status">读取中…</p>}
     {preview?.binary && <p>二进制文件 · {preview.size ?? 0} 字节</p>}
-    {preview?.tooLarge && <p>文件过大，可下载 ZIP 后查看。</p>}
+    {preview?.tooLarge && <p>{workspaceDirectory ? "文件过大，请在本地查看。" : "文件过大，可下载 ZIP 后查看。"}</p>}
     {preview && !preview.binary && !preview.tooLarge && (markdown
       ? <article className="skill-markdown">
         <ReactMarkdown skipHtml disallowedElements={["img"]} remarkPlugins={[remarkGfm]} components={{

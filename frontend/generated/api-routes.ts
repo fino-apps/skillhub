@@ -144,6 +144,20 @@ export const apiRoutes = {
       projectPath: "",
     },
   },
+  getWorkspaceSkill: {
+    service: "SkillhubService",
+    rpc: "GetWorkspaceSkill",
+    binding: "GetWorkspaceSkill",
+    method: "GET",
+    path: "/skillhub/v1/workspaces/skill",
+    pathParams: [],
+    queryParams: ["directory", "filePath"],
+    body: "",
+    defaultPayload: {
+      directory: "",
+      filePath: "",
+    },
+  },
   listUserWorkspaces: {
     service: "SkillhubService",
     rpc: "ListUserWorkspaces",

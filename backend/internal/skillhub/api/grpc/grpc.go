@@ -98,6 +98,12 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCScanProjectResponse,
 			serverOptions...,
 		),
+		getWorkspaceSkill: grpctransport.NewServer(
+			endpoints.GetWorkspaceSkillEndpoint,
+			DecodeGRPCGetWorkspaceSkillRequest,
+			EncodeGRPCGetWorkspaceSkillResponse,
+			serverOptions...,
+		),
 		listUserWorkspaces: grpctransport.NewServer(
 			endpoints.ListUserWorkspacesEndpoint,
 			DecodeGRPCListUserWorkspacesRequest,
@@ -269,6 +275,7 @@ type grpcServer struct {
 	listVersions             grpctransport.Handler
 	createVersion            grpctransport.Handler
 	scanProject              grpctransport.Handler
+	getWorkspaceSkill        grpctransport.Handler
 	listUserWorkspaces       grpctransport.Handler
 	listDiscovery            grpctransport.Handler
 	searchDiscovery          grpctransport.Handler
@@ -361,6 +368,14 @@ func (s *grpcServer) ScanProject(ctx context.Context, req *pb.ScanProjectRequest
 		return nil, err
 	}
 	return rep.(*pb.ScanProjectResponse), nil
+}
+
+func (s *grpcServer) GetWorkspaceSkill(ctx context.Context, req *pb.GetWorkspaceSkillRequest) (*pb.GetWorkspaceSkillResponse, error) {
+	_, rep, err := s.getWorkspaceSkill.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetWorkspaceSkillResponse), nil
 }
 
 func (s *grpcServer) ListUserWorkspaces(ctx context.Context, req *pb.ListUserWorkspacesRequest) (*pb.ListUserWorkspacesResponse, error) {
@@ -629,6 +644,13 @@ func DecodeGRPCScanProjectRequest(_ context.Context, grpcReq interface{}) (inter
 	return req, nil
 }
 
+// DecodeGRPCGetWorkspaceSkillRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC GetWorkspaceSkill request to a user-domain GetWorkspaceSkill request. Primarily useful in a server.
+func DecodeGRPCGetWorkspaceSkillRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.GetWorkspaceSkillRequest)
+	return req, nil
+}
+
 // DecodeGRPCListUserWorkspacesRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC ListUserWorkspaces request to a user-domain ListUserWorkspaces request. Primarily useful in a server.
 func DecodeGRPCListUserWorkspacesRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -866,6 +888,13 @@ func EncodeGRPCCreateVersionResponse(_ context.Context, response interface{}) (i
 // user-domain ScanProject response to a gRPC ScanProject reply. Primarily useful in a server.
 func EncodeGRPCScanProjectResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.ScanProjectResponse)
+	return resp, nil
+}
+
+// EncodeGRPCGetWorkspaceSkillResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain GetWorkspaceSkill response to a gRPC GetWorkspaceSkill reply. Primarily useful in a server.
+func EncodeGRPCGetWorkspaceSkillResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetWorkspaceSkillResponse)
 	return resp, nil
 }
 

@@ -98,6 +98,8 @@ func validateRequest(request interface{}) error {
 		return validateCreateVersionRequest(request)
 	case *pb.ScanProjectRequest:
 		return validateScanProjectRequest(request)
+	case *pb.GetWorkspaceSkillRequest:
+		return validateGetWorkspaceSkillRequest(request)
 	case *pb.ListDiscoveryRequest:
 		return validateListDiscoveryRequest(request)
 	case *pb.SearchDiscoveryRequest:
@@ -284,6 +286,18 @@ func validateCreateVersionRequest(req *pb.CreateVersionRequest) error {
 func validateScanProjectRequest(req *pb.ScanProjectRequest) error {
 	if err := requestValidator.Var(req.GetProjectPath(), "required,max=2048"); err != nil {
 		return newRequestValidationError("project_path", err)
+	}
+
+	return nil
+}
+
+func validateGetWorkspaceSkillRequest(req *pb.GetWorkspaceSkillRequest) error {
+	if err := requestValidator.Var(req.GetDirectory(), "required,max=2048"); err != nil {
+		return newRequestValidationError("directory", err)
+	}
+
+	if err := requestValidator.Var(req.GetFilePath(), "omitempty,max=2048"); err != nil {
+		return newRequestValidationError("file_path", err)
 	}
 
 	return nil

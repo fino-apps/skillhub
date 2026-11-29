@@ -18,7 +18,7 @@ export default function AppLayout() {
   }, [state]);
 
   useEffect(() => {
-    const pageTitle = pathname === "/issues" ? "Issues" : pathname === "/console" ? "API Console" : pathname === "/discover" ? "发现" : pathname === "/workspace" ? "工作区" : pathname === "/settings" ? "设置" : "";
+    const pageTitle = pathname === "/issues" ? "Issues" : pathname === "/console" ? "API Console" : pathname === "/discover" ? "发现" : pathname.startsWith("/workspace") ? "工作区" : pathname === "/settings" ? "设置" : "";
     document.title = pageTitle ? `${pageTitle} | ${projectTitle}` : projectTitle;
   }, [pathname]);
 
@@ -44,9 +44,9 @@ export default function AppLayout() {
             </div>
             <div className="workspace-nav-list" id="workspace-navigation" hidden={!workspaceOpen}>
               <div className="workspace-nav-group">用户级</div>
-              {state.items.filter((item) => item.scope === "user").map((item) => <Link className="workspace-nav-item" key={item.id} to="/workspace" title={item.path ? `${item.name} — ${item.path}` : item.name} aria-current={pathname === "/workspace" && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>{item.name}</Link>)}
+              {state.items.filter((item) => item.scope === "user").map((item) => <Link className="workspace-nav-item" key={item.id} to="/workspace" title={item.path ? `${item.name} — ${item.path}` : item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>{item.name}</Link>)}
               <div className="workspace-nav-group workspace-nav-group-project"><span>项目</span><Link to="/workspace?add=project" aria-label="添加项目" title="添加项目">＋</Link></div>
-              <div className="workspace-nav-projects">{state.items.filter((item) => item.scope === "project").map((item) => <Link className="workspace-nav-item" key={item.id} to="/workspace" title={item.path ? `${item.name} — ${item.path}` : item.name} aria-current={pathname === "/workspace" && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>{item.name}</Link>)}</div>
+              <div className="workspace-nav-projects">{state.items.filter((item) => item.scope === "project").map((item) => <Link className="workspace-nav-item" key={item.id} to="/workspace" title={item.path ? `${item.name} — ${item.path}` : item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>{item.name}</Link>)}</div>
             </div>
           </div>
         </nav>

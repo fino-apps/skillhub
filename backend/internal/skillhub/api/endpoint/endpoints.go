@@ -42,6 +42,7 @@ type Endpoints struct {
 	ListVersionsEndpoint             endpoint.Endpoint
 	CreateVersionEndpoint            endpoint.Endpoint
 	ScanProjectEndpoint              endpoint.Endpoint
+	GetWorkspaceSkillEndpoint        endpoint.Endpoint
 	ListUserWorkspacesEndpoint       endpoint.Endpoint
 	ListDiscoveryEndpoint            endpoint.Endpoint
 	SearchDiscoveryEndpoint          endpoint.Endpoint
@@ -81,6 +82,7 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		ListVersionsEndpoint:             MakeListVersionsEndpoint(service),
 		CreateVersionEndpoint:            MakeCreateVersionEndpoint(service),
 		ScanProjectEndpoint:              MakeScanProjectEndpoint(service),
+		GetWorkspaceSkillEndpoint:        MakeGetWorkspaceSkillEndpoint(service),
 		ListUserWorkspacesEndpoint:       MakeListUserWorkspacesEndpoint(service),
 		ListDiscoveryEndpoint:            MakeListDiscoveryEndpoint(service),
 		SearchDiscoveryEndpoint:          MakeSearchDiscoveryEndpoint(service),
@@ -241,6 +243,23 @@ func MakeScanProjectEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 			return nil, fmt.Errorf("unexpected ScanProject request type %T", request)
 		}
 		v, err := s.ScanProject(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeGetWorkspaceSkillEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint GetWorkspaceSkill")
+		}
+		req, ok := request.(*pb.GetWorkspaceSkillRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected GetWorkspaceSkill request type %T", request)
+		}
+		v, err := s.GetWorkspaceSkill(ctx, req)
 		if err != nil {
 			return nil, err
 		}
@@ -703,6 +722,7 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.ListVersionsEndpoint = middleware(e.ListVersionsEndpoint)
 	e.CreateVersionEndpoint = middleware(e.CreateVersionEndpoint)
 	e.ScanProjectEndpoint = middleware(e.ScanProjectEndpoint)
+	e.GetWorkspaceSkillEndpoint = middleware(e.GetWorkspaceSkillEndpoint)
 	e.ListUserWorkspacesEndpoint = middleware(e.ListUserWorkspacesEndpoint)
 	e.ListDiscoveryEndpoint = middleware(e.ListDiscoveryEndpoint)
 	e.SearchDiscoveryEndpoint = middleware(e.SearchDiscoveryEndpoint)
@@ -747,6 +767,7 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.ListVersionsEndpoint = middleware("ListVersions", e.ListVersionsEndpoint)
 	e.CreateVersionEndpoint = middleware("CreateVersion", e.CreateVersionEndpoint)
 	e.ScanProjectEndpoint = middleware("ScanProject", e.ScanProjectEndpoint)
+	e.GetWorkspaceSkillEndpoint = middleware("GetWorkspaceSkill", e.GetWorkspaceSkillEndpoint)
 	e.ListUserWorkspacesEndpoint = middleware("ListUserWorkspaces", e.ListUserWorkspacesEndpoint)
 	e.ListDiscoveryEndpoint = middleware("ListDiscovery", e.ListDiscoveryEndpoint)
 	e.SearchDiscoveryEndpoint = middleware("SearchDiscovery", e.SearchDiscoveryEndpoint)

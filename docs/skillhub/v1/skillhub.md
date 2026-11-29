@@ -263,6 +263,38 @@ POST /skillhub/v1/projects:scan
 | `skills` | `Array<skillhub.v1.SkillCandidate>` |  | 否 |  |  |
 
 
+## Get Workspace Skill
+
+### 请求路径
+
+```http
+GET /skillhub/v1/workspaces/skill
+```
+
+### 请求参数
+
+#### Query 参数
+
+| 参数名 | 参数类型 | 格式类型 | 是否必须 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `directory` | `string` |  | 是 |  | 最大长度为 2048 |
+| `filePath` | `string` |  | 否 |  | 最大长度为 2048 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `name` | `string` |  | 否 |  |  |
+| `description` | `string` |  | 否 |  |  |
+| `files` | `Array<string>` |  | 否 |  |  |
+| `text` | `string` |  | 否 |  |  |
+| `size` | `integer` | `Int32` | 否 |  |  |
+| `binary` | `boolean` |  | 否 |  |  |
+| `tooLarge` | `boolean` |  | 否 |  |  |
+
+
 ## List User Workspaces
 
 ### 请求路径

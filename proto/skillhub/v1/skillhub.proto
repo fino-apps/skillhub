@@ -43,6 +43,10 @@ service SkillhubService {
     option (google.api.http) = {post: "/skillhub/v1/projects:scan" body: "*"};
   }
 
+  rpc GetWorkspaceSkill(GetWorkspaceSkillRequest) returns (GetWorkspaceSkillResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/workspaces/skill"};
+  }
+
   rpc ListUserWorkspaces(ListUserWorkspacesRequest) returns (ListUserWorkspacesResponse) {
     option (google.api.http) = {get: "/skillhub/v1/workspaces/user"};
   }
@@ -307,6 +311,20 @@ message SkillCandidate {
 
 message ScanProjectResponse {
   repeated SkillCandidate skills = 1;
+}
+
+message GetWorkspaceSkillRequest {
+  string directory = 1 [(fino.validate) = {required: true max: 2048}];
+  string file_path = 2 [(fino.validate) = {omitempty: true max: 2048}];
+}
+message GetWorkspaceSkillResponse {
+  string name = 1;
+  string description = 2;
+  repeated string files = 3;
+  string text = 4;
+  int32 size = 5;
+  bool binary = 6;
+  bool too_large = 7;
 }
 
 message ListUserWorkspacesRequest {}

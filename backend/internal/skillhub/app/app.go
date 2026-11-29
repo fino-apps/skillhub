@@ -802,3 +802,27 @@ func (s skillhubServer) ListUserWorkspaces(ctx context.Context, in *pb.ListUserW
 	}
 	return &pb.ListUserWorkspacesResponse{Workspaces: workspaces}, nil
 }
+
+// GetWorkspaceSkill implements Interface. fino:req-fields 1=Directory,2=FilePath
+func (s skillhubServer) GetWorkspaceSkill(ctx context.Context, in *pb.GetWorkspaceSkillRequest) (*pb.GetWorkspaceSkillResponse, error) {
+	logs.Ctx(ctx).Debugw("GetWorkspaceSkill")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid get_workspace_skill request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	content, err := service.ReadWorkspaceContent(in.GetDirectory(), in.GetFilePath())
+	if err != nil {
+		return nil, rpcError(ctx, "GetWorkspaceSkill", errcode.WrapPlatformBadRequest(err))
+	}
+
+	return &pb.GetWorkspaceSkillResponse{
+		Name:        content.Manifest.Name,
+		Description: content.Manifest.Description,
+		Files:       content.Files,
+		Text:        content.Preview.Text,
+		Size:        content.Preview.Size,
+		Binary:      content.Preview.Binary,
+		TooLarge:    content.Preview.TooLarge,
+	}, nil
+}
