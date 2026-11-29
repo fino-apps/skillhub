@@ -327,7 +327,8 @@ p {
 .desktop-brand { display: flex; align-items: center; height: 60px; padding: 0 10px; color: var(--text); font-size: 18px; font-weight: 700; text-decoration: none; }
 .desktop-brand span:last-child { display: none; }
 .desktop-navigation, .desktop-sidebar-bottom { display: grid; gap: 4px; }
-.desktop-sidebar-bottom { margin-top: auto; }
+.desktop-navigation { align-content: start; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.desktop-sidebar-bottom { flex: none; margin-top: auto; padding-top: 8px; }
 .desktop-sidebar-bottom .theme-toggle { justify-content: flex-start; padding-inline: 10px; }
 .desktop-nav-link { display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 10px; border-radius: 6px; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; }
 .desktop-settings-button { width: 100%; border: 0; background: transparent; text-align: left; }
@@ -354,7 +355,7 @@ p {
 .desktop-content { min-width: 0; }
 .desktop-content .skillhub-shell { width: calc(100% - 48px); max-width: none; }
 .desktop-content .skill-detail-shell { max-width: 1120px; margin-inline: 24px; }
-.desktop-content .library-shell { margin-top: 12px; }
+.desktop-content .library-shell { margin-top: 28px; }
 
 @media (max-width: 720px) {
   .desktop-app { grid-template-columns: 60px minmax(0, 1fr); }

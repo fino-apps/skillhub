@@ -289,6 +289,10 @@ export default function HomePage() {
       <strong>{scope ? "没有匹配的技能" : "技能库还是空的"}</strong>
       <p>{scope ? "试试调整搜索条件或清除筛选。" : "导入本机文件或 GitHub 仓库，开始整理技能。"}</p>
       {scope && <button type="button" className="skillhub-text-button" onClick={() => updateFilters(new URLSearchParams())}>清除筛选</button>}
+      {!scope && <div className="library-actions library-empty-actions">
+        <button type="button" onClick={() => setPanel({ kind: "file" })}>导入文件</button>
+        <button type="button" className="secondary" onClick={() => setPanel({ kind: "github" })}>导入 GitHub</button>
+      </div>}
     </div>}
     {skills.length > 0 && <table className="skillhub-table library-table" aria-busy={loading}>
       <thead><tr>
