@@ -55,6 +55,10 @@ service SkillhubService {
     option (google.api.http) = {post: "/skillhub/v1/imports:preview" body: "*"};
   }
 
+  rpc FindGitHubSkill(FindGitHubSkillRequest) returns (FindGitHubSkillResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/skills:findGitHubSource" body: "*"};
+  }
+
   rpc ImportSkill(ImportSkillRequest) returns (ImportSkillResponse) {
     option (google.api.http) = {post: "/skillhub/v1/imports" body: "*"};
   }
@@ -608,4 +612,15 @@ message ListDiscoveryRequest {
 
 message ListDiscoveryResponse {
   repeated DiscoverySkill skills = 1;
+}
+
+// 根据 GitHub 仓库和实际目录查找已收录的 Skill。
+message FindGitHubSkillRequest {
+  string repository_url = 1 [(fino.validate) = {required: true max: 2048}];
+  string skill_path = 2 [(fino.validate) = {omitempty: true max: 1024}];
+}
+
+message FindGitHubSkillResponse {
+  // 未找到时为空。
+  string skill_id = 1;
 }

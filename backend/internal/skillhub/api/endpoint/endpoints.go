@@ -45,6 +45,7 @@ type Endpoints struct {
 	ListDiscoveryEndpoint            endpoint.Endpoint
 	SearchDiscoveryEndpoint          endpoint.Endpoint
 	PreviewImportEndpoint            endpoint.Endpoint
+	FindGitHubSkillEndpoint          endpoint.Endpoint
 	ImportSkillEndpoint              endpoint.Endpoint
 	SetDefaultVersionEndpoint        endpoint.Endpoint
 	DeleteVersionEndpoint            endpoint.Endpoint
@@ -82,6 +83,7 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		ListDiscoveryEndpoint:            MakeListDiscoveryEndpoint(service),
 		SearchDiscoveryEndpoint:          MakeSearchDiscoveryEndpoint(service),
 		PreviewImportEndpoint:            MakePreviewImportEndpoint(service),
+		FindGitHubSkillEndpoint:          MakeFindGitHubSkillEndpoint(service),
 		ImportSkillEndpoint:              MakeImportSkillEndpoint(service),
 		SetDefaultVersionEndpoint:        MakeSetDefaultVersionEndpoint(service),
 		DeleteVersionEndpoint:            MakeDeleteVersionEndpoint(service),
@@ -288,6 +290,23 @@ func MakePreviewImportEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 			return nil, fmt.Errorf("unexpected PreviewImport request type %T", request)
 		}
 		v, err := s.PreviewImport(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeFindGitHubSkillEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint FindGitHubSkill")
+		}
+		req, ok := request.(*pb.FindGitHubSkillRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected FindGitHubSkill request type %T", request)
+		}
+		v, err := s.FindGitHubSkill(ctx, req)
 		if err != nil {
 			return nil, err
 		}
@@ -668,6 +687,7 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.ListDiscoveryEndpoint = middleware(e.ListDiscoveryEndpoint)
 	e.SearchDiscoveryEndpoint = middleware(e.SearchDiscoveryEndpoint)
 	e.PreviewImportEndpoint = middleware(e.PreviewImportEndpoint)
+	e.FindGitHubSkillEndpoint = middleware(e.FindGitHubSkillEndpoint)
 	e.ImportSkillEndpoint = middleware(e.ImportSkillEndpoint)
 	e.SetDefaultVersionEndpoint = middleware(e.SetDefaultVersionEndpoint)
 	e.DeleteVersionEndpoint = middleware(e.DeleteVersionEndpoint)
@@ -710,6 +730,7 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.ListDiscoveryEndpoint = middleware("ListDiscovery", e.ListDiscoveryEndpoint)
 	e.SearchDiscoveryEndpoint = middleware("SearchDiscovery", e.SearchDiscoveryEndpoint)
 	e.PreviewImportEndpoint = middleware("PreviewImport", e.PreviewImportEndpoint)
+	e.FindGitHubSkillEndpoint = middleware("FindGitHubSkill", e.FindGitHubSkillEndpoint)
 	e.ImportSkillEndpoint = middleware("ImportSkill", e.ImportSkillEndpoint)
 	e.SetDefaultVersionEndpoint = middleware("SetDefaultVersion", e.SetDefaultVersionEndpoint)
 	e.DeleteVersionEndpoint = middleware("DeleteVersion", e.DeleteVersionEndpoint)

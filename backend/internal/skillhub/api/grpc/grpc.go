@@ -116,6 +116,12 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCPreviewImportResponse,
 			serverOptions...,
 		),
+		findGitHubSkill: grpctransport.NewServer(
+			endpoints.FindGitHubSkillEndpoint,
+			DecodeGRPCFindGitHubSkillRequest,
+			EncodeGRPCFindGitHubSkillResponse,
+			serverOptions...,
+		),
 		importSkill: grpctransport.NewServer(
 			endpoints.ImportSkillEndpoint,
 			DecodeGRPCImportSkillRequest,
@@ -260,6 +266,7 @@ type grpcServer struct {
 	listDiscovery            grpctransport.Handler
 	searchDiscovery          grpctransport.Handler
 	previewImport            grpctransport.Handler
+	findGitHubSkill          grpctransport.Handler
 	importSkill              grpctransport.Handler
 	setDefaultVersion        grpctransport.Handler
 	deleteVersion            grpctransport.Handler
@@ -371,6 +378,14 @@ func (s *grpcServer) PreviewImport(ctx context.Context, req *pb.PreviewImportReq
 		return nil, err
 	}
 	return rep.(*pb.PreviewImportResponse), nil
+}
+
+func (s *grpcServer) FindGitHubSkill(ctx context.Context, req *pb.FindGitHubSkillRequest) (*pb.FindGitHubSkillResponse, error) {
+	_, rep, err := s.findGitHubSkill.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.FindGitHubSkillResponse), nil
 }
 
 func (s *grpcServer) ImportSkill(ctx context.Context, req *pb.ImportSkillRequest) (*pb.ImportSkillResponse, error) {
@@ -620,6 +635,13 @@ func DecodeGRPCPreviewImportRequest(_ context.Context, grpcReq interface{}) (int
 	return req, nil
 }
 
+// DecodeGRPCFindGitHubSkillRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC FindGitHubSkill request to a user-domain FindGitHubSkill request. Primarily useful in a server.
+func DecodeGRPCFindGitHubSkillRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.FindGitHubSkillRequest)
+	return req, nil
+}
+
 // DecodeGRPCImportSkillRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC ImportSkill request to a user-domain ImportSkill request. Primarily useful in a server.
 func DecodeGRPCImportSkillRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -843,6 +865,13 @@ func EncodeGRPCSearchDiscoveryResponse(_ context.Context, response interface{}) 
 // user-domain PreviewImport response to a gRPC PreviewImport reply. Primarily useful in a server.
 func EncodeGRPCPreviewImportResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.PreviewImportResponse)
+	return resp, nil
+}
+
+// EncodeGRPCFindGitHubSkillResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain FindGitHubSkill response to a gRPC FindGitHubSkill reply. Primarily useful in a server.
+func EncodeGRPCFindGitHubSkillResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.FindGitHubSkillResponse)
 	return resp, nil
 }
 

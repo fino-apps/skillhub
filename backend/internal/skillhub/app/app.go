@@ -764,3 +764,18 @@ func (s skillhubServer) ListDiscovery(ctx context.Context, in *pb.ListDiscoveryR
 
 	return listDiscovery(ctx, in.GetBoard())
 }
+
+// FindGitHubSkill implements Interface. fino:req-fields 1=RepositoryUrl,2=SkillPath
+func (s skillhubServer) FindGitHubSkill(ctx context.Context, in *pb.FindGitHubSkillRequest) (*pb.FindGitHubSkillResponse, error) {
+	logs.Ctx(ctx).Debugw("FindGitHubSkill")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid find_git_hub_skill request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	id, err := s.library.FindGitHubSkill(ctx, in.GetRepositoryUrl(), in.GetSkillPath())
+	if err != nil {
+		return nil, rpcError(ctx, "FindGitHubSkill", err)
+	}
+	return &pb.FindGitHubSkillResponse{SkillId: id}, nil
+}

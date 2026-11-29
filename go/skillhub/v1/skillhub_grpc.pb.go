@@ -31,6 +31,7 @@ const (
 	SkillhubService_ListDiscovery_FullMethodName            = "/skillhub.v1.SkillhubService/ListDiscovery"
 	SkillhubService_SearchDiscovery_FullMethodName          = "/skillhub.v1.SkillhubService/SearchDiscovery"
 	SkillhubService_PreviewImport_FullMethodName            = "/skillhub.v1.SkillhubService/PreviewImport"
+	SkillhubService_FindGitHubSkill_FullMethodName          = "/skillhub.v1.SkillhubService/FindGitHubSkill"
 	SkillhubService_ImportSkill_FullMethodName              = "/skillhub.v1.SkillhubService/ImportSkill"
 	SkillhubService_SetDefaultVersion_FullMethodName        = "/skillhub.v1.SkillhubService/SetDefaultVersion"
 	SkillhubService_DeleteVersion_FullMethodName            = "/skillhub.v1.SkillhubService/DeleteVersion"
@@ -69,6 +70,7 @@ type SkillhubServiceClient interface {
 	ListDiscovery(ctx context.Context, in *ListDiscoveryRequest, opts ...grpc.CallOption) (*ListDiscoveryResponse, error)
 	SearchDiscovery(ctx context.Context, in *SearchDiscoveryRequest, opts ...grpc.CallOption) (*SearchDiscoveryResponse, error)
 	PreviewImport(ctx context.Context, in *PreviewImportRequest, opts ...grpc.CallOption) (*PreviewImportResponse, error)
+	FindGitHubSkill(ctx context.Context, in *FindGitHubSkillRequest, opts ...grpc.CallOption) (*FindGitHubSkillResponse, error)
 	ImportSkill(ctx context.Context, in *ImportSkillRequest, opts ...grpc.CallOption) (*ImportSkillResponse, error)
 	SetDefaultVersion(ctx context.Context, in *SetDefaultVersionRequest, opts ...grpc.CallOption) (*core.Null, error)
 	DeleteVersion(ctx context.Context, in *DeleteVersionRequest, opts ...grpc.CallOption) (*core.Null, error)
@@ -193,6 +195,15 @@ func (c *skillhubServiceClient) SearchDiscovery(ctx context.Context, in *SearchD
 func (c *skillhubServiceClient) PreviewImport(ctx context.Context, in *PreviewImportRequest, opts ...grpc.CallOption) (*PreviewImportResponse, error) {
 	out := new(PreviewImportResponse)
 	err := c.cc.Invoke(ctx, SkillhubService_PreviewImport_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) FindGitHubSkill(ctx context.Context, in *FindGitHubSkillRequest, opts ...grpc.CallOption) (*FindGitHubSkillResponse, error) {
+	out := new(FindGitHubSkillResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_FindGitHubSkill_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -403,6 +414,7 @@ type SkillhubServiceServer interface {
 	ListDiscovery(context.Context, *ListDiscoveryRequest) (*ListDiscoveryResponse, error)
 	SearchDiscovery(context.Context, *SearchDiscoveryRequest) (*SearchDiscoveryResponse, error)
 	PreviewImport(context.Context, *PreviewImportRequest) (*PreviewImportResponse, error)
+	FindGitHubSkill(context.Context, *FindGitHubSkillRequest) (*FindGitHubSkillResponse, error)
 	ImportSkill(context.Context, *ImportSkillRequest) (*ImportSkillResponse, error)
 	SetDefaultVersion(context.Context, *SetDefaultVersionRequest) (*core.Null, error)
 	DeleteVersion(context.Context, *DeleteVersionRequest) (*core.Null, error)
@@ -463,6 +475,9 @@ func (UnimplementedSkillhubServiceServer) SearchDiscovery(context.Context, *Sear
 }
 func (UnimplementedSkillhubServiceServer) PreviewImport(context.Context, *PreviewImportRequest) (*PreviewImportResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method PreviewImport not implemented")
+}
+func (UnimplementedSkillhubServiceServer) FindGitHubSkill(context.Context, *FindGitHubSkillRequest) (*FindGitHubSkillResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method FindGitHubSkill not implemented")
 }
 func (UnimplementedSkillhubServiceServer) ImportSkill(context.Context, *ImportSkillRequest) (*ImportSkillResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ImportSkill not implemented")
@@ -734,6 +749,24 @@ func _SkillhubService_PreviewImport_Handler(srv interface{}, ctx context.Context
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SkillhubServiceServer).PreviewImport(ctx, req.(*PreviewImportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_FindGitHubSkill_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FindGitHubSkillRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).FindGitHubSkill(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_FindGitHubSkill_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).FindGitHubSkill(ctx, req.(*FindGitHubSkillRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1166,6 +1199,10 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "PreviewImport",
 			Handler:    _SkillhubService_PreviewImport_Handler,
+		},
+		{
+			MethodName: "FindGitHubSkill",
+			Handler:    _SkillhubService_FindGitHubSkill_Handler,
 		},
 		{
 			MethodName: "ImportSkill",

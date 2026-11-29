@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { importSkill, previewImport } from "@/generated/api-client";
+import { findGitHubSkill, importSkill, previewImport } from "@/generated/api-client";
+import { Link } from "react-router-dom";
 import { importSourceName, message, type Candidate, type ImportResult } from "./library-api";
 import { matchDiscoveryCandidates } from "./discovery-candidates";
 import { CandidatePicker, ImportFeedback, ImportMetadataFields, readImportMetadata } from "./local-intake";
@@ -29,10 +30,27 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState<ImportResult | null>(null);
+  const [lookup, setLookup] = useState<{ state: "idle" | "loading" | "missing" | "found" | "error"; skillId?: string }>({ state: "idle" });
+  const [lookupRetry, setLookupRetry] = useState(0);
+
+  useEffect(() => {
+    if (!preview?.skillId || selected.length !== 1) {
+      setLookup({ state: "idle" });
+      return;
+    }
+    const controller = new AbortController();
+    setLookup({ state: "loading" });
+    void findGitHubSkill<{ skillId?: string }>({ repositoryUrl: preview.source.repositoryUrl, skillPath: selected[0] }, { signal: controller.signal }).then(
+      (result) => { if (!controller.signal.aborted) setLookup(result.skillId ? { state: "found", skillId: result.skillId } : { state: "missing" }); },
+      () => { if (!controller.signal.aborted) setLookup({ state: "error" }); },
+    );
+    return () => controller.abort();
+  }, [preview, selected, lookupRetry]);
 
   async function scan(link: string, ref: string, path: string, skillId?: string, signal?: AbortSignal) {
     setPreview(null);
     setFeedback(null);
+    setLookup({ state: "idle" });
     setBusy(true);
     setError("");
     try {
@@ -69,7 +87,7 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!preview || !selected.length || busy) return;
+    if (!preview || !selected.length || busy || (preview.skillId && lookup.state !== "missing")) return;
     const form = event.currentTarget;
     setBusy(true);
     setError("");
@@ -113,11 +131,16 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
       {(preview.result.skills?.length ?? 0) > 0
         ? <form className="github-form" onSubmit={save}>
           {preview.skillId && preview.matchCount !== 1 && <p role="status">{preview.matchCount ? `找到多个与 ${preview.skillId} 匹配的技能，请确认目录。` : `未找到与 ${preview.skillId} 匹配的技能，请确认要收录的目录。`}</p>}
-          <CandidatePicker items={preview.skillId && preview.matchCount ? matchDiscoveryCandidates(preview.result.skills ?? [], preview.skillId) : preview.result.skills ?? []} selected={selected} onChange={setSelected} disabled={busy} single={!!preview.skillId} showPath={!!preview.skillId} />
-          <ImportMetadataFields categories={categories} existingTags={existingTags} defaultSource={importSourceName("github")} defaultUrl={preview.link} disabled={busy} initiallyOpen={!!preview.skillId} />
-          <button type="submit" disabled={busy || !selected.length}>
-            {busy ? "收录中…" : `收录 ${selected.length} 项`}
-          </button>
+          <CandidatePicker items={preview.skillId && preview.matchCount ? matchDiscoveryCandidates(preview.result.skills ?? [], preview.skillId) : preview.result.skills ?? []} selected={selected} onChange={(items) => { setLookup({ state: "idle" }); setSelected(items); }} disabled={busy} single={!!preview.skillId} showPath={!!preview.skillId} />
+          {preview.skillId && lookup.state === "loading" && <p role="status">正在检查技能库…</p>}
+          {preview.skillId && lookup.state === "error" && <p role="alert">无法检查是否已收录。 <button type="button" className="skillhub-text-button" onClick={() => setLookupRetry((value) => value + 1)}>重试</button></p>}
+          {preview.skillId && lookup.state === "found" && <p role="status">此 Skill 已收录。 <Link to={`/skills/${lookup.skillId}`}>查看技能</Link></p>}
+          {(!preview.skillId || lookup.state === "missing") && <>
+            <ImportMetadataFields categories={categories} existingTags={existingTags} defaultSource={importSourceName("github")} defaultUrl={preview.link} disabled={busy} initiallyOpen={!!preview.skillId} />
+            <button type="submit" disabled={busy || !selected.length}>
+              {busy ? "收录中…" : `收录 ${selected.length} 项`}
+            </button>
+          </>}
         </form>
         : <p role="status">没有找到 Skill</p>}
     </div>}

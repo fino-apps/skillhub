@@ -341,6 +341,32 @@ POST /skillhub/v1/imports:preview
 | `skills` | `Array<skillhub.v1.SkillCandidate>` |  | 否 |  |  |
 
 
+## Find Git Hub Skill
+
+### 请求路径
+
+```http
+POST /skillhub/v1/skills:findGitHubSource
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `repositoryUrl` | `string` |  | 是 |  | 最大长度为 2048 |
+| `skillPath` | `string` |  | 否 |  | 最大长度为 1024 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `skillId` | `string` |  | 否 |  | 未找到时为空。 |
+
+
 ## Import Skill
 
 ### 请求路径

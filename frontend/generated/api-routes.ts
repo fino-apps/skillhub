@@ -189,6 +189,20 @@ export const apiRoutes = {
       scanNested: false,
     },
   },
+  findGitHubSkill: {
+    service: "SkillhubService",
+    rpc: "FindGitHubSkill",
+    binding: "FindGitHubSkill",
+    method: "POST",
+    path: "/skillhub/v1/skills:findGitHubSource",
+    pathParams: [],
+    queryParams: [],
+    body: "*",
+    defaultPayload: {
+      repositoryUrl: "",
+      skillPath: "",
+    },
+  },
   importSkill: {
     service: "SkillhubService",
     rpc: "ImportSkill",

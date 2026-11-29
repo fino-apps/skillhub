@@ -253,6 +253,10 @@ export function previewImport<TResponse = unknown>(payload: ApiRequest = {}, opt
   return requestApi<TResponse>(apiRoutes.previewImport, payload, options);
 }
 
+export function findGitHubSkill<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.findGitHubSkill, payload, options);
+}
+
 export function importSkill<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.importSkill, payload, options);
 }

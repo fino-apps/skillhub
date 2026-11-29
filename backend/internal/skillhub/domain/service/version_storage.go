@@ -19,6 +19,10 @@ type Source struct {
 	InitialMetadata                     Metadata
 }
 
+func sourceKey(kind, value string) string {
+	return fmt.Sprintf("%x", sha256.Sum256([]byte(kind+"\x00"+value)))
+}
+
 type VersionInput struct {
 	Notes, ExpectedDigest string
 	MakeDefault           bool
@@ -47,7 +51,7 @@ func (s *Library) saveDirectory(ctx context.Context, dir, target string, source 
 		keyKind, value = "zip", digest
 	}
 
-	key := fmt.Sprintf("%x", sha256.Sum256([]byte(keyKind+"\x00"+value)))
+	key := sourceKey(keyKind, value)
 	s.writes.Lock()
 	defer s.writes.Unlock()
 	now := core.Now()

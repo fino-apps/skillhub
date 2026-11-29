@@ -104,6 +104,8 @@ func validateRequest(request interface{}) error {
 		return validateSearchDiscoveryRequest(request)
 	case *pb.PreviewImportRequest:
 		return validatePreviewImportRequest(request)
+	case *pb.FindGitHubSkillRequest:
+		return validateFindGitHubSkillRequest(request)
 	case *pb.ImportSkillRequest:
 		return validateImportSkillRequest(request)
 	case *pb.SetDefaultVersionRequest:
@@ -306,6 +308,18 @@ func validateSearchDiscoveryRequest(req *pb.SearchDiscoveryRequest) error {
 func validatePreviewImportRequest(req *pb.PreviewImportRequest) error {
 	if err := requestValidator.Var(req.GetSource(), "required"); err != nil {
 		return newRequestValidationError("source", err)
+	}
+
+	return nil
+}
+
+func validateFindGitHubSkillRequest(req *pb.FindGitHubSkillRequest) error {
+	if err := requestValidator.Var(req.GetRepositoryUrl(), "required,max=2048"); err != nil {
+		return newRequestValidationError("repository_url", err)
+	}
+
+	if err := requestValidator.Var(req.GetSkillPath(), "omitempty,max=1024"); err != nil {
+		return newRequestValidationError("skill_path", err)
 	}
 
 	return nil

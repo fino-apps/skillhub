@@ -610,6 +610,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.CompareSkillsResponse'
+  /skillhub/v1/skills:findGitHubSource:
+    post:
+      operationId: FindGitHubSkill
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.FindGitHubSkillRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.FindGitHubSkillResponse'
   /skillhub/v1/skills:organize:
     patch:
       operationId: BatchUpdateSkillMetadata
@@ -971,6 +987,26 @@ components:
         path:
           type: string
         rightText:
+          type: string
+    skillhub.v1.FindGitHubSkillRequest:
+      title: skillhub.v1.FindGitHubSkillRequest
+      description: 根据 GitHub 仓库和实际目录查找已收录的 Skill。
+      type: object
+      properties:
+        repositoryUrl:
+          type: string
+          maxLength: 2048
+        skillPath:
+          type: string
+          maxLength: 1024
+      required:
+        - repositoryUrl
+    skillhub.v1.FindGitHubSkillResponse:
+      title: skillhub.v1.FindGitHubSkillResponse
+      type: object
+      properties:
+        skillId:
+          description: 未找到时为空。
           type: string
     skillhub.v1.GetInstallCommandRequest:
       title: skillhub.v1.GetInstallCommandRequest
