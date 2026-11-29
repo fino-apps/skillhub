@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import "./skillhub.css";
 
 export default function WorkspacePage() {
-  return <main className="skillhub-shell">
+  return <main className="skillhub-shell workspace-shell">
     <div className="skillhub-heading"><h1>工作区</h1></div>
     <section className="workspace-placeholder" aria-labelledby="workspace-heading">
       <h2 id="workspace-heading">工作区功能尚未接入</h2>

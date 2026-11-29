@@ -285,7 +285,9 @@ export default function HomePage() {
     </div>
     {error && !error.pageToken && <div className="library-actions"><Failure error={error.message} /><button type="button" className="secondary" onClick={() => void load("")}>重试</button></div>}
     {!loading && !error && skills.length === 0 && <div className="skillhub-empty">
-      <p>{scope ? "没有匹配的 Skill" : "还没有 Skill"}</p>
+      <strong>{scope ? "没有匹配的技能" : "技能库还是空的"}</strong>
+      <p>{scope ? "试试调整搜索条件或清除筛选。" : "导入本机文件或 GitHub 仓库，开始整理技能。"}</p>
+      {scope && <button type="button" className="skillhub-text-button" onClick={() => updateFilters(new URLSearchParams())}>清除筛选</button>}
     </div>}
     {skills.length > 0 && <table className="skillhub-table library-table" aria-busy={loading}>
       <thead><tr>

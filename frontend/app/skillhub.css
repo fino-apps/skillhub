@@ -1,13 +1,11 @@
 .skillhub-shell { width: var(--site-content-width); max-width: 1120px; margin: 48px auto 80px; }
 .library-shell { margin-top: 24px; }
-.discover-shell { max-width: 760px; }
 .discover-section, .workspace-placeholder { display: grid; gap: 14px; max-width: 760px; padding-top: 20px; border-top: 1px solid var(--line); }
 .discover-section h2, .workspace-placeholder h2 { font-size: 16px; }
 .discover-section > p, .workspace-placeholder p { color: var(--muted); font-size: 14px; line-height: 1.6; }
 .discover-section a, .workspace-placeholder a { color: var(--accent); }
-.settings-shell { --settings-width: 760px; }
-.settings-heading { max-width: var(--settings-width); margin-bottom: 8px; }
-.settings-section { max-width: var(--settings-width); padding-top: 24px; }
+.settings-heading { max-width: 760px; }
+.settings-section { max-width: 760px; padding-top: 24px; }
 .settings-section h2 { margin: 0 0 12px; font-size: 16px; }
 .settings-list, .settings-tool-list { width: 100%; border-top: 1px solid var(--line); }
 .settings-row, .settings-tool-link { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 76px; padding: 14px 8px; border-bottom: 1px solid var(--line); }
@@ -26,6 +24,7 @@
 }
 .skillhub-heading, .library-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .skillhub-heading { justify-content: space-between; margin-bottom: 24px; }
+.settings-heading, .discover-shell .skillhub-heading, .workspace-shell .skillhub-heading { margin-bottom: 8px; }
 .skillhub-heading h1 { font-size: 26px; margin: 0; letter-spacing: -.03em; }
 .library-actions button:not(.skillhub-text-button), .skillhub-more, .github-form > button, .github-preview > button, .compare-panel form > button { padding: 0 14px; white-space: nowrap; }
 .skillhub-search { display: flex; align-items: center; gap: 10px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 0 12px; }
@@ -40,6 +39,8 @@
 .skillhub-entry a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
 .skillhub-empty { padding: 36px 0; color: var(--muted); font-size: 14px; }
 .skillhub-empty strong { color: var(--text); }
+.skillhub-empty p { margin-top: 6px; line-height: 1.5; }
+.skillhub-empty button { margin-top: 10px; }
 .skillhub-text-button { min-height: 0; padding: 0; border: 0; background: transparent; color: var(--accent); font-size: 13px; }
 .skillhub-text-button:hover { background: transparent; text-decoration: underline; }
 .skillhub-more { margin-top: 16px; }
