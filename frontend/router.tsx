@@ -53,6 +53,7 @@ export const router = createBrowserRouter([
     children: [
       { index: true, lazy: lazyPage(() => import("@/app/home-page")) },
       { path: "skills/:skillId", lazy: lazyPage(() => import("@/app/skill-detail")) },
+      { path: "settings", lazy: lazyPage(() => import("@/app/settings-page")) },
       { path: "console", lazy: lazyPage(() => import("@/app/console/page")) },
       { path: "issues", lazy: lazyPage(() => import("@/app/issues/page")) },
       { path: "*", Component: NotFoundPage },

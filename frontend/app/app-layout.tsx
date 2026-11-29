@@ -4,7 +4,6 @@ import { ThemeToggle } from "@/app/theme-toggle";
 import { isDesktop } from "@/lib/config";
 
 const projectTitle = isDesktop ? "SkillHub" : "skillhub | fino";
-const projectName = "skillhub";
 
 export default function AppLayout() {
   const { pathname } = useLocation();
@@ -14,26 +13,30 @@ export default function AppLayout() {
     document.title = pageTitle ? `${pageTitle} | ${projectTitle}` : projectTitle;
   }, [pathname]);
 
-  return (
-    <>
-      <header className="site-header">
-        <div className="site-header__inner">
-          <div className="site-branding">
-            <Link className="brand" to="/" aria-label="Fino home">
-              <img className="fino-logo" src="/fino-logo.png" alt="fino" />
-            </Link>
-            <Link className="product-label" to="/" title="Home">{projectName}</Link>
-          </div>
-          {!isDesktop && <nav className="site-tools" aria-label="开发工具">
-            <NavLink className="console-link" to="/console">API Console</NavLink>
-            <NavLink className="console-link" to="/issues">Issues</NavLink>
-          </nav>}
-          <nav className="site-nav" aria-label="Main navigation">
-            <ThemeToggle followSystem={isDesktop} />
-          </nav>
-        </div>
-      </header>
-      <Outlet />
-    </>
-  );
+  const inLibrary = pathname === "/" || pathname.startsWith("/skills/");
+  return <div className="desktop-app">
+      <aside className="desktop-sidebar">
+        <Link className="desktop-brand" to="/" aria-label="SkillHub 首页"><span>SkillHub</span><span aria-hidden="true">S</span></Link>
+        <nav className="desktop-navigation" aria-label="主导航">
+          <Link className="desktop-nav-link" to="/" aria-current={inLibrary ? "page" : undefined} title="技能库">
+            <span className="desktop-nav-icon" aria-hidden="true">▣</span><span className="desktop-nav-label">技能库</span>
+          </Link>
+          {!isDesktop && <>
+            <NavLink className="desktop-nav-link" to="/console" title="API Console">
+              <span className="desktop-nav-icon" aria-hidden="true">⌘</span><span className="desktop-nav-label">API Console</span>
+            </NavLink>
+            <NavLink className="desktop-nav-link" to="/issues" title="Issues">
+              <span className="desktop-nav-icon" aria-hidden="true">☷</span><span className="desktop-nav-label">Issues</span>
+            </NavLink>
+          </>}
+        </nav>
+        <nav className="desktop-sidebar-bottom" aria-label="应用设置">
+          {!isDesktop && <ThemeToggle />}
+          <NavLink className="desktop-nav-link" to="/settings" title="设置">
+            <span className="desktop-nav-icon" aria-hidden="true">⚙</span><span className="desktop-nav-label">设置</span>
+          </NavLink>
+        </nav>
+      </aside>
+      <div className="desktop-content">{isDesktop && <ThemeToggle followSystem />}<Outlet /></div>
+    </div>;
 }

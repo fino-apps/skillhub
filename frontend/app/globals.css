@@ -322,6 +322,36 @@ p {
   margin: 0;
 }
 
+.desktop-app { display: grid; grid-template-columns: 208px minmax(0, 1fr); min-height: 100vh; }
+.desktop-sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 0 12px 16px; border-right: 1px solid var(--line); background: var(--surface-muted); }
+.desktop-brand { display: flex; align-items: center; height: 60px; padding: 0 10px; color: var(--text); font-size: 18px; font-weight: 700; text-decoration: none; }
+.desktop-brand span:last-child { display: none; }
+.desktop-navigation, .desktop-sidebar-bottom { display: grid; gap: 4px; }
+.desktop-sidebar-bottom { margin-top: auto; }
+.desktop-sidebar-bottom .theme-toggle { justify-content: flex-start; padding-inline: 10px; }
+.desktop-nav-link { display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 10px; border-radius: 6px; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; }
+.desktop-nav-link:hover { background: var(--surface); color: var(--text); }
+.desktop-nav-link[aria-current="page"] { background: var(--surface); color: var(--accent-strong); }
+.desktop-nav-icon { width: 20px; text-align: center; font-size: 17px; }
+.desktop-content { min-width: 0; }
+.desktop-content .skillhub-shell { width: calc(100% - 48px); max-width: none; }
+.desktop-content .library-shell { margin-top: 12px; }
+.settings-section { display: grid; justify-items: start; gap: 12px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); }
+.settings-section h2 { font-size: 16px; }
+.settings-section p { color: var(--muted); font-size: 14px; }
+
+@media (max-width: 720px) {
+  .desktop-app { grid-template-columns: 60px minmax(0, 1fr); }
+  .desktop-sidebar { padding-inline: 8px; }
+  .desktop-brand { justify-content: center; padding: 0; }
+  .desktop-brand span:first-child, .desktop-nav-label { display: none; }
+  .desktop-brand span:last-child { display: inline; }
+  .desktop-nav-link { justify-content: center; padding: 0; }
+  .desktop-sidebar-bottom .theme-toggle { justify-content: center; padding: 0; }
+  .desktop-sidebar-bottom .theme-toggle span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .desktop-content .skillhub-shell { width: calc(100% - 32px); }
+}
+
 @media (max-width: 720px) {
   :root {
     --site-content-width: calc(100% - 32px);
