@@ -9,7 +9,7 @@ export default function AppLayout() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    const pageTitle = pathname === "/issues" ? "Issues" : pathname === "/console" ? "API Console" : "";
+    const pageTitle = pathname === "/issues" ? "Issues" : pathname === "/console" ? "API Console" : pathname === "/discover" ? "发现" : pathname === "/workspace" ? "工作区" : pathname === "/settings" ? "设置" : "";
     document.title = pageTitle ? `${pageTitle} | ${projectTitle}` : projectTitle;
   }, [pathname]);
 
@@ -21,6 +21,12 @@ export default function AppLayout() {
           <Link className="desktop-nav-link" to="/" aria-current={inLibrary ? "page" : undefined} title="技能库">
             <span className="desktop-nav-icon" aria-hidden="true">▣</span><span className="desktop-nav-label">技能库</span>
           </Link>
+          <NavLink className="desktop-nav-link" to="/discover" title="发现">
+            <span className="desktop-nav-icon" aria-hidden="true">◇</span><span className="desktop-nav-label">发现</span>
+          </NavLink>
+          <NavLink className="desktop-nav-link" to="/workspace" title="工作区">
+            <span className="desktop-nav-icon" aria-hidden="true">▢</span><span className="desktop-nav-label">工作区</span>
+          </NavLink>
           {!isDesktop && <>
             <NavLink className="desktop-nav-link" to="/console" title="API Console">
               <span className="desktop-nav-icon" aria-hidden="true">⌘</span><span className="desktop-nav-label">API Console</span>

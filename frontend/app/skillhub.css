@@ -1,5 +1,10 @@
 .skillhub-shell { width: var(--site-content-width); max-width: 1120px; margin: 48px auto 80px; }
 .library-shell { margin-top: 24px; }
+.discover-shell { max-width: 760px; }
+.discover-section, .workspace-placeholder { display: grid; gap: 14px; max-width: 760px; padding-top: 20px; border-top: 1px solid var(--line); }
+.discover-section h2, .workspace-placeholder h2 { font-size: 16px; }
+.discover-section > p, .workspace-placeholder p { color: var(--muted); font-size: 14px; line-height: 1.6; }
+.discover-section a, .workspace-placeholder a { color: var(--accent); }
 .skillhub-heading, .library-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .skillhub-heading { justify-content: space-between; margin-bottom: 24px; }
 .skillhub-heading h1 { font-size: 26px; margin: 0; letter-spacing: -.03em; }
