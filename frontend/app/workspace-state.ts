@@ -19,7 +19,7 @@ export function readWorkspaces(): WorkspaceState {
       const legacy = items.find((item) => item.id === "user");
       const preserved = items.filter((item) => !defaults.some((entry) => entry.id === item.id) && item.id !== "user");
       if (legacy?.path) preserved.unshift({ ...legacy, name: "原用户目录" });
-      const all = [...defaults, ...preserved];
+      const all = [...defaults.map((entry) => entry.id === "user-claude" ? { ...entry, path: items.find((item) => item.id === entry.id)?.path || "" } : entry), ...preserved];
       return { items: all, selected: all.some((item) => item.id === saved.selected) ? saved.selected : defaults[0].id };
     }
     const previous = JSON.parse(localStorage.getItem("skillhub-workspace-directories") || "{}");

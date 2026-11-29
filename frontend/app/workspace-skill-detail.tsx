@@ -35,7 +35,7 @@ export default function WorkspaceSkillDetail() {
     }
     const load = async () => {
       let root = workspace.path;
-      if (defaults.some((item) => item.id === workspace.id)) {
+      if (!root && defaults.some((item) => item.id === workspace.id)) {
         const response = await listUserWorkspaces<{ workspaces?: UserWorkspace[] }>({}, { signal: controller.signal });
         const found = response.workspaces?.find((item) => item.id === workspace.id);
         if (!found || found.missing || found.error) throw new Error(found?.error || "技能目录不存在");
