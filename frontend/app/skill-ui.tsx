@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { exportVersionToDirectory } from "@/generated/api-client";
 import { archiveURL, backendDirectoryLabel, canPickDirectory, message } from "./library-api";
 
-export function Dialog({ title, children, onClose, compact, className = "", disableClose = false }: {
-  title: string; children: ReactNode; onClose: () => void; compact?: boolean; className?: string; disableClose?: boolean;
+export function Dialog({ title, children, onClose, compact, className = "", disableClose = false, dismissOnBackdrop = false }: {
+  title: string; children: ReactNode; onClose: () => void; compact?: boolean; className?: string; disableClose?: boolean; dismissOnBackdrop?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -15,7 +15,11 @@ export function Dialog({ title, children, onClose, compact, className = "", disa
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
   }, []);
-  return <dialog ref={ref} className={`skillhub-dialog${compact ? " skillhub-dialog-compact" : ""} ${className}`} onClose={onClose} onCancel={(event) => { if (disableClose) event.preventDefault(); }} aria-labelledby={titleId}>
+  return <dialog ref={ref} className={`skillhub-dialog${compact ? " skillhub-dialog-compact" : ""} ${className}`} onClose={onClose} onClick={(event) => {
+    if (!dismissOnBackdrop || event.target !== event.currentTarget) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close();
+  }} onCancel={(event) => { if (disableClose) event.preventDefault(); }} aria-labelledby={titleId}>
     <div className="dialog-header">
       <h2 id={titleId}>{title}</h2>
       <button className="dialog-close" type="button" disabled={disableClose} onClick={() => ref.current?.close()} aria-label="关闭">×</button>

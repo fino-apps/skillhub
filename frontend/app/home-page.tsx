@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, listFacets, listSkills, repairVersion } from "@/generated/api-client";
 import GitHubIntake from "./github-intake";
 import LibraryBackup, { downloadLibraryBackup } from "./library-backup";
@@ -116,6 +116,7 @@ function LibraryToolbar({ params, facets, onChange, status, children }: {
 }
 
 export default function HomePage() {
+  const { libraryRevision } = useOutletContext<{ libraryRevision: number }>();
   const [params, setParams] = useSearchParams();
   const scope = params.toString();
   const initial = useRef(libraryNavigation.returning?.scope === scope ? libraryNavigation.returning : null);
@@ -160,7 +161,7 @@ export default function HomePage() {
       controller.abort();
       request.current?.abort();
     };
-  }, [scope, refresh]);
+  }, [scope, refresh, libraryRevision]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -168,7 +169,7 @@ export default function HomePage() {
       if (!controller.signal.aborted) setFacets({ ...result, sourceNames: result.sourceNames ?? [] });
     }, () => {});
     return () => controller.abort();
-  }, [refresh]);
+  }, [refresh, libraryRevision]);
 
   useEffect(() => {
     const source = selectedSource(params);

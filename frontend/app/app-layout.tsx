@@ -4,6 +4,7 @@ import { ThemeToggle } from "@/app/theme-toggle";
 import { isDesktop } from "@/lib/config";
 import { readWorkspaces, storageKey } from "./workspace-state";
 import { discoveryBoard, discoveryBoards } from "./discovery-boards";
+import SettingsDialog from "./settings-dialog";
 
 const projectTitle = isDesktop ? "SkillHub" : "skillhub | fino";
 
@@ -13,6 +14,8 @@ export default function AppLayout() {
   const [storageError, setStorageError] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(true);
   const [discoverOpen, setDiscoverOpen] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [libraryRevision, setLibraryRevision] = useState(0);
 
   useEffect(() => {
     try { localStorage.setItem(storageKey, JSON.stringify(state)); setStorageError(false); }
@@ -20,7 +23,7 @@ export default function AppLayout() {
   }, [state]);
 
   useEffect(() => {
-    const pageTitle = pathname === "/issues" ? "Issues" : pathname === "/console" ? "API Console" : pathname === "/discover" ? "发现" : pathname.startsWith("/workspace") ? "工作区" : pathname === "/settings" ? "设置" : "";
+    const pageTitle = pathname === "/issues" ? "Issues" : pathname === "/console" ? "API Console" : pathname === "/discover" ? "发现" : pathname.startsWith("/workspace") ? "工作区" : "";
     document.title = pageTitle ? `${pageTitle} | ${projectTitle}` : projectTitle;
   }, [pathname]);
 
@@ -64,12 +67,12 @@ export default function AppLayout() {
         </nav>
         <nav className="desktop-sidebar-bottom" aria-label="应用设置">
           {!isDesktop && <ThemeToggle />}
-          <Link className="desktop-nav-link" to="/settings" title="设置"
-            aria-current={pathname === "/settings" ? "page" : !isDesktop && (pathname === "/console" || pathname === "/issues") ? "location" : undefined}>
+          <button className="desktop-nav-link desktop-settings-button" type="button" title="设置" aria-label="设置" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}>
             <span className="desktop-nav-icon" aria-hidden="true">⚙</span><span className="desktop-nav-label">设置</span>
-          </Link>
+          </button>
         </nav>
       </aside>
-      <div className="desktop-content">{isDesktop && <ThemeToggle followSystem />}<Outlet context={{ state, setState, storageError }} /></div>
+      <div className="desktop-content">{isDesktop && <ThemeToggle followSystem />}<Outlet context={{ state, setState, storageError, libraryRevision }} /></div>
+      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} onImported={() => setLibraryRevision((revision) => revision + 1)} />}
     </div>;
 }

@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { Link, createBrowserRouter } from "react-router-dom";
+import { Link, Navigate, createBrowserRouter } from "react-router-dom";
 import AppLayout from "@/app/app-layout";
 
 type PageModule = { default: ComponentType };
@@ -56,7 +56,7 @@ export const router = createBrowserRouter([
       { path: "discover", lazy: lazyPage(() => import("@/app/discover-page")) },
       { path: "workspace", lazy: lazyPage(() => import("@/app/workspace-page")) },
       { path: "workspace/skill", lazy: lazyPage(() => import("@/app/workspace-skill-detail")) },
-      { path: "settings", lazy: lazyPage(() => import("@/app/settings-page")) },
+      { path: "settings", element: <Navigate to="/" replace /> },
       { path: "console", lazy: lazyPage(() => import("@/app/console/page")) },
       { path: "issues", lazy: lazyPage(() => import("@/app/issues/page")) },
       { path: "*", Component: NotFoundPage },

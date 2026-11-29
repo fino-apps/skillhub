@@ -330,6 +330,7 @@ p {
 .desktop-sidebar-bottom { margin-top: auto; }
 .desktop-sidebar-bottom .theme-toggle { justify-content: flex-start; padding-inline: 10px; }
 .desktop-nav-link { display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 10px; border-radius: 6px; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none; }
+.desktop-settings-button { width: 100%; border: 0; background: transparent; text-align: left; }
 .desktop-nav-link:hover { background: var(--surface); color: var(--text); }
 .desktop-nav-link[aria-current] { background: var(--surface); color: var(--accent-strong); }
 .desktop-nav-icon { width: 20px; text-align: center; font-size: 17px; }
