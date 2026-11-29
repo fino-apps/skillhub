@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
-import { scanProject } from "@/generated/api-client";
+import { listUserWorkspaces, scanProject } from "@/generated/api-client";
 import { canPickDirectory, message, pickDirectory, type Candidate } from "./library-api";
 import { Dialog } from "./skill-ui";
 import "./skillhub.css";
@@ -8,22 +7,31 @@ import "./skillhub.css";
 type Workspace = { id: string; name: string; scope: "user" | "project"; path: string };
 type WorkspaceState = { items: Workspace[]; selected: string };
 const storageKey = "skillhub-workspaces-v1";
-const userWorkspace: Workspace = { id: "user", name: "Codex 用户技能", scope: "user", path: "" };
+const defaults: Workspace[] = [
+  { id: "user-agents", name: "共享技能", scope: "user", path: "" },
+  { id: "user-codex", name: "Codex 用户技能", scope: "user", path: "" },
+  { id: "user-claude", name: "Claude 用户技能", scope: "user", path: "" },
+];
+type UserResult = { id: string; name: string; path: string; skills?: Candidate[]; missing?: boolean; error?: string };
 
 function readWorkspaces(): WorkspaceState {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
     if (saved && Array.isArray(saved.items)) {
       const items: Workspace[] = saved.items.filter((item: Workspace) => item && typeof item.id === "string" && typeof item.name === "string" && typeof item.path === "string" && (item.scope === "user" || item.scope === "project"));
-      if (!items.some((item) => item.id === "user")) items.unshift(userWorkspace);
-      return { items, selected: items.some((item) => item.id === saved.selected) ? saved.selected : "user" };
+      const legacy = items.find((item) => item.id === "user");
+      const preserved = items.filter((item) => !defaults.some((entry) => entry.id === item.id) && item.id !== "user");
+      if (legacy?.path) preserved.unshift({ ...legacy, name: "原用户目录" });
+      const all = [...defaults, ...preserved];
+      return { items: all, selected: all.some((item) => item.id === saved.selected) ? saved.selected : defaults[0].id };
     }
     const previous = JSON.parse(localStorage.getItem("skillhub-workspace-directories") || "{}");
-    const items: Workspace[] = [{ ...userWorkspace, path: typeof previous.user === "string" ? previous.user : "" }];
+    const items: Workspace[] = [...defaults];
+    if (typeof previous.user === "string" && previous.user) items.push({ id: "user", name: "原用户目录", scope: "user", path: previous.user });
     if (typeof previous.project === "string" && previous.project) items.push({ id: "legacy-project", name: "项目工作区", scope: "project", path: previous.project });
-    return { items, selected: "user" };
+    return { items, selected: defaults[0].id };
   } catch {
-    return { items: [userWorkspace], selected: "user" };
+    return { items: defaults, selected: defaults[0].id };
   }
 }
 
@@ -45,9 +53,28 @@ export default function WorkspacePage() {
   const [feedback, setFeedback] = useState("");
   const [notice, setNotice] = useState("");
   const [storageError, setStorageError] = useState(false);
+  const [userResults, setUserResults] = useState<UserResult[]>([]);
+  const [userLoading, setUserLoading] = useState(true);
+  const [userError, setUserError] = useState("");
+  const [userRevision, setUserRevision] = useState(0);
   const request = useRef(0);
   const selected = state.items.find((item) => item.id === state.selected) || state.items[0];
-  const invalidUserPath = selected.scope === "user" && !!selected.path && !isSkillDirectory(selected.path);
+  const defaultResult = userResults.find((item) => item.id === selected.id);
+  const defaultWorkspace = defaults.some((item) => item.id === selected.id);
+  const selectedPath = defaultWorkspace ? defaultResult?.path || "" : selected.path;
+  const invalidUserPath = selected.scope === "user" && !defaultWorkspace && !!selected.path && !isSkillDirectory(selected.path);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setUserLoading(true);
+    setUserError("");
+    listUserWorkspaces<{ workspaces?: UserResult[] }>({}, { signal: controller.signal }).then((response) => {
+      if (!controller.signal.aborted) setUserResults(response.workspaces ?? []);
+    }).catch((error) => {
+      if (!controller.signal.aborted) setUserError(`无法扫描默认目录：${message(error)}`);
+    }).finally(() => { if (!controller.signal.aborted) setUserLoading(false); });
+    return () => controller.abort();
+  }, [userRevision]);
 
   useEffect(() => {
     try { localStorage.setItem(storageKey, JSON.stringify(state)); setStorageError(false); }
@@ -103,9 +130,9 @@ export default function WorkspacePage() {
   }
 
   function remove() {
-    if (selected.scope === "user" || !window.confirm(`移除“${selected.name}”的工作区记录？项目目录和技能文件不会被删除。`)) return;
+    if (defaultWorkspace || !window.confirm(`移除“${selected.name}”的工作区记录？目录和技能文件不会被删除。`)) return;
     request.current += 1;
-    setState((previous) => ({ items: previous.items.filter((item) => item.id !== selected.id), selected: "user" }));
+    setState((previous) => ({ items: previous.items.filter((item) => item.id !== selected.id), selected: defaults[0].id }));
     setResult(null);
     setFeedback("");
     setBusy(false);
@@ -113,6 +140,7 @@ export default function WorkspacePage() {
   }
 
   async function scan() {
+    if (defaultWorkspace) { setUserRevision((value) => value + 1); return; }
     if (!selected.path) return;
     const current = ++request.current;
     setBusy(true);
@@ -130,7 +158,6 @@ export default function WorkspacePage() {
 
   return <main className="skillhub-shell workspace-shell">
     <div className="skillhub-heading"><h1>工作区</h1></div>
-    <p className="workspace-intro">记录并切换 Codex 用户级和项目级技能目录。切换工作区不会修改文件。</p>
     {storageError && <p className="skillhub-alert" role="alert">无法保存工作区记录，请检查浏览器存储权限。</p>}
     <div className="workspace-layout">
       <aside className="workspace-list" aria-label="工作区列表">
@@ -140,16 +167,18 @@ export default function WorkspacePage() {
         {state.items.filter((item) => item.scope === "project").map((item) => <button key={item.id} type="button" className="workspace-list-item" aria-current={item.id === selected.id ? "true" : undefined} onClick={() => select(item.id)}>{item.name}<small>{item.path}</small></button>)}
       </aside>
       <section className="workspace-detail" aria-label="工作区详情">
-        <div className="workspace-detail-heading"><div><h2>{selected.name}</h2><p>{invalidUserPath ? "目录类型待确认" : selected.scope === "user" ? "用户级" : "项目级"} · Codex</p></div><div className="workspace-actions"><button className="secondary" type="button" onClick={() => { setFeedback(""); setEditing({ ...selected }); }}>{selected.path ? "编辑" : "设置目录"}</button>{selected.scope === "project" && <button className="secondary" type="button" onClick={remove}>移除</button>}<button type="button" disabled={busy || !selected.path || invalidUserPath} onClick={() => void scan()}>{busy ? "扫描中…" : result ? "重新扫描" : "扫描"}</button></div></div>
-        <p className="workspace-target">目标目录：{selected.path ? <code>{selected.path}</code> : "尚未设置，请点击设置目录"}</p>
+        <div className="workspace-detail-heading"><div><h2>{selected.name}</h2><p>{invalidUserPath ? "目录类型待确认" : selected.scope === "user" ? "用户级" : "项目级"}</p></div><div className="workspace-actions">{!defaultWorkspace && <button className="secondary" type="button" onClick={() => { setFeedback(""); setEditing({ ...selected }); }}>{selected.path ? "编辑" : "设置目录"}</button>}{!defaultWorkspace && <button className="secondary" type="button" onClick={remove}>移除</button>}<button type="button" disabled={busy || (defaultWorkspace ? userLoading : !selected.path || invalidUserPath)} onClick={() => void scan()}>{busy || (defaultWorkspace && userLoading) ? "扫描中…" : defaultWorkspace || result ? "重新扫描" : "扫描"}</button></div></div>
+        <p className="workspace-target">目标目录：{selectedPath ? <code>{selectedPath}</code> : defaultWorkspace ? userError ? "无法获取目录" : "正在获取目录" : "尚未设置，请点击设置目录"}</p>
         {invalidUserPath && <div className="workspace-path-warning" role="status"><p>这个路径不是常见的用户级技能目录。如果它是项目根目录，请添加为项目工作区；用户级目录可设置为主目录下的 .agents/skills 或 .codex/skills。</p><button type="button" className="secondary" onClick={() => { setFeedback(""); setEditing({ id: crypto.randomUUID(), name: selected.path.replace(/\/+$/, "").split("/").pop() || "项目", scope: "project", path: projectTarget(selected.path) }); }}>添加为项目</button></div>}
-        <p className="skillhub-hint">扫描反映此目录中的文件，不代表 Codex 已加载；支持目标目录下的技能目录符号链接。</p>
         {feedback && !editing && <p className="skillhub-alert" role="alert">{feedback}</p>}
         {notice && !editing && <p className="workspace-notice" role="status">{notice}</p>}
-        {result ? <div className="workspace-results"><div className="workspace-summary"><strong>技能 · {result.skills.length}</strong><span>扫描于 {result.time.toLocaleString("zh-CN")}</span></div>
-          {result.skills.length ? <div className="workspace-table-wrap" tabIndex={0} aria-label="技能列表"><table className="skillhub-table"><thead><tr><th scope="col">技能</th><th scope="col">目录</th><th scope="col">描述</th></tr></thead><tbody>{result.skills.map((skill) => <tr className="skillhub-entry" key={skill.path}><td><strong>{skill.name}</strong></td><td><code>{skill.path || "."}</code></td><td>{skill.description || "—"}</td></tr>)}</tbody></table></div> : <div className="skillhub-empty"><strong>目录中没有发现技能</strong><p>确认目录中包含带有效 SKILL.md 的技能后重新扫描。</p></div>}
-        </div> : !invalidUserPath && <div className="skillhub-empty"><strong>{selected.path ? "扫描当前工作区" : "设置目标目录"}</strong><p>{selected.path ? "扫描后查看目标目录中实际保存的技能。" : "设置 Codex 技能目录后即可扫描。"}</p></div>}
-        <p className="skillhub-hint">版本部署和部署记录尚未接入。可先在<Link to="/">技能库</Link>中查看、导出已保存版本。</p>
+        {defaultWorkspace && userError && <p className="skillhub-alert" role="alert">{userError}</p>}
+        {defaultWorkspace && defaultResult?.missing && <div className="skillhub-empty"><strong>目录不存在</strong><p>该工具的用户技能目录尚未创建；不会自动创建目录。</p></div>}
+        {defaultWorkspace && defaultResult?.error && <p className="skillhub-alert" role="alert">{defaultResult.error}</p>}
+        {defaultWorkspace && defaultResult && !defaultResult.missing && !defaultResult.error && <div className="workspace-results"><div className="workspace-summary"><strong>技能 · {defaultResult.skills?.length ?? 0}</strong></div><SkillList skills={defaultResult.skills ?? []} /></div>}
+        {!defaultWorkspace && result ? <div className="workspace-results"><div className="workspace-summary"><strong>技能 · {result.skills.length}</strong><span>扫描于 {result.time.toLocaleString("zh-CN")}</span></div>
+          <SkillList skills={result.skills} />
+        </div> : !defaultWorkspace && !invalidUserPath && <div className="skillhub-empty"><strong>{selected.path ? "扫描当前工作区" : "设置目标目录"}</strong><p>{selected.path ? "扫描后查看目标目录中实际保存的技能。" : "设置 Codex 技能目录后即可扫描。"}</p></div>}
       </section>
     </div>
     {editing && <Dialog title={state.items.some((item) => item.id === editing.id) ? "编辑工作区" : "添加项目"} compact onClose={() => { setEditing(null); setFeedback(""); }}><form onSubmit={save} className="workspace-editor-form">
@@ -160,4 +189,9 @@ export default function WorkspacePage() {
       <div className="workspace-actions">{canPickDirectory && <button type="button" className="secondary" onClick={() => void chooseDirectory()}>{editing.scope === "project" ? "选择项目" : "选择目录"}</button>}<button type="button" className="secondary" onClick={() => { setEditing(null); setFeedback(""); }}>取消</button><button type="submit">保存</button></div>
     </form></Dialog>}
   </main>;
+}
+
+function SkillList({ skills }: { skills: Candidate[] }) {
+  if (!skills.length) return <div className="skillhub-empty"><strong>目录中没有发现技能</strong><p>确认目录中包含带有效 SKILL.md 的技能后重新扫描。</p></div>;
+  return <div className="workspace-table-wrap" tabIndex={0} aria-label="技能列表"><table className="skillhub-table"><thead><tr><th scope="col">技能</th><th scope="col">目录</th><th scope="col">描述</th></tr></thead><tbody>{skills.map((skill) => <tr className="skillhub-entry" key={skill.path}><td><strong>{skill.name}</strong></td><td><code>{skill.path || "."}</code></td><td>{skill.description || "—"}</td></tr>)}</tbody></table></div>;
 }

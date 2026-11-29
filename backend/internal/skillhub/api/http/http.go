@@ -242,6 +242,26 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "ListUserWorkspaces",
+			BindingName: "ListUserWorkspaces",
+			Method:      "GET",
+			Path:        "/skillhub/v1/workspaces/user",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ListUserWorkspacesEndpoint,
+					DecodeHTTPListUserWorkspacesRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "ListDiscovery",
 			BindingName: "ListDiscovery",
 			Method:      "GET",
@@ -1115,6 +1135,20 @@ func DecodeHTTPScanProjectRequest(_ context.Context, r *http.Request) (interface
 	queryParams := core.NewUrlQueryFrom(r.URL.Query())
 	_ = queryParams
 
+	return &req, nil
+}
+
+// DecodeHTTPListUserWorkspacesRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded listuserworkspaces request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPListUserWorkspacesRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ListUserWorkspacesRequest
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
 	return &req, nil
 }
 

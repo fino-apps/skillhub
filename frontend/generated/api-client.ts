@@ -241,6 +241,10 @@ export function scanProject<TResponse = unknown>(payload: ApiRequest = {}, optio
   return requestApi<TResponse>(apiRoutes.scanProject, payload, options);
 }
 
+export function listUserWorkspaces<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.listUserWorkspaces, payload, options);
+}
+
 export function listDiscovery<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.listDiscovery, payload, options);
 }

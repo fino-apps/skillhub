@@ -683,6 +683,16 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.ImportSkillResponse'
+  /skillhub/v1/workspaces/user:
+    get:
+      operationId: ListUserWorkspaces
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ListUserWorkspacesResponse'
 components:
   schemas:
     google.api.HttpBody:
@@ -1274,6 +1284,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.SkillView'
+    skillhub.v1.ListUserWorkspacesRequest:
+      title: skillhub.v1.ListUserWorkspacesRequest
+      type: object
+    skillhub.v1.ListUserWorkspacesResponse:
+      title: skillhub.v1.ListUserWorkspacesResponse
+      type: object
+      properties:
+        workspaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.UserWorkspace'
     skillhub.v1.ListVersionsRequest:
       title: skillhub.v1.ListVersionsRequest
       type: object
@@ -1612,6 +1633,24 @@ components:
             $ref: '#/components/schemas/skillhub.v1.SkillCandidate'
         uploadId:
           type: string
+    skillhub.v1.UserWorkspace:
+      title: skillhub.v1.UserWorkspace
+      type: object
+      properties:
+        error:
+          type: string
+        id:
+          type: string
+        missing:
+          type: boolean
+        name:
+          type: string
+        path:
+          type: string
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.SkillCandidate'
     skillhub.v1.VersionInput:
       title: skillhub.v1.VersionInput
       type: object

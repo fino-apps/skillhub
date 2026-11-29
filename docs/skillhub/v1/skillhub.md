@@ -263,6 +263,25 @@ POST /skillhub/v1/projects:scan
 | `skills` | `Array<skillhub.v1.SkillCandidate>` |  | 否 |  |  |
 
 
+## List User Workspaces
+
+### 请求路径
+
+```http
+GET /skillhub/v1/workspaces/user
+```
+
+### 请求参数
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `workspaces` | `Array<skillhub.v1.UserWorkspace>` |  | 否 |  |  |
+
+
 ## List Discovery
 
 ### 请求路径
@@ -1018,6 +1037,17 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `path` | `string` |  | 否 |  |  |
 | `name` | `string` |  | 否 |  |  |
 | `description` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.UserWorkspace`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  |  |
+| `name` | `string` |  | 否 |  |  |
+| `path` | `string` |  | 否 |  |  |
+| `skills` | `Array<skillhub.v1.SkillCandidate>` |  | 否 |  |  |
+| `missing` | `boolean` |  | 否 |  |  |
+| `error` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.DiscoverySkill`
 

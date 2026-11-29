@@ -144,6 +144,17 @@ export const apiRoutes = {
       projectPath: "",
     },
   },
+  listUserWorkspaces: {
+    service: "SkillhubService",
+    rpc: "ListUserWorkspaces",
+    binding: "ListUserWorkspaces",
+    method: "GET",
+    path: "/skillhub/v1/workspaces/user",
+    pathParams: [],
+    queryParams: [],
+    body: "",
+    defaultPayload: {},
+  },
   listDiscovery: {
     service: "SkillhubService",
     rpc: "ListDiscovery",

@@ -98,6 +98,12 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCScanProjectResponse,
 			serverOptions...,
 		),
+		listUserWorkspaces: grpctransport.NewServer(
+			endpoints.ListUserWorkspacesEndpoint,
+			DecodeGRPCListUserWorkspacesRequest,
+			EncodeGRPCListUserWorkspacesResponse,
+			serverOptions...,
+		),
 		listDiscovery: grpctransport.NewServer(
 			endpoints.ListDiscoveryEndpoint,
 			DecodeGRPCListDiscoveryRequest,
@@ -263,6 +269,7 @@ type grpcServer struct {
 	listVersions             grpctransport.Handler
 	createVersion            grpctransport.Handler
 	scanProject              grpctransport.Handler
+	listUserWorkspaces       grpctransport.Handler
 	listDiscovery            grpctransport.Handler
 	searchDiscovery          grpctransport.Handler
 	previewImport            grpctransport.Handler
@@ -354,6 +361,14 @@ func (s *grpcServer) ScanProject(ctx context.Context, req *pb.ScanProjectRequest
 		return nil, err
 	}
 	return rep.(*pb.ScanProjectResponse), nil
+}
+
+func (s *grpcServer) ListUserWorkspaces(ctx context.Context, req *pb.ListUserWorkspacesRequest) (*pb.ListUserWorkspacesResponse, error) {
+	_, rep, err := s.listUserWorkspaces.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ListUserWorkspacesResponse), nil
 }
 
 func (s *grpcServer) ListDiscovery(ctx context.Context, req *pb.ListDiscoveryRequest) (*pb.ListDiscoveryResponse, error) {
@@ -614,6 +629,13 @@ func DecodeGRPCScanProjectRequest(_ context.Context, grpcReq interface{}) (inter
 	return req, nil
 }
 
+// DecodeGRPCListUserWorkspacesRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ListUserWorkspaces request to a user-domain ListUserWorkspaces request. Primarily useful in a server.
+func DecodeGRPCListUserWorkspacesRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ListUserWorkspacesRequest)
+	return req, nil
+}
+
 // DecodeGRPCListDiscoveryRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC ListDiscovery request to a user-domain ListDiscovery request. Primarily useful in a server.
 func DecodeGRPCListDiscoveryRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -844,6 +866,13 @@ func EncodeGRPCCreateVersionResponse(_ context.Context, response interface{}) (i
 // user-domain ScanProject response to a gRPC ScanProject reply. Primarily useful in a server.
 func EncodeGRPCScanProjectResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.ScanProjectResponse)
+	return resp, nil
+}
+
+// EncodeGRPCListUserWorkspacesResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ListUserWorkspaces response to a gRPC ListUserWorkspaces reply. Primarily useful in a server.
+func EncodeGRPCListUserWorkspacesResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ListUserWorkspacesResponse)
 	return resp, nil
 }
 

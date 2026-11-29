@@ -779,3 +779,26 @@ func (s skillhubServer) FindGitHubSkill(ctx context.Context, in *pb.FindGitHubSk
 	}
 	return &pb.FindGitHubSkillResponse{SkillId: id}, nil
 }
+
+// ListUserWorkspaces implements Interface. fino:req-fields
+func (s skillhubServer) ListUserWorkspaces(ctx context.Context, in *pb.ListUserWorkspacesRequest) (*pb.ListUserWorkspacesResponse, error) {
+	logs.Ctx(ctx).Debugw("ListUserWorkspaces")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid list_user_workspaces request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	items, err := service.UserWorkspaces()
+	if err != nil {
+		return nil, rpcError(ctx, "ListUserWorkspaces", err)
+	}
+
+	workspaces := make([]*pb.UserWorkspace, 0, len(items))
+	for _, item := range items {
+		workspaces = append(workspaces, &pb.UserWorkspace{
+			Id: item.ID, Name: item.Name, Path: item.Path,
+			Skills: candidateViews(item.Skills), Missing: item.Missing, Error: item.Error,
+		})
+	}
+	return &pb.ListUserWorkspacesResponse{Workspaces: workspaces}, nil
+}
