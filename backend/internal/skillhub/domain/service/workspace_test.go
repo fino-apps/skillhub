@@ -35,3 +35,20 @@ func TestScanMoreThanImportBatch(t *testing.T) {
 		t.Fatalf("Scan() = %d items, %v, want 101 items", len(items), err)
 	}
 }
+
+func TestScanWorkspaceFollowsSkillLinks(t *testing.T) {
+	dir, target := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(target, "SKILL.md"), []byte("---\nname: linked\ndescription: Linked\n---\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, filepath.Join(dir, "linked")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(dir, "missing"), filepath.Join(dir, "broken")); err != nil {
+		t.Fatal(err)
+	}
+	items, err := ScanWorkspace(dir)
+	if err != nil || len(items) != 1 || items[0].Path != "linked" || items[0].Name != "linked" {
+		t.Fatalf("ScanWorkspace() = %#v, %v", items, err)
+	}
+}

@@ -205,7 +205,7 @@ func (s skillhubServer) ScanProject(ctx context.Context, in *pb.ScanProjectReque
 		return nil, rpcError(ctx, "ScanProject", err)
 	}
 
-	items, err := service.Scan(dir)
+	items, err := service.ScanWorkspace(dir)
 	if err != nil {
 		return nil, rpcError(ctx, "ScanProject", errcode.WrapPlatformBadRequest(err))
 	}

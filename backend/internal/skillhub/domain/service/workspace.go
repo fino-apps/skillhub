@@ -99,6 +99,41 @@ func Scan(dir string) ([]Candidate, error) {
 	return items, err
 }
 
+// ScanWorkspace also follows skill directory links directly under the target.
+func ScanWorkspace(dir string) ([]Candidate, error) {
+	items, err := Scan(dir)
+	if err != nil {
+		return nil, err
+	}
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	for _, entry := range entries {
+		if entry.Type()&os.ModeSymlink == 0 || strings.HasPrefix(entry.Name(), ".") {
+			continue
+		}
+		path := filepath.Join(dir, entry.Name())
+		resolved, err := filepath.EvalSymlinks(path)
+		if err != nil {
+			continue
+		}
+		info, err := os.Stat(resolved)
+		if err != nil || !info.IsDir() {
+			continue
+		}
+		linked, err := Scan(resolved)
+		if err != nil {
+			return nil, err
+		}
+		for _, item := range linked {
+			item.Path = filepath.ToSlash(filepath.Join(entry.Name(), item.Path))
+			items = append(items, item)
+		}
+	}
+	return items, nil
+}
+
 func Files(dir string) ([]string, error) {
 	var paths []string
 	err := filepath.WalkDir(dir, func(path string, entry fs.DirEntry, err error) error {
