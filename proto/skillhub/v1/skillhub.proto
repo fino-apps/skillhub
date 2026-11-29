@@ -305,6 +305,8 @@ message PreviewImportRequest {
   GitHubSource source = 1 [(fino.validate) = {required: true}];
   // 扫描仓库的 skills/ 集合。
   bool scan_collection = 2;
+  // 即使目录自身是 Skill，也递归扫描其中的其他 Skill。
+  bool scan_nested = 3;
 }
 
 message PreviewImportResponse {

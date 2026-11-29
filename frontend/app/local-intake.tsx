@@ -5,8 +5,8 @@ import { Failure } from "./skill-ui";
 
 const importLimit = 100;
 
-export function CandidatePicker({ items, selected, onChange, disabled, single }: {
-  items: Candidate[]; selected: string[]; onChange: (selection: string[]) => void; disabled?: boolean; single?: boolean;
+export function CandidatePicker({ items, selected, onChange, disabled, single, showPath }: {
+  items: Candidate[]; selected: string[]; onChange: (selection: string[]) => void; disabled?: boolean; single?: boolean; showPath?: boolean;
 }) {
   const group = useId();
   return <fieldset className="candidate-picker">
@@ -27,7 +27,7 @@ export function CandidatePicker({ items, selected, onChange, disabled, single }:
           <input type={single ? "radio" : "checkbox"} name={group} checked={checked}
             disabled={disabled || (!checked && selected.length >= importLimit)}
             onChange={() => onChange(single ? [path] : checked ? selected.filter((value) => value !== path) : [...selected, path])} />
-          <span><strong>{item.name}</strong><span className="candidate-description">{item.description}</span></span>
+          <span><strong>{item.name}</strong><span className="candidate-description">{item.description}</span>{showPath && <small>{path || "仓库根目录"}</small>}</span>
         </label></li>;
       })}
     </ul>
@@ -44,18 +44,19 @@ export function ImportFeedback({ result }: { result: ImportResult | null }) {
   </div>;
 }
 
-export function ImportMetadataFields({ categories, existingTags, defaultSource, defaultUrl, disabled }: {
-  categories: string[]; existingTags: string[]; defaultSource: string; defaultUrl?: string; disabled: boolean;
+export function ImportMetadataFields({ categories, existingTags, defaultSource, defaultUrl, disabled, initiallyOpen = false }: {
+  categories: string[]; existingTags: string[]; defaultSource: string; defaultUrl?: string; disabled: boolean; initiallyOpen?: boolean;
 }) {
   const hintId = useId();
   const categoriesId = useId();
   const tagsId = useId();
   const [summary, setSummary] = useState("");
+  const [open, setOpen] = useState(initiallyOpen);
   const [tagPrefix, setTagPrefix] = useState("");
   const enteredTags = new Set(tagsFrom(tagPrefix));
   const suggestedTags = existingTags.filter((tag) => !enteredTags.has(tag) && !/[,，\n]/.test(tag));
 
-  return <details className="skill-disclosure file-import-metadata" onChange={(event) => {
+  return <details className="skill-disclosure file-import-metadata" open={open} onToggle={(event) => setOpen(event.currentTarget.open)} onChange={(event) => {
     const form = event.currentTarget.closest("form");
     if (!form) return;
     const { category, tags, purpose, upstreamName, upstreamUrl, notes } = importMetadataValues(form);

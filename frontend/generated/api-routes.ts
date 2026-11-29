@@ -186,6 +186,7 @@ export const apiRoutes = {
         ref: "",
       },
       scanCollection: false,
+      scanNested: false,
     },
   },
   importSkill: {

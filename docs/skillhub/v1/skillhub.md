@@ -329,6 +329,7 @@ POST /skillhub/v1/imports:preview
 |---|---|---|---|---|---|
 | `source` | `skillhub.v1.GitHubSource` |  | 是 |  |  |
 | `scanCollection` | `boolean` |  | 否 |  | 扫描仓库的 skills/ 集合。 |
+| `scanNested` | `boolean` |  | 否 |  | 即使目录自身是 Skill，也递归扫描其中的其他 Skill。 |
 
 ### 返回值
 

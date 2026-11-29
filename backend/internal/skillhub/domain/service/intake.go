@@ -35,7 +35,7 @@ type Upload struct {
 	Items []Candidate
 }
 
-func PreviewGitHub(ctx context.Context, source Source, collection bool) (*Preview, error) {
+func PreviewGitHub(ctx context.Context, source Source, collection, scanNested bool) (*Preview, error) {
 	root, commit, clean, err := Checkout(ctx, source.Repository, source.Ref)
 	if err != nil {
 		return nil, invalid(err)
@@ -46,11 +46,15 @@ func PreviewGitHub(ctx context.Context, source Source, collection bool) (*Previe
 		path = "skills"
 	}
 
+	return previewGitHubDirectory(root, path, commit, collection, scanNested)
+}
+
+func previewGitHubDirectory(root, path, commit string, collection, scanNested bool) (*Preview, error) {
 	dir, err := Within(root, path)
 	if err != nil {
 		return nil, invalid(err)
 	}
-	if !collection {
+	if !collection && !scanNested {
 		if manifest, err := ReadManifest(dir); err == nil {
 			return &Preview{Commit: commit, Items: []Candidate{{Path: path, Manifest: manifest}}}, nil
 		}

@@ -1288,6 +1288,9 @@ components:
         scanCollection:
           description: 扫描仓库的 skills/ 集合。
           type: boolean
+        scanNested:
+          description: 即使目录自身是 Skill，也递归扫描其中的其他 Skill。
+          type: boolean
         source:
           $ref: '#/components/schemas/skillhub.v1.GitHubSource'
       required:

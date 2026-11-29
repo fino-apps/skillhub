@@ -217,7 +217,7 @@ func (s skillhubServer) ScanProject(ctx context.Context, in *pb.ScanProjectReque
 	}, nil
 }
 
-// PreviewImport implements Interface. fino:req-fields 1=Source,2=ScanCollection
+// PreviewImport implements Interface. fino:req-fields 1=Source,2=ScanCollection,3=ScanNested
 func (s skillhubServer) PreviewImport(ctx context.Context, in *pb.PreviewImportRequest) (*pb.PreviewImportResponse, error) {
 	logs.Ctx(ctx).Debugw("PreviewImport")
 	if in == nil {
@@ -232,7 +232,7 @@ func (s skillhubServer) PreviewImport(ctx context.Context, in *pb.PreviewImportR
 		Ref:        source.GetRef(),
 	}
 
-	result, err := service.PreviewGitHub(ctx, input, in.GetScanCollection())
+	result, err := service.PreviewGitHub(ctx, input, in.GetScanCollection(), in.GetScanNested())
 	if err != nil {
 		return nil, rpcError(ctx, "PreviewImport", err)
 	}
