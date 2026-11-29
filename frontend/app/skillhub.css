@@ -523,8 +523,8 @@
 .workspace-summary span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .workspace-table-wrap { overflow-x: auto; }
 .workspace-table-wrap table { min-width: 0; }
-.workspace-table-wrap th:first-child { width: 25%; }
-.workspace-table-wrap th:nth-child(2) { width: 25%; }
+.workspace-table-wrap table:not(.workspace-skill-table) th:first-child { width: 25%; }
+.workspace-table-wrap table:not(.workspace-skill-table) th:nth-child(2) { width: 25%; }
 .workspace-notice { color: var(--text); font-size: 13px; }
 .workspace-path-warning { padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
 .workspace-path-warning p { margin: 0 0 10px; color: var(--muted); font-size: 13px; line-height: 1.5; }
