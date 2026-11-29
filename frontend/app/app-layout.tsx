@@ -1,12 +1,21 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ThemeToggle } from "@/app/theme-toggle";
 import { isDesktop } from "@/lib/config";
+import { readWorkspaces, storageKey } from "./workspace-state";
 
 const projectTitle = isDesktop ? "SkillHub" : "skillhub | fino";
 
 export default function AppLayout() {
   const { pathname } = useLocation();
+  const [state, setState] = useState(readWorkspaces);
+  const [storageError, setStorageError] = useState(false);
+  const [workspaceOpen, setWorkspaceOpen] = useState(true);
+
+  useEffect(() => {
+    try { localStorage.setItem(storageKey, JSON.stringify(state)); setStorageError(false); }
+    catch { setStorageError(true); }
+  }, [state]);
 
   useEffect(() => {
     const pageTitle = pathname === "/issues" ? "Issues" : pathname === "/console" ? "API Console" : pathname === "/discover" ? "发现" : pathname === "/workspace" ? "工作区" : pathname === "/settings" ? "设置" : "";
@@ -24,9 +33,22 @@ export default function AppLayout() {
           <NavLink className="desktop-nav-link" to="/discover" title="发现">
             <span className="desktop-nav-icon" aria-hidden="true">◇</span><span className="desktop-nav-label">发现</span>
           </NavLink>
-          <NavLink className="desktop-nav-link" to="/workspace" title="工作区">
-            <span className="desktop-nav-icon" aria-hidden="true">▢</span><span className="desktop-nav-label">工作区</span>
-          </NavLink>
+          <div className="workspace-nav">
+            <div className="workspace-nav-heading">
+              <NavLink className="desktop-nav-link" to="/workspace" title="工作区" onClick={() => setWorkspaceOpen(true)}>
+                <span className="desktop-nav-icon" aria-hidden="true">▢</span><span className="desktop-nav-label">工作区</span>
+              </NavLink>
+              <button className="workspace-nav-toggle" type="button" aria-expanded={workspaceOpen} aria-controls="workspace-navigation" aria-label={workspaceOpen ? "收起工作区" : "展开工作区"} onClick={() => setWorkspaceOpen((open) => !open)}>
+                <svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m6 4 4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
+            </div>
+            <div className="workspace-nav-list" id="workspace-navigation" hidden={!workspaceOpen}>
+              <div className="workspace-nav-group">用户级</div>
+              {state.items.filter((item) => item.scope === "user").map((item) => <Link className="workspace-nav-item" key={item.id} to="/workspace" title={item.path ? `${item.name} — ${item.path}` : item.name} aria-current={pathname === "/workspace" && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>{item.name}</Link>)}
+              <div className="workspace-nav-group workspace-nav-group-project"><span>项目</span><Link to="/workspace?add=project" aria-label="添加项目" title="添加项目">＋</Link></div>
+              <div className="workspace-nav-projects">{state.items.filter((item) => item.scope === "project").map((item) => <Link className="workspace-nav-item" key={item.id} to="/workspace" title={item.path ? `${item.name} — ${item.path}` : item.name} aria-current={pathname === "/workspace" && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>{item.name}</Link>)}</div>
+            </div>
+          </div>
         </nav>
         <nav className="desktop-sidebar-bottom" aria-label="应用设置">
           {!isDesktop && <ThemeToggle />}
@@ -36,6 +58,6 @@ export default function AppLayout() {
           </Link>
         </nav>
       </aside>
-      <div className="desktop-content">{isDesktop && <ThemeToggle followSystem />}<Outlet /></div>
+      <div className="desktop-content">{isDesktop && <ThemeToggle followSystem />}<Outlet context={{ state, setState, storageError }} /></div>
     </div>;
 }

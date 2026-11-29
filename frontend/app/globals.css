@@ -333,6 +333,23 @@ p {
 .desktop-nav-link:hover { background: var(--surface); color: var(--text); }
 .desktop-nav-link[aria-current] { background: var(--surface); color: var(--accent-strong); }
 .desktop-nav-icon { width: 20px; text-align: center; font-size: 17px; }
+.workspace-nav-heading { display: flex; align-items: center; min-width: 0; border-radius: 6px; }
+.workspace-nav-heading:hover, .workspace-nav-heading:has(.desktop-nav-link[aria-current]) { background: var(--surface); }
+.workspace-nav-heading > .desktop-nav-link { flex: 1; min-width: 0; background: transparent; }
+.workspace-nav-heading > .desktop-nav-link:hover, .workspace-nav-heading > .desktop-nav-link[aria-current] { background: transparent; }
+.workspace-nav-toggle { display: grid; flex: none; place-items: center; width: 32px; height: 32px; min-height: 32px; margin-right: 3px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted); }
+.workspace-nav-toggle:hover { background: var(--surface-muted); color: var(--text); }
+.workspace-nav-toggle svg { width: 16px; height: 16px; transition: transform 150ms ease; }
+.workspace-nav-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.workspace-nav-list { max-height: min(48vh, 420px); overflow-y: auto; margin: 2px 0 6px; padding: 0 0 2px 32px; }
+.workspace-nav-group { padding: 12px 8px 5px; color: var(--text); font-size: 12px; font-weight: 700; }
+.workspace-nav-group-project { display: flex; min-height: 36px; align-items: center; justify-content: space-between; margin-top: 8px; padding-block: 8px 2px; border-top: 1px solid var(--line); }
+.workspace-nav-group-project a { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 5px; color: var(--muted); font-size: 17px; line-height: 1; text-decoration: none; }
+.workspace-nav-group-project a:hover { background: var(--surface); color: var(--text); }
+.workspace-nav-item { display: block; min-width: 0; padding: 7px 8px; border-radius: 5px; color: var(--muted); font-size: 13px; line-height: 1.35; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-nav-item:hover { background: var(--surface); color: var(--text); }
+.workspace-nav-item[aria-current] { color: var(--text); background: var(--surface); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .workspace-nav-toggle svg { transition: none; } }
 .desktop-content { min-width: 0; }
 .desktop-content .skillhub-shell { width: calc(100% - 48px); max-width: none; }
 .desktop-content .skill-detail-shell { max-width: 1120px; margin-inline: 24px; }
@@ -345,6 +362,7 @@ p {
   .desktop-brand span:first-child, .desktop-nav-label { display: none; }
   .desktop-brand span:last-child { display: inline; }
   .desktop-nav-link { justify-content: center; padding: 0; }
+  .workspace-nav-toggle, .workspace-nav-list { display: none; }
   .desktop-sidebar-bottom .theme-toggle { justify-content: center; padding: 0; }
   .desktop-sidebar-bottom .theme-toggle span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
   .desktop-content .skillhub-shell { width: calc(100% - 32px); }

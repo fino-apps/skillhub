@@ -502,13 +502,8 @@
 .workspace-path-warning { padding: 12px; border: 1px solid var(--line); border-radius: 6px; }
 .workspace-path-warning p { margin: 0 0 10px; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .workspace-path-warning button { padding-inline: 12px; }
-.workspace-layout { display: grid; grid-template-columns: minmax(160px, 210px) minmax(0, 1fr); gap: 28px; margin-top: 28px; }
-.workspace-list { border-right: 1px solid var(--line); padding-right: 16px; }
-.workspace-list h2 { margin: 0; color: var(--muted); font-size: 12px; }
-.workspace-list-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 24px; }
-.workspace-list-item { display: block; width: 100%; min-height: 38px; margin-top: 6px; padding: 8px; overflow-wrap: anywhere; text-align: left; border: 0; background: transparent; color: var(--text); font-size: 13px; }
-.workspace-list-item[aria-current="true"] { background: var(--surface-muted); }
-.workspace-list-item small { display: block; margin-top: 4px; color: var(--muted); font-weight: 400; overflow-wrap: anywhere; }
+.workspace-layout { margin-top: 28px; }
+.workspace-mobile-switch { display: none; }
 .workspace-detail { min-width: 0; }
 .workspace-detail-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 12px; }
 .workspace-detail-heading h2 { margin: 0; font-size: 18px; }
@@ -519,7 +514,13 @@
 .workspace-editor-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
 .workspace-editor-form input { min-width: 0; width: 100%; }
 .workspace-editor-form p { margin: 0; }
-@media (max-width: 1000px) { .workspace-layout { grid-template-columns: 1fr; gap: 20px; } .workspace-list { border-right: 0; border-bottom: 1px solid var(--line); padding: 0 0 16px; } }
+@media (max-width: 720px) {
+  .workspace-mobile-switch { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 20px; }
+  .workspace-mobile-switch label { display: grid; flex: 1 1 180px; gap: 6px; min-width: 0; font-size: 13px; font-weight: 600; }
+  .workspace-mobile-switch select { width: 100%; min-width: 0; }
+  .workspace-mobile-switch button { padding-inline: 12px; }
+  .workspace-layout { margin-top: 24px; }
+}
 @media (max-width: 600px) {
   .workspace-table-wrap thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
   .workspace-table-wrap tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }

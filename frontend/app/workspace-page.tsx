@@ -1,39 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useOutletContext, useSearchParams } from "react-router-dom";
+import { defaults, type Workspace, type WorkspaceContext } from "./workspace-state";
 import { listUserWorkspaces, scanProject } from "@/generated/api-client";
 import { canPickDirectory, message, pickDirectory, type Candidate } from "./library-api";
 import { Dialog } from "./skill-ui";
 import "./skillhub.css";
 
-type Workspace = { id: string; name: string; scope: "user" | "project"; path: string };
-type WorkspaceState = { items: Workspace[]; selected: string };
-const storageKey = "skillhub-workspaces-v1";
-const defaults: Workspace[] = [
-  { id: "user-agents", name: "共享技能", scope: "user", path: "" },
-  { id: "user-codex", name: "Codex 用户技能", scope: "user", path: "" },
-  { id: "user-claude", name: "Claude 用户技能", scope: "user", path: "" },
-];
 type UserResult = { id: string; name: string; path: string; skills?: Candidate[]; missing?: boolean; error?: string };
-
-function readWorkspaces(): WorkspaceState {
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
-    if (saved && Array.isArray(saved.items)) {
-      const items: Workspace[] = saved.items.filter((item: Workspace) => item && typeof item.id === "string" && typeof item.name === "string" && typeof item.path === "string" && (item.scope === "user" || item.scope === "project"));
-      const legacy = items.find((item) => item.id === "user");
-      const preserved = items.filter((item) => !defaults.some((entry) => entry.id === item.id) && item.id !== "user");
-      if (legacy?.path) preserved.unshift({ ...legacy, name: "原用户目录" });
-      const all = [...defaults, ...preserved];
-      return { items: all, selected: all.some((item) => item.id === saved.selected) ? saved.selected : defaults[0].id };
-    }
-    const previous = JSON.parse(localStorage.getItem("skillhub-workspace-directories") || "{}");
-    const items: Workspace[] = [...defaults];
-    if (typeof previous.user === "string" && previous.user) items.push({ id: "user", name: "原用户目录", scope: "user", path: previous.user });
-    if (typeof previous.project === "string" && previous.project) items.push({ id: "legacy-project", name: "项目工作区", scope: "project", path: previous.project });
-    return { items, selected: defaults[0].id };
-  } catch {
-    return { items: defaults, selected: defaults[0].id };
-  }
-}
 
 function projectTarget(root: string) {
   const path = root.replace(/\/+$/, "");
@@ -46,13 +19,13 @@ function isSkillDirectory(path: string) {
 }
 
 export default function WorkspacePage() {
-  const [state, setState] = useState(readWorkspaces);
+  const { state, setState, storageError } = useOutletContext<WorkspaceContext>();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [editing, setEditing] = useState<Workspace | null>(null);
   const [result, setResult] = useState<{ path: string; skills: Candidate[]; time: Date } | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [notice, setNotice] = useState("");
-  const [storageError, setStorageError] = useState(false);
   const [userResults, setUserResults] = useState<UserResult[]>([]);
   const [userLoading, setUserLoading] = useState(true);
   const [userError, setUserError] = useState("");
@@ -77,20 +50,19 @@ export default function WorkspacePage() {
   }, [userRevision]);
 
   useEffect(() => {
-    try { localStorage.setItem(storageKey, JSON.stringify(state)); setStorageError(false); }
-    catch { setStorageError(true); }
-  }, [state]);
-
-  function select(id: string) {
-    if (id === state.selected && !editing) return;
     request.current += 1;
     setBusy(false);
     setResult(null);
     setFeedback("");
     setNotice("");
     setEditing(null);
-    setState((previous) => ({ ...previous, selected: id }));
-  }
+  }, [state.selected]);
+
+  useEffect(() => {
+    if (searchParams.get("add") !== "project") return;
+    setEditing({ id: crypto.randomUUID(), name: "", scope: "project", path: "" });
+    setSearchParams((previous) => { const next = new URLSearchParams(previous); next.delete("add"); return next; }, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   async function chooseDirectory() {
     if (!editing) return;
@@ -159,13 +131,14 @@ export default function WorkspacePage() {
   return <main className="skillhub-shell workspace-shell">
     <div className="skillhub-heading"><h1>工作区</h1></div>
     {storageError && <p className="skillhub-alert" role="alert">无法保存工作区记录，请检查浏览器存储权限。</p>}
+    <div className="workspace-mobile-switch">
+      <label>工作区<select value={state.selected} onChange={(event) => setState((previous) => ({ ...previous, selected: event.target.value }))}>
+        <optgroup label="用户级">{state.items.filter((item) => item.scope === "user").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
+        <optgroup label="项目">{state.items.filter((item) => item.scope === "project").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
+      </select></label>
+      <button type="button" className="secondary" onClick={() => { setFeedback(""); setEditing({ id: crypto.randomUUID(), name: "", scope: "project", path: "" }); }}>添加项目</button>
+    </div>
     <div className="workspace-layout">
-      <aside className="workspace-list" aria-label="工作区列表">
-        <h2>用户级</h2>
-        {state.items.filter((item) => item.scope === "user").map((item) => <button key={item.id} type="button" className="workspace-list-item" aria-current={item.id === selected.id ? "true" : undefined} onClick={() => select(item.id)}>{item.name}</button>)}
-        <div className="workspace-list-heading"><h2>项目</h2><button type="button" className="skillhub-text-button" onClick={() => { setFeedback(""); setEditing({ id: crypto.randomUUID(), name: "", scope: "project", path: "" }); }}>＋ 添加</button></div>
-        {state.items.filter((item) => item.scope === "project").map((item) => <button key={item.id} type="button" className="workspace-list-item" aria-current={item.id === selected.id ? "true" : undefined} onClick={() => select(item.id)}>{item.name}<small>{item.path}</small></button>)}
-      </aside>
       <section className="workspace-detail" aria-label="工作区详情">
         <div className="workspace-detail-heading"><div><h2>{selected.name}</h2><p>{invalidUserPath ? "目录类型待确认" : selected.scope === "user" ? "用户级" : "项目级"}</p></div><div className="workspace-actions">{!defaultWorkspace && <button className="secondary" type="button" onClick={() => { setFeedback(""); setEditing({ ...selected }); }}>{selected.path ? "编辑" : "设置目录"}</button>}{!defaultWorkspace && <button className="secondary" type="button" onClick={remove}>移除</button>}<button type="button" disabled={busy || (defaultWorkspace ? userLoading : !selected.path || invalidUserPath)} onClick={() => void scan()}>{busy || (defaultWorkspace && userLoading) ? "扫描中…" : defaultWorkspace || result ? "重新扫描" : "扫描"}</button></div></div>
         <p className="workspace-target">目标目录：{selectedPath ? <code>{selectedPath}</code> : defaultWorkspace ? userError ? "无法获取目录" : "正在获取目录" : "尚未设置，请点击设置目录"}</p>
