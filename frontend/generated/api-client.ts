@@ -245,6 +245,14 @@ export function getWorkspaceSkill<TResponse = unknown>(payload: ApiRequest = {},
   return requestApi<TResponse>(apiRoutes.getWorkspaceSkill, payload, options);
 }
 
+export function previewWorkspaceImport<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.previewWorkspaceImport, payload, options);
+}
+
+export function commitWorkspaceImport<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.commitWorkspaceImport, payload, options);
+}
+
 export function listUserWorkspaces<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.listUserWorkspaces, payload, options);
 }

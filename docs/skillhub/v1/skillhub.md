@@ -295,6 +295,65 @@ GET /skillhub/v1/workspaces/skill
 | `tooLarge` | `boolean` |  | 否 |  |  |
 
 
+## Preview Workspace Import
+
+### 请求路径
+
+```http
+POST /skillhub/v1/workspaces/import:preview
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `directory` | `string` |  | 是 |  | 最大长度为 2048 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `name` | `string` |  | 否 |  |  |
+| `digest` | `string` |  | 否 |  |  |
+| `revision` | `string` |  | 否 |  |  |
+| `candidates` | `Array<skillhub.v1.WorkspaceImportCandidate>` |  | 否 |  |  |
+
+
+## Commit Workspace Import
+
+### 请求路径
+
+```http
+POST /skillhub/v1/workspaces/import:commit
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `directory` | `string` |  | 是 |  | 最大长度为 2048 |
+| `digest` | `string` |  | 是 |  | 最小长度为 64；最大长度为 64 |
+| `revision` | `string` |  | 是 |  | 最小长度为 64；最大长度为 64 |
+| `action` | `string` |  | 是 |  | new、version 或 skip。；最大长度为 16 |
+| `targetSkillId` | `string` |  | 否 |  | UUID |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `skillId` | `string` |  | 否 |  |  |
+| `versionId` | `string` |  | 否 |  |  |
+| `created` | `boolean` |  | 否 |  |  |
+
+
 ## List User Workspaces
 
 ### 请求路径
@@ -1069,6 +1128,19 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `path` | `string` |  | 否 |  |  |
 | `name` | `string` |  | 否 |  |  |
 | `description` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.WorkspaceImportCandidate`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `skillId` | `string` |  | 否 |  |  |
+| `name` | `string` |  | 否 |  |  |
+| `source` | `string` |  | 否 |  |  |
+| `sameSource` | `boolean` |  | 否 |  |  |
+| `sameName` | `boolean` |  | 否 |  |  |
+| `matchingVersionId` | `string` |  | 否 |  |  |
+| `snapshotAvailable` | `boolean` |  | 否 |  |  |
+| `defaultVersionId` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.UserWorkspace`
 

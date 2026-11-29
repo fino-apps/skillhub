@@ -47,6 +47,14 @@ service SkillhubService {
     option (google.api.http) = {get: "/skillhub/v1/workspaces/skill"};
   }
 
+  rpc PreviewWorkspaceImport(PreviewWorkspaceImportRequest) returns (PreviewWorkspaceImportResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/workspaces/import:preview" body: "*"};
+  }
+
+  rpc CommitWorkspaceImport(CommitWorkspaceImportRequest) returns (CommitWorkspaceImportResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/workspaces/import:commit" body: "*"};
+  }
+
   rpc ListUserWorkspaces(ListUserWorkspacesRequest) returns (ListUserWorkspacesResponse) {
     option (google.api.http) = {get: "/skillhub/v1/workspaces/user"};
   }
@@ -325,6 +333,39 @@ message GetWorkspaceSkillResponse {
   int32 size = 5;
   bool binary = 6;
   bool too_large = 7;
+}
+
+message PreviewWorkspaceImportRequest {
+  string directory = 1 [(fino.validate) = {required: true max: 2048}];
+}
+message WorkspaceImportCandidate {
+  string skill_id = 1;
+  string name = 2;
+  string source = 3;
+  bool same_source = 4;
+  bool same_name = 5;
+  string matching_version_id = 6;
+  bool snapshot_available = 7;
+  string default_version_id = 8;
+}
+message PreviewWorkspaceImportResponse {
+  string name = 1;
+  string digest = 2;
+  string revision = 3;
+  repeated WorkspaceImportCandidate candidates = 4;
+}
+message CommitWorkspaceImportRequest {
+  string directory = 1 [(fino.validate) = {required: true max: 2048}];
+  string digest = 2 [(fino.validate) = {required: true min: 64 max: 64}];
+  string revision = 3 [(fino.validate) = {required: true min: 64 max: 64}];
+  // new、version 或 skip。
+  string action = 4 [(fino.validate) = {required: true max: 16}];
+  string target_skill_id = 5 [(fino.validate) = {omitempty: true uuid: true}];
+}
+message CommitWorkspaceImportResponse {
+  string skill_id = 1;
+  string version_id = 2;
+  bool created = 3;
 }
 
 message ListUserWorkspacesRequest {}

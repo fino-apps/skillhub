@@ -104,6 +104,18 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCGetWorkspaceSkillResponse,
 			serverOptions...,
 		),
+		previewWorkspaceImport: grpctransport.NewServer(
+			endpoints.PreviewWorkspaceImportEndpoint,
+			DecodeGRPCPreviewWorkspaceImportRequest,
+			EncodeGRPCPreviewWorkspaceImportResponse,
+			serverOptions...,
+		),
+		commitWorkspaceImport: grpctransport.NewServer(
+			endpoints.CommitWorkspaceImportEndpoint,
+			DecodeGRPCCommitWorkspaceImportRequest,
+			EncodeGRPCCommitWorkspaceImportResponse,
+			serverOptions...,
+		),
 		listUserWorkspaces: grpctransport.NewServer(
 			endpoints.ListUserWorkspacesEndpoint,
 			DecodeGRPCListUserWorkspacesRequest,
@@ -276,6 +288,8 @@ type grpcServer struct {
 	createVersion            grpctransport.Handler
 	scanProject              grpctransport.Handler
 	getWorkspaceSkill        grpctransport.Handler
+	previewWorkspaceImport   grpctransport.Handler
+	commitWorkspaceImport    grpctransport.Handler
 	listUserWorkspaces       grpctransport.Handler
 	listDiscovery            grpctransport.Handler
 	searchDiscovery          grpctransport.Handler
@@ -376,6 +390,22 @@ func (s *grpcServer) GetWorkspaceSkill(ctx context.Context, req *pb.GetWorkspace
 		return nil, err
 	}
 	return rep.(*pb.GetWorkspaceSkillResponse), nil
+}
+
+func (s *grpcServer) PreviewWorkspaceImport(ctx context.Context, req *pb.PreviewWorkspaceImportRequest) (*pb.PreviewWorkspaceImportResponse, error) {
+	_, rep, err := s.previewWorkspaceImport.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.PreviewWorkspaceImportResponse), nil
+}
+
+func (s *grpcServer) CommitWorkspaceImport(ctx context.Context, req *pb.CommitWorkspaceImportRequest) (*pb.CommitWorkspaceImportResponse, error) {
+	_, rep, err := s.commitWorkspaceImport.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.CommitWorkspaceImportResponse), nil
 }
 
 func (s *grpcServer) ListUserWorkspaces(ctx context.Context, req *pb.ListUserWorkspacesRequest) (*pb.ListUserWorkspacesResponse, error) {
@@ -651,6 +681,20 @@ func DecodeGRPCGetWorkspaceSkillRequest(_ context.Context, grpcReq interface{}) 
 	return req, nil
 }
 
+// DecodeGRPCPreviewWorkspaceImportRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC PreviewWorkspaceImport request to a user-domain PreviewWorkspaceImport request. Primarily useful in a server.
+func DecodeGRPCPreviewWorkspaceImportRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.PreviewWorkspaceImportRequest)
+	return req, nil
+}
+
+// DecodeGRPCCommitWorkspaceImportRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC CommitWorkspaceImport request to a user-domain CommitWorkspaceImport request. Primarily useful in a server.
+func DecodeGRPCCommitWorkspaceImportRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.CommitWorkspaceImportRequest)
+	return req, nil
+}
+
 // DecodeGRPCListUserWorkspacesRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC ListUserWorkspaces request to a user-domain ListUserWorkspaces request. Primarily useful in a server.
 func DecodeGRPCListUserWorkspacesRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -895,6 +939,20 @@ func EncodeGRPCScanProjectResponse(_ context.Context, response interface{}) (int
 // user-domain GetWorkspaceSkill response to a gRPC GetWorkspaceSkill reply. Primarily useful in a server.
 func EncodeGRPCGetWorkspaceSkillResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.GetWorkspaceSkillResponse)
+	return resp, nil
+}
+
+// EncodeGRPCPreviewWorkspaceImportResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain PreviewWorkspaceImport response to a gRPC PreviewWorkspaceImport reply. Primarily useful in a server.
+func EncodeGRPCPreviewWorkspaceImportResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.PreviewWorkspaceImportResponse)
+	return resp, nil
+}
+
+// EncodeGRPCCommitWorkspaceImportResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain CommitWorkspaceImport response to a gRPC CommitWorkspaceImport reply. Primarily useful in a server.
+func EncodeGRPCCommitWorkspaceImportResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.CommitWorkspaceImportResponse)
 	return resp, nil
 }
 

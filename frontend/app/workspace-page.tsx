@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { defaults, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
-import { importSkill, listUserWorkspaces, scanProject } from "@/generated/api-client";
-import { canPickDirectory, libraryNavigation, localCandidate, message, pickDirectory, type Candidate, type ImportResult } from "./library-api";
+import { listUserWorkspaces, scanProject } from "@/generated/api-client";
+import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
 import { Dialog } from "./skill-ui";
+import WorkspaceImport from "./workspace-import";
 import "./skillhub.css";
 
 type UserResult = { id: string; name: string; path: string; skills?: Candidate[]; missing?: boolean; error?: string };
@@ -171,27 +172,15 @@ export default function WorkspacePage() {
 
 function SkillList({ skills, root, workspaceId }: { skills: Candidate[]; root: string; workspaceId: string }) {
   const [selected, setSelected] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [feedback, setFeedback] = useState("");
-  async function collect(paths: string[]) {
-    setBusy(true); setFeedback("");
-    try {
-      const result = await importSkill<ImportResult>({ skillPaths: paths.map((path) => localCandidate(root, path)) });
-      libraryNavigation.revision += 1;
-      const failures = result.failures ?? [];
-      setSelected(paths.filter((path) => failures.some((item) => item.path === localCandidate(root, path))));
-      setFeedback(`新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项。${failures.length ? `失败 ${failures.length} 项：${failures.map((item) => item.message).join("；")}` : ""}`);
-    } catch (error) { setFeedback(message(error)); }
-    finally { setBusy(false); }
-  }
+  const [collecting, setCollecting] = useState<string[] | null>(null);
   if (!skills.length) return <div className="skillhub-empty"><strong>目录中没有发现技能</strong><p>确认目录中包含带有效 SKILL.md 的技能后重新扫描。</p></div>;
   return <>
-    {selected.length > 0 && <div className="workspace-collect-bar"><span>已选 {selected.length} 项</span><button type="button" className="secondary" disabled={busy} onClick={() => void collect(selected)}>收录所选</button></div>}
-    {feedback && <p className="workspace-notice" role="status">{feedback}</p>}
+    {selected.length > 0 && <div className="workspace-collect-bar"><span>已选 {selected.length} 项</span><button type="button" className="secondary" onClick={() => setCollecting(selected.map((path) => localCandidate(root, path)))}>收录所选</button></div>}
     <div className="workspace-table-wrap" tabIndex={0} aria-label="技能列表"><table className="skillhub-table library-table workspace-skill-table"><thead><tr><th scope="col"><span className="sr-only">选择</span></th><th scope="col">Skill / 用途</th><th scope="col">目录</th><th scope="col">操作</th></tr></thead><tbody>{skills.map((skill) => {
       const path = skill.path || ".";
       const query = new URLSearchParams({ workspace: workspaceId, path });
-      return <tr className="skillhub-entry" key={path}><td><input type="checkbox" aria-label={`选择 ${skill.name}`} checked={selected.includes(path)} disabled={busy || (selected.length >= 100 && !selected.includes(path))} onChange={(event) => { const checked = event.target.checked; setSelected((previous) => checked ? [...previous, path] : previous.filter((item) => item !== path)); }} /></td><td><Link className="library-name" to={`/workspace/skill?${query}`} onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.scroll = window.scrollY; }}>{skill.name}</Link>{skill.description && <span className="library-purpose" title={skill.description}>{skill.description}</span>}</td><td><code>{path}</code></td><td><button type="button" className="skillhub-text-button" disabled={busy} onClick={() => void collect([path])}>收录</button></td></tr>;
+      return <tr className="skillhub-entry" key={path}><td><input type="checkbox" aria-label={`选择 ${skill.name}`} checked={selected.includes(path)} disabled={selected.length >= 100 && !selected.includes(path)} onChange={(event) => { const checked = event.target.checked; setSelected((previous) => checked ? [...previous, path] : previous.filter((item) => item !== path)); }} /></td><td><Link className="library-name" to={`/workspace/skill?${query}`} onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.scroll = window.scrollY; }}>{skill.name}</Link>{skill.description && <span className="library-purpose" title={skill.description}>{skill.description}</span>}</td><td><code>{path}</code></td><td><button type="button" className="skillhub-text-button" onClick={() => setCollecting([localCandidate(root, path)])}>收录</button></td></tr>;
     })}</tbody></table></div>
+    {collecting && <WorkspaceImport directories={collecting} onClose={() => setCollecting(null)} onComplete={(completed) => setSelected((previous) => previous.filter((path) => !completed.includes(localCandidate(root, path))))} />}
   </>;
 }

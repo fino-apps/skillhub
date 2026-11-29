@@ -826,3 +826,46 @@ func (s skillhubServer) GetWorkspaceSkill(ctx context.Context, in *pb.GetWorkspa
 		TooLarge:    content.Preview.TooLarge,
 	}, nil
 }
+
+// PreviewWorkspaceImport implements Interface. fino:req-fields 1=Directory
+func (s skillhubServer) PreviewWorkspaceImport(ctx context.Context, in *pb.PreviewWorkspaceImportRequest) (*pb.PreviewWorkspaceImportResponse, error) {
+	logs.Ctx(ctx).Debugw("PreviewWorkspaceImport")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid preview_workspace_import request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	preview, err := s.library.PreviewWorkspaceImport(ctx, in.GetDirectory())
+	if err != nil {
+		return nil, rpcError(ctx, "PreviewWorkspaceImport", err)
+	}
+	candidates := make([]*pb.WorkspaceImportCandidate, 0, len(preview.Candidates))
+	for _, item := range preview.Candidates {
+		candidates = append(candidates, &pb.WorkspaceImportCandidate{
+			SkillId: item.SkillID, Name: item.Name, Source: item.Source,
+			SameSource: item.SameSource, SameName: item.SameName,
+			MatchingVersionId: item.MatchingVersionID, SnapshotAvailable: item.SnapshotAvailable,
+			DefaultVersionId: item.DefaultVersionID,
+		})
+	}
+	return &pb.PreviewWorkspaceImportResponse{
+		Name: preview.Name, Digest: preview.Digest, Revision: preview.Revision, Candidates: candidates,
+	}, nil
+}
+
+// CommitWorkspaceImport implements Interface. fino:req-fields 1=Directory,2=Digest,3=Revision,4=Action,5=TargetSkillId
+func (s skillhubServer) CommitWorkspaceImport(ctx context.Context, in *pb.CommitWorkspaceImportRequest) (*pb.CommitWorkspaceImportResponse, error) {
+	logs.Ctx(ctx).Debugw("CommitWorkspaceImport")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid commit_workspace_import request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	version, created, err := s.library.CommitWorkspaceImport(ctx, in.GetDirectory(), in.GetDigest(), in.GetRevision(), in.GetAction(), in.GetTargetSkillId())
+	if err != nil {
+		return nil, rpcError(ctx, "CommitWorkspaceImport", err)
+	}
+	return &pb.CommitWorkspaceImportResponse{
+		SkillId: version.SkillId, VersionId: string(version.ID), Created: created,
+	}, nil
+}

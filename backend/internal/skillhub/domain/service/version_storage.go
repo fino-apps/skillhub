@@ -29,6 +29,12 @@ type VersionInput struct {
 }
 
 func (s *Library) saveDirectory(ctx context.Context, dir, target string, source Source, input VersionInput) (model.SkillVersionSnapshot, bool, error) {
+	s.writes.Lock()
+	defer s.writes.Unlock()
+	return s.saveDirectoryLocked(ctx, dir, target, source, input)
+}
+
+func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, source Source, input VersionInput) (model.SkillVersionSnapshot, bool, error) {
 	manifest, err := ReadManifest(dir)
 	if err != nil {
 		return model.SkillVersionSnapshot{}, false, invalid(err)
@@ -52,8 +58,6 @@ func (s *Library) saveDirectory(ctx context.Context, dir, target string, source 
 	}
 
 	key := sourceKey(keyKind, value)
-	s.writes.Lock()
-	defer s.writes.Unlock()
 	now := core.Now()
 	var version model.SkillVersionSnapshot
 	var savedFile string

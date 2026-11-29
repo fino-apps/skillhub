@@ -262,6 +262,46 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "PreviewWorkspaceImport",
+			BindingName: "PreviewWorkspaceImport",
+			Method:      "POST",
+			Path:        "/skillhub/v1/workspaces/import:preview",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.PreviewWorkspaceImportEndpoint,
+					DecodeHTTPPreviewWorkspaceImportRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "CommitWorkspaceImport",
+			BindingName: "CommitWorkspaceImport",
+			Method:      "POST",
+			Path:        "/skillhub/v1/workspaces/import:commit",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.CommitWorkspaceImportEndpoint,
+					DecodeHTTPCommitWorkspaceImportRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "ListUserWorkspaces",
 			BindingName: "ListUserWorkspaces",
 			Method:      "GET",
@@ -1180,6 +1220,64 @@ func DecodeHTTPGetWorkspaceSkillRequest(_ context.Context, r *http.Request) (int
 	if err != nil && !core.IsNotFoundError(err) {
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the filePath query parameter")
 	}
+
+	return &req, nil
+}
+
+// DecodeHTTPPreviewWorkspaceImportRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded previewworkspaceimport request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPPreviewWorkspaceImportRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.PreviewWorkspaceImportRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPCommitWorkspaceImportRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded commitworkspaceimport request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPCommitWorkspaceImportRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.CommitWorkspaceImportRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
 
 	return &req, nil
 }

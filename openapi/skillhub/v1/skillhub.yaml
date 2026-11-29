@@ -683,6 +683,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.ImportSkillResponse'
+  /skillhub/v1/workspaces/import:commit:
+    post:
+      operationId: CommitWorkspaceImport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.CommitWorkspaceImportRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.CommitWorkspaceImportResponse'
+  /skillhub/v1/workspaces/import:preview:
+    post:
+      operationId: PreviewWorkspaceImport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.PreviewWorkspaceImportRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.PreviewWorkspaceImportResponse'
   /skillhub/v1/workspaces/skill:
     get:
       operationId: GetWorkspaceSkill
@@ -856,6 +888,43 @@ components:
       required:
         - uploadId
         - skillPaths
+    skillhub.v1.CommitWorkspaceImportRequest:
+      title: skillhub.v1.CommitWorkspaceImportRequest
+      type: object
+      properties:
+        action:
+          description: new、version 或 skip。
+          type: string
+          maxLength: 16
+        digest:
+          type: string
+          minLength: 64
+          maxLength: 64
+        directory:
+          type: string
+          maxLength: 2048
+        revision:
+          type: string
+          minLength: 64
+          maxLength: 64
+        targetSkillId:
+          type: string
+          format: uuid
+      required:
+        - directory
+        - digest
+        - revision
+        - action
+    skillhub.v1.CommitWorkspaceImportResponse:
+      title: skillhub.v1.CommitWorkspaceImportResponse
+      type: object
+      properties:
+        created:
+          type: boolean
+        skillId:
+          type: string
+        versionId:
+          type: string
     skillhub.v1.CompareSkillsRequest:
       title: skillhub.v1.CompareSkillsRequest
       type: object
@@ -1455,6 +1524,29 @@ components:
       required:
         - skillId
         - targetSkillId
+    skillhub.v1.PreviewWorkspaceImportRequest:
+      title: skillhub.v1.PreviewWorkspaceImportRequest
+      type: object
+      properties:
+        directory:
+          type: string
+          maxLength: 2048
+      required:
+        - directory
+    skillhub.v1.PreviewWorkspaceImportResponse:
+      title: skillhub.v1.PreviewWorkspaceImportResponse
+      type: object
+      properties:
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.WorkspaceImportCandidate'
+        digest:
+          type: string
+        name:
+          type: string
+        revision:
+          type: string
     skillhub.v1.RepairVersionRequest:
       title: skillhub.v1.RepairVersionRequest
       type: object
@@ -1797,4 +1889,24 @@ components:
         upstreamPath:
           type: string
         upstreamRepository:
+          type: string
+    skillhub.v1.WorkspaceImportCandidate:
+      title: skillhub.v1.WorkspaceImportCandidate
+      type: object
+      properties:
+        defaultVersionId:
+          type: string
+        matchingVersionId:
+          type: string
+        name:
+          type: string
+        sameName:
+          type: boolean
+        sameSource:
+          type: boolean
+        skillId:
+          type: string
+        snapshotAvailable:
+          type: boolean
+        source:
           type: string

@@ -100,6 +100,10 @@ func validateRequest(request interface{}) error {
 		return validateScanProjectRequest(request)
 	case *pb.GetWorkspaceSkillRequest:
 		return validateGetWorkspaceSkillRequest(request)
+	case *pb.PreviewWorkspaceImportRequest:
+		return validatePreviewWorkspaceImportRequest(request)
+	case *pb.CommitWorkspaceImportRequest:
+		return validateCommitWorkspaceImportRequest(request)
 	case *pb.ListDiscoveryRequest:
 		return validateListDiscoveryRequest(request)
 	case *pb.SearchDiscoveryRequest:
@@ -298,6 +302,38 @@ func validateGetWorkspaceSkillRequest(req *pb.GetWorkspaceSkillRequest) error {
 
 	if err := requestValidator.Var(req.GetFilePath(), "omitempty,max=2048"); err != nil {
 		return newRequestValidationError("file_path", err)
+	}
+
+	return nil
+}
+
+func validatePreviewWorkspaceImportRequest(req *pb.PreviewWorkspaceImportRequest) error {
+	if err := requestValidator.Var(req.GetDirectory(), "required,max=2048"); err != nil {
+		return newRequestValidationError("directory", err)
+	}
+
+	return nil
+}
+
+func validateCommitWorkspaceImportRequest(req *pb.CommitWorkspaceImportRequest) error {
+	if err := requestValidator.Var(req.GetDirectory(), "required,max=2048"); err != nil {
+		return newRequestValidationError("directory", err)
+	}
+
+	if err := requestValidator.Var(req.GetDigest(), "required,min=64,max=64"); err != nil {
+		return newRequestValidationError("digest", err)
+	}
+
+	if err := requestValidator.Var(req.GetRevision(), "required,min=64,max=64"); err != nil {
+		return newRequestValidationError("revision", err)
+	}
+
+	if err := requestValidator.Var(req.GetAction(), "required,max=16"); err != nil {
+		return newRequestValidationError("action", err)
+	}
+
+	if err := requestValidator.Var(req.GetTargetSkillId(), "omitempty,uuid"); err != nil {
+		return newRequestValidationError("target_skill_id", err)
 	}
 
 	return nil
