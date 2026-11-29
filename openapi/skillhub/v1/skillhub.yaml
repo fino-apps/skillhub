@@ -19,6 +19,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.SelectLocalDirectoryResponse'
+  /skillhub/v1/discovery:search:
+    get:
+      operationId: SearchDiscovery
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.SearchDiscoveryResponse'
   /skillhub/v1/facets:
     get:
       operationId: ListFacets
@@ -844,6 +861,19 @@ components:
       required:
         - skillId
         - versionId
+    skillhub.v1.DiscoverySkill:
+      title: skillhub.v1.DiscoverySkill
+      type: object
+      properties:
+        id:
+          type: string
+        installs:
+          type: string
+          format: int64
+        name:
+          type: string
+        source:
+          type: string
     skillhub.v1.DownloadZipRequest:
       title: skillhub.v1.DownloadZipRequest
       type: object
@@ -1309,6 +1339,24 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.SkillCandidate'
+    skillhub.v1.SearchDiscoveryRequest:
+      title: skillhub.v1.SearchDiscoveryRequest
+      description: SearchDiscovery queries the skills.sh directory.
+      type: object
+      properties:
+        query:
+          type: string
+          maxLength: 200
+      required:
+        - query
+    skillhub.v1.SearchDiscoveryResponse:
+      title: skillhub.v1.SearchDiscoveryResponse
+      type: object
+      properties:
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.DiscoverySkill'
     skillhub.v1.SelectLocalDirectoryRequest:
       title: skillhub.v1.SelectLocalDirectoryRequest
       type: object

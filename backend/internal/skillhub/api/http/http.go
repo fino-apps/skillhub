@@ -11,7 +11,6 @@ package http
 import (
 	"compress/gzip"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -234,6 +233,26 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 				httptransport.NewServer(
 					endpoints.ScanProjectEndpoint,
 					DecodeHTTPScanProjectRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "SearchDiscovery",
+			BindingName: "SearchDiscovery",
+			Method:      "GET",
+			Path:        "/skillhub/v1/discovery:search",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.SearchDiscoveryEndpoint,
+					DecodeHTTPSearchDiscoveryRequest,
 					encodeResponse,
 					serverOptions...,
 				),
@@ -721,8 +740,14 @@ func encodeHTTPError(cfg *nhttp.Config, ctx context.Context, err error, w http.R
 		}
 	}
 
-	var body []byte
 	code := nhttp.StatusCodeFromError(err)
+	var response any = struct {
+		Code    string `json:"code"`
+		Message string `json:"message"`
+	}{
+		Code:    strconv.FormatInt(int64(e.GetCode().GetCode()), 10),
+		Message: e.GetMessage(),
+	}
 
 	if enveloped := nhttp.IsEnvelopeStyle(ctx, cfg.GetStyle()); enveloped {
 		envelope := &nhttp.EnvelopedResponse{Error: e}
@@ -730,37 +755,20 @@ func encodeHTTPError(cfg *nhttp.Config, ctx context.Context, err error, w http.R
 			code = http.StatusOK
 		}
 
-		var response interface{}
 		if cfg.GetEnvelope().ErrorWrapped {
 			response = envelope.ToErrorWrapped()
 		} else {
 			response = envelope
 		}
-
-		jsonBody, marshalErr := jsoniter.ConfigFastest.Marshal(response)
-		if marshalErr != nil {
-			logs.Ctx(ctx).Warnw("failed to marshal the error response to json", "error", marshalErr)
-		} else {
-			body = jsonBody
-		}
-	} else {
-		if marshaler, ok := err.(json.Marshaler); ok {
-			if jsonBody, marshalErr := marshaler.MarshalJSON(); marshalErr == nil {
-				body = jsonBody
-			}
-		}
-
-		if body == nil {
-			if jsonBody, marshalErr := jsoniter.ConfigFastest.Marshal(e); marshalErr == nil {
-				body = jsonBody
-			}
-		}
 	}
 
+	body, marshalErr := jsoniter.ConfigFastest.Marshal(response)
 	w.WriteHeader(code)
-	if len(body) > 0 {
-		_, _ = w.Write(body)
+	if marshalErr != nil {
+		logs.Ctx(ctx).Warnw("failed to marshal the error response to json", "error", marshalErr)
+		return
 	}
+	_, _ = w.Write(body)
 }
 
 // Server Decode
@@ -1066,6 +1074,27 @@ func DecodeHTTPScanProjectRequest(_ context.Context, r *http.Request) (interface
 
 	queryParams := core.NewUrlQueryFrom(r.URL.Query())
 	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPSearchDiscoveryRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded searchdiscovery request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPSearchDiscoveryRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.SearchDiscoveryRequest
+	var err error
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalQueryParam(queryParams, &req.Query, "query")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the query query parameter")
+	}
 
 	return &req, nil
 }
@@ -1777,13 +1806,8 @@ func encodeHTTPGenericResponse(ctx context.Context, cfg *nhttp.Config, w http.Re
 			if len(path) == 0 {
 				path = "/?pageToken=" + next
 			} else {
-				url, err := core.ParseUrl(path)
-				if err != nil {
-					return err
-				}
-				if err := url.Query.Add("pageToken", next); err != nil {
-					return err
-				}
+				url, _ := core.ParseUrl(path)
+				url.Query.Add("pageToken", next)
 				path = url.Format()
 			}
 			w.Header().Set("Link", fmt.Sprintf("<%s>; rel=\"next\"", path))

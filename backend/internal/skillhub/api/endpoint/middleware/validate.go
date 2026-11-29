@@ -98,6 +98,8 @@ func validateRequest(request interface{}) error {
 		return validateCreateVersionRequest(request)
 	case *pb.ScanProjectRequest:
 		return validateScanProjectRequest(request)
+	case *pb.SearchDiscoveryRequest:
+		return validateSearchDiscoveryRequest(request)
 	case *pb.PreviewImportRequest:
 		return validatePreviewImportRequest(request)
 	case *pb.ImportSkillRequest:
@@ -278,6 +280,14 @@ func validateCreateVersionRequest(req *pb.CreateVersionRequest) error {
 func validateScanProjectRequest(req *pb.ScanProjectRequest) error {
 	if err := requestValidator.Var(req.GetProjectPath(), "required,max=2048"); err != nil {
 		return newRequestValidationError("project_path", err)
+	}
+
+	return nil
+}
+
+func validateSearchDiscoveryRequest(req *pb.SearchDiscoveryRequest) error {
+	if err := requestValidator.Var(req.GetQuery(), "required,max=200"); err != nil {
+		return newRequestValidationError("query", err)
 	}
 
 	return nil

@@ -742,3 +742,14 @@ func versionMergeSummary(summary service.VersionMergeSummary) *pb.VersionMergeSu
 	}
 	return response
 }
+
+// SearchDiscovery implements Interface. fino:req-fields 1=Query
+func (s skillhubServer) SearchDiscovery(ctx context.Context, in *pb.SearchDiscoveryRequest) (*pb.SearchDiscoveryResponse, error) {
+	logs.Ctx(ctx).Debugw("SearchDiscovery")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid search_discovery request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	return searchDiscovery(ctx, in.GetQuery())
+}

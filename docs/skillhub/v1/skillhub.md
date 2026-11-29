@@ -263,6 +263,31 @@ POST /skillhub/v1/projects:scan
 | `skills` | `Array<skillhub.v1.SkillCandidate>` |  | 否 |  |  |
 
 
+## Search Discovery
+
+### 请求路径
+
+```http
+GET /skillhub/v1/discovery:search
+```
+
+### 请求参数
+
+#### Query 参数
+
+| 参数名 | 参数类型 | 格式类型 | 是否必须 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `query` | `string` |  | 是 |  | 最大长度为 200 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `skills` | `Array<skillhub.v1.DiscoverySkill>` |  | 否 |  |  |
+
+
 ## Preview Import
 
 ### 请求路径
@@ -941,6 +966,15 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `path` | `string` |  | 否 |  |  |
 | `name` | `string` |  | 否 |  |  |
 | `description` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.DiscoverySkill`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  |  |
+| `name` | `string` |  | 否 |  |  |
+| `source` | `string` |  | 否 |  |  |
+| `installs` | `integer` | `Int64` | 否 |  |  |
 
 ### `skillhub.v1.GitHubSource`
 

@@ -43,6 +43,10 @@ service SkillhubService {
     option (google.api.http) = {post: "/skillhub/v1/projects:scan" body: "*"};
   }
 
+  rpc SearchDiscovery(SearchDiscoveryRequest) returns (SearchDiscoveryResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/discovery:search"};
+  }
+
   rpc PreviewImport(PreviewImportRequest) returns (PreviewImportResponse) {
     option (google.api.http) = {post: "/skillhub/v1/imports:preview" body: "*"};
   }
@@ -574,4 +578,20 @@ message SkillMergeRequest {
   string skill_id = 1 [(fino.validate) = {required: true uuid: true}];
   string target_skill_id = 2 [(fino.validate) = {required: true uuid: true}];
   string revision = 3 [(fino.validate) = {required: true min: 64 max: 64}];
+}
+
+// SearchDiscovery queries the skills.sh directory.
+message SearchDiscoveryRequest {
+  string query = 1 [(fino.validate) = {required: true max: 200}];
+}
+
+message DiscoverySkill {
+  string id = 1;
+  string name = 2;
+  string source = 3;
+  int64 installs = 4;
+}
+
+message SearchDiscoveryResponse {
+  repeated DiscoverySkill skills = 1;
 }

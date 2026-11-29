@@ -25,7 +25,10 @@ export async function requestApi<TResponse = unknown>(
 ): Promise<TResponse> {
   const { apiBase: apiBaseOption, onResponseText, onResponseMeta, ...requestOptions } = options;
   const apiBase = resolveApiBase(apiBaseOption);
-  const url = new URL(fillPath(route.path, route.pathParams, payload), apiBase);
+  const path = fillPath(route.path, route.pathParams, payload);
+  const url = apiBase.startsWith("/")
+    ? new URL(apiBase.replace(/\/$/, "") + path, window.location.origin)
+    : new URL(path, apiBase);
   for (const name of route.queryParams) {
     const value = payloadValue(payload, name);
     if (value === undefined || value === null) {
@@ -236,6 +239,10 @@ export function createVersion<TResponse = unknown>(payload: ApiRequest = {}, opt
 
 export function scanProject<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.scanProject, payload, options);
+}
+
+export function searchDiscovery<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.searchDiscovery, payload, options);
 }
 
 export function previewImport<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {

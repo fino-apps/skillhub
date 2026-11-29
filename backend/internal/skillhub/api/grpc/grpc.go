@@ -98,6 +98,12 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCScanProjectResponse,
 			serverOptions...,
 		),
+		searchDiscovery: grpctransport.NewServer(
+			endpoints.SearchDiscoveryEndpoint,
+			DecodeGRPCSearchDiscoveryRequest,
+			EncodeGRPCSearchDiscoveryResponse,
+			serverOptions...,
+		),
 		previewImport: grpctransport.NewServer(
 			endpoints.PreviewImportEndpoint,
 			DecodeGRPCPreviewImportRequest,
@@ -245,6 +251,7 @@ type grpcServer struct {
 	listVersions             grpctransport.Handler
 	createVersion            grpctransport.Handler
 	scanProject              grpctransport.Handler
+	searchDiscovery          grpctransport.Handler
 	previewImport            grpctransport.Handler
 	importSkill              grpctransport.Handler
 	setDefaultVersion        grpctransport.Handler
@@ -333,6 +340,14 @@ func (s *grpcServer) ScanProject(ctx context.Context, req *pb.ScanProjectRequest
 		return nil, err
 	}
 	return rep.(*pb.ScanProjectResponse), nil
+}
+
+func (s *grpcServer) SearchDiscovery(ctx context.Context, req *pb.SearchDiscoveryRequest) (*pb.SearchDiscoveryResponse, error) {
+	_, rep, err := s.searchDiscovery.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.SearchDiscoveryResponse), nil
 }
 
 func (s *grpcServer) PreviewImport(ctx context.Context, req *pb.PreviewImportRequest) (*pb.PreviewImportResponse, error) {
@@ -569,6 +584,13 @@ func DecodeGRPCScanProjectRequest(_ context.Context, grpcReq interface{}) (inter
 	return req, nil
 }
 
+// DecodeGRPCSearchDiscoveryRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC SearchDiscovery request to a user-domain SearchDiscovery request. Primarily useful in a server.
+func DecodeGRPCSearchDiscoveryRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.SearchDiscoveryRequest)
+	return req, nil
+}
+
 // DecodeGRPCPreviewImportRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC PreviewImport request to a user-domain PreviewImport request. Primarily useful in a server.
 func DecodeGRPCPreviewImportRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -778,6 +800,13 @@ func EncodeGRPCCreateVersionResponse(_ context.Context, response interface{}) (i
 // user-domain ScanProject response to a gRPC ScanProject reply. Primarily useful in a server.
 func EncodeGRPCScanProjectResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.ScanProjectResponse)
+	return resp, nil
+}
+
+// EncodeGRPCSearchDiscoveryResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain SearchDiscovery response to a gRPC SearchDiscovery reply. Primarily useful in a server.
+func EncodeGRPCSearchDiscoveryResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.SearchDiscoveryResponse)
 	return resp, nil
 }
 

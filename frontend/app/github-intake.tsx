@@ -22,7 +22,7 @@ type Preview = {
   skills?: Candidate[];
 };
 
-export default function GitHubIntake({ categories, existingTags, onComplete }: { categories: string[]; existingTags: string[]; onComplete: (result: ImportResult) => void }) {
+export default function GitHubIntake({ categories, existingTags, onComplete, initialLink = "" }: { categories: string[]; existingTags: string[]; onComplete: (result: ImportResult) => void; initialLink?: string }) {
   const [preview, setPreview] = useState<{ link: string; source: ReturnType<typeof githubLocation>; result: Preview } | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -77,7 +77,7 @@ export default function GitHubIntake({ categories, existingTags, onComplete }: {
   return <>
     <form className="github-form" onSubmit={inspect} onChange={() => { setPreview(null); setFeedback(null); }}>
       <fieldset className="skill-fields" disabled={busy}>
-        <label>仓库或 Skill 目录链接<input name="link" type="url" placeholder="https://github.com/owner/repo" required /></label>
+        <label>仓库或 Skill 目录链接<input name="link" type="url" defaultValue={initialLink} placeholder="https://github.com/owner/repo" required /></label>
         <details className="skill-disclosure">
           <summary>指定版本或仓库路径</summary>
           <div className="skill-fields">
