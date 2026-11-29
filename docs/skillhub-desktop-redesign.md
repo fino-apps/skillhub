@@ -10,7 +10,7 @@ SkillHub 的桌面端围绕三个任务组织。**技能库**管理本机保存�
 | --- | --- | --- |
 | 技能库与详情 | 已有四列表格、游标分页、批量编辑、快照、文件树和 GitHub 差异预览 | 合并和比对的目标选择仍会拉取整库。搜索和筛选须覆盖全部结果，确认加载与选中范围 |
 | Codex 工作区 | 已有目录选择、文件扫描、快照解包和差异比较 | 现有导出遇到同名会另建目录。需要独立的部署流程、版本关联和失败恢复 |
-| 在线发现 | 已有 GitHub 仓库预览、路径选择、固定 commit 收录和来源别名 | 官方搜索接入受 OIDC 条件约束。首版可先发布精选 GitHub 来源和按链接预览 |
+| 在线发现 | 已有 GitHub 仓库预览、路径选择、固定 commit 收录和来源别名 | 官方搜索接入受 ODC I条件约束。首版可先发布精选 GitHub 来源和按链接预览 |
 | 跨设备 | 已有整库 ZIP、冲突预览和快照合并 | 备份上限为 256 MiB。确认备份容量与传输方式，再评估双向同步所需的数据模型 |
 
 依据见 [API 契约](../proto/skillhub/v1/skillhub.proto)、[版本面板](../frontend/app/version-panel.tsx)、[快照导出](../backend/internal/skillhub/domain/service/version_content.go) 和 [备份实现](../backend/internal/skillhub/domain/service/backup.go)。
