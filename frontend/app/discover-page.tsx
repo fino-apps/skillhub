@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { listDiscovery, listFacets, searchDiscovery } from "@/generated/api-client";
 import GitHubIntake from "./github-intake";
 import { libraryNavigation, type Facets } from "./library-api";
 import { Dialog, Menu } from "./skill-ui";
+import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import "./skillhub.css";
 
 type DiscoverySkill = { id: string; name: string; source: string; installs: string | number };
@@ -16,11 +17,15 @@ export default function DiscoverPage() {
   const [notice, setNotice] = useState("");
   const [source, setSource] = useState<{ url: string; skillId?: string } | null>(null);
   const [query, setQuery] = useState("");
-  const [board, setBoard] = useState("all-time");
+  const location = useLocation();
+  const [, setSearchParams] = useSearchParams();
+  const board = discoveryBoard(location.search);
   const [retry, setRetry] = useState(0);
   const [visibleCount, setVisibleCount] = useState(30);
   const [results, setResults] = useState<DiscoverySkill[]>([]);
   const [searchState, setSearchState] = useState<"idle" | "loading" | "ready" | "error">("idle");
+
+  useEffect(() => { setQuery(""); }, [location.key]);
 
   useEffect(() => {
     const text = query.trim();
@@ -62,9 +67,9 @@ export default function DiscoverPage() {
         <input type="search" placeholder="搜索 skills.sh 技能…" value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
       <label className="library-facet discover-board" data-active={board !== "all-time" || undefined}>
-        <span className="library-facet-text" aria-hidden="true">{searching ? "搜索结果" : ({ "all-time": "总榜", trending: "趋势榜", hot: "热门榜" } as Record<string, string>)[board]}</span>
-        <select aria-label="榜单" value={board} disabled={searching} onChange={(event) => setBoard(event.target.value)}>
-          <option value="all-time">总榜</option><option value="trending">趋势榜</option><option value="hot">热门榜</option>
+        <span className="library-facet-text" aria-hidden="true">{searching ? "搜索结果" : discoveryBoards.find((item) => item.value === board)?.label}</span>
+        <select aria-label="榜单" value={board} disabled={searching} onChange={(event) => setSearchParams({ board: event.target.value })}>
+          {discoveryBoards.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
       </label>
       <div className="library-filter-status" role="status">{searchState === "ready" && <span>已加载 {results.length} 项</span>}</div>

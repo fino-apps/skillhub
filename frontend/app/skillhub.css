@@ -477,7 +477,8 @@
 
 .skill-markdown .markdown-file-link { display: inline; font: inherit; text-decoration: underline; }
 
-.discover-board { position: relative; display: block; flex: none; width: 112px; height: 36px; cursor: pointer; font-size: 13px; line-height: 20px; }
+.discover-board { position: relative; display: none; flex: none; width: 112px; height: 36px; cursor: pointer; font-size: 13px; line-height: 20px; }
+@media (max-width: 720px) { .discover-board { display: block; } }
 .discover-board:hover { background: var(--surface-muted); }
 .discover-board:has(select:disabled) { color: var(--muted); cursor: default; }
 .discover-board select:disabled { cursor: default; }

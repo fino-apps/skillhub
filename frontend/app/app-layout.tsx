@@ -3,14 +3,16 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ThemeToggle } from "@/app/theme-toggle";
 import { isDesktop } from "@/lib/config";
 import { readWorkspaces, storageKey } from "./workspace-state";
+import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 
 const projectTitle = isDesktop ? "SkillHub" : "skillhub | fino";
 
 export default function AppLayout() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const [state, setState] = useState(readWorkspaces);
   const [storageError, setStorageError] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(true);
+  const [discoverOpen, setDiscoverOpen] = useState(true);
 
   useEffect(() => {
     try { localStorage.setItem(storageKey, JSON.stringify(state)); setStorageError(false); }
@@ -30,9 +32,19 @@ export default function AppLayout() {
           <Link className="desktop-nav-link" to="/" aria-current={inLibrary ? "page" : undefined} title="技能库">
             <span className="desktop-nav-icon" aria-hidden="true">▣</span><span className="desktop-nav-label">技能库</span>
           </Link>
-          <NavLink className="desktop-nav-link" to="/discover" title="发现">
-            <span className="desktop-nav-icon" aria-hidden="true">◇</span><span className="desktop-nav-label">发现</span>
-          </NavLink>
+          <div className="workspace-nav">
+            <div className="workspace-nav-heading">
+              <NavLink className="desktop-nav-link" to="/discover" title="发现" onClick={() => setDiscoverOpen(true)}>
+                <span className="desktop-nav-icon" aria-hidden="true">◇</span><span className="desktop-nav-label">发现</span>
+              </NavLink>
+              <button className="workspace-nav-toggle" type="button" aria-expanded={discoverOpen} aria-controls="discover-navigation" aria-label={discoverOpen ? "收起发现" : "展开发现"} onClick={() => setDiscoverOpen((open) => !open)}>
+                <svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m6 4 4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              </button>
+            </div>
+            <div className="workspace-nav-list" id="discover-navigation" hidden={!discoverOpen}>
+              {discoveryBoards.map((board) => <Link className="workspace-nav-item" key={board.value} to={`/discover?board=${board.value}`} aria-current={pathname === "/discover" && discoveryBoard(search) === board.value ? "page" : undefined}>{board.label}</Link>)}
+            </div>
+          </div>
           <div className="workspace-nav">
             <div className="workspace-nav-heading">
               <NavLink className="desktop-nav-link" to="/workspace" title="工作区" onClick={() => setWorkspaceOpen(true)}>
