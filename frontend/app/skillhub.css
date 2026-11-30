@@ -6,8 +6,8 @@
 .workspace-placeholder a { color: var(--accent); }
 .workspace-placeholder a { width: fit-content; font-size: 14px; text-decoration: none; }
 .workspace-placeholder a:hover { text-decoration: underline; }
-.skillhub-dialog.settings-dialog { position: fixed; inset: auto auto 62px 12px; margin: 0; width: min(260px, calc(100% - 24px)); max-height: calc(100dvh - 78px); border-radius: 12px; }
-.skillhub-dialog.settings-dialog-import { width: min(400px, calc(100% - 24px)); }
+.skillhub-dialog.settings-dialog { position: fixed; inset: auto auto 16px 216px; margin: 0; width: min(260px, calc(100% - 224px)); max-height: calc(100dvh - 32px); border-radius: 12px; }
+.skillhub-dialog.settings-dialog-import { width: min(400px, calc(100% - 224px)); }
 .skillhub-dialog.settings-dialog::backdrop { background: transparent; }
 .settings-dialog-menu .dialog-header { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
 .settings-dialog-menu .dialog-close { display: none; }
@@ -24,7 +24,9 @@
 .settings-menu-tools { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
 .settings-dialog-menu .operation-feedback { margin: 8px 10px; }
 @media (max-width: 720px) {
-  .skillhub-dialog.settings-dialog { left: 8px; max-width: calc(100% - 16px); }
+  .skillhub-dialog.settings-dialog { left: 68px; max-width: calc(100% - 76px); }
+  .skillhub-dialog.settings-dialog-menu { width: min(260px, calc(100% - 76px)); }
+  .skillhub-dialog.settings-dialog-import { width: min(400px, calc(100% - 76px)); }
 }
 .skillhub-heading, .library-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .skillhub-heading { justify-content: space-between; margin-bottom: 24px; }

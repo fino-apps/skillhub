@@ -11,6 +11,7 @@ import (
 	"io"
 	"io/fs"
 	"strings"
+	"time"
 
 	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/model"
 	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/repo"
@@ -67,12 +68,13 @@ func (s *Library) ExportBackup(ctx context.Context) ([]byte, error) {
 	}
 	tooLarge := invalid(errors.New("技能库备份超过 256 MiB"))
 	var remaining int64 = backupLimit
+	exportedAt := time.Now()
 	writeEntry := func(name string, input io.Reader, size int64) error {
 		if size > remaining {
 			return tooLarge
 		}
 		remaining -= size
-		entry, err := archive.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store})
+		entry, err := archive.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store, Modified: exportedAt})
 		if err != nil {
 			return err
 		}

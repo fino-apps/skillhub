@@ -1,10 +1,13 @@
 package service
 
 import (
+	"archive/zip"
+	"bytes"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/model"
 	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/repo"
@@ -63,8 +66,16 @@ func TestMergeRepairsDefaultAndKeepsSourceAlias(t *testing.T) {
 	_, err = library.Skill(ctx, incoming.SkillId)
 	require.ErrorIs(t, err, repo.ErrNotFound)
 
+	beforeExport := time.Now().Add(-time.Second)
 	backup, err := library.ExportBackup(ctx)
 	require.NoError(t, err)
+	archive, err := zip.NewReader(bytes.NewReader(backup), int64(len(backup)))
+	require.NoError(t, err)
+	require.Greater(t, len(archive.File), 1)
+	for _, file := range archive.File {
+		require.WithinRange(t, file.Modified, beforeExport, time.Now().Add(time.Second), file.Name)
+		require.Equal(t, archive.File[0].Modified, file.Modified, file.Name)
+	}
 	restored := testSQLiteLibrary(t)
 	upload, err := restored.PreviewBackupImport(ctx, backup)
 	require.NoError(t, err)
