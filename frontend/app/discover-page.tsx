@@ -1,3 +1,4 @@
+import { Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { listDiscovery, listFacets, searchDiscovery } from "@/generated/api-client";
@@ -63,7 +64,7 @@ export default function DiscoverPage() {
     <div className="library-toolbar">
       <h1 className="library-heading">发现</h1>
       <label className="skillhub-search">
-        <span aria-hidden="true">⌕</span><span className="sr-only">搜索 skills.sh</span>
+        <Search size={18} strokeWidth={1.7} aria-hidden="true" /><span className="sr-only">搜索 skills.sh</span>
         <input type="search" placeholder="搜索 skills.sh 技能…" value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
       <label className="library-facet discover-board" data-active={board !== "all-time" || undefined}>

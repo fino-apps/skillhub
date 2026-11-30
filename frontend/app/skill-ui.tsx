@@ -1,3 +1,4 @@
+import { Ellipsis, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { exportVersionToDirectory } from "@/generated/api-client";
 import { archiveURL, backendDirectoryLabel, canPickDirectory, message } from "./library-api";
@@ -22,7 +23,7 @@ export function Dialog({ title, children, onClose, compact, className = "", disa
   }} onCancel={(event) => { if (disableClose) event.preventDefault(); }} aria-labelledby={titleId}>
     <div className="dialog-header">
       <h2 id={titleId}>{title}</h2>
-      <button className="dialog-close" type="button" disabled={disableClose} onClick={() => ref.current?.close()} aria-label="关闭">×</button>
+      <button className="dialog-close" type="button" disabled={disableClose} onClick={() => ref.current?.close()} aria-label="关闭"><X size={19} strokeWidth={1.7} aria-hidden="true" /></button>
     </div>
     <div className="dialog-body">{children}</div>
   </dialog>;
@@ -72,7 +73,7 @@ export function Popover({ summary, label, className, children, closeOnSelect = f
 }
 
 export function Menu({ label, children }: { label: string; children: ReactNode }) {
-  return <Popover className="skill-menu" summary="⋯" label={label} closeOnSelect>
+  return <Popover className="skill-menu" summary={<Ellipsis size={20} strokeWidth={1.7} aria-hidden="true" />} label={label} closeOnSelect>
     <div className="skill-menu-items">{children}</div>
   </Popover>;
 }
@@ -139,7 +140,7 @@ export function OperationFeedback({ error, notice, savedPath, floating, dismiss 
       <span role="status" className={!copyStatus || copyStatus === "已复制" ? "sr-only" : "skillhub-hint"}>{copyStatus}</span>
     </div>
     {savedPath && <button type="button" className="skillhub-text-button" onClick={() => void copyPath()}>{copyStatus === "已复制" ? "已复制" : "复制路径"}</button>}
-    {floating && <button type="button" className="dialog-close" aria-label="关闭操作提示" onClick={dismiss}>×</button>}
+    {floating && <button type="button" className="dialog-close" aria-label="关闭操作提示" onClick={dismiss}><X size={16} strokeWidth={1.7} aria-hidden="true" /></button>}
   </div>;
 }
 

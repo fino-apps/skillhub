@@ -1,3 +1,4 @@
+import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
 
 type Theme = "light" | "dark";
@@ -55,7 +56,7 @@ export function ThemeToggle({ followSystem = false }: { followSystem?: boolean }
 
   return (
     <button className="theme-toggle" type="button" onClick={toggleTheme} aria-pressed={theme === "dark"}>
-      <span aria-hidden="true">{theme === "dark" ? "☀" : "☾"}</span>
+      <span aria-hidden="true">{theme === "dark" ? <Sun size={19} strokeWidth={1.7} /> : <Moon size={19} strokeWidth={1.7} />}</span>
       <span>{theme === "dark" ? "Light" : "Dark"}</span>
     </button>
   );

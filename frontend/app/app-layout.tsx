@@ -1,3 +1,4 @@
+import { BookOpen, ChevronRight, Compass, FolderKanban, Plus, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ThemeToggle } from "@/app/theme-toggle";
@@ -33,15 +34,15 @@ export default function AppLayout() {
         <Link className="desktop-brand" to="/" aria-label="SkillHub 首页"><span>SkillHub</span><span aria-hidden="true">S</span></Link>
         <nav className="desktop-navigation" aria-label="主导航">
           <Link className="desktop-nav-link" to="/" aria-current={inLibrary ? "page" : undefined} title="技能库">
-            <span className="desktop-nav-icon" aria-hidden="true">▣</span><span className="desktop-nav-label">技能库</span>
+            <span className="desktop-nav-icon" aria-hidden="true"><BookOpen size={19} strokeWidth={1.7} /></span><span className="desktop-nav-label">技能库</span>
           </Link>
           <div className="workspace-nav">
             <div className="workspace-nav-heading">
               <NavLink className="desktop-nav-link" to="/discover" title="发现" onClick={() => setDiscoverOpen(true)}>
-                <span className="desktop-nav-icon" aria-hidden="true">◇</span><span className="desktop-nav-label">发现</span>
+                <span className="desktop-nav-icon" aria-hidden="true"><Compass size={19} strokeWidth={1.7} /></span><span className="desktop-nav-label">发现</span>
               </NavLink>
               <button className="workspace-nav-toggle" type="button" aria-expanded={discoverOpen} aria-controls="discover-navigation" aria-label={discoverOpen ? "收起发现" : "展开发现"} onClick={() => setDiscoverOpen((open) => !open)}>
-                <svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m6 4 4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <ChevronRight size={16} strokeWidth={1.7} aria-hidden="true" />
               </button>
             </div>
             <div className="workspace-nav-list" id="discover-navigation" hidden={!discoverOpen}>
@@ -51,16 +52,16 @@ export default function AppLayout() {
           <div className="workspace-nav">
             <div className="workspace-nav-heading">
               <NavLink className="desktop-nav-link" to="/workspace" title="工作区" onClick={() => setWorkspaceOpen(true)}>
-                <span className="desktop-nav-icon" aria-hidden="true">▢</span><span className="desktop-nav-label">工作区</span>
+                <span className="desktop-nav-icon" aria-hidden="true"><FolderKanban size={19} strokeWidth={1.7} /></span><span className="desktop-nav-label">工作区</span>
               </NavLink>
               <button className="workspace-nav-toggle" type="button" aria-expanded={workspaceOpen} aria-controls="workspace-navigation" aria-label={workspaceOpen ? "收起工作区" : "展开工作区"} onClick={() => setWorkspaceOpen((open) => !open)}>
-                <svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="m6 4 4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <ChevronRight size={16} strokeWidth={1.7} aria-hidden="true" />
               </button>
             </div>
             <div className="workspace-nav-list" id="workspace-navigation" hidden={!workspaceOpen}>
               <div className="workspace-nav-group">用户级</div>
               {state.items.filter((item) => item.scope === "user").map((item) => <Link className="workspace-nav-item" key={item.id} to="/workspace" title={item.path ? `${item.name} — ${item.path}` : item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>{item.name}</Link>)}
-              <div className="workspace-nav-group workspace-nav-group-project"><span>项目</span><Link to="/workspace?add=project" aria-label="添加项目" title="添加项目">＋</Link></div>
+              <div className="workspace-nav-group workspace-nav-group-project"><span>项目</span><Link to="/workspace?add=project" aria-label="添加项目" title="添加项目"><Plus size={16} strokeWidth={1.7} aria-hidden="true" /></Link></div>
               <div className="workspace-nav-projects">{state.items.filter((item) => item.scope === "project").map((item) => <Link className="workspace-nav-item" key={item.id} to="/workspace" title={item.path ? `${item.name} — ${item.path}` : item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>{item.name}</Link>)}</div>
             </div>
           </div>
@@ -68,7 +69,7 @@ export default function AppLayout() {
         <nav className="desktop-sidebar-bottom" aria-label="应用设置">
           {!isDesktop && <ThemeToggle />}
           <button className="desktop-nav-link desktop-settings-button" type="button" title="设置" aria-label="设置" aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)}>
-            <span className="desktop-nav-icon" aria-hidden="true">⚙</span><span className="desktop-nav-label">设置</span>
+            <span className="desktop-nav-icon" aria-hidden="true"><Settings size={19} strokeWidth={1.7} /></span><span className="desktop-nav-label">设置</span>
           </button>
         </nav>
       </aside>

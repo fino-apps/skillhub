@@ -1,3 +1,4 @@
+import { Search } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, listFacets, listSkills, repairVersion } from "@/generated/api-client";
@@ -53,7 +54,7 @@ function LibraryToolbar({ params, facets, onChange, status, children }: {
     <div className="library-toolbar">
       <h1 id="skill-library-heading" className="library-heading" tabIndex={-1}>技能库</h1>
       <label className="skillhub-search">
-        <span aria-hidden="true">⌕</span><span className="sr-only">搜索 Skill</span>
+        <Search size={18} strokeWidth={1.7} aria-hidden="true" /><span className="sr-only">搜索 Skill</span>
         <input type="search" name="q" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
           placeholder="搜索名称、用途或标签…" value={composition ?? query}
           onCompositionStart={(event) => {
