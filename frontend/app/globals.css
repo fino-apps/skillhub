@@ -346,14 +346,18 @@ p {
 .workspace-nav-toggle svg { width: 16px; height: 16px; transition: transform 150ms ease; }
 .workspace-nav-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
 .workspace-nav-list { max-height: min(48vh, 420px); overflow-y: auto; margin: 2px 0 6px; padding: 0 0 2px 32px; }
-.workspace-nav-group { padding: 12px 8px 5px; color: var(--text); font-size: 12px; font-weight: 700; }
-.workspace-nav-group-project { display: flex; min-height: 36px; align-items: center; justify-content: space-between; margin-top: 8px; padding-block: 8px 2px; border-top: 1px solid var(--line); }
+.workspace-nav-group { display: flex; align-items: center; padding: 8px 0 2px; }
+.workspace-nav-group-toggle { display: flex; flex: 1; align-items: center; gap: 4px; min-width: 0; min-height: 28px; padding: 0 4px; border: 0; border-radius: 5px; background: transparent; color: var(--text); font-size: 12px; text-align: left; }
+.workspace-nav-group-toggle:hover { background: var(--surface); }
+.workspace-nav-group-toggle svg { flex: none; transition: transform 150ms ease; }
+.workspace-nav-group-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.workspace-nav-group-project { margin-top: 8px; border-top: 1px solid var(--line); }
 .workspace-nav-group-project a { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 5px; color: var(--muted); font-size: 17px; line-height: 1; text-decoration: none; }
 .workspace-nav-group-project a:hover { background: var(--surface); color: var(--text); }
 .workspace-nav-item { display: block; min-width: 0; padding: 7px 8px; border-radius: 5px; color: var(--muted); font-size: 13px; line-height: 1.35; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workspace-nav-item:hover { background: var(--surface); color: var(--text); }
 .workspace-nav-item[aria-current] { color: var(--text); background: var(--surface); font-weight: 600; }
-@media (prefers-reduced-motion: reduce) { .workspace-nav-toggle svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .workspace-nav-toggle svg, .workspace-nav-group-toggle svg { transition: none; } }
 .desktop-content { min-width: 0; }
 .desktop-content .skillhub-shell { width: calc(100% - 48px); max-width: none; }
 .desktop-content .skill-detail-shell { max-width: 1120px; margin-inline: 24px; }

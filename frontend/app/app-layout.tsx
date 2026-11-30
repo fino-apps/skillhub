@@ -14,6 +14,8 @@ export default function AppLayout() {
   const [state, setState] = useState(readWorkspaces);
   const [storageError, setStorageError] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(true);
+  const [userWorkspacesOpen, setUserWorkspacesOpen] = useState(true);
+  const [projectWorkspacesOpen, setProjectWorkspacesOpen] = useState(true);
   const [discoverOpen, setDiscoverOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [libraryRevision, setLibraryRevision] = useState(0);
@@ -59,10 +61,17 @@ export default function AppLayout() {
               </button>
             </div>
             <div className="workspace-nav-list" id="workspace-navigation" hidden={!workspaceOpen}>
-              <div className="workspace-nav-group">用户级</div>
-              {state.items.filter((item) => item.scope === "user").map((item) => <Link className="workspace-nav-item" key={item.id} to="/workspace" title={item.path ? `${item.name} — ${item.path}` : item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>{item.name}</Link>)}
-              <div className="workspace-nav-group workspace-nav-group-project"><span>项目</span><Link to="/workspace?add=project" aria-label="添加项目" title="添加项目"><Plus size={16} strokeWidth={1.7} aria-hidden="true" /></Link></div>
-              <div className="workspace-nav-projects">{state.items.filter((item) => item.scope === "project").map((item) => <Link className="workspace-nav-item" key={item.id} to="/workspace" title={item.path ? `${item.name} — ${item.path}` : item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>{item.name}</Link>)}</div>
+              <div className="workspace-nav-group">
+                <button type="button" className="workspace-nav-group-toggle" aria-expanded={userWorkspacesOpen} aria-controls="user-workspace-navigation" onClick={() => setUserWorkspacesOpen((open) => !open)}><ChevronRight size={14} aria-hidden="true" />用户级</button>
+              </div>
+              <div id="user-workspace-navigation" hidden={!userWorkspacesOpen}>
+                {state.items.filter((item) => item.scope === "user").map((item) => <Link className="workspace-nav-item" key={item.id} to="/workspace" title={item.path ? `${item.name} — ${item.path}` : item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>{item.name}</Link>)}
+              </div>
+              <div className="workspace-nav-group workspace-nav-group-project">
+                <button type="button" className="workspace-nav-group-toggle" aria-expanded={projectWorkspacesOpen} aria-controls="project-workspace-navigation" onClick={() => setProjectWorkspacesOpen((open) => !open)}><ChevronRight size={14} aria-hidden="true" />项目</button>
+                <Link to="/workspace?add=project" aria-label="添加项目" title="添加项目"><Plus size={16} strokeWidth={1.7} aria-hidden="true" /></Link>
+              </div>
+              <div id="project-workspace-navigation" hidden={!projectWorkspacesOpen}>{state.items.filter((item) => item.scope === "project").map((item) => <Link className="workspace-nav-item" key={item.id} to="/workspace" title={item.path ? `${item.name} — ${item.path}` : item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>{item.name}</Link>)}</div>
             </div>
           </div>
         </nav>
