@@ -49,8 +49,13 @@ func ReadWorkspaceContent(directory, path string) (WorkspaceContent, error) {
 	if !info.Mode().IsRegular() {
 		return result, invalid(errors.New("不支持非常规文件"))
 	}
-	result.Preview.Size = int32(min(info.Size(), math.MaxInt32))
-	if info.Size() > PreviewLimit {
+	size := info.Size()
+	if size > math.MaxInt32 {
+		result.Preview.Size = math.MaxInt32
+	} else if size >= 0 {
+		result.Preview.Size = int32(size)
+	}
+	if size > PreviewLimit {
 		result.Preview.TooLarge = true
 		return result, nil
 	}

@@ -2,6 +2,7 @@ package service
 
 import (
 	"bytes"
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -39,6 +40,24 @@ func TestReadWorkspaceContent(t *testing.T) {
 	}
 	if _, err = ReadWorkspaceContent(dir, "link"); err == nil {
 		t.Fatal("followed link outside skill")
+	}
+}
+
+func TestReadWorkspaceContentLargeFile(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: example\ndescription: Example\n---\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "large")
+	if err := os.WriteFile(path, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Truncate(path, int64(math.MaxInt32)+1); err != nil {
+		t.Fatal(err)
+	}
+	content, err := ReadWorkspaceContent(dir, "large")
+	if err != nil || !content.Preview.TooLarge || content.Preview.Size != math.MaxInt32 {
+		t.Fatalf("large file = %#v, %v", content.Preview, err)
 	}
 }
 
