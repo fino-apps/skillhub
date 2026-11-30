@@ -7,8 +7,6 @@ export const storageKey = "skillhub-workspaces-v1";
 export const workspaceNavigation: { workspaceId: string; scroll: number } = { workspaceId: "", scroll: 0 };
 export const defaults: Workspace[] = [
   { id: "user-agents", name: "共享技能", scope: "user", path: "" },
-  { id: "user-codex", name: "Codex 用户技能", scope: "user", path: "" },
-  { id: "user-claude", name: "Claude 用户技能", scope: "user", path: "" },
 ];
 
 export function readWorkspaces(): WorkspaceState {
@@ -17,9 +15,9 @@ export function readWorkspaces(): WorkspaceState {
     if (saved && Array.isArray(saved.items)) {
       const items: Workspace[] = saved.items.filter((item: Workspace) => item && typeof item.id === "string" && typeof item.name === "string" && typeof item.path === "string" && (item.scope === "user" || item.scope === "project"));
       const legacy = items.find((item) => item.id === "user");
-      const preserved = items.filter((item) => !defaults.some((entry) => entry.id === item.id) && item.id !== "user");
+      const preserved = items.filter((item) => !defaults.some((entry) => entry.id === item.id) && item.id !== "user" && (!["user-claude", "user-codex"].includes(item.id) || !!item.path));
       if (legacy?.path) preserved.unshift({ ...legacy, name: "原用户目录" });
-      const all = [...defaults.map((entry) => entry.id === "user-claude" ? { ...entry, path: items.find((item) => item.id === entry.id)?.path || "" } : entry), ...preserved];
+      const all = [...defaults, ...preserved];
       return { items: all, selected: all.some((item) => item.id === saved.selected) ? saved.selected : defaults[0].id };
     }
     const previous = JSON.parse(localStorage.getItem("skillhub-workspace-directories") || "{}");

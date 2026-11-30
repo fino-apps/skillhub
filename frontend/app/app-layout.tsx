@@ -61,8 +61,9 @@ export default function AppLayout() {
               </button>
             </div>
             <div className="workspace-nav-list" id="workspace-navigation" hidden={!workspaceOpen}>
-              <div className="workspace-nav-group">
+              <div className="workspace-nav-group workspace-nav-group-project">
                 <button type="button" className="workspace-nav-group-toggle" aria-expanded={userWorkspacesOpen} aria-controls="user-workspace-navigation" onClick={() => setUserWorkspacesOpen((open) => !open)}><ChevronRight size={14} aria-hidden="true" />用户级</button>
+                <Link to="/workspace?add=user" aria-label="添加用户级工作区" title="添加用户级工作区"><Plus size={16} strokeWidth={1.7} aria-hidden="true" /></Link>
               </div>
               <div id="user-workspace-navigation" hidden={!userWorkspacesOpen}>
                 {state.items.filter((item) => item.scope === "user").map((item) => <Link className="workspace-nav-item" key={item.id} to="/workspace" title={item.path ? `${item.name} — ${item.path}` : item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>{item.name}</Link>)}
