@@ -1,4 +1,4 @@
-import { ArrowUpRight, Search } from "lucide-react";
+import { ExternalLink, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { listDiscovery, listFacets, searchDiscovery } from "@/generated/api-client";
@@ -79,11 +79,11 @@ export default function DiscoverPage() {
         <Menu label="更多来源">
           <button type="button" onClick={() => selectSource("https://github.com/vercel-labs/agent-skills")}>Vercel Agent Skills</button>
           <button type="button" onClick={() => selectSource("https://github.com/anthropics/skills")}>Anthropic Skills</button>
-          <a href="https://www.skills.sh/" target="_blank" rel="noreferrer">打开 skills.sh <ArrowUpRight className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
-          <a href="https://www.skills.sh/topic" target="_blank" rel="noreferrer">主题 <ArrowUpRight className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
-          <a href="https://www.skills.sh/official" target="_blank" rel="noreferrer">官方技能 <ArrowUpRight className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
-          <a href="https://www.skills.sh/packs" target="_blank" rel="noreferrer">技能包 <ArrowUpRight className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
-          <a href="https://www.skills.sh/audits" target="_blank" rel="noreferrer">安全审计 <ArrowUpRight className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
+          <a href="https://www.skills.sh/" target="_blank" rel="noreferrer">打开 skills.sh <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
+          <a href="https://www.skills.sh/topic" target="_blank" rel="noreferrer">主题 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
+          <a href="https://www.skills.sh/official" target="_blank" rel="noreferrer">官方技能 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
+          <a href="https://www.skills.sh/packs" target="_blank" rel="noreferrer">技能包 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
+          <a href="https://www.skills.sh/audits" target="_blank" rel="noreferrer">安全审计 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
         </Menu>
       </div>
     </div>
@@ -98,13 +98,13 @@ export default function DiscoverPage() {
           const url = `https://www.skills.sh/${skill.source.includes("/") ? "" : "site/"}${skill.id.split("/").map(encodeURIComponent).join("/")}`;
           return <tr className="skillhub-entry" key={skill.id}>
             <td className="discover-rank">{!searching && <span aria-label={`排名 ${index + 1}`}>{index + 1}</span>}</td>
-            <td><a className="library-name" href={url} target="_blank" rel="noreferrer">{skill.name}</a>
+            <td><a className="library-name" href={url} target="_blank" rel="noreferrer">{skill.name} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
               <span className="discover-mobile-meta">{skill.source} · {Number(skill.installs).toLocaleString()} 次安装</span></td>
             <td className="discover-source-column">{skill.source}</td>
             <td className="discover-count-column">{Number(skill.installs).toLocaleString()}</td>
             <td><div className="library-row-controls">{isGitHubSource(skill.source)
               ? <button type="button" className="skillhub-text-button" aria-label={`导入 ${skill.name}`} onClick={() => selectSource(`https://github.com/${skill.source}`, skill.id.slice(skill.source.length + 1))}>导入</button>
-              : <a href={url} target="_blank" rel="noreferrer" aria-label={`在 skills.sh 查看 ${skill.name}`}>查看 <ArrowUpRight className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>}</div></td>
+              : <a href={url} target="_blank" rel="noreferrer" aria-label={`在 skills.sh 查看 ${skill.name}`}>查看 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>}</div></td>
           </tr>;
         })}</tbody>
       </table>
