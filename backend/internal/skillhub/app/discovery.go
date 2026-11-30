@@ -30,7 +30,9 @@ func searchDiscovery(ctx context.Context, query string) (*pb.SearchDiscoveryResp
 	if err != nil {
 		return nil, status.Error(codes.Unavailable, "无法连接 skills.sh，请稍后重试")
 	}
-	defer resp.Body.Close()
+	defer func() {
+		_ = resp.Body.Close()
+	}()
 	if resp.StatusCode != http.StatusOK {
 		return nil, status.Errorf(codes.Unavailable, "skills.sh 搜索暂不可用（HTTP %d）", resp.StatusCode)
 	}

@@ -48,7 +48,9 @@ func listDiscovery(ctx context.Context, board string) (*pb.ListDiscoveryResponse
 	if err != nil {
 		return nil, status.Error(codes.Unavailable, "无法连接 skills.sh，请稍后重试")
 	}
-	defer resp.Body.Close()
+	defer func() {
+		_ = resp.Body.Close()
+	}()
 	if resp.StatusCode != http.StatusOK {
 		return nil, status.Errorf(codes.Unavailable, "skills.sh 榜单暂不可用（HTTP %d）", resp.StatusCode)
 	}
