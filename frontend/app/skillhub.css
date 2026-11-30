@@ -627,3 +627,36 @@
   .workspace-table-wrap .workspace-skill-table td:nth-child(3) { grid-column: 2 / 4; grid-row: 2; }
   .workspace-table-wrap .workspace-skill-table td:nth-child(3)::before { content: "目录："; }
 }
+
+/* File and Markdown code previews */
+.skill-code-block { min-width: 0; margin: 16px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-muted); }
+.skill-content > .skill-code-block { margin-block: 20px; }
+.skill-code-toolbar { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 10px 4px 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+.skill-code-toolbar > span:first-child { flex: 1; overflow-wrap: anywhere; }
+.skill-code-toolbar button { min-height: 28px; padding: 0 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 12px; font-weight: 500; }
+.skill-code-toolbar button:hover { background: var(--surface-muted); }
+.skill-code-status { color: var(--muted); }
+.skill-code-block pre, .skill-markdown .skill-code-block pre { max-width: 100%; margin: 0; padding: 14px 16px; overflow: auto; border: 0; border-radius: 0; background: transparent; font: 13px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; tab-size: 4; white-space: pre; }
+.skill-code-block code { font: inherit; }
+.skill-code-block .token.comment, .skill-code-block .token.prolog { color: #68777f; }
+.skill-code-block .token.keyword, .skill-code-block .token.selector, .skill-code-block .token.atrule { color: #8c2877; }
+.skill-code-block .token.string, .skill-code-block .token.attr-value, .skill-code-block .token.inserted { color: #087443; }
+.skill-code-block .token.function, .skill-code-block .token.class-name, .skill-code-block .token.number, .skill-code-block .token.boolean { color: #175eb2; }
+.skill-code-block .token.operator, .skill-code-block .token.punctuation { color: var(--muted); }
+.skill-code-block .token.property, .skill-code-block .token.tag, .skill-code-block .token.deleted { color: #b23032; }
+html[data-theme="dark"] .skill-code-block .token.comment, html[data-theme="dark"] .skill-code-block .token.prolog { color: #a4b2b8; }
+html[data-theme="dark"] .skill-code-block .token.keyword, html[data-theme="dark"] .skill-code-block .token.selector, html[data-theme="dark"] .skill-code-block .token.atrule { color: #e5a5dc; }
+html[data-theme="dark"] .skill-code-block .token.string, html[data-theme="dark"] .skill-code-block .token.attr-value, html[data-theme="dark"] .skill-code-block .token.inserted { color: #8bd5a7; }
+html[data-theme="dark"] .skill-code-block .token.function, html[data-theme="dark"] .skill-code-block .token.class-name, html[data-theme="dark"] .skill-code-block .token.number, html[data-theme="dark"] .skill-code-block .token.boolean { color: #a5c8ff; }
+html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark"] .skill-code-block .token.tag, html[data-theme="dark"] .skill-code-block .token.deleted { color: #ffb2a9; }
+.skill-markdown .contains-task-list { padding-left: 0; list-style: none; }
+.skill-markdown .task-list-item input { width: auto; height: auto; margin-right: 8px; }
+.skill-markdown hr { margin: 24px 0; border: 0; border-top: 1px solid var(--line); }
+
+/* Keep document structure and inline commands easy to scan. */
+.skill-content .skill-markdown { color: var(--muted); }
+.skill-content .skill-markdown :is(h2, h3, h4, h5, h6, strong) { color: var(--text); }
+.skill-content .skill-markdown .skill-markdown-title { margin: 0 0 .7em; font-size: 1.85em; line-height: 1.2; letter-spacing: -.025em; }
+.skill-content .skill-markdown :not(pre) > code { padding: .12em .3em; border-radius: 4px; background: #f0f1f3; color: #202124; font-size: .9em; font-weight: 600; overflow-wrap: anywhere; }
+html[data-theme="dark"] .skill-content .skill-markdown :not(pre) > code { background: #303236; color: #e8eaed; }
+.skill-content .skill-markdown li + li { margin-top: .45em; }

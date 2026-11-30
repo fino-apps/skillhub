@@ -5,6 +5,7 @@ import remarkGfm from "remark-gfm";
 import { getVersionContent, getVersionFile, getWorkspaceSkill } from "@/generated/api-client";
 import { message } from "./library-api";
 import { Failure } from "./skill-ui";
+import SkillCode, { fileLanguage } from "./skill-code";
 
 type Preview = { text?: string; size?: number; binary?: boolean; tooLarge?: boolean };
 type Contents = { description?: string; files?: string[] };
@@ -59,15 +60,12 @@ function resolveRelative(from: string, href: string) {
   return parts.join("/");
 }
 
-function markdownBody(text: string, skillName: string) {
-  const body = text.replace(/^(?:\uFEFF)?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, "");
-  const title = /^\s*#\s+([^\r\n]+)\r?\n?/.exec(body);
-  const normalize = (value: string) => value.trim().toLowerCase().replace(/[\s-]+/g, "-");
-  return title && normalize(title[1]) === normalize(skillName) ? body.slice(title[0].length) : body;
+function markdownBody(text: string) {
+  return text.replace(/^(?:\uFEFF)?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, "");
 }
 
-export default function SkillContent({ skillId, skillName, versionId, available, description, workspaceDirectory }: {
-  skillId: string; skillName: string; versionId: string; available: boolean; description: string; workspaceDirectory?: string;
+export default function SkillContent({ skillId, versionId, available, description, workspaceDirectory }: {
+  skillId: string; versionId: string; available: boolean; description: string; workspaceDirectory?: string;
 }) {
   const [contents, setContents] = useState<Contents>({});
   const [path, setPath] = useState("SKILL.md");
@@ -137,7 +135,7 @@ export default function SkillContent({ skillId, skillName, versionId, available,
   if (!available) return <p className="skillhub-empty">此版本的快照待补齐。</p>;
   const files = contents.files ?? [];
   const tree = fileTree(files);
-  const markdown = path.toLowerCase().endsWith(".md");
+  const markdown = /\.(?:md|markdown|mdown)$/i.test(path);
   return <section className="skill-content" ref={reader} tabIndex={-1} aria-label="文件预览">
     <div className="skill-content-tools">
       {path !== "SKILL.md" && <button type="button" className="skillhub-text-button" onClick={back}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回</button>}
@@ -157,7 +155,15 @@ export default function SkillContent({ skillId, skillName, versionId, available,
     {preview && !preview.binary && !preview.tooLarge && (markdown
       ? <article className="skill-markdown">
         <ReactMarkdown skipHtml disallowedElements={["img"]} remarkPlugins={[remarkGfm]} components={{
-          h1({ children }) { return <h2>{children}</h2>; },
+          h1({ children }) { return <h2 className="skill-markdown-title">{children}</h2>; },
+          pre({ node, children }) {
+            const code = node?.children[0];
+            if (!code || code.type !== "element" || code.tagName !== "code") return <pre>{children}</pre>;
+            const text = code.children.map((child) => child.type === "text" ? child.value : "").join("");
+            const classes = code.properties.className;
+            const language = Array.isArray(classes) ? String(classes.find((name) => String(name).startsWith("language-")) ?? "").replace(/^language-/, "") : "";
+            return <SkillCode text={text} language={language} />;
+          },
           table({ children }) { return <div className="skill-markdown-table"><table>{children}</table></div>; },
           a({ href, children }) {
             if (!href) return <span>{children}</span>;
@@ -166,8 +172,8 @@ export default function SkillContent({ skillId, skillName, versionId, available,
             const file = resolveRelative(path, href);
             return file ? <button type="button" className="skillhub-text-button markdown-file-link" onClick={() => open(file)}>{children}</button> : <span>{children}</span>;
           },
-        }}>{path === "SKILL.md" ? markdownBody(preview.text ?? "", skillName) : preview.text ?? ""}</ReactMarkdown>
+        }}>{path === "SKILL.md" ? markdownBody(preview.text ?? "") : preview.text ?? ""}</ReactMarkdown>
       </article>
-      : <pre className="skill-file-code"><code>{preview.text}</code></pre>)}
+      : <SkillCode key={path} text={preview.text ?? ""} language={fileLanguage(path)} />)}
   </section>;
 }

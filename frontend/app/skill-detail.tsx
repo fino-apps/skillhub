@@ -173,7 +173,7 @@ function Detail({ skillId }: { skillId: string }) {
             <button type="button" aria-pressed={versionsTab} onClick={() => routeValue("tab", "versions")}>版本</button>
           </nav>
           {!versionsTab && (view
-            ? <SkillContent key={view.id} skillId={skillId} skillName={skill.name} versionId={view.id} available={!!view.available} description={description} />
+            ? <SkillContent key={view.id} skillId={skillId} versionId={view.id} available={!!view.available} description={description} />
             : <p className="skillhub-empty">暂无版本</p>)}
           {versionsTab && <section className="skill-versions">
             <div className="library-actions">

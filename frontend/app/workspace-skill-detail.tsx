@@ -58,7 +58,7 @@ export default function WorkspaceSkillDetail() {
       <div className="skillhub-heading skill-detail-heading"><div className="skill-identity"><h1>{skill.name}</h1>{skill.description && <p className="skill-detail-purpose">{skill.description}</p>}</div><div className="library-actions"><button type="button" onClick={() => setCollecting(true)}>收录到技能库</button></div></div>
       <div className="skill-detail-meta"><span>{workspace?.scope === "user" ? "用户级" : "项目级"} · <code>{directory}</code></span></div>
       <nav className="skill-tabs" aria-label="Skill 详情"><button type="button" aria-pressed="true">内容</button></nav>
-      <SkillContent key={directory} skillId="" versionId="" skillName={skill.name} available description={skill.description ?? ""} workspaceDirectory={directory} />
+      <SkillContent key={directory} skillId="" versionId="" available description={skill.description ?? ""} workspaceDirectory={directory} />
       {collecting && <WorkspaceImport directories={[directory]} onClose={() => setCollecting(false)} onComplete={() => {}} />}
     </>}
   </main>;
