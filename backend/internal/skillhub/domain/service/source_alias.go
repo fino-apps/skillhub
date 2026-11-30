@@ -3,7 +3,7 @@ package service
 import (
 	"errors"
 
-	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/repo"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 )
 
 func sourceAliasesBySkill(aliases []repo.SourceAlias) map[string][]string {

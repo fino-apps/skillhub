@@ -19,14 +19,14 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/api/endpoint"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/api/endpoint/middleware"
+	skillhttp "github.com/fino-apps/skillhub/backend/internal/skillhub/api/http"
 	"github.com/fino-io/finokit/config"
 	"github.com/fino-io/finokit/config/source/memory"
 	"github.com/fino-io/finokit/logs"
 	gokitmetrics "github.com/fino-io/gokit/metrics"
 	nserver "github.com/fino-io/gokit/server"
-	"github.com/fino-io/skillhub/backend/internal/skillhub/api/endpoint"
-	"github.com/fino-io/skillhub/backend/internal/skillhub/api/endpoint/middleware"
-	skillhttp "github.com/fino-io/skillhub/backend/internal/skillhub/api/http"
 	"go.opentelemetry.io/otel/trace/noop"
 )
 

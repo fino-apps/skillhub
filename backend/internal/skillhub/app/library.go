@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
+	"github.com/fino-apps/skillhub/backend/pkg/errcode"
+	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 	"github.com/fino-io/finokit/logs"
-	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/repo"
-	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/service"
-	"github.com/fino-io/skillhub/backend/pkg/errcode"
-	pb "github.com/fino-io/skillhub/go/skillhub/v1"
 )
 
 func failure(err error) error {

@@ -6,7 +6,7 @@
 package sqlite
 
 import (
-	domainmodel "github.com/fino-io/skillhub/backend/internal/skillhub/domain/model"
+	domainmodel "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 )
 
 type SkillSourceAlias struct {

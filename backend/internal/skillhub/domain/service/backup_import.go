@@ -10,9 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/model"
-	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/repo"
-	"github.com/fino-io/skillhub/backend/internal/skillhub/safecount"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/safecount"
 	"github.com/google/uuid"
 )
 

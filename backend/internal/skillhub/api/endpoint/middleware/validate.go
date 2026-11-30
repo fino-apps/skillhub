@@ -10,9 +10,9 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/fino-apps/skillhub/backend/pkg/errcode"
+	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 	"github.com/fino-io/finokit/errorx"
-	"github.com/fino-io/skillhub/backend/pkg/errcode"
-	pb "github.com/fino-io/skillhub/go/skillhub/v1"
 	goendpoint "github.com/go-kit/kit/endpoint"
 	"github.com/go-playground/validator/v10"
 	"google.golang.org/grpc/codes"

@@ -1,16 +1,16 @@
-module github.com/fino-io/skillhub/backend
+module github.com/fino-apps/skillhub/backend
 
 go 1.27.4
 
-replace github.com/fino-io/skillhub/go => ../go
+replace github.com/fino-apps/skillhub/go => ../go
 
 require (
 	github.com/egoist/mygo v0.10.0
+	github.com/fino-apps/skillhub/go v0.0.0
 	github.com/fino-io/core/go v0.0.0-20261117055404-d850525540af
 	github.com/fino-io/finokit v0.0.0-20261022022734-d90a3a9465a0
 	github.com/fino-io/gokit v0.0.0-20261022023608-73b147b323dd
 	github.com/fino-io/nacos-sdk-go/v2 v2.0.0-20261030084314-029ddba39424
-	github.com/fino-io/skillhub/go v0.0.0
 	github.com/go-kit/kit v0.13.0
 	github.com/go-playground/validator/v10 v10.30.4
 	github.com/google/uuid v1.6.0

@@ -15,11 +15,11 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	_ "go.uber.org/automaxprocs"
 
-	"github.com/fino-io/skillhub/backend/internal/skillhub/api/endpoint"
-	"github.com/fino-io/skillhub/backend/internal/skillhub/api/endpoint/middleware"
-	grpc2 "github.com/fino-io/skillhub/backend/internal/skillhub/api/grpc"
-	http2 "github.com/fino-io/skillhub/backend/internal/skillhub/api/http"
-	pb "github.com/fino-io/skillhub/go/skillhub/v1"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/api/endpoint"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/api/endpoint/middleware"
+	grpc2 "github.com/fino-apps/skillhub/backend/internal/skillhub/api/grpc"
+	http2 "github.com/fino-apps/skillhub/backend/internal/skillhub/api/http"
+	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 )
 
 const FullServiceName = "skillhub.v1.SkillhubService"

@@ -1,7 +1,7 @@
 package middleware
 
 import (
-	svcendpoint "github.com/fino-io/skillhub/backend/internal/skillhub/api/endpoint"
+	svcendpoint "github.com/fino-apps/skillhub/backend/internal/skillhub/api/endpoint"
 )
 
 // WrapEndpoints composes endpoint middleware in execution order:

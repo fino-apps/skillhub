@@ -8,8 +8,8 @@ package main
 import (
 	"fmt"
 
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/dao"
 	"github.com/fino-io/finokit/db"
-	"github.com/fino-io/skillhub/backend/internal/skillhub/infra/repo/dao"
 )
 
 func migrateSchema(provider db.Provider) error {

@@ -5,13 +5,13 @@ package main
 import (
 	"context"
 
+	"github.com/fino-apps/skillhub/backend/infra/nacos"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/api"
 	"github.com/fino-io/finokit/config"
 	"github.com/fino-io/finokit/logs"
 	gokitmetrics "github.com/fino-io/gokit/metrics"
 	nserver "github.com/fino-io/gokit/server"
 	"github.com/fino-io/gokit/tracing"
-	"github.com/fino-io/skillhub/backend/infra/nacos"
-	"github.com/fino-io/skillhub/backend/internal/skillhub/api"
 )
 
 func loadConfig() (nserver.Config, error) {

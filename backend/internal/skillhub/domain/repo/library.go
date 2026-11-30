@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/model"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 )
 
 var (

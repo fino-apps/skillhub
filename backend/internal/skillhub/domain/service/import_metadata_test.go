@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
+	domainrepo "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/model/sqlite"
 	"github.com/fino-io/finokit/db"
-	domainrepo "github.com/fino-io/skillhub/backend/internal/skillhub/domain/repo"
-	"github.com/fino-io/skillhub/backend/internal/skillhub/infra/repo"
-	sqlite "github.com/fino-io/skillhub/backend/internal/skillhub/infra/repo/model/sqlite"
 	"github.com/stretchr/testify/require"
 )
 

@@ -17,7 +17,7 @@ import (
 	"github.com/go-kit/kit/endpoint"
 
 	// this service api
-	pb "github.com/fino-io/skillhub/go/skillhub/v1"
+	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 )
 
 // Endpoints collects all of the endpoints that compose an add service. It's

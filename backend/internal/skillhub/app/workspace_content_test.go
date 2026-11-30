@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	pb "github.com/fino-io/skillhub/go/skillhub/v1"
+	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 )
 
 func TestGetWorkspaceSkill(t *testing.T) {

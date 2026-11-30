@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
+	pmodel "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/model/sqlite"
 	"github.com/fino-io/core/go/fino/core"
 	"github.com/fino-io/finokit/db"
-	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/model"
-	pmodel "github.com/fino-io/skillhub/backend/internal/skillhub/infra/repo/model/sqlite"
 	"gorm.io/gorm"
 )
 

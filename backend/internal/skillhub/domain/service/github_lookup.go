@@ -6,7 +6,7 @@ import (
 	"io/fs"
 	"strings"
 
-	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/repo"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 )
 
 func (s *Library) FindGitHubSkill(ctx context.Context, repository, path string) (string, error) {

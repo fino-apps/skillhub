@@ -1,4 +1,4 @@
-module github.com/fino-io/skillhub/go
+module github.com/fino-apps/skillhub/go
 
 go 1.27.3
 

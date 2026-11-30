@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
+	"github.com/fino-apps/skillhub/backend/pkg/errcode"
 	"github.com/fino-io/finokit/errorx"
 	grpcx "github.com/fino-io/gokit/transport/grpc"
-	"github.com/fino-io/skillhub/backend/pkg/errcode"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

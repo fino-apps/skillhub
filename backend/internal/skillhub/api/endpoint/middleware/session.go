@@ -9,9 +9,9 @@ import (
 	"context"
 	"errors"
 
+	"github.com/fino-apps/skillhub/backend/pkg/errcode"
 	sessionmw "github.com/fino-io/gokit/middleware/session"
 	gokitsession "github.com/fino-io/gokit/session"
-	"github.com/fino-io/skillhub/backend/pkg/errcode"
 	goendpoint "github.com/go-kit/kit/endpoint"
 )
 

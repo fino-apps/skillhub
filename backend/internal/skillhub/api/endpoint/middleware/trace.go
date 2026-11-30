@@ -10,7 +10,7 @@ import (
 	goendpoint "github.com/go-kit/kit/endpoint"
 
 	// this service api
-	svcendpoint "github.com/fino-io/skillhub/backend/internal/skillhub/api/endpoint"
+	svcendpoint "github.com/fino-apps/skillhub/backend/internal/skillhub/api/endpoint"
 )
 
 func tracingMiddleware(options Options) svcendpoint.LabeledMiddleware {

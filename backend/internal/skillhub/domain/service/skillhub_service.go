@@ -3,9 +3,9 @@ package service
 import (
 	"context"
 
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/fino-io/core/go/fino/core"
-	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/model"
-	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/repo"
 )
 
 //go:generate mockgen -destination=mocks/skillhub_service.go -package=mocks . ISkillhubService

@@ -10,8 +10,8 @@ import (
 	"net/http"
 	"runtime/debug"
 
+	"github.com/fino-apps/skillhub/backend/pkg/errcode"
 	"github.com/fino-io/finokit/logs"
-	"github.com/fino-io/skillhub/backend/pkg/errcode"
 )
 
 func recoveryMiddleware(encoder ErrorEncoder) Middleware {

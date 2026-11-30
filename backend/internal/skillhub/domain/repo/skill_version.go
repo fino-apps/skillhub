@@ -3,7 +3,7 @@ package repo
 import (
 	"context"
 
-	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/model"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 )
 
 //go:generate mockgen -destination=mocks/skill_version.go -package=mocks . ISkillVersionRepo

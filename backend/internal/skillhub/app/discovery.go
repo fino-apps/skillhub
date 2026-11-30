@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	pb "github.com/fino-io/skillhub/go/skillhub/v1"
+	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

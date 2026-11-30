@@ -6,8 +6,8 @@
 package mapper
 
 import (
-	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/model"
-	pmodel "github.com/fino-io/skillhub/backend/internal/skillhub/infra/repo/model/sqlite"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
+	pmodel "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/model/sqlite"
 )
 
 func SkillTagToRecord(entity *model.SkillTag) *pmodel.SkillTag {

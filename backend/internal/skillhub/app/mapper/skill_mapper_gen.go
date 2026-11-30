@@ -8,8 +8,8 @@ package mapper
 import (
 	"fmt"
 
-	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/model"
-	inputpb "github.com/fino-io/skillhub/go/skillhub/v1"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
+	inputpb "github.com/fino-apps/skillhub/go/skillhub/v1"
 )
 
 func ToUpdateSkillInput(in *inputpb.UpdateSkillInput, updateMask []string) (model.UpdateSkillInput, error) {
@@ -114,6 +114,30 @@ func ToSkillCandidates(entities []*model.Skill) []*inputpb.SkillCandidate {
 	items := make([]*inputpb.SkillCandidate, 0, len(entities))
 	for _, entity := range entities {
 		items = append(items, ToSkillCandidate(entity))
+	}
+
+	return items
+}
+
+func ToDiscoverySkill(entity *model.Skill) *inputpb.DiscoverySkill {
+	if entity == nil {
+		return nil
+	}
+
+	return &inputpb.DiscoverySkill{
+		Id:   string(entity.ID()),
+		Name: entity.Name(),
+	}
+}
+
+func ToDiscoverySkills(entities []*model.Skill) []*inputpb.DiscoverySkill {
+	if len(entities) == 0 {
+		return nil
+	}
+
+	items := make([]*inputpb.DiscoverySkill, 0, len(entities))
+	for _, entity := range entities {
+		items = append(items, ToDiscoverySkill(entity))
 	}
 
 	return items

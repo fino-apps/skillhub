@@ -35,12 +35,12 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	// this service api
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/api/endpoint"
+	httpmw "github.com/fino-apps/skillhub/backend/internal/skillhub/api/http/middleware"
+	"github.com/fino-apps/skillhub/backend/pkg/contexts"
+	"github.com/fino-apps/skillhub/backend/pkg/errcode"
+	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 	"github.com/fino-io/gokit/transport"
-	"github.com/fino-io/skillhub/backend/internal/skillhub/api/endpoint"
-	httpmw "github.com/fino-io/skillhub/backend/internal/skillhub/api/http/middleware"
-	"github.com/fino-io/skillhub/backend/pkg/contexts"
-	"github.com/fino-io/skillhub/backend/pkg/errcode"
-	pb "github.com/fino-io/skillhub/go/skillhub/v1"
 	"google.golang.org/genproto/googleapis/api/httpbody"
 )
 
@@ -2074,8 +2074,13 @@ func encodeHTTPGenericResponse(ctx context.Context, cfg *nhttp.Config, w http.Re
 			if len(path) == 0 {
 				path = "/?pageToken=" + next
 			} else {
-				url, _ := core.ParseUrl(path)
-				url.Query.Add("pageToken", next)
+				url, err := core.ParseUrl(path)
+				if err != nil {
+					return err
+				}
+				if err := url.Query.Add("pageToken", next); err != nil {
+					return err
+				}
 				path = url.Format()
 			}
 			w.Header().Set("Link", fmt.Sprintf("<%s>; rel=\"next\"", path))

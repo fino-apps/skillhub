@@ -8,7 +8,7 @@ import "fino/options.proto";
 import "google/api/annotations.proto";
 import "google/api/httpbody.proto";
 
-option go_package = "github.com/fino-io/skillhub/go/skillhub/v1;skillhub";
+option go_package = "github.com/fino-apps/skillhub/go/skillhub/v1;skillhub";
 
 service SkillhubService {
   rpc ListSkills(ListSkillsRequest) returns (ListSkillsResponse) {

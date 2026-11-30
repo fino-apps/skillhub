@@ -5,7 +5,7 @@ package skillhub;
 import "fino/core/time.proto";
 import "fino/options.proto";
 
-option go_package = "github.com/fino-io/skillhub/go/skillhub;skillhub";
+option go_package = "github.com/fino-apps/skillhub/go/skillhub;skillhub";
 
 // Skill 保存来源和整理信息。
 message Skill {

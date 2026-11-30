@@ -1,9 +1,9 @@
 package app
 
 import (
-	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/service"
-	"github.com/fino-io/skillhub/backend/internal/skillhub/safecount"
-	pb "github.com/fino-io/skillhub/go/skillhub/v1"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/safecount"
+	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 )
 
 func candidateViews(items []service.Candidate) []*pb.SkillCandidate {

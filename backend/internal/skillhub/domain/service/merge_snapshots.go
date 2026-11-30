@@ -6,7 +6,7 @@ import (
 	"io"
 	"os"
 
-	"github.com/fino-io/skillhub/backend/internal/skillhub/domain/model"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 )
 
 func (s *Library) snapshotChecks() func(model.SkillVersionSnapshot) bool {

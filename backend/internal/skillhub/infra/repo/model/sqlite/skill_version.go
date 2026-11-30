@@ -8,7 +8,7 @@ package sqlite
 import (
 	"github.com/fino-io/core/go/fino/core"
 
-	domainmodel "github.com/fino-io/skillhub/backend/internal/skillhub/domain/model"
+	domainmodel "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 )
 
 type SkillVersion struct {
