@@ -7,7 +7,7 @@ import { readWorkspaces, storageKey } from "./workspace-state";
 import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import SettingsDialog from "./settings-dialog";
 
-const projectTitle = isDesktop ? "SkillHub" : "skillhub | fino";
+const projectTitle = isDesktop ? "skillhub" : "skillhub | fino";
 
 export default function AppLayout() {
   const { pathname, search } = useLocation();
@@ -33,7 +33,7 @@ export default function AppLayout() {
   const inLibrary = pathname === "/" || pathname.startsWith("/skills/");
   return <div className="desktop-app">
       <aside className="desktop-sidebar">
-        <Link className="desktop-brand" to="/" aria-label="SkillHub 首页"><span>SkillHub</span><span aria-hidden="true">S</span></Link>
+        <Link className="desktop-brand" to="/" aria-label="skillhub 首页"><span>skillhub</span><span aria-hidden="true">s</span></Link>
         <nav className="desktop-navigation" aria-label="主导航">
           <Link className="desktop-nav-link" to="/" aria-current={inLibrary ? "page" : undefined} title="技能库">
             <span className="desktop-nav-icon" aria-hidden="true"><BookOpen size={18} strokeWidth={1.7} /></span><span className="desktop-nav-label">技能库</span>

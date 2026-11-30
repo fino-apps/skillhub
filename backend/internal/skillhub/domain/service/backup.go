@@ -128,7 +128,7 @@ func backupFiles(input io.ReaderAt, size int64) (map[string]*zip.File, error) {
 		files[file.Name] = file
 	}
 	if files[backupManifestName] == nil {
-		return nil, errors.New("请选择从 SkillHub 导出的技能库备份")
+		return nil, errors.New("请选择从 skillhub 导出的技能库备份")
 	}
 	return files, nil
 }

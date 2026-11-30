@@ -34,11 +34,11 @@ func accessLogMiddleware() Middleware {
 			if publicURL != nil && strings.EqualFold(r.Host, publicURL.Host) {
 				scheme = publicURL.Scheme
 			} else if !strings.EqualFold(host, "localhost") && !net.ParseIP(host).IsLoopback() {
-				http.Error(w, "SkillHub requires a loopback address", http.StatusForbidden)
+				http.Error(w, "skillhub requires a loopback address", http.StatusForbidden)
 				return
 			}
 			if origin := r.Header.Get("Origin"); origin != "" && !strings.EqualFold(origin, scheme+"://"+r.Host) {
-				http.Error(w, "SkillHub requires a same-origin request", http.StatusForbidden)
+				http.Error(w, "skillhub requires a same-origin request", http.StatusForbidden)
 				return
 			}
 			w.Header().Set("X-Content-Type-Options", "nosniff")

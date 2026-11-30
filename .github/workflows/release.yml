@@ -63,7 +63,7 @@ jobs:
       - name: Verify and prepare assets
         run: |
           version="${GITHUB_REF_NAME#v}"
-          app=".fino/desktop/darwin-amd64/SkillHub.app"
+          app=".fino/desktop/darwin-amd64/skillhub.app"
           dmg=".fino/desktop/darwin-amd64/skillhub-${version}-amd64.dmg"
           test -d "$app"
           test -f "$dmg"

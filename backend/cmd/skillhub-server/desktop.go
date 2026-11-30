@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -60,6 +61,17 @@ func configureDesktop(data, logPath string) error {
 }
 
 func serve(ctx context.Context, cfg nserver.Config) (err error) {
+	// Preserve existing desktop data and logs when the display name changes.
+	configDir, err := os.UserConfigDir()
+	if err != nil {
+		return err
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	mygo.App.SetPath(mygo.PathUserData, filepath.Join(configDir, "SkillHub"))
+	mygo.App.SetPath(mygo.PathLogs, filepath.Join(home, "Library", "Logs", "SkillHub"))
 	if !mygo.App.RequestSingleInstanceLock() {
 		return nil
 	}
@@ -84,6 +96,11 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 	data, err := mygo.App.Path(mygo.PathUserData)
 	if err != nil {
 		return err
+	}
+	for _, dir := range []string{data, logDir} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
 	}
 	if err := configureDesktop(data, logPath); err != nil {
 		return err
@@ -158,7 +175,7 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 	var startupErr error
 	mygo.App.WhenReady(func() {
 		win := mygo.NewWindow(mygo.WindowOptions{
-			Title: "SkillHub", Width: 1200, Height: 800, MinWidth: 720, MinHeight: 520,
+			Title: "skillhub", Width: 1200, Height: 800, MinWidth: 720, MinHeight: 520,
 			StateKey: "library", URL: "about:blank",
 		})
 		window.Store(win)
@@ -204,7 +221,7 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 
 func showDesktopStartupError(err error, logPath string) {
 	logs.Errorw("failed to start desktop", "error", err)
-	mygo.Dialog.Error("SkillHub 启动失败", err.Error()+"\n\n日志位置："+logPath)
+	mygo.Dialog.Error("skillhub 启动失败", err.Error()+"\n\n日志位置："+logPath)
 	mygo.App.Quit()
 }
 

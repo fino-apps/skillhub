@@ -1,6 +1,6 @@
 # Docker Compose
 
-`compose.yaml` 运行 SkillHub 后端和前端。`compose.infra.yaml` 提供可复用的日志、指标和链路观测服务，两者通过 Docker 网络 `infra` 连接。
+`compose.yaml` 运行 skillhub 后端和前端。`compose.infra.yaml` 提供可复用的日志、指标和链路观测服务，两者通过 Docker 网络 `infra` 连接。
 
 命令默认在项目根目录执行。集群部署见 [Helm 文档](../helm/README.md)。
 
@@ -54,7 +54,7 @@ docker compose --env-file deploy/compose/.env -f deploy/compose/compose.infra.ya
 docker compose --env-file deploy/compose/.env -f deploy/compose/compose.yaml up -d --wait
 ```
 
-SkillHub 使用本地 SQLite，可以只启动业务。首次部署时用 `docker network create infra` 创建业务所需的网络，已有同名网络可直接复用。
+skillhub 使用本地 SQLite，可以只启动业务。首次部署时用 `docker network create infra` 创建业务所需的网络，已有同名网络可直接复用。
 
 ### 访问与数据
 
@@ -96,7 +96,7 @@ docker compose --env-file deploy/compose/.env -f deploy/compose/compose.yaml dow
 
 离线包包含镜像、Compose 配置和后端配置，可用于传到群晖或其他 Docker 主机。打包前先完成[本地构建](#本地构建)或拉取应用镜像，再按 `.env` 拉取共享平台镜像。确认目标机的架构与打包的镜像一致。
 
-包内包含当前 `.env`，请按凭据文件保管。迁移已有 SkillHub 时，另行备份和恢复 `skillhub_data` 卷。
+包内包含当前 `.env`，请按凭据文件保管。迁移已有 skillhub 时，另行备份和恢复 `skillhub_data` 卷。
 
 ```sh
 PACKAGE_NAME="package-$(date +%Y%m%d-%H%M%S)"

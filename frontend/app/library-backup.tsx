@@ -49,7 +49,7 @@ export default function LibraryBackup({ onImported }: { onImported: (result: Bac
       setPreview(await previewLibraryImport<BackupPreview>({ file }));
     });
   }}>
-    <p className="skillhub-hint">请选择 SkillHub 导出的 ZIP，最大 256 MiB。预览后可选择如何处理重复条目。</p>
+    <p className="skillhub-hint">请选择 skillhub 导出的 ZIP，最大 256 MiB。预览后可选择如何处理重复条目。</p>
     <label>技能库备份（ZIP）<input type="file" name="backup" accept=".zip,application/zip" required disabled={!!operation.busy} /></label>
     <button type="submit" disabled={!!operation.busy}>{operation.busy ? "正在读取备份…" : "预览导入"}</button>
     <Failure error={operation.error} />

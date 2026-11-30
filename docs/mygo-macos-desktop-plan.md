@@ -1,6 +1,6 @@
-# SkillHub macOS 桌面版实施计划
+# skillhub macOS 桌面版实施计划
 
-审查通过，可直接用 **MyGo v0.10.0 和 Go 1.27.4** 实施。首版只验收当前 Intel Mac（macOS `13.7.8`），产物为从 Finder 打开的 ad hoc 签名 `SkillHub.app`。一次性更新后端模块的 Go 基线，桌面构建继续使用仓库现有的 npm 锁文件。 [MyGo v0.10.0](https://github.com/egoist/mygo/releases/tag/v0.10.0) · [Go 1.27.4](https://go.dev/doc/devel/release#go1.27.0)
+审查通过，可直接用 **MyGo v0.10.0 和 Go 1.27.4** 实施。首版只验收当前 Intel Mac（macOS `13.7.8`），产物为从 Finder 打开的 ad hoc 签名 `skillhub.app`。一次性更新后端模块的 Go 基线，桌面构建继续使用仓库现有的 npm 锁文件。 [MyGo v0.10.0](https://github.com/egoist/mygo/releases/tag/v0.10.0) · [Go 1.27.4](https://go.dev/doc/devel/release#go1.27.0)
 
 ## 架构
 
@@ -14,8 +14,8 @@
 ## 实施顺序
 
 1. **打通技术链路。** 用新版工具链、当前的 Xcode Command Line Tools 和项目现有 SQLite 驱动打出最小 `.app`。从 Finder 启动，用现有前端生产产物验证 WKWebView 渲染，跑通一次同源请求和 SQLite 写入读回。 [Go 1.27 系统要求](https://go.dev/doc/go1.27#darwin) · [MyGo CGO 构建说明](https://mygo.run/docs/distribution#platforms)
-2. **接入 SkillHub。** 更新 `backend/go.mod` 的 Go 基线，在 `package.yaml` 固定 MyGo v0.10.0，接好桌面装配。运行 `fino doctor --output=. --targets=service` 和 `fino build --output=. --targets=service`，检查生成差异、模块依赖和手写扩展点。
-3. **固定本机打包入口。** 在 `backend/mygo.json` 设置应用 ID、Go 入口 `./cmd/skillhub-server`、输出目录 `../.fino/desktop` 和系统最低版本 `13.0`，与 Go 的系统要求一致。一个脚本负责 `npm ci`、构建并写入桌面专用的嵌入目录，以及调用 MyGo 打包。桌面前端使用同源 API 并开启目录选择。脚本从仓库根目录运行下面的打包命令，生成 `SkillHub.app` 和拖拽安装用的 `skillhub-0.1.0-amd64.dmg`，输出到 `.fino/desktop/darwin-amd64/`。 [MyGo 配置](https://mygo.run/docs/configuration) · [构建标签实现](https://github.com/egoist/mygo/blob/v0.10.0/cmd/mygo/build.go#L514)
+2. **接入 skillhub。** 更新 `backend/go.mod` 的 Go 基线，在 `package.yaml` 固定 MyGo v0.10.0，接好桌面装配。运行 `fino doctor --output=. --targets=service` 和 `fino build --output=. --targets=service`，检查生成差异、模块依赖和手写扩展点。
+3. **固定本机打包入口。** 在 `backend/mygo.json` 设置应用 ID、Go 入口 `./cmd/skillhub-server`、输出目录 `../.fino/desktop` 和系统最低版本 `13.0`，与 Go 的系统要求一致。一个脚本负责 `npm ci`、构建并写入桌面专用的嵌入目录，以及调用 MyGo 打包。桌面前端使用同源 API 并开启目录选择。脚本从仓库根目录运行下面的打包命令，生成 `skillhub.app` 和拖拽安装用的 `skillhub-0.1.0-amd64.dmg`，输出到 `.fino/desktop/darwin-amd64/`。 [MyGo 配置](https://mygo.run/docs/configuration) · [构建标签实现](https://github.com/egoist/mygo/blob/v0.10.0/cmd/mygo/build.go#L514)
 
 ```sh
 GOTOOLCHAIN=go1.27.4 CGO_ENABLED=1 MACOSX_DEPLOYMENT_TARGET=13.0 \

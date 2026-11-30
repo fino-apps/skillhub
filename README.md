@@ -1,6 +1,6 @@
-# SkillHub
+# skillhub
 
-SkillHub 是单机 Skill 技能库。直接导入或导出完整文件夹，也可以按 GitHub commit 收录第三方 Skill。已保存版本可离线查看、比对和导出。
+skillhub 是单机 Skill 技能库。直接导入或导出完整文件夹，也可以按 GitHub commit 收录第三方 Skill。已保存版本可离线查看、比对和导出。
 
 ## macOS 桌面版
 
@@ -11,7 +11,7 @@ SkillHub 是单机 Skill 技能库。直接导入或导出完整文件夹，也�
 open .fino/desktop/darwin-amd64/skillhub-0.1.0-amd64.dmg
 ```
 
-脚本使用 Go 1.27.4 和 MyGo v0.10.0，同时生成 `SkillHub.app` 和 `.dmg`。打开磁盘映像，将 SkillHub 拖到「应用程序」，推出磁盘后从「应用程序」启动。应用随包提供前端和本地 Go 服务，运行时可以直接从 Finder 启动。数据库和快照保存在 `~/Library/Application Support/SkillHub/`，日志在 `~/Library/Logs/SkillHub/app.log`。已有技能库可以通过备份 ZIP 导入。GitHub 收录需要本机 Git 和网络。
+脚本使用 Go 1.27.4 和 MyGo v0.10.0，同时生成 `skillhub.app` 和 `.dmg`。打开磁盘映像，将 skillhub 拖到「应用程序」，推出磁盘后从「应用程序」启动。应用随包提供前端和本地 Go 服务，运行时可以直接从 Finder 启动。数据库和快照保存在 `~/Library/Application Support/SkillHub/`，日志在 `~/Library/Logs/SkillHub/app.log`。已有技能库可以通过备份 ZIP 导入。GitHub 收录需要本机 Git 和网络。
 
 推送形如 `v1.2.3` 的标签后，GitHub Actions 会先运行 Go 测试，再构建 Intel 版 DMG，并将其和 SHA-256 校验文件发布到当前仓库的 GitHub Release。发布版本号取自标签，工作流使用仓库默认的 `GITHUB_TOKEN`，无需配置额外的发布令牌。已发布的版本不会被重跑覆盖；失败后可以重跑以完成尚未发布的草稿。首次使用前需将工作流文件推送到 GitHub：
 
@@ -63,9 +63,9 @@ docker compose --env-file deploy/compose/.env \
 - **版本和导出**。首次收录设为默认，后续保存可按需设为默认。在「版本」页点击版本号查看对应快照。首页导出默认版本，详情导出正在查看的版本；两处均可下载 ZIP 到当前设备，解压后得到一个以 Skill 命名的文件夹，也可选择或填写目录直接导出。目录由后端访问：本机部署时可导出到本机目录，容器部署时填写容器内的绝对路径。历史版本可删除，删除默认版本前先改选。
 - **文件预览**。技能库和工作区详情支持预览不超过 1 MiB 的 PNG、JPEG、GIF 和 WebP 图片；其他二进制文件显示大小。
 - **比对**。在 Skill 详情页的「版本」中点击「比对」。默认以当前 Skill 的默认版本为基准，可选择该 Skill 的其他版本、库里的另一个 Skill 或本地目录。
-- **ZIP 导入和下载**。在首页点击「导入文件」，再选择「改用 ZIP 文件」。上传支持最多 64 MiB 的单个 ZIP，预览后可选择要导入的条目。扫描结果支持分批收录，每批最多 100 项。ZIP 上传暂存保留 24 小时，后续上传或确认导入时清理过期目录，过期后需要重新上传。上传、确认导入和附件下载的接口都在 SkillHub 的 proto 中声明。
+- **ZIP 导入和下载**。在首页点击「导入文件」，再选择「改用 ZIP 文件」。上传支持最多 64 MiB 的单个 ZIP，预览后可选择要导入的条目。扫描结果支持分批收录，每批最多 100 项。ZIP 上传暂存保留 24 小时，后续上传或确认导入时清理过期目录，过期后需要重新上传。上传、确认导入和附件下载的接口都在 skillhub 的 proto 中声明。
 - **数据备份与恢复**。在技能库首页的「…」菜单中选择「导出技能库备份」或「导入备份」。备份 ZIP 包含整库的 Skill 元数据、标签、历史版本、默认版本选择和已保存的快照，最大 256 MiB。预览会提示同 ID、同来源、同名或有相同版本内容的条目，可选择合并到已有 Skill、独立导入或跳过。合并按内容摘要去重，校验保留副本，优先补齐默认版本和同 ID 版本的缺失或损坏快照，并保留主条目的默认版本和整理信息。预览可展开查看将加入、补齐或跳过的版本。没有快照的版本仍保留记录。跨机器恢复会保留原始本机来源路径。
-- **安装命令**。详情页生成的命令会从当前 SkillHub 地址下载 ZIP，在目标机器上需要 `curl` 和 `unzip`。直接调用安装命令 API 时，运行前设置 `SKILLHUB_URL` 为可访问的服务地址，例如 `http://127.0.0.1:8082`。
+- **安装命令**。详情页生成的命令会从当前 skillhub 地址下载 ZIP，在目标机器上需要 `curl` 和 `unzip`。直接调用安装命令 API 时，运行前设置 `SKILLHUB_URL` 为可访问的服务地址，例如 `http://127.0.0.1:8082`。
 - **整理**。按名称、用途、来源、分类和标签查找。多选可批量修改分类和标签，或确认后删除所选 Skill 及其已保存版本。详情页的「… → 合并到其他 Skill」可预览版本变动，确认后保留选定主条目并移除当前重复条目。预览后条目或版本发生变化时需要重新预览。旧收录来源随主条目保留，并随整库备份恢复。
 
 备份下载使用 `GET /skillhub/v1/library/backup`。交互式恢复先向 `POST /skillhub/v1/library/backup:preview` 的 multipart `file` 字段上传 ZIP，再向 `POST /skillhub/v1/library/backup:commit` 提交返回的 `uploadId` 和逐条选择。原 `POST /skillhub/v1/library/backup` 仍可直接导入并跳过已有条目。库内合并先调用 `POST /skillhub/v1/skills/{skill_id}:previewMerge`，再向 `POST /skillhub/v1/skills/{skill_id}:merge` 提交相同目标和预览返回的 `revision`。

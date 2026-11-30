@@ -200,6 +200,6 @@ func (s *Library) InstallCommand(ctx context.Context, skill, version string, glo
 		target = "\"$HOME\"/" + quote(".agents/skills/"+SafeName(row.Name))
 	}
 	archivePath := "/skillhub/v1/skills/" + skill + "/versions/" + version + "/archive"
-	command := "( archive=$(mktemp) && trap 'rm -f \"$archive\"' EXIT && curl -fSL -o \"$archive\" -- \"${SKILLHUB_URL:?Set SKILLHUB_URL to the SkillHub address}" + archivePath + "\" && mkdir -p " + target + " && unzip -o \"$archive\" -d " + target + " )"
+	command := "( archive=$(mktemp) && trap 'rm -f \"$archive\"' EXIT && curl -fSL -o \"$archive\" -- \"${SKILLHUB_URL:?Set SKILLHUB_URL to the skillhub address}" + archivePath + "\" && mkdir -p " + target + " && unzip -o \"$archive\" -d " + target + " )"
 	return command, nil
 }
