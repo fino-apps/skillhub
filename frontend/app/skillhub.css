@@ -430,15 +430,23 @@
 .skill-reading-sidebar { position: sticky; top: 16px; min-width: 0; max-height: calc(100vh - 32px); overflow: auto; }
 .skill-file-reader { min-width: 0; }
 .skill-file-sidebar { padding: 12px 0 18px; border-bottom: 1px solid var(--line); }
-.skill-file-list-heading { padding: 0 8px; color: var(--text); font-size: 14px; font-weight: 600; }
+.skill-file-list-heading { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; color: var(--text); font-size: 14px; font-weight: 600; }
+.skill-file-list-heading .skillhub-hint { font-size: 12px; font-weight: 400; }
 .skill-file-mobile { display: none; }
 .skill-file-browser summary { white-space: nowrap; }
-.skill-file-browser .skill-file-tree { margin: 8px 0 0; padding-left: 12px; }
-.skill-file-browser .skill-file-tree .skill-file-tree { margin: 0; }
-.skill-file-browser .skill-file-tree :is(summary, button) { display: block; width: 100%; padding: 5px 8px; border-radius: 5px; color: var(--text); text-align: left; overflow-wrap: anywhere; }
-.skill-file-browser .skill-file-tree summary { display: list-item; white-space: normal; }
+.skill-file-browser .skill-file-tree { margin: 8px 0 0; padding: 0; }
+.skill-file-browser .skill-file-tree .skill-file-tree { margin: 0 0 0 15px; padding-left: 7px; border-left: 1px solid var(--line); }
+.skill-file-browser .skill-file-tree :is(summary, button) { display: flex; align-items: flex-start; gap: 7px; width: 100%; min-height: 32px; padding: 7px 8px; border-radius: 6px; color: var(--muted); font-size: 13px; font-weight: 400; line-height: 18px; text-align: left; overflow-wrap: anywhere; }
+.skill-file-browser .skill-file-tree summary { cursor: pointer; list-style: none; white-space: normal; }
+.skill-file-browser .skill-file-tree summary::-webkit-details-marker { display: none; }
+.skill-file-browser .skill-file-tree :is(summary, button) svg { flex: none; margin-top: 1px; }
+.skill-file-browser .skill-file-tree button { padding-left: 29px; }
+.skill-file-browser .skill-file-tree span { min-width: 0; }
+.skill-file-chevron { transition: transform 120ms ease; }
+.skill-file-tree details[open] > summary .skill-file-chevron { transform: rotate(90deg); }
 .skill-file-browser .skill-file-tree :is(summary, button):hover { background: var(--surface-muted); text-decoration: none; }
-.skill-file-browser .skill-file-tree button[aria-pressed="true"] { background: var(--surface-muted); color: var(--accent-strong); text-decoration: none; }
+.skill-file-browser .skill-file-tree button[aria-pressed="true"] { background: var(--surface-muted); color: var(--accent-strong); font-weight: 600; text-decoration: none; }
+@media (prefers-reduced-motion: reduce) { .skill-file-chevron { transition: none; } }
 .skill-detail-main .skill-file-reader > :not(.skill-content-tools) { margin-inline: 24px; }
 .skill-detail-main .skill-file-reader > .skill-markdown { max-width: none; padding-block: 24px; font-size: 15px; line-height: 1.75; }
 .skill-detail-main .skill-file-reader > .skill-file-code { margin-block: 20px; }

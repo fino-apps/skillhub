@@ -1,4 +1,4 @@
-import { ArrowLeft, Files } from "lucide-react";
+import { ArrowLeft, ChevronRight, FileText, Files, Folder } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -33,7 +33,7 @@ function FileTree({ tree, selected, onSelect, prefix = "" }: { tree: Tree; selec
   return <ul className="skill-file-tree">
     {tree.files.map((path) => <li key={path}>
       <button type="button" className="skillhub-text-button" aria-pressed={selected === path} title={path}
-        onClick={() => onSelect(path)}>{path.split("/").at(-1)}</button>
+        onClick={() => onSelect(path)}><FileText size={15} strokeWidth={1.6} aria-hidden="true" /><span>{path.split("/").at(-1)}</span></button>
     </li>)}
     {[...tree.directories].map(([name, child]) => <li key={name}>
       <FileDirectory name={name} tree={child} selected={selected} onSelect={onSelect} prefix={`${prefix}${name}/`} />
@@ -45,7 +45,8 @@ function FileDirectory({ name, tree, selected, onSelect, prefix }: { name: strin
   const [open, setOpen] = useState(() => selected.startsWith(prefix));
   useEffect(() => { if (selected.startsWith(prefix)) setOpen(true); }, [selected, prefix]);
   return <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
-    <summary>{name}/</summary><FileTree tree={tree} selected={selected} onSelect={onSelect} prefix={prefix} />
+    <summary><ChevronRight className="skill-file-chevron" size={14} strokeWidth={1.8} aria-hidden="true" /><Folder size={15} strokeWidth={1.6} aria-hidden="true" /><span>{name}</span></summary>
+    <FileTree tree={tree} selected={selected} onSelect={onSelect} prefix={prefix} />
   </details>;
 }
 
@@ -190,7 +191,7 @@ export default function SkillContent({ skillId, versionId, available, descriptio
     </section>
     {(files.length > 1 || sidebar) && <aside className="skill-reading-sidebar">
       {files.length > 1 && <nav className="skill-file-sidebar skill-file-browser" aria-label="文件目录">
-        <div className="skill-file-list-heading"><Files className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 文件 <span className="skillhub-hint">{files.length}</span></div>
+        <h2 className="skill-file-list-heading">文件 <span className="skillhub-hint">{files.length}</span></h2>
         <FileTree tree={tree} selected={path} onSelect={selectFile} />
       </nav>}
       {sidebar}
