@@ -9,7 +9,7 @@ import { UploadIntake } from "./local-intake";
 import SkillContent from "./skill-content";
 import SkillMetadata from "./skill-metadata";
 import SkillMerge, { mergeSummaryText } from "./skill-merge";
-import { fetchAllVersions, importSourceName, libraryNavigation, message, sourceLabel, sourceURL, type Facets, type Skill } from "./library-api";
+import { fetchAllVersions, isWebURL, libraryNavigation, message, sourceLabel, sourceURL, type Facets, type Skill } from "./library-api";
 import { Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, useSkillOperation } from "./skill-ui";
 import { shortVersion, versionDigest, versionLabel, type SkillVersion } from "./skill-version";
 
@@ -129,6 +129,11 @@ function Detail({ skillId }: { skillId: string }) {
   }
 
   const url = skill && sourceURL(skill);
+  const repository = skill?.repositoryUrl?.trim() ?? "";
+  const archiveDiffers = view?.upstreamRepository &&
+    (view.upstreamRepository !== (repository || url) || (view.upstreamPath || "") !== (skill?.repositoryPath || ""));
+  const hasAdditionalFacts = (repository && repository !== url) || skill?.repositoryPath || skill?.localPath ||
+    archiveDiffers || view?.upstreamCommit || skill?.category || skill?.tags?.length;
   return <main className="skillhub-shell skill-detail-shell library-skill-detail">
     <Link className="skill-back" to={back}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 技能库</Link>
     <Failure error={error} />
@@ -210,30 +215,24 @@ function Detail({ skillId }: { skillId: string }) {
             </ul>
           </section>}
         </div>
-        <aside className="skill-detail-sidebar" aria-label="技能信息">
+        <aside className={`skill-detail-sidebar${hasAdditionalFacts ? "" : " is-primary-only"}`} aria-label="技能信息">
           <h2>技能信息</h2>
           <dl className="skill-facts">
-            {view && <><dt>当前版本</dt><dd>
+            {view && <><dt className="skill-fact-primary">当前版本</dt><dd className="skill-fact-primary">
               <code title={versionDigest(view)}>{shortVersion(view, versions)}</code>
               <span className="skill-version-status">{view.id === skill.defaultVersion?.id ? "默认" : "历史版本"}</span>
             </dd></>}
-            <dt>收录来源</dt><dd>{url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}</dd>
+            <dt className="skill-fact-primary">来源</dt><dd className="skill-fact-primary">{url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}</dd>
+            {repository && repository !== url && <><dt>绑定仓库</dt><dd>{isWebURL(repository)
+              ? <a href={repository} target="_blank" rel="noreferrer">{repository.replace(/^https?:\/\//i, "")}</a>
+              : repository}</dd></>}
+            {skill.repositoryPath && <><dt>仓库内目录</dt><dd><code>{skill.repositoryPath}</code></dd></>}
+            {skill.localPath && <><dt>绑定目录</dt><dd><code>{skill.localPath}</code></dd></>}
+            {archiveDiffers && <><dt>归档来源</dt><dd>{view.upstreamRepository}{view.upstreamPath && <code> · {view.upstreamPath}</code>}</dd></>}
+            {view?.upstreamCommit && <><dt>归档 Commit</dt><dd><code>{view.upstreamCommit}</code></dd></>}
             {skill.category && <><dt>分类</dt><dd>{skill.category}</dd></>}
             {skill.tags && skill.tags.length > 0 && <><dt>标签</dt><dd className="skill-tag-list">{skill.tags.map((tag) => <span key={tag}>{tag}</span>)}</dd></>}
           </dl>
-          <details className="skill-disclosure skill-source-details">
-            <summary>查看来源详情</summary>
-            <dl>
-              <dt>导入方式</dt><dd>{importSourceName(skill.importKind)}</dd>
-              {skill.upstreamName && <><dt>来源名称</dt><dd>{skill.upstreamName}</dd></>}
-              {url && <><dt>来源链接</dt><dd><a href={url} target="_blank" rel="noreferrer">{url}</a></dd></>}
-              {skill.repositoryUrl && <><dt>绑定仓库</dt><dd>{skill.repositoryUrl}</dd></>}
-              {skill.repositoryPath && <><dt>仓库内目录</dt><dd><code>{skill.repositoryPath}</code></dd></>}
-              {skill.localPath && <><dt>绑定目录</dt><dd><code>{skill.localPath}</code></dd></>}
-              {view?.upstreamRepository && <><dt>归档来源</dt><dd>{view.upstreamRepository}{view.upstreamPath && <code> · {view.upstreamPath}</code>}</dd></>}
-              {view?.upstreamCommit && <><dt>归档来源 Commit</dt><dd><code>{view.upstreamCommit}</code></dd></>}
-            </dl>
-          </details>
         </aside>
       </div>
       {panel?.kind === "metadata" && <Dialog title="编辑整理信息" compact onClose={() => setPanel(null)}>
