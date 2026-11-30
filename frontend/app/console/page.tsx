@@ -322,7 +322,7 @@ export default function ApiConsolePage() {
             >
               <span>Headers</span>
               <small>{headerRows.filter((header) => header.name.trim() && header.value.trim()).length + 1}</small>
-              <span aria-hidden="true" className="headers-chevron">⌄</span>
+              <svg aria-hidden="true" className="headers-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
             </button>
             <div id="request-headers" className="headers-content" hidden={!headersOpen}>
               <div className="header-row header-row-readonly">
@@ -351,7 +351,7 @@ export default function ApiConsolePage() {
                       onClick={() => removeHeader(header.id)}
                       aria-label={`Remove ${header.name || "header"}`}
                     >
-                      ×
+                      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
                     </button>
                   ) : (
                     <span aria-hidden="true" />

@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Files } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -33,7 +33,7 @@ function FileTree({ tree, selected, onSelect }: { tree: Tree; selected: string; 
       <details><summary>{name}/</summary><FileTree tree={child} selected={selected} onSelect={onSelect} /></details>
     </li>)}
     {tree.files.map((path) => <li key={path}>
-      <button type="button" className="skillhub-text-button" aria-pressed={selected === path}
+      <button type="button" className="skillhub-text-button" aria-pressed={selected === path} title={path}
         onClick={() => onSelect(path)}>{path.split("/").at(-1)}</button>
     </li>)}
   </ul>;
@@ -71,6 +71,7 @@ export default function SkillContent({ skillId, skillName, versionId, available,
 }) {
   const [contents, setContents] = useState<Contents>({});
   const [path, setPath] = useState("SKILL.md");
+  const [filesOpen, setFilesOpen] = useState(false);
   const [history, setHistory] = useState<{ path: string; y: number }[]>([]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState("");
@@ -139,18 +140,16 @@ export default function SkillContent({ skillId, skillName, versionId, available,
   const markdown = path.toLowerCase().endsWith(".md");
   return <section className="skill-content" ref={reader} tabIndex={-1} aria-label="文件预览">
     <div className="skill-content-tools">
-      {path === "SKILL.md" && <h2 className="skill-file-title"><code>SKILL.md</code></h2>}
-      {files.length > 1 && <details className="skill-disclosure">
-        <summary>浏览文件 <span className="skillhub-hint">{files.length}</span></summary>
-        <FileTree tree={tree} selected={path} onSelect={open} />
+      {path !== "SKILL.md" && <button type="button" className="skillhub-text-button" onClick={back}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回</button>}
+      <h2 className="skill-file-title" ref={previewHeading} tabIndex={-1}><code>{path}</code></h2>
+      {files.length > 1 && <details className="skill-disclosure skill-file-browser" open={filesOpen}
+        onToggle={(event) => setFilesOpen(event.currentTarget.open)}>
+        <summary><Files className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 文件 <span className="skillhub-hint">{files.length}</span></summary>
+        <FileTree tree={tree} selected={path} onSelect={(file) => { setFilesOpen(false); open(file); }} />
       </details>}
       {contents.description && contents.description.trim() !== description.trim() &&
         <details className="skill-disclosure"><summary>原始描述</summary><p>{contents.description}</p></details>}
     </div>
-    {path !== "SKILL.md" && <div className="library-actions skill-file-heading">
-      <button type="button" className="skillhub-text-button" onClick={back}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回</button>
-      <h2 className="skill-file-title" ref={previewHeading} tabIndex={-1}><code>{path}</code></h2>
-    </div>}
     <Failure error={error} />
     {!preview && !error && <p role="status">读取中…</p>}
     {preview?.binary && <p>二进制文件 · {preview.size ?? 0} 字节</p>}

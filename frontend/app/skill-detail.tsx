@@ -38,6 +38,7 @@ function Detail({ skillId }: { skillId: string }) {
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState("");
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const operation = useSkillOperation();
   const mergeNotice = typeof location.state?.mergeNotice === "string" ? location.state.mergeNotice : "";
   const setNotice = operation.setNotice;
@@ -128,7 +129,7 @@ function Detail({ skillId }: { skillId: string }) {
   }
 
   const url = skill && sourceURL(skill);
-  return <main className="skillhub-shell skill-detail-shell">
+  return <main className="skillhub-shell skill-detail-shell library-skill-detail">
     <Link className="skill-back" to={back}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 技能库</Link>
     <Failure error={error} />
     {error && <button type="button" className="secondary" onClick={reload}>重试</button>}
@@ -137,8 +138,14 @@ function Detail({ skillId }: { skillId: string }) {
       <div className="skillhub-heading skill-detail-heading">
         <div className="skill-identity">
           <h1>{skill.name}</h1>
-          {purpose && <p className="skill-detail-purpose">{purpose}</p>}
-          {description && description !== purpose && <p className="skill-detail-purpose">{description}</p>}
+          {(purpose || description) && <>
+            <p className={`skill-detail-purpose${!purpose && description.length > 240 && !descriptionExpanded ? " is-collapsed" : ""}`}>{purpose || description}</p>
+            {!purpose && description.length > 240 && <button type="button" className="skillhub-text-button skill-description-toggle"
+              aria-expanded={descriptionExpanded} onClick={() => setDescriptionExpanded((expanded) => !expanded)}>{descriptionExpanded ? "收起简介" : "展开简介"}</button>}
+          </>}
+          {purpose && description && description !== purpose && <details className="skill-description-details">
+            <summary>查看原始描述</summary><p>{description}</p>
+          </details>}
         </div>
         <div className="library-actions">
           {view && (view.available
@@ -154,70 +161,81 @@ function Detail({ skillId }: { skillId: string }) {
           </Menu>
         </div>
       </div>
-      <div className="skill-detail-meta">
-        {view && <span>
-          {view.id === skill.defaultVersion?.id ? "默认版本" : "历史版本"} <code title={versionDigest(view)}>{shortVersion(view, versions)}</code>
-        </span>}
-        <details className="skill-disclosure">
-          <summary>{view?.upstreamRepository
-            ? `快照来源 ${view.upstreamRepository.replace(/^https?:\/\/(?:github\.com\/)?/i, "")}`
-            : `收录来源 ${sourceLabel(skill)}`}</summary>
-          <dl>
-            <dt>导入方式</dt><dd>{importSourceName(skill.importKind)}</dd>
-            {skill.upstreamName && <><dt>来源名称</dt><dd>{skill.upstreamName}</dd></>}
-            {url && <><dt>来源链接</dt><dd><a href={url} target="_blank" rel="noreferrer">{url}</a></dd></>}
-            {skill.repositoryUrl && <><dt>绑定仓库</dt><dd>{skill.repositoryUrl}</dd></>}
-            {skill.repositoryPath && <><dt>仓库内目录</dt><dd><code>{skill.repositoryPath}</code></dd></>}
-            {skill.localPath && <><dt>绑定目录</dt><dd><code>{skill.localPath}</code></dd></>}
-            {view?.upstreamRepository && <><dt>归档来源</dt><dd>{view.upstreamRepository}{view.upstreamPath && <code> · {view.upstreamPath}</code>}</dd></>}
-            {view?.upstreamCommit && <><dt>归档来源 Commit</dt><dd><code>{view.upstreamCommit}</code></dd></>}
-          </dl>
-        </details>
-        {skill.category && <span>{skill.category}</span>}
-        {skill.tags?.map((tag) => <span key={tag}>{tag}</span>)}
-      </div>
       {panel?.kind !== "export" && <OperationFeedback {...operation} floating />}
-      <nav className="skill-tabs" aria-label="Skill 详情">
-        <button type="button" aria-pressed={!versionsTab} onClick={() => routeValue("tab", "")}>内容</button>
-        <button type="button" aria-pressed={versionsTab} onClick={() => routeValue("tab", "versions")}>版本</button>
-      </nav>
-      {!versionsTab && (view
-        ? <SkillContent key={view.id} skillId={skillId} skillName={skill.name} versionId={view.id} available={!!view.available} description={description} />
-        : <p className="skillhub-empty">暂无版本</p>)}
-      {versionsTab && <section className="skill-versions">
-        <div className="library-actions">
-          <button type="button" className="secondary" onClick={() => setPanel({ kind: "update", source: updateSource })}>
-            {updateSource === "github" ? "检查更新" : "保存新版本"}
-          </button>
-          {canCompare && <button type="button" className="secondary" disabled={busy} onClick={() => setPanel({ kind: "compare" })}>比对</button>}
-          <Menu label="版本更多操作">
-            {updateSource === "github" && <button type="button" onClick={() => setPanel({ kind: "update", source: "folder" })}>从文件夹保存版本</button>}
-            <button type="button" onClick={() => setPanel({ kind: "zip" })}>从 ZIP 保存版本</button>
-          </Menu>
+      <div className="skill-detail-compact-meta" aria-label="当前技能信息">
+        {view && <span>{view.id === skill.defaultVersion?.id ? "默认版本" : "历史版本"} <code title={versionDigest(view)}>{shortVersion(view, versions)}</code></span>}
+        <span>{url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}</span>
+      </div>
+      <div className={`skill-detail-layout${versionsTab ? " is-versions" : ""}`}>
+        <div className="skill-detail-main">
+          <nav className="skill-tabs" aria-label="Skill 详情">
+            <button type="button" aria-pressed={!versionsTab} onClick={() => routeValue("tab", "")}>内容</button>
+            <button type="button" aria-pressed={versionsTab} onClick={() => routeValue("tab", "versions")}>版本</button>
+          </nav>
+          {!versionsTab && (view
+            ? <SkillContent key={view.id} skillId={skillId} skillName={skill.name} versionId={view.id} available={!!view.available} description={description} />
+            : <p className="skillhub-empty">暂无版本</p>)}
+          {versionsTab && <section className="skill-versions">
+            <div className="library-actions">
+              <button type="button" className="secondary" onClick={() => setPanel({ kind: "update", source: updateSource })}>
+                {updateSource === "github" ? "检查更新" : "保存新版本"}
+              </button>
+              {canCompare && <button type="button" className="secondary" disabled={busy} onClick={() => setPanel({ kind: "compare" })}>比对</button>}
+              <Menu label="版本更多操作">
+                {updateSource === "github" && <button type="button" onClick={() => setPanel({ kind: "update", source: "folder" })}>从文件夹保存版本</button>}
+                <button type="button" onClick={() => setPanel({ kind: "zip" })}>从 ZIP 保存版本</button>
+              </Menu>
+            </div>
+            {versions.length === 0 && <p className="skillhub-empty">暂无版本</p>}
+            <ul className="version-history">
+              {versions.map((version) => {
+                const isDefault = skill.defaultVersion?.id === version.id;
+                const contentParams = new URLSearchParams(params);
+                contentParams.delete("tab");
+                contentParams.set("version", version.id);
+                return <li key={version.id}>
+                  <Link className="version-content-link" to={{ search: contentParams.toString() }} state={location.state}
+                    title={versionDigest(version)} aria-current={view?.id === version.id ? "true" : undefined}>
+                    <code>{shortVersion(version, versions)}</code>
+                  </Link>
+                  <span>{isDefault ? "默认" : ""}{view?.id === version.id && !isDefault ? "正在查看" : ""}</span>
+                  <time dateTime={version.createTime}>{versionLabel(version)}</time>
+                  <span className="version-notes-text">{version.available ? version.notes : "待补齐"}</span>
+                  {!isDefault && <Menu label={`版本 ${shortVersion(version, versions)} 管理`}>
+                    {version.available && <button type="button" disabled={busy} onClick={() => makeDefault(version)}>设为默认</button>}
+                    <button type="button" disabled={busy} className="skill-danger" onClick={() => removeVersion(version)}>删除版本</button>
+                  </Menu>}
+                </li>;
+              })}
+            </ul>
+          </section>}
         </div>
-        {versions.length === 0 && <p className="skillhub-empty">暂无版本</p>}
-        <ul className="version-history">
-          {versions.map((version) => {
-            const isDefault = skill.defaultVersion?.id === version.id;
-            const contentParams = new URLSearchParams(params);
-            contentParams.delete("tab");
-            contentParams.set("version", version.id);
-            return <li key={version.id}>
-              <Link className="version-content-link" to={{ search: contentParams.toString() }} state={location.state}
-                title={versionDigest(version)} aria-current={view?.id === version.id ? "true" : undefined}>
-                <code>{shortVersion(version, versions)}</code>
-              </Link>
-              <span>{isDefault ? "默认" : ""}{view?.id === version.id && !isDefault ? "正在查看" : ""}</span>
-              <time dateTime={version.createTime}>{versionLabel(version)}</time>
-              <span className="version-notes-text">{version.available ? version.notes : "待补齐"}</span>
-              {!isDefault && <Menu label={`版本 ${shortVersion(version, versions)} 管理`}>
-                {version.available && <button type="button" disabled={busy} onClick={() => makeDefault(version)}>设为默认</button>}
-                <button type="button" disabled={busy} className="skill-danger" onClick={() => removeVersion(version)}>删除版本</button>
-              </Menu>}
-            </li>;
-          })}
-        </ul>
-      </section>}
+        <aside className="skill-detail-sidebar" aria-label="技能信息">
+          <h2>技能信息</h2>
+          <dl className="skill-facts">
+            {view && <><dt>当前版本</dt><dd>
+              <code title={versionDigest(view)}>{shortVersion(view, versions)}</code>
+              <span className="skill-version-status">{view.id === skill.defaultVersion?.id ? "默认" : "历史版本"}</span>
+            </dd></>}
+            <dt>收录来源</dt><dd>{url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}</dd>
+            {skill.category && <><dt>分类</dt><dd>{skill.category}</dd></>}
+            {skill.tags && skill.tags.length > 0 && <><dt>标签</dt><dd className="skill-tag-list">{skill.tags.map((tag) => <span key={tag}>{tag}</span>)}</dd></>}
+          </dl>
+          <details className="skill-disclosure skill-source-details">
+            <summary>查看来源详情</summary>
+            <dl>
+              <dt>导入方式</dt><dd>{importSourceName(skill.importKind)}</dd>
+              {skill.upstreamName && <><dt>来源名称</dt><dd>{skill.upstreamName}</dd></>}
+              {url && <><dt>来源链接</dt><dd><a href={url} target="_blank" rel="noreferrer">{url}</a></dd></>}
+              {skill.repositoryUrl && <><dt>绑定仓库</dt><dd>{skill.repositoryUrl}</dd></>}
+              {skill.repositoryPath && <><dt>仓库内目录</dt><dd><code>{skill.repositoryPath}</code></dd></>}
+              {skill.localPath && <><dt>绑定目录</dt><dd><code>{skill.localPath}</code></dd></>}
+              {view?.upstreamRepository && <><dt>归档来源</dt><dd>{view.upstreamRepository}{view.upstreamPath && <code> · {view.upstreamPath}</code>}</dd></>}
+              {view?.upstreamCommit && <><dt>归档来源 Commit</dt><dd><code>{view.upstreamCommit}</code></dd></>}
+            </dl>
+          </details>
+        </aside>
+      </div>
       {panel?.kind === "metadata" && <Dialog title="编辑整理信息" compact onClose={() => setPanel(null)}>
         <SkillMetadata skill={skill} categories={categories} onSaved={saved} />
       </Dialog>}
