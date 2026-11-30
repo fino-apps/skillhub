@@ -398,7 +398,7 @@
 .skill-detail-purpose { margin: 6px 0 0; color: var(--muted); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
 
 /* Skill detail: a readable document with supporting information alongside it. */
-.library-skill-detail { container-type: inline-size; }
+.skill-detail-shell { container-type: inline-size; max-width: 1360px; }
 .library-skill-detail .skill-detail-heading { margin-bottom: 24px; }
 .library-skill-detail .skill-identity h1 { font-size: 30px; line-height: 1.2; }
 .library-skill-detail .skill-detail-purpose { max-width: 760px; margin-top: 10px; font-size: 15px; line-height: 1.65; }
@@ -408,7 +408,7 @@
 .skill-description-details summary { cursor: pointer; }
 .skill-description-details p { margin-top: 8px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .skill-detail-compact-meta { display: none; }
-.skill-detail-layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; align-items: start; gap: 36px; }
+.skill-detail-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .skill-detail-main, .skill-detail-sidebar { min-width: 0; }
 .skill-detail-layout.is-versions { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .skill-detail-layout.is-versions .skill-detail-sidebar { padding-top: 18px; border-top: 1px solid var(--line); }
@@ -426,23 +426,28 @@
 .skill-detail-main .skill-content { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .skill-detail-main .skill-content-tools { align-items: center; gap: 10px 18px; margin: 0; padding: 12px 18px; border-bottom: 1px solid var(--line); background: var(--surface-muted); border-radius: 8px 8px 0 0; }
 .skill-detail-main .skill-content-tools > details[open] { flex-basis: 100%; }
-.skill-file-browser { margin-left: auto; }
+.skill-reading-layout.has-sidebar { display: grid; grid-template-columns: minmax(0, 1fr) 240px; align-items: start; gap: 36px; }
+.skill-reading-sidebar { position: sticky; top: 16px; min-width: 0; max-height: calc(100vh - 32px); overflow: auto; }
+.skill-file-reader { min-width: 0; }
+.skill-file-sidebar { padding: 12px 0 18px; border-bottom: 1px solid var(--line); }
+.skill-file-list-heading { padding: 0 8px; color: var(--text); font-size: 14px; font-weight: 600; }
+.skill-file-mobile { display: none; }
 .skill-file-browser summary { white-space: nowrap; }
 .skill-file-browser .skill-file-tree { margin: 8px 0 0; padding-left: 12px; }
 .skill-file-browser .skill-file-tree .skill-file-tree { margin: 0; }
 .skill-file-browser .skill-file-tree :is(summary, button) { display: block; width: 100%; padding: 5px 8px; border-radius: 5px; color: var(--text); text-align: left; overflow-wrap: anywhere; }
 .skill-file-browser .skill-file-tree summary { display: list-item; white-space: normal; }
-.skill-file-browser .skill-file-tree :is(summary, button):hover { background: var(--surface); text-decoration: none; }
-.skill-file-browser .skill-file-tree button[aria-pressed="true"] { background: var(--surface); color: var(--accent-strong); text-decoration: none; }
-.skill-detail-main .skill-content > :not(.skill-content-tools) { margin-inline: 24px; }
-.skill-detail-main .skill-content > .skill-markdown { max-width: none; padding-block: 24px; font-size: 15px; line-height: 1.75; }
-.skill-detail-main .skill-content > .skill-file-code { margin-block: 20px; }
+.skill-file-browser .skill-file-tree :is(summary, button):hover { background: var(--surface-muted); text-decoration: none; }
+.skill-file-browser .skill-file-tree button[aria-pressed="true"] { background: var(--surface-muted); color: var(--accent-strong); text-decoration: none; }
+.skill-detail-main .skill-file-reader > :not(.skill-content-tools) { margin-inline: 24px; }
+.skill-detail-main .skill-file-reader > .skill-markdown { max-width: none; padding-block: 24px; font-size: 15px; line-height: 1.75; }
+.skill-detail-main .skill-file-reader > .skill-file-code { margin-block: 20px; }
 .skill-detail-main .skill-markdown :is(h2, h3, h4) { margin-block: 1.6em .6em; }
 .skill-detail-main .skill-markdown > :first-child { margin-top: 0; }
 .skill-detail-main .skill-markdown > :last-child { margin-bottom: 0; }
 .skill-detail-main .skill-markdown li + li { margin-top: .3em; }
 .skill-detail-main .skill-markdown :not(pre) > code { padding: .12em .3em; border-radius: 4px; background: var(--surface-muted); font-size: .9em; }
-@container (max-width: 760px) {
+@container (max-width: 1000px) {
   .skill-detail-compact-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: -10px 0 18px; color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
   .skill-detail-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .skill-detail-sidebar { padding: 18px 0 0; border-top: 1px solid var(--line); }
@@ -454,8 +459,15 @@
 }
 @media (max-width: 480px) {
   .library-skill-detail .skill-identity h1 { font-size: 25px; }
-  .skill-detail-main .skill-content > :not(.skill-content-tools) { margin-inline: 16px; }
-  .skill-detail-main .skill-content > .skill-markdown { padding-block: 18px; }
+  .skill-detail-main .skill-file-reader > :not(.skill-content-tools) { margin-inline: 16px; }
+  .skill-detail-main .skill-file-reader > .skill-markdown { padding-block: 18px; }
+}
+@container (max-width: 850px) {
+  .skill-reading-layout.has-sidebar { display: block; }
+  .skill-reading-sidebar { position: static; max-height: none; overflow: visible; }
+  .skill-file-sidebar { display: none; }
+  .skill-file-mobile { display: block; margin-bottom: 12px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-muted); font-size: 13px; }
+  .skill-file-mobile > .skill-file-tree { max-height: 40vh; overflow: auto; }
 }
 .skill-tabs { display: flex; gap: 6px; margin-block: 14px 12px; border-bottom: 1px solid var(--line); }
 .skillhub-shell .skill-tabs button { border: 0; border-radius: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); }
@@ -626,7 +638,7 @@
 
 /* File and Markdown code previews */
 .skill-code-block { min-width: 0; margin: 16px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-muted); }
-.skill-content > .skill-code-block { margin-block: 20px; }
+.skill-file-reader > .skill-code-block { margin-block: 20px; }
 .skill-code-toolbar { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 10px 4px 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .skill-code-toolbar > span:first-child { flex: 1; overflow-wrap: anywhere; }
 .skill-code-toolbar button { min-height: 28px; padding: 0 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 12px; font-weight: 500; }

@@ -134,6 +134,25 @@ function Detail({ skillId }: { skillId: string }) {
     (view.upstreamRepository !== (repository || url) || (view.upstreamPath || "") !== (skill?.repositoryPath || ""));
   const hasAdditionalFacts = (repository && repository !== url) || skill?.repositoryPath || skill?.localPath ||
     archiveDiffers || view?.upstreamCommit || skill?.category || skill?.tags?.length;
+  const skillInfo = skill && <aside className={`skill-detail-sidebar${hasAdditionalFacts ? "" : " is-primary-only"}`} aria-label="技能信息">
+          <h2>技能信息</h2>
+          <dl className="skill-facts">
+            {view && <><dt className="skill-fact-primary">当前版本</dt><dd className="skill-fact-primary">
+              <code title={versionDigest(view)}>{shortVersion(view, versions)}</code>
+              <span className="skill-version-status">{view.id === skill.defaultVersion?.id ? "默认" : "历史版本"}</span>
+            </dd></>}
+            <dt className="skill-fact-primary">来源</dt><dd className="skill-fact-primary">{url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}</dd>
+            {repository && repository !== url && <><dt>绑定仓库</dt><dd>{isWebURL(repository)
+              ? <a href={repository} target="_blank" rel="noreferrer">{repository.replace(/^https?:\/\//i, "")}</a>
+              : repository}</dd></>}
+            {skill.repositoryPath && <><dt>仓库内目录</dt><dd><code>{skill.repositoryPath}</code></dd></>}
+            {skill.localPath && <><dt>绑定目录</dt><dd><code>{skill.localPath}</code></dd></>}
+            {archiveDiffers && <><dt>归档来源</dt><dd>{view.upstreamRepository}{view.upstreamPath && <code> · {view.upstreamPath}</code>}</dd></>}
+            {view?.upstreamCommit && <><dt>归档 Commit</dt><dd><code>{view.upstreamCommit}</code></dd></>}
+            {skill.category && <><dt>分类</dt><dd>{skill.category}</dd></>}
+            {skill.tags && skill.tags.length > 0 && <><dt>标签</dt><dd className="skill-tag-list">{skill.tags.map((tag) => <span key={tag}>{tag}</span>)}</dd></>}
+          </dl>
+        </aside>;
   return <main className="skillhub-shell skill-detail-shell library-skill-detail">
     <Link className="skill-back" to={back}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 技能库</Link>
     <Failure error={error} />
@@ -178,8 +197,8 @@ function Detail({ skillId }: { skillId: string }) {
             <button type="button" aria-pressed={versionsTab} onClick={() => routeValue("tab", "versions")}>版本</button>
           </nav>
           {!versionsTab && (view
-            ? <SkillContent key={view.id} skillId={skillId} versionId={view.id} available={!!view.available} description={description} />
-            : <p className="skillhub-empty">暂无版本</p>)}
+            ? <SkillContent key={view.id} skillId={skillId} versionId={view.id} available={!!view.available} description={description} sidebar={skillInfo} />
+            : <><p className="skillhub-empty">暂无版本</p>{skillInfo}</>)}
           {versionsTab && <section className="skill-versions">
             <div className="library-actions">
               <button type="button" className="secondary" onClick={() => setPanel({ kind: "update", source: updateSource })}>
@@ -215,25 +234,7 @@ function Detail({ skillId }: { skillId: string }) {
             </ul>
           </section>}
         </div>
-        <aside className={`skill-detail-sidebar${hasAdditionalFacts ? "" : " is-primary-only"}`} aria-label="技能信息">
-          <h2>技能信息</h2>
-          <dl className="skill-facts">
-            {view && <><dt className="skill-fact-primary">当前版本</dt><dd className="skill-fact-primary">
-              <code title={versionDigest(view)}>{shortVersion(view, versions)}</code>
-              <span className="skill-version-status">{view.id === skill.defaultVersion?.id ? "默认" : "历史版本"}</span>
-            </dd></>}
-            <dt className="skill-fact-primary">来源</dt><dd className="skill-fact-primary">{url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}</dd>
-            {repository && repository !== url && <><dt>绑定仓库</dt><dd>{isWebURL(repository)
-              ? <a href={repository} target="_blank" rel="noreferrer">{repository.replace(/^https?:\/\//i, "")}</a>
-              : repository}</dd></>}
-            {skill.repositoryPath && <><dt>仓库内目录</dt><dd><code>{skill.repositoryPath}</code></dd></>}
-            {skill.localPath && <><dt>绑定目录</dt><dd><code>{skill.localPath}</code></dd></>}
-            {archiveDiffers && <><dt>归档来源</dt><dd>{view.upstreamRepository}{view.upstreamPath && <code> · {view.upstreamPath}</code>}</dd></>}
-            {view?.upstreamCommit && <><dt>归档 Commit</dt><dd><code>{view.upstreamCommit}</code></dd></>}
-            {skill.category && <><dt>分类</dt><dd>{skill.category}</dd></>}
-            {skill.tags && skill.tags.length > 0 && <><dt>标签</dt><dd className="skill-tag-list">{skill.tags.map((tag) => <span key={tag}>{tag}</span>)}</dd></>}
-          </dl>
-        </aside>
+        {versionsTab && skillInfo}
       </div>
       {panel?.kind === "metadata" && <Dialog title="编辑整理信息" compact onClose={() => setPanel(null)}>
         <SkillMetadata skill={skill} categories={categories} onSaved={saved} />

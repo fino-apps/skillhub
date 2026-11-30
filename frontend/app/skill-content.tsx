@@ -1,5 +1,5 @@
 import { ArrowLeft, Files } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { getVersionContent, getVersionFile, getWorkspaceSkill } from "@/generated/api-client";
@@ -25,19 +25,28 @@ function fileTree(files: string[]) {
     }
     current.files.push(file);
   }
+  root.files.sort((a, b) => Number(b === "SKILL.md") - Number(a === "SKILL.md"));
   return root;
 }
 
-function FileTree({ tree, selected, onSelect }: { tree: Tree; selected: string; onSelect: (path: string) => void }) {
+function FileTree({ tree, selected, onSelect, prefix = "" }: { tree: Tree; selected: string; onSelect: (path: string) => void; prefix?: string }) {
   return <ul className="skill-file-tree">
-    {[...tree.directories].map(([name, child]) => <li key={name}>
-      <details><summary>{name}/</summary><FileTree tree={child} selected={selected} onSelect={onSelect} /></details>
-    </li>)}
     {tree.files.map((path) => <li key={path}>
       <button type="button" className="skillhub-text-button" aria-pressed={selected === path} title={path}
         onClick={() => onSelect(path)}>{path.split("/").at(-1)}</button>
     </li>)}
+    {[...tree.directories].map(([name, child]) => <li key={name}>
+      <FileDirectory name={name} tree={child} selected={selected} onSelect={onSelect} prefix={`${prefix}${name}/`} />
+    </li>)}
   </ul>;
+}
+
+function FileDirectory({ name, tree, selected, onSelect, prefix }: { name: string; tree: Tree; selected: string; onSelect: (path: string) => void; prefix: string }) {
+  const [open, setOpen] = useState(() => selected.startsWith(prefix));
+  useEffect(() => { if (selected.startsWith(prefix)) setOpen(true); }, [selected, prefix]);
+  return <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>{name}/</summary><FileTree tree={tree} selected={selected} onSelect={onSelect} prefix={prefix} />
+  </details>;
 }
 
 function resolveRelative(from: string, href: string) {
@@ -64,8 +73,8 @@ function markdownBody(text: string) {
   return text.replace(/^(?:\uFEFF)?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, "");
 }
 
-export default function SkillContent({ skillId, versionId, available, description, workspaceDirectory }: {
-  skillId: string; versionId: string; available: boolean; description: string; workspaceDirectory?: string;
+export default function SkillContent({ skillId, versionId, available, description, workspaceDirectory, sidebar }: {
+  skillId: string; versionId: string; available: boolean; description: string; workspaceDirectory?: string; sidebar?: ReactNode;
 }) {
   const [contents, setContents] = useState<Contents>({});
   const [path, setPath] = useState("SKILL.md");
@@ -132,19 +141,21 @@ export default function SkillContent({ skillId, versionId, available, descriptio
     setPath(prior.path);
   }
 
-  if (!available) return <p className="skillhub-empty">此版本的快照待补齐。</p>;
   const files = contents.files ?? [];
   const tree = fileTree(files);
   const markdown = /\.(?:md|markdown|mdown)$/i.test(path);
-  return <section className="skill-content" ref={reader} tabIndex={-1} aria-label="文件预览">
-    <div className="skill-content-tools">
-      {path !== "SKILL.md" && <button type="button" className="skillhub-text-button" onClick={back}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回</button>}
-      <h2 className="skill-file-title" ref={previewHeading} tabIndex={-1}><code>{path}</code></h2>
-      {files.length > 1 && <details className="skill-disclosure skill-file-browser" open={filesOpen}
-        onToggle={(event) => setFilesOpen(event.currentTarget.open)}>
+  const selectFile = (file: string) => { setFilesOpen(false); open(file); };
+  return <div className={`skill-reading-layout${files.length > 1 || sidebar ? " has-sidebar" : ""}`}>
+    {files.length > 1 &&
+      <details className="skill-file-mobile skill-file-browser" open={filesOpen} onToggle={(event) => setFilesOpen(event.currentTarget.open)}>
         <summary><Files className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 文件 <span className="skillhub-hint">{files.length}</span></summary>
-        <FileTree tree={tree} selected={path} onSelect={(file) => { setFilesOpen(false); open(file); }} />
+        <FileTree tree={tree} selected={path} onSelect={selectFile} />
       </details>}
+    <section className="skill-content" ref={reader} tabIndex={-1} aria-label="文件预览">
+    {!available ? <p className="skillhub-empty">此版本的快照待补齐。</p> : <div className="skill-file-reader">
+    <div className="skill-content-tools">
+      {history.length > 0 && <button type="button" className="skillhub-text-button" onClick={back}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回</button>}
+      <h2 className="skill-file-title" ref={previewHeading} tabIndex={-1}><code>{path}</code></h2>
       {contents.description && contents.description.trim() !== description.trim() &&
         <details className="skill-disclosure"><summary>原始描述</summary><p>{contents.description}</p></details>}
     </div>
@@ -175,5 +186,14 @@ export default function SkillContent({ skillId, versionId, available, descriptio
         }}>{path === "SKILL.md" ? markdownBody(preview.text ?? "") : preview.text ?? ""}</ReactMarkdown>
       </article>
       : <SkillCode key={path} text={preview.text ?? ""} language={fileLanguage(path)} />)}
-  </section>;
+    </div>}
+    </section>
+    {(files.length > 1 || sidebar) && <aside className="skill-reading-sidebar">
+      {files.length > 1 && <nav className="skill-file-sidebar skill-file-browser" aria-label="文件目录">
+        <div className="skill-file-list-heading"><Files className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 文件 <span className="skillhub-hint">{files.length}</span></div>
+        <FileTree tree={tree} selected={path} onSelect={selectFile} />
+      </nav>}
+      {sidebar}
+    </aside>}
+  </div>;
 }
