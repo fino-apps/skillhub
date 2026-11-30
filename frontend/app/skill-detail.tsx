@@ -12,6 +12,7 @@ import SkillMerge, { mergeSummaryText } from "./skill-merge";
 import { fetchAllVersions, isWebURL, libraryNavigation, message, sourceLabel, sourceURL, type Facets, type Skill } from "./library-api";
 import { Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, useSkillOperation } from "./skill-ui";
 import { shortVersion, versionDigest, versionLabel, type SkillVersion } from "./skill-version";
+import { useDetailTabScroll } from "./use-detail-tab-scroll";
 
 import "./skillhub.css";
 
@@ -84,15 +85,12 @@ function Detail({ skillId }: { skillId: string }) {
 
   const view = versions.find((item) => item.id === params.get("version")) ?? skill?.defaultVersion;
   const versionsTab = params.get("tab") === "versions";
+  const saveTabScroll = useDetailTabScroll(versionsTab);
   const busy = !!operation.busy;
   const updateSource = skill?.repositoryUrl ? "github" : "folder";
   const canCompare = versions.some((version) => version.available);
   const purpose = skill?.purpose?.trim() ?? "";
   const description = skill?.description?.trim() ?? "";
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [versionsTab]);
 
   function repair(version: SkillVersion) {
     void operation.run(version.id, async () => {
@@ -193,12 +191,12 @@ function Detail({ skillId }: { skillId: string }) {
       <div className={`skill-detail-layout${versionsTab ? " is-versions" : ""}`}>
         <div className="skill-detail-main">
           <nav className="skill-tabs" aria-label="Skill 详情">
-            <button type="button" aria-pressed={!versionsTab} onClick={() => routeValue("tab", "")}>内容</button>
-            <button type="button" aria-pressed={versionsTab} onClick={() => routeValue("tab", "versions")}>版本</button>
+            <button type="button" aria-pressed={!versionsTab} onClick={() => { if (versionsTab) { saveTabScroll(); routeValue("tab", ""); } }}>内容</button>
+            <button type="button" aria-pressed={versionsTab} onClick={() => { if (!versionsTab) { saveTabScroll(); routeValue("tab", "versions"); } }}>版本</button>
           </nav>
-          {!versionsTab && (view
+          <div hidden={versionsTab}>{view
             ? <SkillContent key={view.id} skillId={skillId} versionId={view.id} available={!!view.available} description={description} sidebar={skillInfo} />
-            : <><p className="skillhub-empty">暂无版本</p>{skillInfo}</>)}
+            : <><p className="skillhub-empty">暂无版本</p>{skillInfo}</>}</div>
           {versionsTab && <section className="skill-versions">
             <div className="library-actions">
               <button type="button" className="secondary" onClick={() => setPanel({ kind: "update", source: updateSource })}>

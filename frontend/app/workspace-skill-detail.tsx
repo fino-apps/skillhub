@@ -7,6 +7,7 @@ import { Failure } from "./skill-ui";
 import { defaults, type WorkspaceContext } from "./workspace-state";
 import WorkspaceImport from "./workspace-import";
 import WorkspaceLink from "./workspace-link";
+import { useDetailTabScroll } from "./use-detail-tab-scroll";
 import "./skillhub.css";
 
 type WorkspaceSkill = { name: string; description?: string; files?: string[] };
@@ -23,8 +24,12 @@ export default function WorkspaceSkillDetail() {
   const [error, setError] = useState("");
   const [collecting, setCollecting] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [contentRevision, setContentRevision] = useState(0);
+  const [retry, setRetry] = useState(0);
   const [linkTab, setLinkTab] = useState(false);
+  const [linkStatus, setLinkStatus] = useState("正在检查关联…");
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
+  const saveTabScroll = useDetailTabScroll(linkTab);
 
   useEffect(() => {
     if (workspace && state.selected !== workspace.id) setState((current) => ({ ...current, selected: workspace.id }));
@@ -53,7 +58,21 @@ export default function WorkspaceSkillDetail() {
     };
     void load().catch((err) => { if (!controller.signal.aborted) setError(message(err)); });
     return () => controller.abort();
-  }, [workspace?.id, workspace?.path, relative]);
+  }, [workspace?.id, workspace?.path, relative, retry]);
+
+  useEffect(() => {
+    if (!directory || !revision) return;
+    const controller = new AbortController();
+    void getWorkspaceSkill<WorkspaceSkill>({ directory }, { signal: controller.signal })
+      .then(setSkill, (err) => { if (!controller.signal.aborted) setError(message(err)); });
+    return () => controller.abort();
+  }, [directory, revision]);
+
+  function switchTab(next: boolean) {
+    if (next === linkTab) return;
+    saveTabScroll();
+    setLinkTab(next);
+  }
 
   const description = skill?.description?.trim() ?? "";
   const scope = workspace?.scope === "user" ? "用户级" : "项目级";
@@ -68,21 +87,22 @@ export default function WorkspaceSkillDetail() {
   return <main className="skillhub-shell skill-detail-shell">
     <nav className="workspace-breadcrumb" aria-label="面包屑导航"><Link to="/workspace">工作区</Link><span aria-hidden="true">/</span><Link to="/workspace">{workspace?.name || "工作区"}</Link><span aria-hidden="true">/</span><span aria-current="page">{skill?.name || "Skill"}</span></nav>
     <Failure error={error} />
+    {error && <button type="button" className="secondary" onClick={() => setRetry((value) => value + 1)}>重试</button>}
     {!skill && !error && <p role="status">读取中…</p>}
     {skill && <>
       <div className="skillhub-heading skill-detail-heading"><div className="skill-identity"><h1>{skill.name}</h1>
         {description && <><p className={`skill-detail-purpose${description.length > 240 && !descriptionExpanded ? " is-collapsed" : ""}`}>{description}</p>
           {description.length > 240 && <button type="button" className="skillhub-text-button skill-description-toggle" aria-expanded={descriptionExpanded}
             onClick={() => setDescriptionExpanded((expanded) => !expanded)}>{descriptionExpanded ? "收起简介" : "展开简介"}</button>}</>}
-      </div></div>
+      </div><div className="workspace-detail-status"><span>{linkStatus}</span><button type="button" className="skillhub-text-button" onClick={() => switchTab(true)}>查看关联</button></div></div>
       <div className="skill-detail-compact-meta" aria-label="当前技能信息"><span>{workspace?.name || "工作区"} · {scope}</span></div>
       <div className="skill-detail-main">
         <nav className="skill-tabs" aria-label="Skill 详情">
-          <button type="button" aria-pressed={!linkTab} onClick={() => setLinkTab(false)}>内容</button>
-          <button type="button" aria-pressed={linkTab} onClick={() => setLinkTab(true)}>技能库关联</button>
+          <button type="button" aria-pressed={!linkTab} onClick={() => switchTab(false)}>内容</button>
+          <button type="button" aria-pressed={linkTab} onClick={() => switchTab(true)}>技能库关联</button>
         </nav>
-        {!linkTab && <SkillContent key={`${directory}:${revision}`} skillId="" versionId="" available description={description} workspaceDirectory={directory} sidebar={skillInfo} />}
-        {linkTab && <><WorkspaceLink directory={directory} revision={revision} onCollect={() => setCollecting(true)} onUpdated={() => setRevision((value) => value + 1)} />{skillInfo}</>}
+        <div hidden={linkTab}><SkillContent key={`${directory}:${contentRevision}`} skillId="" versionId="" available description={description} workspaceDirectory={directory} sidebar={skillInfo} /></div>
+        <div hidden={!linkTab}><WorkspaceLink directory={directory} revision={revision} onCollect={() => setCollecting(true)} onUpdated={() => { setRevision((value) => value + 1); setContentRevision((value) => value + 1); }} onStatus={setLinkStatus} />{skillInfo}</div>
       </div>
       {collecting && <WorkspaceImport directories={[directory]} onClose={() => setCollecting(false)} onComplete={() => setRevision((value) => value + 1)} />}
     </>}

@@ -10,7 +10,7 @@ type Status = { linked?: boolean; skillId?: string; skillName?: string; workspac
 type Comparison = { files?: Change[]; leftDigest?: string; rightDigest?: string };
 const labels: Record<string, string> = { equal: "内容一致", workspace_changed: "工作区有改动", target_changed: "与默认版本不同", both_changed: "两边均有改动", no_base: "尚未建立基准", unavailable: "暂时无法比较" };
 
-export default function WorkspaceLink({ directory, revision, onCollect, onUpdated }: { directory: string; revision: number; onCollect: () => void; onUpdated: () => void }) {
+export default function WorkspaceLink({ directory, revision, onCollect, onUpdated, onStatus }: { directory: string; revision: number; onCollect: () => void; onUpdated: () => void; onStatus: (text: string) => void }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -27,6 +27,9 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
     else setVersions([]);
   }, [directory]);
   useEffect(() => { setStatus(null); setError(""); void refresh().catch((err) => setError(message(err))); }, [refresh, revision]);
+  useEffect(() => {
+    onStatus(error && !status ? "关联状态不可用" : !status ? "正在检查关联…" : !status.linked ? "尚未关联技能库" : labels[status.state || ""] || "无法判断");
+  }, [status, error, onStatus]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true); setError(""); setNotice("");

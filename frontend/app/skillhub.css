@@ -404,6 +404,7 @@
 .skill-detail-shell .skill-detail-purpose { max-width: 760px; margin-top: 10px; font-size: 15px; line-height: 1.65; }
 .skill-detail-purpose.is-collapsed { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .skill-description-toggle { margin-top: 6px; }
+.workspace-detail-status { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
 .skill-description-details { margin-top: 8px; color: var(--muted); font-size: 13px; }
 .skill-description-details summary { cursor: pointer; }
 .skill-description-details p { margin-top: 8px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
