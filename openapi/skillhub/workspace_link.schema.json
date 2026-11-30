@@ -1,0 +1,19 @@
+{
+  "title": "skillhub.WorkspaceLink",
+  "description": "WorkspaceLink 记录本机工作区目录与技能库的关联，不参与跨机器备份。",
+  "type": "object",
+  "properties": {
+    "baseDigest": {
+      "type": "string"
+    },
+    "directory": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "skillId": {
+      "type": "string"
+    }
+  }
+}

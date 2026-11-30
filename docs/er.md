@@ -28,9 +28,14 @@ erDiagram
         id string PK "IDX · 主键"
         skill_id string "IDX · Skill ID"
     }
+    "skillhub.WorkspaceLink"["WorkspaceLink"] {
+        id string PK "目录标识"
+        skill_id string "IDX · 关联的技能 ID"
+    }
     "skillhub.SkillSourceAlias" }o..o| "skillhub.Skill" : "skill_id"
     "skillhub.SkillTag" }o..o| "skillhub.Skill" : "skill_id"
     "skillhub.SkillVersion" }o..o| "skillhub.Skill" : "skill_id"
+    "skillhub.WorkspaceLink" }o..o| "skillhub.Skill" : "skill_id"
 ```
 
 | 来源字段 | 目标字段 | 形式 | 来源 |
@@ -38,6 +43,7 @@ erDiagram
 | `skillhub.SkillSourceAlias.skill_id` | `skillhub.Skill.id` | 字段引用 | 显式声明 |
 | `skillhub.SkillTag.skill_id` | `skillhub.Skill.id` | 字段引用 | 命名推断（候选） |
 | `skillhub.SkillVersion.skill_id` | `skillhub.Skill.id` | 字段引用 | 命名推断（候选） |
+| `skillhub.WorkspaceLink.skill_id` | `skillhub.Skill.id` | 字段引用 | 命名推断（候选） |
 
 ## 关联诊断
 
@@ -109,4 +115,15 @@ erDiagram
 | `upstream_path` | `string` | 长度 1024；默认值 `''` | 归档声明的仓库内路径 |
 | `create_time` | `timestamp` |  | 创建时间 |
 | `update_time` | `timestamp` |  | 最后更新时间 |
+
+### `skillhub.WorkspaceLink`
+
+来源：[skillhub/skill.proto](../proto/skillhub/skill.proto)
+
+| 字段 | 模型类型 | DB 标注 | 说明 |
+|---|---|---|---|
+| `id` | `string` | PK（默认约定）；长度 36 | 目录标识 |
+| `directory` | `string` | 长度 2048；唯一索引 （自动命名） | 解析后的本机目录 |
+| `skill_id` | `string` | 长度 36；索引 （自动命名） | 关联的技能 ID |
+| `base_digest` | `string` | 长度 64；默认值 `''` | 双方最后确认一致的内容摘要 |
 

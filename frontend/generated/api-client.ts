@@ -253,6 +253,26 @@ export function commitWorkspaceImport<TResponse = unknown>(payload: ApiRequest =
   return requestApi<TResponse>(apiRoutes.commitWorkspaceImport, payload, options);
 }
 
+export function getWorkspaceLink<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.getWorkspaceLink, payload, options);
+}
+
+export function setWorkspaceLink<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.setWorkspaceLink, payload, options);
+}
+
+export function deleteWorkspaceLink<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.deleteWorkspaceLink, payload, options);
+}
+
+export function saveWorkspaceVersion<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.saveWorkspaceVersion, payload, options);
+}
+
+export function applyWorkspaceVersion<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.applyWorkspaceVersion, payload, options);
+}
+
 export function listUserWorkspaces<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.listUserWorkspaces, payload, options);
 }

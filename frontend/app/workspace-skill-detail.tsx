@@ -6,6 +6,7 @@ import SkillContent from "./skill-content";
 import { Failure } from "./skill-ui";
 import { defaults, type WorkspaceContext } from "./workspace-state";
 import WorkspaceImport from "./workspace-import";
+import WorkspaceLink from "./workspace-link";
 import "./skillhub.css";
 
 type WorkspaceSkill = { name: string; description?: string; files?: string[] };
@@ -21,6 +22,7 @@ export default function WorkspaceSkillDetail() {
   const [skill, setSkill] = useState<WorkspaceSkill | null>(null);
   const [error, setError] = useState("");
   const [collecting, setCollecting] = useState(false);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     if (workspace && state.selected !== workspace.id) setState((current) => ({ ...current, selected: workspace.id }));
@@ -55,11 +57,12 @@ export default function WorkspaceSkillDetail() {
     <Failure error={error} />
     {!skill && !error && <p role="status">读取中…</p>}
     {skill && <>
-      <div className="skillhub-heading skill-detail-heading"><div className="skill-identity"><h1>{skill.name}</h1>{skill.description && <p className="skill-detail-purpose">{skill.description}</p>}</div><div className="library-actions"><button type="button" onClick={() => setCollecting(true)}>收录到技能库</button></div></div>
+      <div className="skillhub-heading skill-detail-heading"><div className="skill-identity"><h1>{skill.name}</h1>{skill.description && <p className="skill-detail-purpose">{skill.description}</p>}</div></div>
       <div className="skill-detail-meta"><span>{workspace?.scope === "user" ? "用户级" : "项目级"} · <code>{directory}</code></span></div>
+      <WorkspaceLink directory={directory} revision={revision} onCollect={() => setCollecting(true)} onUpdated={() => setRevision((value) => value + 1)} />
       <nav className="skill-tabs" aria-label="Skill 详情"><button type="button" aria-pressed="true">内容</button></nav>
-      <SkillContent key={directory} skillId="" versionId="" available description={skill.description ?? ""} workspaceDirectory={directory} />
-      {collecting && <WorkspaceImport directories={[directory]} onClose={() => setCollecting(false)} onComplete={() => {}} />}
+      <SkillContent key={`${directory}:${revision}`} skillId="" versionId="" available description={skill.description ?? ""} workspaceDirectory={directory} />
+      {collecting && <WorkspaceImport directories={[directory]} onClose={() => setCollecting(false)} onComplete={() => setRevision((value) => value + 1)} />}
     </>}
   </main>;
 }

@@ -681,3 +681,18 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 .skill-content .skill-markdown :not(pre) > code { padding: .12em .3em; border-radius: 4px; background: #f0f1f3; color: #202124; font-size: .9em; font-weight: 600; overflow-wrap: anywhere; }
 html[data-theme="dark"] .skill-content .skill-markdown :not(pre) > code { background: #303236; color: #e8eaed; }
 .skill-content .skill-markdown li + li { margin-top: .45em; }
+
+.workspace-link { margin: 20px 0 24px; padding: 18px 0; border-block: 1px solid var(--line); display: grid; gap: 14px; }
+.workspace-link-heading, .workspace-link-empty { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.workspace-link-heading h2 { margin: 0; font-size: 16px; }
+.workspace-link-heading p, .workspace-link p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.workspace-link-status { display: flex; gap: 24px 48px; flex-wrap: wrap; font-size: 14px; }
+.workspace-link-status > div { display: grid; gap: 5px; min-width: 0; }
+.workspace-link-status a { color: var(--accent); overflow-wrap: anywhere; }
+.workspace-link-label { color: var(--muted); font-size: 12px; }
+.workspace-link-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.workspace-link-actions button { padding-inline: 12px; }
+.workspace-link-checkbox { display: flex; align-items: center; gap: 8px; margin: 16px 0; }
+.workspace-link-compare { display: grid; gap: 12px; }
+.workspace-link-compare > label { display: grid; gap: 6px; max-width: 460px; }
+.workspace-link-compare select { width: 100%; min-width: 0; }

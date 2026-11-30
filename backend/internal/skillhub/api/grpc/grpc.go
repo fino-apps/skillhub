@@ -116,6 +116,36 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCCommitWorkspaceImportResponse,
 			serverOptions...,
 		),
+		getWorkspaceLink: grpctransport.NewServer(
+			endpoints.GetWorkspaceLinkEndpoint,
+			DecodeGRPCGetWorkspaceLinkRequest,
+			EncodeGRPCGetWorkspaceLinkResponse,
+			serverOptions...,
+		),
+		setWorkspaceLink: grpctransport.NewServer(
+			endpoints.SetWorkspaceLinkEndpoint,
+			DecodeGRPCSetWorkspaceLinkRequest,
+			EncodeGRPCSetWorkspaceLinkResponse,
+			serverOptions...,
+		),
+		deleteWorkspaceLink: grpctransport.NewServer(
+			endpoints.DeleteWorkspaceLinkEndpoint,
+			DecodeGRPCDeleteWorkspaceLinkRequest,
+			EncodeGRPCDeleteWorkspaceLinkResponse,
+			serverOptions...,
+		),
+		saveWorkspaceVersion: grpctransport.NewServer(
+			endpoints.SaveWorkspaceVersionEndpoint,
+			DecodeGRPCSaveWorkspaceVersionRequest,
+			EncodeGRPCSaveWorkspaceVersionResponse,
+			serverOptions...,
+		),
+		applyWorkspaceVersion: grpctransport.NewServer(
+			endpoints.ApplyWorkspaceVersionEndpoint,
+			DecodeGRPCApplyWorkspaceVersionRequest,
+			EncodeGRPCApplyWorkspaceVersionResponse,
+			serverOptions...,
+		),
 		listUserWorkspaces: grpctransport.NewServer(
 			endpoints.ListUserWorkspacesEndpoint,
 			DecodeGRPCListUserWorkspacesRequest,
@@ -290,6 +320,11 @@ type grpcServer struct {
 	getWorkspaceSkill        grpctransport.Handler
 	previewWorkspaceImport   grpctransport.Handler
 	commitWorkspaceImport    grpctransport.Handler
+	getWorkspaceLink         grpctransport.Handler
+	setWorkspaceLink         grpctransport.Handler
+	deleteWorkspaceLink      grpctransport.Handler
+	saveWorkspaceVersion     grpctransport.Handler
+	applyWorkspaceVersion    grpctransport.Handler
 	listUserWorkspaces       grpctransport.Handler
 	listDiscovery            grpctransport.Handler
 	searchDiscovery          grpctransport.Handler
@@ -406,6 +441,46 @@ func (s *grpcServer) CommitWorkspaceImport(ctx context.Context, req *pb.CommitWo
 		return nil, err
 	}
 	return rep.(*pb.CommitWorkspaceImportResponse), nil
+}
+
+func (s *grpcServer) GetWorkspaceLink(ctx context.Context, req *pb.GetWorkspaceLinkRequest) (*pb.GetWorkspaceLinkResponse, error) {
+	_, rep, err := s.getWorkspaceLink.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetWorkspaceLinkResponse), nil
+}
+
+func (s *grpcServer) SetWorkspaceLink(ctx context.Context, req *pb.SetWorkspaceLinkRequest) (*pb.GetWorkspaceLinkResponse, error) {
+	_, rep, err := s.setWorkspaceLink.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetWorkspaceLinkResponse), nil
+}
+
+func (s *grpcServer) DeleteWorkspaceLink(ctx context.Context, req *pb.DeleteWorkspaceLinkRequest) (*core.Null, error) {
+	_, rep, err := s.deleteWorkspaceLink.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*core.Null), nil
+}
+
+func (s *grpcServer) SaveWorkspaceVersion(ctx context.Context, req *pb.SaveWorkspaceVersionRequest) (*pb.GetWorkspaceLinkResponse, error) {
+	_, rep, err := s.saveWorkspaceVersion.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetWorkspaceLinkResponse), nil
+}
+
+func (s *grpcServer) ApplyWorkspaceVersion(ctx context.Context, req *pb.ApplyWorkspaceVersionRequest) (*pb.GetWorkspaceLinkResponse, error) {
+	_, rep, err := s.applyWorkspaceVersion.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetWorkspaceLinkResponse), nil
 }
 
 func (s *grpcServer) ListUserWorkspaces(ctx context.Context, req *pb.ListUserWorkspacesRequest) (*pb.ListUserWorkspacesResponse, error) {
@@ -695,6 +770,41 @@ func DecodeGRPCCommitWorkspaceImportRequest(_ context.Context, grpcReq interface
 	return req, nil
 }
 
+// DecodeGRPCGetWorkspaceLinkRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC GetWorkspaceLink request to a user-domain GetWorkspaceLink request. Primarily useful in a server.
+func DecodeGRPCGetWorkspaceLinkRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.GetWorkspaceLinkRequest)
+	return req, nil
+}
+
+// DecodeGRPCSetWorkspaceLinkRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC SetWorkspaceLink request to a user-domain SetWorkspaceLink request. Primarily useful in a server.
+func DecodeGRPCSetWorkspaceLinkRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.SetWorkspaceLinkRequest)
+	return req, nil
+}
+
+// DecodeGRPCDeleteWorkspaceLinkRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC DeleteWorkspaceLink request to a user-domain DeleteWorkspaceLink request. Primarily useful in a server.
+func DecodeGRPCDeleteWorkspaceLinkRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.DeleteWorkspaceLinkRequest)
+	return req, nil
+}
+
+// DecodeGRPCSaveWorkspaceVersionRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC SaveWorkspaceVersion request to a user-domain SaveWorkspaceVersion request. Primarily useful in a server.
+func DecodeGRPCSaveWorkspaceVersionRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.SaveWorkspaceVersionRequest)
+	return req, nil
+}
+
+// DecodeGRPCApplyWorkspaceVersionRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ApplyWorkspaceVersion request to a user-domain ApplyWorkspaceVersion request. Primarily useful in a server.
+func DecodeGRPCApplyWorkspaceVersionRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ApplyWorkspaceVersionRequest)
+	return req, nil
+}
+
 // DecodeGRPCListUserWorkspacesRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC ListUserWorkspaces request to a user-domain ListUserWorkspaces request. Primarily useful in a server.
 func DecodeGRPCListUserWorkspacesRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -953,6 +1063,41 @@ func EncodeGRPCPreviewWorkspaceImportResponse(_ context.Context, response interf
 // user-domain CommitWorkspaceImport response to a gRPC CommitWorkspaceImport reply. Primarily useful in a server.
 func EncodeGRPCCommitWorkspaceImportResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.CommitWorkspaceImportResponse)
+	return resp, nil
+}
+
+// EncodeGRPCGetWorkspaceLinkResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain GetWorkspaceLink response to a gRPC GetWorkspaceLink reply. Primarily useful in a server.
+func EncodeGRPCGetWorkspaceLinkResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetWorkspaceLinkResponse)
+	return resp, nil
+}
+
+// EncodeGRPCSetWorkspaceLinkResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain SetWorkspaceLink response to a gRPC SetWorkspaceLink reply. Primarily useful in a server.
+func EncodeGRPCSetWorkspaceLinkResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetWorkspaceLinkResponse)
+	return resp, nil
+}
+
+// EncodeGRPCDeleteWorkspaceLinkResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain DeleteWorkspaceLink response to a gRPC DeleteWorkspaceLink reply. Primarily useful in a server.
+func EncodeGRPCDeleteWorkspaceLinkResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*core.Null)
+	return resp, nil
+}
+
+// EncodeGRPCSaveWorkspaceVersionResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain SaveWorkspaceVersion response to a gRPC SaveWorkspaceVersion reply. Primarily useful in a server.
+func EncodeGRPCSaveWorkspaceVersionResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetWorkspaceLinkResponse)
+	return resp, nil
+}
+
+// EncodeGRPCApplyWorkspaceVersionResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ApplyWorkspaceVersion response to a gRPC ApplyWorkspaceVersion reply. Primarily useful in a server.
+func EncodeGRPCApplyWorkspaceVersionResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetWorkspaceLinkResponse)
 	return resp, nil
 }
 

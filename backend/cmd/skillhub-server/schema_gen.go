@@ -28,5 +28,8 @@ func migrateSchema(provider db.Provider) error {
 	if err := dao.AutoMigrateSkillVersion(provider); err != nil {
 		return fmt.Errorf("migrate skill_version schema: %w", err)
 	}
+	if err := dao.AutoMigrateWorkspaceLink(provider); err != nil {
+		return fmt.Errorf("migrate workspace_link schema: %w", err)
+	}
 	return nil
 }

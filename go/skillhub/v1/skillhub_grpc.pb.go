@@ -31,6 +31,11 @@ const (
 	SkillhubService_GetWorkspaceSkill_FullMethodName        = "/skillhub.v1.SkillhubService/GetWorkspaceSkill"
 	SkillhubService_PreviewWorkspaceImport_FullMethodName   = "/skillhub.v1.SkillhubService/PreviewWorkspaceImport"
 	SkillhubService_CommitWorkspaceImport_FullMethodName    = "/skillhub.v1.SkillhubService/CommitWorkspaceImport"
+	SkillhubService_GetWorkspaceLink_FullMethodName         = "/skillhub.v1.SkillhubService/GetWorkspaceLink"
+	SkillhubService_SetWorkspaceLink_FullMethodName         = "/skillhub.v1.SkillhubService/SetWorkspaceLink"
+	SkillhubService_DeleteWorkspaceLink_FullMethodName      = "/skillhub.v1.SkillhubService/DeleteWorkspaceLink"
+	SkillhubService_SaveWorkspaceVersion_FullMethodName     = "/skillhub.v1.SkillhubService/SaveWorkspaceVersion"
+	SkillhubService_ApplyWorkspaceVersion_FullMethodName    = "/skillhub.v1.SkillhubService/ApplyWorkspaceVersion"
 	SkillhubService_ListUserWorkspaces_FullMethodName       = "/skillhub.v1.SkillhubService/ListUserWorkspaces"
 	SkillhubService_ListDiscovery_FullMethodName            = "/skillhub.v1.SkillhubService/ListDiscovery"
 	SkillhubService_SearchDiscovery_FullMethodName          = "/skillhub.v1.SkillhubService/SearchDiscovery"
@@ -74,6 +79,11 @@ type SkillhubServiceClient interface {
 	GetWorkspaceSkill(ctx context.Context, in *GetWorkspaceSkillRequest, opts ...grpc.CallOption) (*GetWorkspaceSkillResponse, error)
 	PreviewWorkspaceImport(ctx context.Context, in *PreviewWorkspaceImportRequest, opts ...grpc.CallOption) (*PreviewWorkspaceImportResponse, error)
 	CommitWorkspaceImport(ctx context.Context, in *CommitWorkspaceImportRequest, opts ...grpc.CallOption) (*CommitWorkspaceImportResponse, error)
+	GetWorkspaceLink(ctx context.Context, in *GetWorkspaceLinkRequest, opts ...grpc.CallOption) (*GetWorkspaceLinkResponse, error)
+	SetWorkspaceLink(ctx context.Context, in *SetWorkspaceLinkRequest, opts ...grpc.CallOption) (*GetWorkspaceLinkResponse, error)
+	DeleteWorkspaceLink(ctx context.Context, in *DeleteWorkspaceLinkRequest, opts ...grpc.CallOption) (*core.Null, error)
+	SaveWorkspaceVersion(ctx context.Context, in *SaveWorkspaceVersionRequest, opts ...grpc.CallOption) (*GetWorkspaceLinkResponse, error)
+	ApplyWorkspaceVersion(ctx context.Context, in *ApplyWorkspaceVersionRequest, opts ...grpc.CallOption) (*GetWorkspaceLinkResponse, error)
 	ListUserWorkspaces(ctx context.Context, in *ListUserWorkspacesRequest, opts ...grpc.CallOption) (*ListUserWorkspacesResponse, error)
 	ListDiscovery(ctx context.Context, in *ListDiscoveryRequest, opts ...grpc.CallOption) (*ListDiscoveryResponse, error)
 	SearchDiscovery(ctx context.Context, in *SearchDiscoveryRequest, opts ...grpc.CallOption) (*SearchDiscoveryResponse, error)
@@ -203,6 +213,51 @@ func (c *skillhubServiceClient) PreviewWorkspaceImport(ctx context.Context, in *
 func (c *skillhubServiceClient) CommitWorkspaceImport(ctx context.Context, in *CommitWorkspaceImportRequest, opts ...grpc.CallOption) (*CommitWorkspaceImportResponse, error) {
 	out := new(CommitWorkspaceImportResponse)
 	err := c.cc.Invoke(ctx, SkillhubService_CommitWorkspaceImport_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) GetWorkspaceLink(ctx context.Context, in *GetWorkspaceLinkRequest, opts ...grpc.CallOption) (*GetWorkspaceLinkResponse, error) {
+	out := new(GetWorkspaceLinkResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_GetWorkspaceLink_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) SetWorkspaceLink(ctx context.Context, in *SetWorkspaceLinkRequest, opts ...grpc.CallOption) (*GetWorkspaceLinkResponse, error) {
+	out := new(GetWorkspaceLinkResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_SetWorkspaceLink_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) DeleteWorkspaceLink(ctx context.Context, in *DeleteWorkspaceLinkRequest, opts ...grpc.CallOption) (*core.Null, error) {
+	out := new(core.Null)
+	err := c.cc.Invoke(ctx, SkillhubService_DeleteWorkspaceLink_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) SaveWorkspaceVersion(ctx context.Context, in *SaveWorkspaceVersionRequest, opts ...grpc.CallOption) (*GetWorkspaceLinkResponse, error) {
+	out := new(GetWorkspaceLinkResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_SaveWorkspaceVersion_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) ApplyWorkspaceVersion(ctx context.Context, in *ApplyWorkspaceVersionRequest, opts ...grpc.CallOption) (*GetWorkspaceLinkResponse, error) {
+	out := new(GetWorkspaceLinkResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_ApplyWorkspaceVersion_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -458,6 +513,11 @@ type SkillhubServiceServer interface {
 	GetWorkspaceSkill(context.Context, *GetWorkspaceSkillRequest) (*GetWorkspaceSkillResponse, error)
 	PreviewWorkspaceImport(context.Context, *PreviewWorkspaceImportRequest) (*PreviewWorkspaceImportResponse, error)
 	CommitWorkspaceImport(context.Context, *CommitWorkspaceImportRequest) (*CommitWorkspaceImportResponse, error)
+	GetWorkspaceLink(context.Context, *GetWorkspaceLinkRequest) (*GetWorkspaceLinkResponse, error)
+	SetWorkspaceLink(context.Context, *SetWorkspaceLinkRequest) (*GetWorkspaceLinkResponse, error)
+	DeleteWorkspaceLink(context.Context, *DeleteWorkspaceLinkRequest) (*core.Null, error)
+	SaveWorkspaceVersion(context.Context, *SaveWorkspaceVersionRequest) (*GetWorkspaceLinkResponse, error)
+	ApplyWorkspaceVersion(context.Context, *ApplyWorkspaceVersionRequest) (*GetWorkspaceLinkResponse, error)
 	ListUserWorkspaces(context.Context, *ListUserWorkspacesRequest) (*ListUserWorkspacesResponse, error)
 	ListDiscovery(context.Context, *ListDiscoveryRequest) (*ListDiscoveryResponse, error)
 	SearchDiscovery(context.Context, *SearchDiscoveryRequest) (*SearchDiscoveryResponse, error)
@@ -523,6 +583,21 @@ func (UnimplementedSkillhubServiceServer) PreviewWorkspaceImport(context.Context
 }
 func (UnimplementedSkillhubServiceServer) CommitWorkspaceImport(context.Context, *CommitWorkspaceImportRequest) (*CommitWorkspaceImportResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CommitWorkspaceImport not implemented")
+}
+func (UnimplementedSkillhubServiceServer) GetWorkspaceLink(context.Context, *GetWorkspaceLinkRequest) (*GetWorkspaceLinkResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetWorkspaceLink not implemented")
+}
+func (UnimplementedSkillhubServiceServer) SetWorkspaceLink(context.Context, *SetWorkspaceLinkRequest) (*GetWorkspaceLinkResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetWorkspaceLink not implemented")
+}
+func (UnimplementedSkillhubServiceServer) DeleteWorkspaceLink(context.Context, *DeleteWorkspaceLinkRequest) (*core.Null, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteWorkspaceLink not implemented")
+}
+func (UnimplementedSkillhubServiceServer) SaveWorkspaceVersion(context.Context, *SaveWorkspaceVersionRequest) (*GetWorkspaceLinkResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SaveWorkspaceVersion not implemented")
+}
+func (UnimplementedSkillhubServiceServer) ApplyWorkspaceVersion(context.Context, *ApplyWorkspaceVersionRequest) (*GetWorkspaceLinkResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ApplyWorkspaceVersion not implemented")
 }
 func (UnimplementedSkillhubServiceServer) ListUserWorkspaces(context.Context, *ListUserWorkspacesRequest) (*ListUserWorkspacesResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListUserWorkspaces not implemented")
@@ -809,6 +884,96 @@ func _SkillhubService_CommitWorkspaceImport_Handler(srv interface{}, ctx context
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SkillhubServiceServer).CommitWorkspaceImport(ctx, req.(*CommitWorkspaceImportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_GetWorkspaceLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetWorkspaceLinkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).GetWorkspaceLink(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_GetWorkspaceLink_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).GetWorkspaceLink(ctx, req.(*GetWorkspaceLinkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_SetWorkspaceLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetWorkspaceLinkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).SetWorkspaceLink(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_SetWorkspaceLink_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).SetWorkspaceLink(ctx, req.(*SetWorkspaceLinkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_DeleteWorkspaceLink_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteWorkspaceLinkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).DeleteWorkspaceLink(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_DeleteWorkspaceLink_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).DeleteWorkspaceLink(ctx, req.(*DeleteWorkspaceLinkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_SaveWorkspaceVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveWorkspaceVersionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).SaveWorkspaceVersion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_SaveWorkspaceVersion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).SaveWorkspaceVersion(ctx, req.(*SaveWorkspaceVersionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_ApplyWorkspaceVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ApplyWorkspaceVersionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).ApplyWorkspaceVersion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_ApplyWorkspaceVersion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).ApplyWorkspaceVersion(ctx, req.(*ApplyWorkspaceVersionRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1331,6 +1496,26 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CommitWorkspaceImport",
 			Handler:    _SkillhubService_CommitWorkspaceImport_Handler,
+		},
+		{
+			MethodName: "GetWorkspaceLink",
+			Handler:    _SkillhubService_GetWorkspaceLink_Handler,
+		},
+		{
+			MethodName: "SetWorkspaceLink",
+			Handler:    _SkillhubService_SetWorkspaceLink_Handler,
+		},
+		{
+			MethodName: "DeleteWorkspaceLink",
+			Handler:    _SkillhubService_DeleteWorkspaceLink_Handler,
+		},
+		{
+			MethodName: "SaveWorkspaceVersion",
+			Handler:    _SkillhubService_SaveWorkspaceVersion_Handler,
+		},
+		{
+			MethodName: "ApplyWorkspaceVersion",
+			Handler:    _SkillhubService_ApplyWorkspaceVersion_Handler,
 		},
 		{
 			MethodName: "ListUserWorkspaces",

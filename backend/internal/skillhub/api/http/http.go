@@ -302,6 +302,106 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "GetWorkspaceLink",
+			BindingName: "GetWorkspaceLink",
+			Method:      "GET",
+			Path:        "/skillhub/v1/workspaces/link",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.GetWorkspaceLinkEndpoint,
+					DecodeHTTPGetWorkspaceLinkRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "SetWorkspaceLink",
+			BindingName: "SetWorkspaceLink",
+			Method:      "PUT",
+			Path:        "/skillhub/v1/workspaces/link",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.SetWorkspaceLinkEndpoint,
+					DecodeHTTPSetWorkspaceLinkRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "DeleteWorkspaceLink",
+			BindingName: "DeleteWorkspaceLink",
+			Method:      "POST",
+			Path:        "/skillhub/v1/workspaces/link:delete",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.DeleteWorkspaceLinkEndpoint,
+					DecodeHTTPDeleteWorkspaceLinkRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "SaveWorkspaceVersion",
+			BindingName: "SaveWorkspaceVersion",
+			Method:      "POST",
+			Path:        "/skillhub/v1/workspaces/link:save",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.SaveWorkspaceVersionEndpoint,
+					DecodeHTTPSaveWorkspaceVersionRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "ApplyWorkspaceVersion",
+			BindingName: "ApplyWorkspaceVersion",
+			Method:      "POST",
+			Path:        "/skillhub/v1/workspaces/link:apply",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ApplyWorkspaceVersionEndpoint,
+					DecodeHTTPApplyWorkspaceVersionRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "ListUserWorkspaces",
 			BindingName: "ListUserWorkspaces",
 			Method:      "GET",
@@ -1258,6 +1358,143 @@ func DecodeHTTPPreviewWorkspaceImportRequest(_ context.Context, r *http.Request)
 // body. Primarily useful in a server.
 func DecodeHTTPCommitWorkspaceImportRequest(_ context.Context, r *http.Request) (interface{}, error) {
 	var req pb.CommitWorkspaceImportRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPGetWorkspaceLinkRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded getworkspacelink request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPGetWorkspaceLinkRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.GetWorkspaceLinkRequest
+	var err error
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalQueryParam(queryParams, &req.Directory, "directory")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the directory query parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPSetWorkspaceLinkRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded setworkspacelink request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPSetWorkspaceLinkRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.SetWorkspaceLinkRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPDeleteWorkspaceLinkRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded deleteworkspacelink request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPDeleteWorkspaceLinkRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.DeleteWorkspaceLinkRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPSaveWorkspaceVersionRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded saveworkspaceversion request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPSaveWorkspaceVersionRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.SaveWorkspaceVersionRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPApplyWorkspaceVersionRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded applyworkspaceversion request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPApplyWorkspaceVersionRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ApplyWorkspaceVersionRequest
 
 	buf, err := readHTTPBody(r)
 	if err != nil {

@@ -23,7 +23,14 @@ type Facets struct {
 	Categories, Sources, Tags, SourceNames []string
 }
 
+type WorkspaceLink struct {
+	ID, Directory, SkillID, BaseDigest string
+}
+
 type Library interface {
+	WorkspaceLink(context.Context, string) (WorkspaceLink, error)
+	PutWorkspaceLink(context.Context, WorkspaceLink) error
+	DeleteWorkspaceLink(context.Context, string) error
 	Transaction(context.Context, func(LibraryTx) error) error
 	Skills(context.Context, SkillFilter, int, string) ([]model.SkillSnapshot, string, error)
 	Versions(context.Context, string, int, string) ([]model.SkillVersionSnapshot, string, error)

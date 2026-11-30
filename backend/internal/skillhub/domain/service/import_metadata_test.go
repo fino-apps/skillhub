@@ -19,7 +19,7 @@ func testSQLiteLibrary(t *testing.T) *Library {
 	provider, err := db.NewWithConfig(&db.Config{Driver: db.SqliteDriver, DSN: filepath.Join(t.TempDir(), "library.db")})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, provider.Close()) })
-	require.NoError(t, provider.NewSession(ctx).AutoMigrate(&sqlite.Skill{}, &sqlite.SkillTag{}, &sqlite.SkillVersion{}, &sqlite.SkillSourceAlias{}))
+	require.NoError(t, provider.NewSession(ctx).AutoMigrate(&sqlite.Skill{}, &sqlite.SkillTag{}, &sqlite.SkillVersion{}, &sqlite.SkillSourceAlias{}, &sqlite.WorkspaceLink{}))
 	store := repo.NewLibrary(repo.LibraryDeps{DB: provider})
 	return NewLibrary(LibraryDeps{Store: store, SnapshotDir: t.TempDir(), UploadDir: t.TempDir()})
 }

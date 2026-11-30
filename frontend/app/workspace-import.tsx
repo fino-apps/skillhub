@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { commitWorkspaceImport, compareSkills, previewWorkspaceImport } from "@/generated/api-client";
+import { commitWorkspaceImport, compareSkills, getWorkspaceLink, previewWorkspaceImport, setWorkspaceLink } from "@/generated/api-client";
 import { CompareResults, type Change } from "./compare-panel";
-import { libraryNavigation, message } from "./library-api";
+import { fetchAllSkills, libraryNavigation, message, type Skill } from "./library-api";
 import { Dialog } from "./skill-ui";
 
 type Candidate = { skillId: string; name: string; source?: string; sameSource?: boolean; sameName?: boolean; matchingVersionId?: string; snapshotAvailable?: boolean; defaultVersionId?: string };
@@ -13,7 +13,7 @@ type Props = { directories: string[]; onClose: () => void; onComplete: (complete
 
 function initialChoice(preview: Preview) {
   const candidates = preview.candidates ?? [];
-  if (candidates.some((item) => item.matchingVersionId && item.snapshotAvailable)) return "skip";
+  if (candidates.length === 1 && candidates[0].matchingVersionId && candidates[0].snapshotAvailable) return `link:${candidates[0].skillId}`;
   return candidates.length ? "" : "new";
 }
 
@@ -21,6 +21,8 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
   const [rows, setRows] = useState<Row[]>(() => directories.map((directory) => ({ directory, choice: "" })));
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [allSkills, setAllSkills] = useState<Skill[] | null>(null);
+  const [skillsError, setSkillsError] = useState("");
   const [comparison, setComparison] = useState<{ key: string; changes?: Change[]; error?: string } | null>(null);
 
   useEffect(() => {
@@ -30,6 +32,8 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
       while (next < directories.length && !controller.signal.aborted) {
         const directory = directories[next++];
         try {
+          const link = await getWorkspaceLink<{ linked?: boolean }>({ directory }, { signal: controller.signal });
+          if (link.linked) throw new Error("此 Skill 已关联，请在工作区详情中管理。");
           const preview = await previewWorkspaceImport<Preview>({ directory }, { signal: controller.signal });
           if (!controller.signal.aborted) setRows((current) => current.map((row) => row.directory === directory ? { directory, preview, choice: initialChoice(preview) } : row));
         } catch (error) {
@@ -44,6 +48,8 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
   async function refresh(directory: string) {
     setBusy(true);
     try {
+      const link = await getWorkspaceLink<{ linked?: boolean }>({ directory });
+      if (link.linked) throw new Error("此 Skill 已关联，请在工作区详情中管理。");
       const preview = await previewWorkspaceImport<Preview>({ directory });
       setRows((current) => current.map((row) => row.directory === directory ? { directory, preview, choice: initialChoice(preview) } : row));
     } catch (error) { setRows((current) => current.map((row) => row.directory === directory ? { ...row, error: message(error) } : row)); }
@@ -64,7 +70,7 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
     setBusy(true);
     const completed: string[] = rows.filter((row) => !!row.done).map((row) => row.directory);
     for (const row of rows) {
-      if (row.done || row.error || !row.preview || !row.choice) continue;
+      if (row.done || row.error || !row.preview || !row.choice || row.choice === "other:") continue;
       if (row.choice === "skip") {
         completed.push(row.directory);
         setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, done: "已跳过" } : item));
@@ -72,10 +78,13 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
       }
       const [action, targetSkillId = ""] = row.choice.split(":");
       try {
-        const result = await commitWorkspaceImport<{ created?: boolean }>({ directory: row.directory, digest: row.preview.digest, revision: row.preview.revision, action, targetSkillId });
+        const result = action === "link" || action === "other"
+          ? { created: false, skillId: targetSkillId }
+          : await commitWorkspaceImport<{ created?: boolean; skillId?: string }>({ directory: row.directory, digest: row.preview.digest, revision: row.preview.revision, action, targetSkillId });
+        if (result.skillId) await setWorkspaceLink({ directory: row.directory, skillId: result.skillId, expectedDigest: row.preview.digest });
         completed.push(row.directory);
         libraryNavigation.revision += 1;
-        setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, done: result.created ? action === "new" ? "已收录" : "已保存版本" : "内容已存在或快照已补齐" } : item));
+        setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, done: action === "link" || action === "other" ? "已关联" : result.created ? action === "new" ? "已收录并关联" : "已保存版本并关联" : "已关联已有版本" } : item));
       } catch (error) {
         setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, error: `${message(error)}。请重新预览后再试。` } : item));
       }
@@ -85,12 +94,12 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
   }
 
   const pending = rows.filter((row) => !row.done);
-  const canCommit = pending.some((row) => row.preview && !row.error && row.choice);
+  const canCommit = pending.some((row) => row.preview && !row.error && row.choice && row.choice !== "other:");
   const exact = rows.filter((row) => row.preview?.candidates?.some((item) => item.matchingVersionId && item.snapshotAvailable)).length;
   const fresh = rows.filter((row) => row.preview && !row.preview.candidates?.length).length;
   const uncertain = rows.filter((row) => row.preview?.candidates?.length && !row.preview.candidates.some((item) => item.matchingVersionId && item.snapshotAvailable)).length;
 
-  return <Dialog title="收录预览" onClose={onClose} disableClose={busy}>
+  return <Dialog title="收录或关联" onClose={onClose} disableClose={busy}>
     <div className="workspace-import">
       {loading ? <p role="status">正在检查技能库…</p> : <p className="skillhub-hint">新增 {fresh} 项 · 内容已存在 {exact} 项 · 待确认 {uncertain} 项{rows.some((row) => row.error) ? ` · 失败 ${rows.filter((row) => row.error).length} 项` : ""}</p>}
       {!loading && pending.some((row) => !row.choice || row.error) && <p className="skillhub-hint">未选择或预览失败的条目会保留，可单独处理。</p>}
@@ -104,12 +113,22 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
             {candidate.defaultVersionId && !candidate.matchingVersionId && <button type="button" className="skillhub-text-button" disabled={busy} onClick={() => void compare(row, candidate)}>比对</button>}
             {comparison?.key === `${row.directory}\n${candidate.skillId}` && <div className="workspace-import-comparison">{comparison.error ? <p role="alert">{comparison.error}</p> : comparison.changes ? comparison.changes.length ? <CompareResults files={comparison.changes} /> : <p>内容相同。</p> : <p role="status">正在比对…</p>}</div>}
           </div>)}
-          <label>处理方式<select value={row.choice} disabled={busy || !!row.error} onChange={(event) => { const choice = event.target.value; setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, choice } : item)); }}>
+          <label>处理方式<select value={row.choice.startsWith("other:") ? "other" : row.choice} disabled={busy || !!row.error} onChange={(event) => {
+            const choice = event.target.value === "other" ? "other:" : event.target.value;
+            setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, choice } : item));
+            if (choice === "other:" && !allSkills) { setSkillsError(""); void fetchAllSkills().then(setAllSkills).catch((error) => setSkillsError(message(error))); }
+          }}>
             <option value="" disabled>请选择处理方式</option>
             <option value="skip">跳过</option>
+            <option value="other">关联其他技能库条目…</option>
+            {row.preview.candidates?.map((item) => <option key={`link:${item.skillId}`} value={`link:${item.skillId}`}>关联已有 Skill · {item.name}</option>)}
             {!row.preview.candidates?.some((item) => item.sameSource) && <option value="new">独立收录</option>}
             {row.preview.candidates?.map((item) => <option key={item.skillId} value={`version:${item.skillId}`}>{item.matchingVersionId ? item.snapshotAvailable ? "使用已有版本" : "补齐快照" : "保存为新版本"} · {item.name}</option>)}
           </select></label>
+          {row.choice.startsWith("other:") && <label>选择技能库条目<select value={row.choice.slice(6)} disabled={busy || !allSkills} onChange={(event) => setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, choice: `other:${event.target.value}` } : item))}>
+            <option value="">{skillsError ? "加载失败" : allSkills ? "请选择" : "正在加载…"}</option>
+            {allSkills?.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.id.slice(0, 8)}</option>)}
+          </select>{skillsError && <span role="alert">{skillsError}，请重新选择“关联其他技能库条目”。</span>}</label>}
         </>}
       </section>)}</div>
       <div className="workspace-import-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>关闭</button><button type="button" disabled={loading || busy || !canCommit} onClick={() => void commit()}>{busy ? "处理中…" : "处理已选择"}</button></div>

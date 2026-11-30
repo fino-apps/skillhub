@@ -104,6 +104,16 @@ func validateRequest(request interface{}) error {
 		return validatePreviewWorkspaceImportRequest(request)
 	case *pb.CommitWorkspaceImportRequest:
 		return validateCommitWorkspaceImportRequest(request)
+	case *pb.GetWorkspaceLinkRequest:
+		return validateGetWorkspaceLinkRequest(request)
+	case *pb.SetWorkspaceLinkRequest:
+		return validateSetWorkspaceLinkRequest(request)
+	case *pb.DeleteWorkspaceLinkRequest:
+		return validateDeleteWorkspaceLinkRequest(request)
+	case *pb.SaveWorkspaceVersionRequest:
+		return validateSaveWorkspaceVersionRequest(request)
+	case *pb.ApplyWorkspaceVersionRequest:
+		return validateApplyWorkspaceVersionRequest(request)
 	case *pb.ListDiscoveryRequest:
 		return validateListDiscoveryRequest(request)
 	case *pb.SearchDiscoveryRequest:
@@ -334,6 +344,74 @@ func validateCommitWorkspaceImportRequest(req *pb.CommitWorkspaceImportRequest) 
 
 	if err := requestValidator.Var(req.GetTargetSkillId(), "omitempty,uuid"); err != nil {
 		return newRequestValidationError("target_skill_id", err)
+	}
+
+	return nil
+}
+
+func validateGetWorkspaceLinkRequest(req *pb.GetWorkspaceLinkRequest) error {
+	if err := requestValidator.Var(req.GetDirectory(), "required,max=2048"); err != nil {
+		return newRequestValidationError("directory", err)
+	}
+
+	return nil
+}
+
+func validateSetWorkspaceLinkRequest(req *pb.SetWorkspaceLinkRequest) error {
+	if err := requestValidator.Var(req.GetDirectory(), "required,max=2048"); err != nil {
+		return newRequestValidationError("directory", err)
+	}
+
+	if err := requestValidator.Var(req.GetSkillId(), "required,uuid"); err != nil {
+		return newRequestValidationError("skill_id", err)
+	}
+
+	if err := requestValidator.Var(req.GetExpectedDigest(), "required,min=64,max=64"); err != nil {
+		return newRequestValidationError("expected_digest", err)
+	}
+
+	return nil
+}
+
+func validateDeleteWorkspaceLinkRequest(req *pb.DeleteWorkspaceLinkRequest) error {
+	if err := requestValidator.Var(req.GetDirectory(), "required,max=2048"); err != nil {
+		return newRequestValidationError("directory", err)
+	}
+
+	return nil
+}
+
+func validateSaveWorkspaceVersionRequest(req *pb.SaveWorkspaceVersionRequest) error {
+	if err := requestValidator.Var(req.GetDirectory(), "required,max=2048"); err != nil {
+		return newRequestValidationError("directory", err)
+	}
+
+	if err := requestValidator.Var(req.GetExpectedDigest(), "required,min=64,max=64"); err != nil {
+		return newRequestValidationError("expected_digest", err)
+	}
+
+	if err := requestValidator.Var(req.GetSkillId(), "required,uuid"); err != nil {
+		return newRequestValidationError("skill_id", err)
+	}
+
+	return nil
+}
+
+func validateApplyWorkspaceVersionRequest(req *pb.ApplyWorkspaceVersionRequest) error {
+	if err := requestValidator.Var(req.GetDirectory(), "required,max=2048"); err != nil {
+		return newRequestValidationError("directory", err)
+	}
+
+	if err := requestValidator.Var(req.GetExpectedDigest(), "required,min=64,max=64"); err != nil {
+		return newRequestValidationError("expected_digest", err)
+	}
+
+	if err := requestValidator.Var(req.GetSkillId(), "required,uuid"); err != nil {
+		return newRequestValidationError("skill_id", err)
+	}
+
+	if err := requestValidator.Var(req.GetVersionId(), "required,uuid"); err != nil {
+		return newRequestValidationError("version_id", err)
 	}
 
 	return nil

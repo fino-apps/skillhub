@@ -55,6 +55,26 @@ service SkillhubService {
     option (google.api.http) = {post: "/skillhub/v1/workspaces/import:commit" body: "*"};
   }
 
+  rpc GetWorkspaceLink(GetWorkspaceLinkRequest) returns (GetWorkspaceLinkResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/workspaces/link"};
+  }
+
+  rpc SetWorkspaceLink(SetWorkspaceLinkRequest) returns (GetWorkspaceLinkResponse) {
+    option (google.api.http) = {put: "/skillhub/v1/workspaces/link" body: "*"};
+  }
+
+  rpc DeleteWorkspaceLink(DeleteWorkspaceLinkRequest) returns (fino.core.Null) {
+    option (google.api.http) = {post: "/skillhub/v1/workspaces/link:delete" body: "*"};
+  }
+
+  rpc SaveWorkspaceVersion(SaveWorkspaceVersionRequest) returns (GetWorkspaceLinkResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/workspaces/link:save" body: "*"};
+  }
+
+  rpc ApplyWorkspaceVersion(ApplyWorkspaceVersionRequest) returns (GetWorkspaceLinkResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/workspaces/link:apply" body: "*"};
+  }
+
   rpc ListUserWorkspaces(ListUserWorkspacesRequest) returns (ListUserWorkspacesResponse) {
     option (google.api.http) = {get: "/skillhub/v1/workspaces/user"};
   }
@@ -368,6 +388,41 @@ message CommitWorkspaceImportResponse {
   string skill_id = 1;
   string version_id = 2;
   bool created = 3;
+}
+
+message GetWorkspaceLinkRequest {
+  string directory = 1 [(fino.validate) = {required: true max: 2048}];
+}
+message GetWorkspaceLinkResponse {
+  bool linked = 1;
+  string skill_id = 2;
+  string skill_name = 3;
+  string base_digest = 4;
+  string workspace_digest = 5;
+  string target_version_id = 6;
+  string target_digest = 7;
+  string state = 8;
+  string problem = 9;
+}
+message SetWorkspaceLinkRequest {
+  string directory = 1 [(fino.validate) = {required: true max: 2048}];
+  string skill_id = 2 [(fino.validate) = {required: true uuid: true}];
+  string expected_digest = 3 [(fino.validate) = {required: true min: 64 max: 64}];
+}
+message DeleteWorkspaceLinkRequest {
+  string directory = 1 [(fino.validate) = {required: true max: 2048}];
+}
+message SaveWorkspaceVersionRequest {
+  string directory = 1 [(fino.validate) = {required: true max: 2048}];
+  string expected_digest = 2 [(fino.validate) = {required: true min: 64 max: 64}];
+  string skill_id = 3 [(fino.validate) = {required: true uuid: true}];
+  bool make_default = 4;
+}
+message ApplyWorkspaceVersionRequest {
+  string directory = 1 [(fino.validate) = {required: true max: 2048}];
+  string expected_digest = 2 [(fino.validate) = {required: true min: 64 max: 64}];
+  string skill_id = 3 [(fino.validate) = {required: true uuid: true}];
+  string version_id = 4 [(fino.validate) = {required: true uuid: true}];
 }
 
 message ListUserWorkspacesRequest {}

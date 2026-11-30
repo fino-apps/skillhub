@@ -140,10 +140,13 @@ func Files(dir string) ([]string, error) {
 		if err != nil {
 			return err
 		}
-		if entry.IsDir() {
-			if entry.Name() == ".git" && path != dir {
+		if path != dir && entry.Name() == ".git" {
+			if entry.IsDir() {
 				return filepath.SkipDir
 			}
+			return nil
+		}
+		if entry.IsDir() {
 			return nil
 		}
 		if !entry.Type().IsRegular() {

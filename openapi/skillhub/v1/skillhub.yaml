@@ -715,6 +715,82 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.PreviewWorkspaceImportResponse'
+  /skillhub/v1/workspaces/link:
+    get:
+      operationId: GetWorkspaceLink
+      parameters:
+        - name: directory
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 2048
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetWorkspaceLinkResponse'
+    put:
+      operationId: SetWorkspaceLink
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.SetWorkspaceLinkRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetWorkspaceLinkResponse'
+  /skillhub/v1/workspaces/link:apply:
+    post:
+      operationId: ApplyWorkspaceVersion
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.ApplyWorkspaceVersionRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetWorkspaceLinkResponse'
+  /skillhub/v1/workspaces/link:delete:
+    post:
+      operationId: DeleteWorkspaceLink
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.DeleteWorkspaceLinkRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+  /skillhub/v1/workspaces/link:save:
+    post:
+      operationId: SaveWorkspaceVersion
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.SaveWorkspaceVersionRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetWorkspaceLinkResponse'
   /skillhub/v1/workspaces/skill:
     get:
       operationId: GetWorkspaceSkill
@@ -762,6 +838,28 @@ components:
           type: array
           items:
             type: object
+    skillhub.v1.ApplyWorkspaceVersionRequest:
+      title: skillhub.v1.ApplyWorkspaceVersionRequest
+      type: object
+      properties:
+        directory:
+          type: string
+          maxLength: 2048
+        expectedDigest:
+          type: string
+          minLength: 64
+          maxLength: 64
+        skillId:
+          type: string
+          format: uuid
+        versionId:
+          type: string
+          format: uuid
+      required:
+        - directory
+        - expectedDigest
+        - skillId
+        - versionId
     skillhub.v1.BackupImportChoice:
       title: skillhub.v1.BackupImportChoice
       type: object
@@ -994,6 +1092,15 @@ components:
       required:
         - skillId
         - versionId
+    skillhub.v1.DeleteWorkspaceLinkRequest:
+      title: skillhub.v1.DeleteWorkspaceLinkRequest
+      type: object
+      properties:
+        directory:
+          type: string
+          maxLength: 2048
+      required:
+        - directory
     skillhub.v1.DiscoverySkill:
       title: skillhub.v1.DiscoverySkill
       type: object
@@ -1206,6 +1313,37 @@ components:
           type: string
         tooLarge:
           type: boolean
+    skillhub.v1.GetWorkspaceLinkRequest:
+      title: skillhub.v1.GetWorkspaceLinkRequest
+      type: object
+      properties:
+        directory:
+          type: string
+          maxLength: 2048
+      required:
+        - directory
+    skillhub.v1.GetWorkspaceLinkResponse:
+      title: skillhub.v1.GetWorkspaceLinkResponse
+      type: object
+      properties:
+        baseDigest:
+          type: string
+        linked:
+          type: boolean
+        problem:
+          type: string
+        skillId:
+          type: string
+        skillName:
+          type: string
+        state:
+          type: string
+        targetDigest:
+          type: string
+        targetVersionId:
+          type: string
+        workspaceDigest:
+          type: string
     skillhub.v1.GetWorkspaceSkillRequest:
       title: skillhub.v1.GetWorkspaceSkillRequest
       type: object
@@ -1570,6 +1708,26 @@ components:
       required:
         - skillId
         - versionId
+    skillhub.v1.SaveWorkspaceVersionRequest:
+      title: skillhub.v1.SaveWorkspaceVersionRequest
+      type: object
+      properties:
+        directory:
+          type: string
+          maxLength: 2048
+        expectedDigest:
+          type: string
+          minLength: 64
+          maxLength: 64
+        makeDefault:
+          type: boolean
+        skillId:
+          type: string
+          format: uuid
+      required:
+        - directory
+        - expectedDigest
+        - skillId
     skillhub.v1.ScanProjectRequest:
       title: skillhub.v1.ScanProjectRequest
       type: object
@@ -1627,6 +1785,24 @@ components:
       required:
         - skillId
         - versionId
+    skillhub.v1.SetWorkspaceLinkRequest:
+      title: skillhub.v1.SetWorkspaceLinkRequest
+      type: object
+      properties:
+        directory:
+          type: string
+          maxLength: 2048
+        expectedDigest:
+          type: string
+          minLength: 64
+          maxLength: 64
+        skillId:
+          type: string
+          format: uuid
+      required:
+        - directory
+        - skillId
+        - expectedDigest
     skillhub.v1.SkillCandidate:
       title: skillhub.v1.SkillCandidate
       type: object

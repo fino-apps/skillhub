@@ -65,3 +65,15 @@ SkillSourceAlias 将合并前的来源指向保留的 Skill。
 | `id` | `string` |  | 否 |  | 主键 |
 | `skillId` | `string` |  | 否 |  | 保留的 Skill ID |
 | `sourceKey` | `string` |  | 否 |  | 原收录来源键 |
+
+
+## `skillhub.WorkspaceLink`
+
+WorkspaceLink 记录本机工作区目录与技能库的关联，不参与跨机器备份。
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  | 目录标识 |
+| `directory` | `string` |  | 否 |  | 解析后的本机目录 |
+| `skillId` | `string` |  | 否 |  | 关联的技能 ID |
+| `baseDigest` | `string` |  | 否 | '' | 双方最后确认一致的内容摘要 |

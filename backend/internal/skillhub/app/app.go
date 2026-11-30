@@ -873,3 +873,81 @@ func (s skillhubServer) CommitWorkspaceImport(ctx context.Context, in *pb.Commit
 		SkillId: version.SkillId, VersionId: string(version.ID), Created: created,
 	}, nil
 }
+
+// GetWorkspaceLink implements Interface. fino:req-fields 1=Directory
+func (s skillhubServer) GetWorkspaceLink(ctx context.Context, in *pb.GetWorkspaceLinkRequest) (*pb.GetWorkspaceLinkResponse, error) {
+	logs.Ctx(ctx).Debugw("GetWorkspaceLink")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid get_workspace_link request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	result, err := s.library.WorkspaceLink(ctx, in.GetDirectory())
+	if err != nil {
+		return nil, rpcError(ctx, "GetWorkspaceLink", err)
+	}
+	return workspaceLinkResponse(result), nil
+}
+
+// SetWorkspaceLink implements Interface. fino:req-fields 1=Directory,2=SkillId,3=ExpectedDigest
+func (s skillhubServer) SetWorkspaceLink(ctx context.Context, in *pb.SetWorkspaceLinkRequest) (*pb.GetWorkspaceLinkResponse, error) {
+	logs.Ctx(ctx).Debugw("SetWorkspaceLink")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid set_workspace_link request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	result, err := s.library.SetWorkspaceLink(ctx, in.GetDirectory(), in.GetSkillId(), in.GetExpectedDigest())
+	if err != nil {
+		return nil, rpcError(ctx, "SetWorkspaceLink", err)
+	}
+	return workspaceLinkResponse(result), nil
+}
+
+// DeleteWorkspaceLink implements Interface. fino:req-fields 1=Directory
+func (s skillhubServer) DeleteWorkspaceLink(ctx context.Context, in *pb.DeleteWorkspaceLinkRequest) (*core.Null, error) {
+	logs.Ctx(ctx).Debugw("DeleteWorkspaceLink")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid delete_workspace_link request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if err := s.library.DeleteWorkspaceLink(ctx, in.GetDirectory()); err != nil {
+		return nil, rpcError(ctx, "DeleteWorkspaceLink", err)
+	}
+	return &core.Null{}, nil
+}
+
+// SaveWorkspaceVersion implements Interface. fino:req-fields 1=Directory,2=ExpectedDigest,3=SkillId,4=MakeDefault
+func (s skillhubServer) SaveWorkspaceVersion(ctx context.Context, in *pb.SaveWorkspaceVersionRequest) (*pb.GetWorkspaceLinkResponse, error) {
+	logs.Ctx(ctx).Debugw("SaveWorkspaceVersion")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid save_workspace_version request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	result, err := s.library.SaveWorkspaceVersion(ctx, in.GetDirectory(), in.GetSkillId(), in.GetExpectedDigest(), in.GetMakeDefault())
+	if err != nil {
+		return nil, rpcError(ctx, "SaveWorkspaceVersion", err)
+	}
+	return workspaceLinkResponse(result), nil
+}
+
+// ApplyWorkspaceVersion implements Interface. fino:req-fields 1=Directory,2=ExpectedDigest,3=SkillId,4=VersionId
+func (s skillhubServer) ApplyWorkspaceVersion(ctx context.Context, in *pb.ApplyWorkspaceVersionRequest) (*pb.GetWorkspaceLinkResponse, error) {
+	logs.Ctx(ctx).Debugw("ApplyWorkspaceVersion")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid apply_workspace_version request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	result, err := s.library.ApplyWorkspaceVersion(ctx, in.GetDirectory(), in.GetSkillId(), in.GetVersionId(), in.GetExpectedDigest())
+	if err != nil {
+		return nil, rpcError(ctx, "ApplyWorkspaceVersion", err)
+	}
+	return workspaceLinkResponse(result), nil
+}
+
+func workspaceLinkResponse(result service.WorkspaceLinkStatus) *pb.GetWorkspaceLinkResponse {
+	return &pb.GetWorkspaceLinkResponse{Linked: result.Linked, SkillId: result.SkillID, SkillName: result.SkillName, BaseDigest: result.BaseDigest, WorkspaceDigest: result.WorkspaceDigest, TargetVersionId: result.TargetVersionID, TargetDigest: result.TargetDigest, State: result.State, Problem: result.Problem}
+}

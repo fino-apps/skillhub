@@ -1,0 +1,30 @@
+package repo
+
+import (
+	"context"
+	"errors"
+
+	domain "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
+	port "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
+	model "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/model/sqlite"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+func (r *Library) WorkspaceLink(ctx context.Context, id string) (port.WorkspaceLink, error) {
+	var row model.WorkspaceLink
+	err := r.session(ctx).First(&row, "directory = ?", id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return port.WorkspaceLink{}, port.ErrNotFound
+	}
+	return port.WorkspaceLink{ID: string(row.ID), Directory: row.Directory, SkillID: row.SkillId, BaseDigest: row.BaseDigest}, err
+}
+
+func (r *Library) PutWorkspaceLink(ctx context.Context, link port.WorkspaceLink) error {
+	row := model.WorkspaceLink{ID: domain.WorkspaceLinkID(link.ID), Directory: link.Directory, SkillId: link.SkillID, BaseDigest: link.BaseDigest}
+	return r.session(ctx).Clauses(clause.OnConflict{UpdateAll: true}).Create(&row).Error
+}
+
+func (r *Library) DeleteWorkspaceLink(ctx context.Context, id string) error {
+	return r.session(ctx).Where("directory = ?", id).Delete(&model.WorkspaceLink{}).Error
+}

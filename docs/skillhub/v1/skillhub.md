@@ -356,6 +356,169 @@ POST /skillhub/v1/workspaces/import:commit
 | `created` | `boolean` |  | 否 |  |  |
 
 
+## Get Workspace Link
+
+### 请求路径
+
+```http
+GET /skillhub/v1/workspaces/link
+```
+
+### 请求参数
+
+#### Query 参数
+
+| 参数名 | 参数类型 | 格式类型 | 是否必须 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `directory` | `string` |  | 是 |  | 最大长度为 2048 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `linked` | `boolean` |  | 否 |  |  |
+| `skillId` | `string` |  | 否 |  |  |
+| `skillName` | `string` |  | 否 |  |  |
+| `baseDigest` | `string` |  | 否 |  |  |
+| `workspaceDigest` | `string` |  | 否 |  |  |
+| `targetVersionId` | `string` |  | 否 |  |  |
+| `targetDigest` | `string` |  | 否 |  |  |
+| `state` | `string` |  | 否 |  |  |
+| `problem` | `string` |  | 否 |  |  |
+
+
+## Set Workspace Link
+
+### 请求路径
+
+```http
+PUT /skillhub/v1/workspaces/link
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `directory` | `string` |  | 是 |  | 最大长度为 2048 |
+| `skillId` | `string` |  | 是 |  | UUID |
+| `expectedDigest` | `string` |  | 是 |  | 最小长度为 64；最大长度为 64 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `linked` | `boolean` |  | 否 |  |  |
+| `skillId` | `string` |  | 否 |  |  |
+| `skillName` | `string` |  | 否 |  |  |
+| `baseDigest` | `string` |  | 否 |  |  |
+| `workspaceDigest` | `string` |  | 否 |  |  |
+| `targetVersionId` | `string` |  | 否 |  |  |
+| `targetDigest` | `string` |  | 否 |  |  |
+| `state` | `string` |  | 否 |  |  |
+| `problem` | `string` |  | 否 |  |  |
+
+
+## Delete Workspace Link
+
+### 请求路径
+
+```http
+POST /skillhub/v1/workspaces/link:delete
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `directory` | `string` |  | 是 |  | 最大长度为 2048 |
+
+### 返回值
+
+#### 返回对象
+
+对象为空
+
+
+## Save Workspace Version
+
+### 请求路径
+
+```http
+POST /skillhub/v1/workspaces/link:save
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `directory` | `string` |  | 是 |  | 最大长度为 2048 |
+| `expectedDigest` | `string` |  | 是 |  | 最小长度为 64；最大长度为 64 |
+| `skillId` | `string` |  | 是 |  | UUID |
+| `makeDefault` | `boolean` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `linked` | `boolean` |  | 否 |  |  |
+| `skillId` | `string` |  | 否 |  |  |
+| `skillName` | `string` |  | 否 |  |  |
+| `baseDigest` | `string` |  | 否 |  |  |
+| `workspaceDigest` | `string` |  | 否 |  |  |
+| `targetVersionId` | `string` |  | 否 |  |  |
+| `targetDigest` | `string` |  | 否 |  |  |
+| `state` | `string` |  | 否 |  |  |
+| `problem` | `string` |  | 否 |  |  |
+
+
+## Apply Workspace Version
+
+### 请求路径
+
+```http
+POST /skillhub/v1/workspaces/link:apply
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `directory` | `string` |  | 是 |  | 最大长度为 2048 |
+| `expectedDigest` | `string` |  | 是 |  | 最小长度为 64；最大长度为 64 |
+| `skillId` | `string` |  | 是 |  | UUID |
+| `versionId` | `string` |  | 是 |  | UUID |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `linked` | `boolean` |  | 否 |  |  |
+| `skillId` | `string` |  | 否 |  |  |
+| `skillName` | `string` |  | 否 |  |  |
+| `baseDigest` | `string` |  | 否 |  |  |
+| `workspaceDigest` | `string` |  | 否 |  |  |
+| `targetVersionId` | `string` |  | 否 |  |  |
+| `targetDigest` | `string` |  | 否 |  |  |
+| `state` | `string` |  | 否 |  |  |
+| `problem` | `string` |  | 否 |  |  |
+
+
 ## List User Workspaces
 
 ### 请求路径

@@ -45,6 +45,11 @@ type Endpoints struct {
 	GetWorkspaceSkillEndpoint        endpoint.Endpoint
 	PreviewWorkspaceImportEndpoint   endpoint.Endpoint
 	CommitWorkspaceImportEndpoint    endpoint.Endpoint
+	GetWorkspaceLinkEndpoint         endpoint.Endpoint
+	SetWorkspaceLinkEndpoint         endpoint.Endpoint
+	DeleteWorkspaceLinkEndpoint      endpoint.Endpoint
+	SaveWorkspaceVersionEndpoint     endpoint.Endpoint
+	ApplyWorkspaceVersionEndpoint    endpoint.Endpoint
 	ListUserWorkspacesEndpoint       endpoint.Endpoint
 	ListDiscoveryEndpoint            endpoint.Endpoint
 	SearchDiscoveryEndpoint          endpoint.Endpoint
@@ -87,6 +92,11 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		GetWorkspaceSkillEndpoint:        MakeGetWorkspaceSkillEndpoint(service),
 		PreviewWorkspaceImportEndpoint:   MakePreviewWorkspaceImportEndpoint(service),
 		CommitWorkspaceImportEndpoint:    MakeCommitWorkspaceImportEndpoint(service),
+		GetWorkspaceLinkEndpoint:         MakeGetWorkspaceLinkEndpoint(service),
+		SetWorkspaceLinkEndpoint:         MakeSetWorkspaceLinkEndpoint(service),
+		DeleteWorkspaceLinkEndpoint:      MakeDeleteWorkspaceLinkEndpoint(service),
+		SaveWorkspaceVersionEndpoint:     MakeSaveWorkspaceVersionEndpoint(service),
+		ApplyWorkspaceVersionEndpoint:    MakeApplyWorkspaceVersionEndpoint(service),
 		ListUserWorkspacesEndpoint:       MakeListUserWorkspacesEndpoint(service),
 		ListDiscoveryEndpoint:            MakeListDiscoveryEndpoint(service),
 		SearchDiscoveryEndpoint:          MakeSearchDiscoveryEndpoint(service),
@@ -298,6 +308,91 @@ func MakeCommitWorkspaceImportEndpoint(s pb.SkillhubServiceServer) endpoint.Endp
 			return nil, fmt.Errorf("unexpected CommitWorkspaceImport request type %T", request)
 		}
 		v, err := s.CommitWorkspaceImport(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeGetWorkspaceLinkEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint GetWorkspaceLink")
+		}
+		req, ok := request.(*pb.GetWorkspaceLinkRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected GetWorkspaceLink request type %T", request)
+		}
+		v, err := s.GetWorkspaceLink(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeSetWorkspaceLinkEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint SetWorkspaceLink")
+		}
+		req, ok := request.(*pb.SetWorkspaceLinkRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected SetWorkspaceLink request type %T", request)
+		}
+		v, err := s.SetWorkspaceLink(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeDeleteWorkspaceLinkEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint DeleteWorkspaceLink")
+		}
+		req, ok := request.(*pb.DeleteWorkspaceLinkRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected DeleteWorkspaceLink request type %T", request)
+		}
+		v, err := s.DeleteWorkspaceLink(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeSaveWorkspaceVersionEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint SaveWorkspaceVersion")
+		}
+		req, ok := request.(*pb.SaveWorkspaceVersionRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected SaveWorkspaceVersion request type %T", request)
+		}
+		v, err := s.SaveWorkspaceVersion(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeApplyWorkspaceVersionEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ApplyWorkspaceVersion")
+		}
+		req, ok := request.(*pb.ApplyWorkspaceVersionRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ApplyWorkspaceVersion request type %T", request)
+		}
+		v, err := s.ApplyWorkspaceVersion(ctx, req)
 		if err != nil {
 			return nil, err
 		}
@@ -763,6 +858,11 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.GetWorkspaceSkillEndpoint = middleware(e.GetWorkspaceSkillEndpoint)
 	e.PreviewWorkspaceImportEndpoint = middleware(e.PreviewWorkspaceImportEndpoint)
 	e.CommitWorkspaceImportEndpoint = middleware(e.CommitWorkspaceImportEndpoint)
+	e.GetWorkspaceLinkEndpoint = middleware(e.GetWorkspaceLinkEndpoint)
+	e.SetWorkspaceLinkEndpoint = middleware(e.SetWorkspaceLinkEndpoint)
+	e.DeleteWorkspaceLinkEndpoint = middleware(e.DeleteWorkspaceLinkEndpoint)
+	e.SaveWorkspaceVersionEndpoint = middleware(e.SaveWorkspaceVersionEndpoint)
+	e.ApplyWorkspaceVersionEndpoint = middleware(e.ApplyWorkspaceVersionEndpoint)
 	e.ListUserWorkspacesEndpoint = middleware(e.ListUserWorkspacesEndpoint)
 	e.ListDiscoveryEndpoint = middleware(e.ListDiscoveryEndpoint)
 	e.SearchDiscoveryEndpoint = middleware(e.SearchDiscoveryEndpoint)
@@ -810,6 +910,11 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.GetWorkspaceSkillEndpoint = middleware("GetWorkspaceSkill", e.GetWorkspaceSkillEndpoint)
 	e.PreviewWorkspaceImportEndpoint = middleware("PreviewWorkspaceImport", e.PreviewWorkspaceImportEndpoint)
 	e.CommitWorkspaceImportEndpoint = middleware("CommitWorkspaceImport", e.CommitWorkspaceImportEndpoint)
+	e.GetWorkspaceLinkEndpoint = middleware("GetWorkspaceLink", e.GetWorkspaceLinkEndpoint)
+	e.SetWorkspaceLinkEndpoint = middleware("SetWorkspaceLink", e.SetWorkspaceLinkEndpoint)
+	e.DeleteWorkspaceLinkEndpoint = middleware("DeleteWorkspaceLink", e.DeleteWorkspaceLinkEndpoint)
+	e.SaveWorkspaceVersionEndpoint = middleware("SaveWorkspaceVersion", e.SaveWorkspaceVersionEndpoint)
+	e.ApplyWorkspaceVersionEndpoint = middleware("ApplyWorkspaceVersion", e.ApplyWorkspaceVersionEndpoint)
 	e.ListUserWorkspacesEndpoint = middleware("ListUserWorkspaces", e.ListUserWorkspacesEndpoint)
 	e.ListDiscoveryEndpoint = middleware("ListDiscovery", e.ListDiscoveryEndpoint)
 	e.SearchDiscoveryEndpoint = middleware("SearchDiscovery", e.SearchDiscoveryEndpoint)
