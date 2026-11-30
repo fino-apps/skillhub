@@ -13,7 +13,7 @@ export default function SettingsDialog({ onClose, onImported }: { onClose: () =>
   const [returned, setReturned] = useState(false);
   const operation = useSkillOperation();
 
-  return <Dialog title={importing ? "恢复备份" : "设置"} className={`settings-dialog${importing ? " settings-dialog-import" : " settings-dialog-menu"}`} dismissOnBackdrop onClose={onClose}>
+  return <Dialog title={importing ? "恢复备份" : "设置"} className={`settings-dialog${importing ? " settings-dialog-import" : " settings-dialog-menu"}`} dismissOnBackdrop focusDialog onClose={onClose}>
     {importing ? <>
       <button type="button" className="skillhub-text-button settings-back" autoFocus onClick={() => { setImporting(false); setReturned(true); }}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回设置</button>
       <LibraryBackup onImported={(result) => {

@@ -3,8 +3,8 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { exportVersionToDirectory } from "@/generated/api-client";
 import { archiveURL, backendDirectoryLabel, canPickDirectory, message } from "./library-api";
 
-export function Dialog({ title, children, onClose, compact, className = "", disableClose = false, dismissOnBackdrop = false }: {
-  title: string; children: ReactNode; onClose: () => void; compact?: boolean; className?: string; disableClose?: boolean; dismissOnBackdrop?: boolean;
+export function Dialog({ title, children, onClose, compact, className = "", disableClose = false, dismissOnBackdrop = false, focusDialog = false }: {
+  title: string; children: ReactNode; onClose: () => void; compact?: boolean; className?: string; disableClose?: boolean; dismissOnBackdrop?: boolean; focusDialog?: boolean;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -12,6 +12,7 @@ export function Dialog({ title, children, onClose, compact, className = "", disa
     const dialog = ref.current;
     const trigger = document.activeElement;
     if (!dialog?.open) dialog?.showModal();
+    if (focusDialog) dialog?.querySelector<HTMLElement>(".dialog-header h2")?.focus();
     return () => {
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
@@ -22,7 +23,7 @@ export function Dialog({ title, children, onClose, compact, className = "", disa
     if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close();
   }} onCancel={(event) => { if (disableClose) event.preventDefault(); }} aria-labelledby={titleId}>
     <div className="dialog-header">
-      <h2 id={titleId}>{title}</h2>
+      <h2 id={titleId} tabIndex={focusDialog ? -1 : undefined}>{title}</h2>
       <button className="dialog-close" type="button" disabled={disableClose} onClick={() => ref.current?.close()} aria-label="关闭"><X size={17} strokeWidth={1.7} aria-hidden="true" /></button>
     </div>
     <div className="dialog-body">{children}</div>
