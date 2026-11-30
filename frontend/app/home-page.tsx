@@ -301,7 +301,8 @@ export default function HomePage() {
           onChange={() => setSelected(allSelected ? [] : selectable.map(({ id }) => id))} /></th>
         <th scope="col">Skill / 用途</th>
         <th scope="col" className="library-source">来源</th>
-        <th scope="col" className="library-classification">分类 / 标签</th>
+        <th scope="col" className="library-category">分类</th>
+        <th scope="col" className="library-skill-tags">标签</th>
         <th scope="col">操作</th>
       </tr></thead>
       <tbody>{skills.map((skill) => {
@@ -312,7 +313,7 @@ export default function HomePage() {
         const sourceLink = url && (
           <a className="library-source-link" href={url} title={url} target="_blank" rel="noreferrer">{destination}</a>
         );
-        const classification = [skill.category, ...(skill.tags ?? [])].filter(Boolean).join(" · ");
+        const tags = (skill.tags ?? []).join(" · ");
         const purpose = skill.purpose?.trim() || skill.description;
         return <tr key={skill.id} className="skillhub-entry" data-selected={selected.includes(skill.id) || undefined}>
           <td><input type="checkbox" aria-label={`选择 ${skill.name}`} checked={selected.includes(skill.id)}
@@ -322,15 +323,16 @@ export default function HomePage() {
             <Link id={`skill-link-${skill.id}`} className="library-name" to={`/skills/${skill.id}`} state={{ library }}
               onClick={() => { libraryNavigation.returning = { scope, skills, token, scroll: window.scrollY, skillId: skill.id, revision: libraryNavigation.revision }; }}>{skill.name}</Link>
             {purpose && <span className="library-purpose" title={purpose}>{purpose}</span>}
-            <span className="library-mobile-source" title={classification ? `${source} · ${classification}` : undefined}>
-              {source}{sourceLink && <> · {sourceLink}</>}{classification && ` · ${classification}`}
-            </span>
+            <span className="library-mobile-source">来源：{source}{sourceLink && <> · {sourceLink}</>}</span>
+            <span className="library-mobile-source" title={skill.category || undefined}>分类：{skill.category || "未分类"}</span>
+            {tags && <span className="library-mobile-source" title={tags}>标签：{tags}</span>}
           </td>
           <td className="library-source">
             <span className="library-source-kind">{source}</span>
             {sourceLink}
           </td>
-          <td className="library-classification"><span title={classification || undefined}>{classification || "未分类"}</span></td>
+          <td className="library-category"><span title={skill.category || undefined}>{skill.category || "未分类"}</span></td>
+          <td className="library-skill-tags"><span title={tags || undefined}>{tags || "—"}</span></td>
           <td className="library-row-actions"><div className="library-row-controls">
             {version && (version.available
               ? <button type="button" className="skillhub-text-button" disabled={!!operation.busy}
