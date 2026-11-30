@@ -491,7 +491,7 @@
 .skill-file-tree button[aria-pressed="true"] { text-decoration: underline; font-weight: 700; }
 .skill-file-heading { position: sticky; top: 0; z-index: 1; padding-block: 6px; background: var(--background); }
 .skill-file-heading button { min-height: 28px; }
-.skill-file-title { min-width: 0; margin: 0; color: var(--text); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.skill-file-title { min-width: 0; margin: 0; color: var(--text); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; scroll-margin-top: 24px; }
 .skill-file-heading .skill-file-title { flex: 1; scroll-margin-top: 6px; }
 .skill-file-code, .skill-markdown pre {
   max-width: 100%;
@@ -647,6 +647,11 @@
 /* File and Markdown code previews */
 .skill-code-block { min-width: 0; margin: 16px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 7px; background: var(--surface-muted); }
 .skill-file-reader > .skill-code-block { margin-block: 20px; }
+.skill-image-preview { padding-block: 24px; }
+.skill-image-stage { display: flex; align-items: center; justify-content: center; min-height: 240px; padding: 24px; border: 1px solid var(--line); border-radius: 6px; background-color: var(--surface-muted); background-image: conic-gradient(var(--surface) 25%, transparent 0 50%, var(--surface) 0 75%, transparent 0); background-size: 20px 20px; }
+.skill-image-stage img { display: block; max-width: 100%; max-height: 65vh; width: auto; height: auto; object-fit: contain; }
+.skill-image-stage p { margin: 0; color: var(--text); }
+.skill-image-preview figcaption { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; color: var(--muted); font-size: 12px; }
 .skill-code-toolbar { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 4px 10px 4px 14px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12px; }
 .skill-code-toolbar > span:first-child { flex: 1; overflow-wrap: anywhere; }
 .skill-code-toolbar button { min-height: 28px; padding: 0 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text); font-size: 12px; font-weight: 500; }

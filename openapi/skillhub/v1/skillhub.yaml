@@ -1194,6 +1194,11 @@ components:
       properties:
         binary:
           type: boolean
+        imageData:
+          type: string
+          format: byte
+        imageType:
+          type: string
         size:
           type: integer
           format: int32
@@ -1225,6 +1230,11 @@ components:
           type: array
           items:
             type: string
+        imageData:
+          type: string
+          format: byte
+        imageType:
+          type: string
         name:
           type: string
         size:

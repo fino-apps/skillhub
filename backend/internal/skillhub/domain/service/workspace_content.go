@@ -1,14 +1,12 @@
 package service
 
 import (
-	"bytes"
 	"errors"
 	"io"
 	"io/fs"
 	"math"
 	"os"
 	"strings"
-	"unicode/utf8"
 )
 
 type WorkspaceContent struct {
@@ -64,9 +62,6 @@ func ReadWorkspaceContent(directory, path string) (WorkspaceContent, error) {
 		result.Preview.TooLarge = true
 		return result, nil
 	}
-	result.Preview.Binary = !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0
-	if !result.Preview.Binary {
-		result.Preview.Text = string(data)
-	}
+	result.Preview.setContent(data)
 	return result, nil
 }

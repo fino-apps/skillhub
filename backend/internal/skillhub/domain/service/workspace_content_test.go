@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"os"
 	"path/filepath"
 	"testing"
@@ -38,5 +39,19 @@ func TestReadWorkspaceContent(t *testing.T) {
 	}
 	if _, err = ReadWorkspaceContent(dir, "link"); err == nil {
 		t.Fatal("followed link outside skill")
+	}
+}
+
+func TestFilePreviewImages(t *testing.T) {
+	png := []byte("\x89PNG\r\n\x1a\n\x00\x00\x00\x00")
+	var preview FilePreview
+	preview.setContent(png)
+	if !preview.Binary || preview.ImageType != "image/png" || !bytes.Equal(preview.ImageData, png) {
+		t.Fatalf("PNG preview = %#v", preview)
+	}
+	preview = FilePreview{}
+	preview.setContent([]byte{0, 1, 2})
+	if !preview.Binary || len(preview.ImageData) != 0 {
+		t.Fatalf("binary preview = %#v", preview)
 	}
 }

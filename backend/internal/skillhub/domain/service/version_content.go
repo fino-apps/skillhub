@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -25,6 +26,20 @@ type FilePreview struct {
 	Text             string
 	Size             int32
 	Binary, TooLarge bool
+	ImageData        []byte
+	ImageType        string
+}
+
+func (p *FilePreview) setContent(data []byte) {
+	p.Binary = !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0
+	if !p.Binary {
+		p.Text = string(data)
+		return
+	}
+	switch kind := http.DetectContentType(data); kind {
+	case "image/png", "image/jpeg", "image/gif", "image/webp":
+		p.ImageData, p.ImageType = data, kind
+	}
 }
 
 func (s *Library) openVersion(ctx context.Context, skill, id string) (model.SkillVersionSnapshot, *zip.Reader, error) {
@@ -86,10 +101,7 @@ func (s *Library) VersionFile(ctx context.Context, skill, id, path string) (File
 		if err != nil {
 			return FilePreview{}, err
 		}
-		result.Binary = !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0
-		if !result.Binary {
-			result.Text = string(data)
-		}
+		result.setContent(data)
 		return result, nil
 	}
 	return FilePreview{}, repo.ErrNotFound

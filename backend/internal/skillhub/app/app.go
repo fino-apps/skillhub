@@ -341,10 +341,12 @@ func (s skillhubServer) GetVersionFile(ctx context.Context, in *pb.GetVersionFil
 	logs.Ctx(ctx).Debugw("GetVersionFile succeeded")
 
 	return &pb.GetVersionFileResponse{
-		Text:     result.Text,
-		Size:     result.Size,
-		Binary:   result.Binary,
-		TooLarge: result.TooLarge,
+		Text:      result.Text,
+		Size:      result.Size,
+		Binary:    result.Binary,
+		TooLarge:  result.TooLarge,
+		ImageData: result.ImageData,
+		ImageType: result.ImageType,
 	}, nil
 }
 
@@ -824,6 +826,8 @@ func (s skillhubServer) GetWorkspaceSkill(ctx context.Context, in *pb.GetWorkspa
 		Size:        content.Preview.Size,
 		Binary:      content.Preview.Binary,
 		TooLarge:    content.Preview.TooLarge,
+		ImageData:   content.Preview.ImageData,
+		ImageType:   content.Preview.ImageType,
 	}, nil
 }
 

@@ -7,7 +7,7 @@ import { message } from "./library-api";
 import { Failure } from "./skill-ui";
 import SkillCode, { fileLanguage } from "./skill-code";
 
-type Preview = { text?: string; size?: number; binary?: boolean; tooLarge?: boolean };
+type Preview = { text?: string; size?: number; binary?: boolean; tooLarge?: boolean; imageData?: string; imageType?: string };
 type Contents = { description?: string; files?: string[] };
 type Tree = { files: string[]; directories: Map<string, Tree> };
 
@@ -72,6 +72,20 @@ function resolveRelative(from: string, href: string) {
 
 function markdownBody(text: string) {
   return text.replace(/^(?:\uFEFF)?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, "");
+}
+
+function ImagePreview({ src, path, size }: { src: string; path: string; size: number }) {
+  const [dimensions, setDimensions] = useState("");
+  const [failed, setFailed] = useState(false);
+  const sizeLabel = size < 1024 ? `${size} 字节` : `${(size / 1024).toFixed(1)} KB`;
+  return <figure className="skill-image-preview">
+    <div className="skill-image-stage">
+      {failed ? <p role="status">无法显示此图片，请下载后查看。</p> : <img src={src} alt={path}
+        onLoad={(event) => setDimensions(`${event.currentTarget.naturalWidth} × ${event.currentTarget.naturalHeight} 像素`)}
+        onError={() => setFailed(true)} />}
+    </div>
+    <figcaption>{dimensions && <span>{dimensions}</span>}<span>{sizeLabel}</span></figcaption>
+  </figure>;
 }
 
 export default function SkillContent({ skillId, versionId, available, description, workspaceDirectory, sidebar }: {
@@ -145,6 +159,8 @@ export default function SkillContent({ skillId, versionId, available, descriptio
   const files = contents.files ?? [];
   const tree = fileTree(files);
   const markdown = /\.(?:md|markdown|mdown)$/i.test(path);
+  const image = preview?.imageData && /^(?:image\/png|image\/jpeg|image\/gif|image\/webp)$/.test(preview.imageType ?? "")
+    ? `data:${preview.imageType};base64,${preview.imageData}` : "";
   const selectFile = (file: string) => { setFilesOpen(false); open(file); };
   return <div className={`skill-reading-layout${files.length > 1 || sidebar ? " has-sidebar" : ""}`}>
     {files.length > 1 &&
@@ -162,7 +178,9 @@ export default function SkillContent({ skillId, versionId, available, descriptio
     </div>
     <Failure error={error} />
     {!preview && !error && <p role="status">读取中…</p>}
-    {preview?.binary && <p>二进制文件 · {preview.size ?? 0} 字节</p>}
+    {preview?.binary && (image
+      ? <ImagePreview key={path} src={image} path={path} size={preview.size ?? 0} />
+      : <p>二进制文件 · {preview.size ?? 0} 字节</p>)}
     {preview?.tooLarge && <p>{workspaceDirectory ? "文件过大，请在本地查看。" : "文件过大，可下载 ZIP 后查看。"}</p>}
     {preview && !preview.binary && !preview.tooLarge && (markdown
       ? <article className="skill-markdown">

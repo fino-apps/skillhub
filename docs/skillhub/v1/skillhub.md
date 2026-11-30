@@ -293,6 +293,8 @@ GET /skillhub/v1/workspaces/skill
 | `size` | `integer` | `Int32` | 否 |  |  |
 | `binary` | `boolean` |  | 否 |  |  |
 | `tooLarge` | `boolean` |  | 否 |  |  |
+| `imageData` | `string` | `Bytes` | 否 |  |  |
+| `imageType` | `string` |  | 否 |  |  |
 
 
 ## Preview Workspace Import
@@ -621,6 +623,8 @@ GET /skillhub/v1/skills/{skill_id}/versions/{version_id}/file
 | `size` | `integer` | `Int32` | 否 |  |  |
 | `binary` | `boolean` |  | 否 |  |  |
 | `tooLarge` | `boolean` |  | 否 |  |  |
+| `imageData` | `string` | `Bytes` | 否 |  |  |
+| `imageType` | `string` |  | 否 |  |  |
 
 
 ## Download Zip
