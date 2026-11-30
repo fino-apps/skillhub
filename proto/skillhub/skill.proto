@@ -74,7 +74,7 @@ message SkillSourceAlias {
   string source_key = 3 [(fino.db) = {len: 64 unique_index: "skillhub_source_alias" comment: "原收录来源键"}];
 }
 
-// WorkspaceLink 记录本机工作区目录与技能库的关联，不参与跨机器备份。
+// WorkspaceLink 记录本机工作区目录与技能库的关联，应用备份保留原路径。
 message WorkspaceLink {
   option (fino.model) = {generate: true services: "SkillhubService"};
   string id = 1 [(fino.db) = {len: 36 comment: "目录标识"}];

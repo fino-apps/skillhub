@@ -321,6 +321,7 @@ func (s *Library) applyBackup(ctx context.Context, backup backupArchive, choices
 		return changes.write(target, data)
 	}
 	err = s.store.Transaction(ctx, func(tx repo.LibraryTx) error {
+		targets := make(map[string]string)
 		for _, skill := range backup.Skills {
 			id := string(skill.ID)
 			decision := decisions[id]
@@ -353,16 +354,27 @@ func (s *Library) applyBackup(ctx context.Context, backup backupArchive, choices
 						return err
 					}
 				}
+				targets[id] = decision.TargetID
 				result.Merged++
 				result.Versions.add(plan.summary)
 			default:
-				err := importIndependentSkill(tx, skill, versions, tags[id], aliases[id], decision.Action == "add", restore)
+				targetID, err := importIndependentSkill(tx, skill, versions, tags[id], aliases[id], decision.Action == "add", restore)
 				switch {
 				case err == nil:
+					targets[id] = targetID
 					result.Added++
 				case skipExisting && errors.Is(err, ErrConflict):
 					result.Skipped++
 				default:
+					return err
+				}
+			}
+		}
+		for _, link := range backup.WorkspaceLinks {
+			if target := targets[link.SkillID]; target != "" {
+				link.ID = uuid.NewString()
+				link.SkillID = target
+				if err := tx.CreateWorkspaceLinkIfAbsent(link); err != nil {
 					return err
 				}
 			}
@@ -404,46 +416,46 @@ func backupDecisions(manifest backupManifest, choices []BackupChoice) (map[strin
 
 func importIndependentSkill(tx repo.LibraryTx, skill model.SkillSnapshot, versions []model.SkillVersionSnapshot,
 	tags []model.SkillTagSnapshot, aliases []string, explicit bool, restore func(model.SkillVersionSnapshot, model.SkillVersionID) error,
-) error {
+) (string, error) {
 	_, err := tx.Skill(string(skill.ID))
 	duplicateID := err == nil
 	if err != nil && !errors.Is(err, repo.ErrNotFound) {
-		return err
+		return "", err
 	}
 	if skill.SourceKey != "" {
 		_, err := tx.SkillBySource(skill.SourceKey)
 		switch {
 		case err == nil:
 			if !explicit {
-				return ErrConflict
+				return "", ErrConflict
 			}
 			skill.SourceKey = ""
 		case !errors.Is(err, repo.ErrNotFound):
-			return err
+			return "", err
 		}
 	}
 	if !explicit {
 		for _, key := range aliases {
 			if _, err := tx.SkillBySource(key); err == nil {
-				return ErrConflict
+				return "", ErrConflict
 			} else if !errors.Is(err, repo.ErrNotFound) {
-				return err
+				return "", err
 			}
 		}
 	}
 	if duplicateID {
 		if !explicit {
-			return ErrConflict
+			return "", ErrConflict
 		}
 		skill.ID = model.SkillID(uuid.NewString())
 	}
 
 	if err := tx.CreateSkill(skill); err != nil {
-		return err
+		return "", err
 	}
 	for _, key := range aliases {
 		if err := rememberSource(tx, string(skill.ID), key, explicit); err != nil {
-			return err
+			return "", err
 		}
 	}
 	for _, tag := range tags {
@@ -452,7 +464,7 @@ func importIndependentSkill(tx repo.LibraryTx, skill model.SkillSnapshot, versio
 		}
 		tag.SkillId = string(skill.ID)
 		if err := tx.CreateTag(tag); err != nil {
-			return err
+			return "", err
 		}
 	}
 	for _, original := range versions {
@@ -460,17 +472,17 @@ func importIndependentSkill(tx repo.LibraryTx, skill model.SkillSnapshot, versio
 		version.SkillId = string(skill.ID)
 		created, err := createImportedVersion(tx, version)
 		if err != nil {
-			return err
+			return "", err
 		}
 		if skill.DefaultVersionId == string(original.ID) && created.ID != original.ID {
 			skill.DefaultVersionId = string(created.ID)
 			if err := tx.UpdateSkill(skill, "defaultVersionId"); err != nil {
-				return err
+				return "", err
 			}
 		}
 		if err := restore(original, created.ID); err != nil {
-			return err
+			return "", err
 		}
 	}
-	return nil
+	return string(skill.ID), nil
 }

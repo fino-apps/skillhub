@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 
 	domain "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 	port "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
@@ -47,6 +48,16 @@ const displayedSourceSQL = `COALESCE(NULLIF(TRIM(upstream_name), ''), CASE impor
 	ELSE import_kind
 END)`
 
+// GitHub repositories are normalized when collected; retain a stable identity
+// independently of the optional, editable display name.
+const normalizedRepositorySQL = `lower(rtrim(trim(repository_url), '/'))`
+const sourceKeySQL = `CASE
+	WHEN TRIM(repository_url) <> '' THEN 'repo:' || CASE WHEN substr(` + normalizedRepositorySQL + `, -4) = '.git'
+		THEN substr(` + normalizedRepositorySQL + `, 1, length(` + normalizedRepositorySQL + `) - 4) ELSE ` + normalizedRepositorySQL + ` END
+	WHEN TRIM(upstream_name) <> '' THEN 'name:' || trim(upstream_name)
+	WHEN TRIM(upstream_url) <> '' THEN 'url:' || trim(upstream_url)
+	ELSE 'none:' END`
+
 func (r *Library) Skills(ctx context.Context, filter port.SkillFilter, size int, token string) ([]domain.SkillSnapshot, string, error) {
 	query := r.session(ctx).Model(&model.Skill{})
 
@@ -63,7 +74,9 @@ func (r *Library) Skills(ctx context.Context, filter port.SkillFilter, size int,
 		query = query.Where("category = ?", category)
 	}
 
-	if filter.SourceName != "" {
+	if filter.SourceKey != "" {
+		query = query.Where(sourceKeySQL+" = ?", filter.SourceKey)
+	} else if filter.SourceName != "" {
 		query = query.Where(displayedSourceSQL+" = ?", filter.SourceName)
 	} else if filter.Source != "" {
 		kinds := []string{filter.Source}
@@ -188,6 +201,52 @@ func (r *Library) Facets(ctx context.Context) (port.Facets, error) {
 		Distinct().Order("source_name").Pluck("source_name", &result.SourceNames).Error; err != nil {
 		return result, err
 	}
+	var sourceRows []struct{ Key, RepositoryURL, UpstreamName, UpstreamURL string }
+	if err := db.Model(&model.Skill{}).Distinct().Select(sourceKeySQL + " AS key, repository_url, upstream_name, upstream_url").Scan(&sourceRows).Error; err != nil {
+		return result, err
+	}
+	options := make(map[string]port.SourceOption)
+	repositoryNames := make(map[string]map[string]bool)
+	for _, row := range sourceRows {
+		label := strings.TrimSpace(row.UpstreamName)
+		if row.RepositoryURL != "" {
+			repository := strings.TrimPrefix(strings.TrimPrefix(row.Key, "repo:"), "https://github.com/")
+			if label != "" {
+				if repositoryNames[row.Key] == nil {
+					repositoryNames[row.Key] = make(map[string]bool)
+				}
+				repositoryNames[row.Key][label] = true
+			}
+			label = repository
+		} else if label == "" {
+			label = strings.TrimSpace(row.UpstreamURL)
+			label = strings.TrimPrefix(strings.TrimPrefix(label, "https://"), "http://")
+			if label == "" {
+				label = "未标注"
+			}
+		}
+		options[row.Key] = port.SourceOption{Key: row.Key, Label: label}
+	}
+	for key, names := range repositoryNames {
+		if len(names) == 1 {
+			for name := range names {
+				option := options[key]
+				if name != option.Label {
+					option.Label = name + " (" + option.Label + ")"
+				}
+				options[key] = option
+			}
+		}
+	}
+	for _, option := range options {
+		result.SourceOptions = append(result.SourceOptions, option)
+	}
+	slices.SortFunc(result.SourceOptions, func(a, b port.SourceOption) int {
+		if c := strings.Compare(a.Label, b.Label); c != 0 {
+			return c
+		}
+		return strings.Compare(a.Key, b.Key)
+	})
 	return result, nil
 }
 

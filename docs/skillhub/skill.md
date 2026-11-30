@@ -69,7 +69,7 @@ SkillSourceAlias 将合并前的来源指向保留的 Skill。
 
 ## `skillhub.WorkspaceLink`
 
-WorkspaceLink 记录本机工作区目录与技能库的关联，不参与跨机器备份。
+WorkspaceLink 记录本机工作区目录与技能库的关联，应用备份保留原路径。
 
 | 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
 |---|---|---|---|---|---|

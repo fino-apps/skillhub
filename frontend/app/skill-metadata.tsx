@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from "react";
 import { batchUpdateSkillMetadata, updateSkill } from "@/generated/api-client";
-import { importSourceName, isWebURL, message, tagsFrom, type Skill } from "./library-api";
+import { isWebURL, message, sourceLabel, tagsFrom, type Skill } from "./library-api";
 import { Failure } from "./skill-ui";
 
 export default function SkillMetadata({ skill, categories, onSaved }: { skill: Skill; categories: string[]; onSaved: () => void }) {
@@ -31,7 +31,7 @@ export default function SkillMetadata({ skill, categories, onSaved }: { skill: S
     <fieldset disabled={busy} className="skill-fields">
       <label>短用途<input name="purpose" defaultValue={skill.purpose} maxLength={240} /></label>
       <label>来源名称<input name="upstreamName" defaultValue={skill.upstreamName}
-        placeholder={importSourceName(skill.importKind)} maxLength={120} /></label>
+        placeholder={sourceLabel({ ...skill, upstreamName: "" })} maxLength={120} /></label>
       <label>来源链接<input name="upstreamUrl" defaultValue={skill.upstreamUrl} type="url" maxLength={2048} /></label>
       <label>分类<input name="category" defaultValue={skill.category} maxLength={128} list="existing-categories" /></label>
       <datalist id="existing-categories">{categories.map((name) => <option key={name} value={name} />)}</datalist>

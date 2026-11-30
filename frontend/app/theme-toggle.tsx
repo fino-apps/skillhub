@@ -34,10 +34,12 @@ export function ThemeToggle({ followSystem = false }: { followSystem?: boolean }
       setTheme(nextTheme);
     };
     apply();
+    window.addEventListener("skillhub-settings-restored", apply);
     if (followSystem) {
       media.addEventListener("change", apply);
-      return () => media.removeEventListener("change", apply);
+      return () => { media.removeEventListener("change", apply); window.removeEventListener("skillhub-settings-restored", apply); };
     }
+    return () => window.removeEventListener("skillhub-settings-restored", apply);
   }, [followSystem]);
 
   function toggleTheme() {

@@ -22,7 +22,7 @@ export const apiRoutes = {
     method: "GET",
     path: "/skillhub/v1/skills",
     pathParams: [],
-    queryParams: ["category", "keyword", "pageSize", "pageToken", "source", "sourceName", "tags", "uncategorized"],
+    queryParams: ["category", "keyword", "pageSize", "pageToken", "source", "sourceKey", "sourceName", "tags", "uncategorized"],
     body: "",
     defaultPayload: {
       keyword: "",
@@ -30,6 +30,7 @@ export const apiRoutes = {
       tags: [],
       uncategorized: false,
       sourceName: "",
+      sourceKey: "",
       category: "",
       pageSize: 0,
       pageToken: "",
@@ -582,10 +583,12 @@ export const apiRoutes = {
     method: "GET",
     path: "/skillhub/v1/library/backup",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["includeWorkspaceLinks"],
     body: "",
     rawResponse: true,
-    defaultPayload: {},
+    defaultPayload: {
+      includeWorkspaceLinks: false,
+    },
   },
   importLibrary: {
     service: "SkillhubService",

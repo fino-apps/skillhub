@@ -1077,6 +1077,11 @@ func DecodeHTTPListSkillsRequest(_ context.Context, r *http.Request) (interface{
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the sourceName query parameter")
 	}
 
+	err = unmarshalQueryParam(queryParams, &req.SourceKey, "sourceKey")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the sourceKey query parameter")
+	}
+
 	err = unmarshalQueryParam(queryParams, &req.Category, "category")
 	if err != nil && !core.IsNotFoundError(err) {
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the category query parameter")
@@ -2055,12 +2060,19 @@ func DecodeHTTPGetInstallCommandRequest(_ context.Context, r *http.Request) (int
 // body. Primarily useful in a server.
 func DecodeHTTPExportLibraryRequest(_ context.Context, r *http.Request) (interface{}, error) {
 	var req pb.ExportLibraryRequest
+	var err error
 
 	pathParams := mux.Vars(r)
 	_ = pathParams
 
 	queryParams := core.NewUrlQueryFrom(r.URL.Query())
 	_ = queryParams
+
+	err = unmarshalQueryParam(queryParams, &req.IncludeWorkspaceLinks, "includeWorkspaceLinks")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the includeWorkspaceLinks query parameter")
+	}
+
 	return &req, nil
 }
 

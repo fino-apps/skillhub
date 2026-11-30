@@ -253,6 +253,11 @@
 .filter-tags label { padding: 6px 8px; border-radius: 4px; overflow-wrap: anywhere; cursor: pointer; }
 .filter-tags label:is(:hover, :focus-within) { background: var(--surface-muted); }
 .filter-tags p { margin: 0; padding: 6px 8px; color: var(--muted); font-size: 13px; }
+.skill-filter > .source-filter-panel { inset-inline: 0 auto; width: 260px; max-width: min(260px, 90vw); }
+.source-filter-panel input { width: 100%; min-width: 0; height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--text); font: inherit; }
+.skillhub-shell .source-filter-panel button { display: block; width: 100%; min-height: 32px; padding: 6px 8px; border: 0; border-radius: 4px; background: transparent; color: var(--text); text-align: left; overflow-wrap: anywhere; font: inherit; }
+.skillhub-shell .source-filter-panel button:is(:hover, :focus-visible, [aria-pressed="true"]) { background: var(--surface-muted); }
+.source-filter-panel p { margin: 0; padding: 8px; color: var(--muted); font-size: 13px; }
 .skill-menu-items { display: grid; min-width: max-content; padding: 4px; }
 .skillhub-shell .skill-menu-items :is(button, a) {
   display: block;

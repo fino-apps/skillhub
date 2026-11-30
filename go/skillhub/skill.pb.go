@@ -478,7 +478,7 @@ func (x *SkillSourceAlias) GetSourceKey() string {
 	return ""
 }
 
-// WorkspaceLink 记录本机工作区目录与技能库的关联，不参与跨机器备份。
+// WorkspaceLink 记录本机工作区目录与技能库的关联，应用备份保留原路径。
 type WorkspaceLink struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache

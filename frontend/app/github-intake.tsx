@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { findGitHubSkill, importSkill, previewImport } from "@/generated/api-client";
 import { Link } from "react-router-dom";
-import { importSourceName, message, type Candidate, type ImportResult } from "./library-api";
+import { message, type Candidate, type ImportResult } from "./library-api";
 import { matchDiscoveryCandidates } from "./discovery-candidates";
 import { CandidatePicker, ImportFeedback, ImportMetadataFields, readImportMetadata } from "./local-intake";
 import { Failure } from "./skill-ui";
@@ -136,7 +136,7 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
           {preview.skillId && lookup.state === "error" && <p role="alert">无法检查是否已收录。 <button type="button" className="skillhub-text-button" onClick={() => setLookupRetry((value) => value + 1)}>重试</button></p>}
           {preview.skillId && lookup.state === "found" && <p role="status">此 Skill 已收录。 <Link to={`/skills/${lookup.skillId}`}>查看技能</Link></p>}
           {(!preview.skillId || lookup.state === "missing") && <>
-            <ImportMetadataFields categories={categories} existingTags={existingTags} defaultSource={importSourceName("github")} defaultUrl={preview.link} disabled={busy} initiallyOpen={!!preview.skillId} />
+            <ImportMetadataFields categories={categories} existingTags={existingTags} defaultSource={preview.source.repositoryUrl.replace("https://github.com/", "").replace(/\.git$/i, "")} defaultUrl={preview.link} disabled={busy} initiallyOpen={!!preview.skillId} />
             <button type="submit" disabled={busy || !selected.length}>
               {busy ? "收录中…" : `收录 ${selected.length} 项`}
             </button>

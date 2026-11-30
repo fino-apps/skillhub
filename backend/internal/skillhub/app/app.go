@@ -29,7 +29,7 @@ func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
 	}
 }
 
-// ListSkills implements Interface. fino:req-fields 1=Keyword,2=Source,4=Tags,5=Uncategorized,6=SourceName,3=Category,90=PageSize,91=PageToken
+// ListSkills implements Interface. fino:req-fields 1=Keyword,2=Source,4=Tags,5=Uncategorized,6=SourceName,7=SourceKey,3=Category,90=PageSize,91=PageToken
 func (s skillhubServer) ListSkills(ctx context.Context, in *pb.ListSkillsRequest) (*pb.ListSkillsResponse, error) {
 	logs.Ctx(ctx).Debugw("ListSkills")
 	if in == nil {
@@ -42,6 +42,7 @@ func (s skillhubServer) ListSkills(ctx context.Context, in *pb.ListSkillsRequest
 		Category:      in.GetCategory(),
 		Source:        in.GetSource(),
 		SourceName:    in.GetSourceName(),
+		SourceKey:     in.GetSourceKey(),
 		Tags:          in.GetTags(),
 		Uncategorized: in.GetUncategorized(),
 	}
@@ -443,11 +444,16 @@ func (s skillhubServer) ListFacets(ctx context.Context, in *pb.ListFacetsRequest
 
 	logs.Ctx(ctx).Debugw("ListFacets succeeded")
 
+	options := make([]*pb.SourceOption, 0, len(result.SourceOptions))
+	for _, option := range result.SourceOptions {
+		options = append(options, &pb.SourceOption{Key: option.Key, Label: option.Label})
+	}
 	return &pb.ListFacetsResponse{
-		Categories:  result.Categories,
-		Sources:     result.Sources,
-		SourceNames: result.SourceNames,
-		Tags:        result.Tags,
+		Categories:    result.Categories,
+		Sources:       result.Sources,
+		SourceNames:   result.SourceNames,
+		SourceOptions: options,
+		Tags:          result.Tags,
 	}, nil
 }
 
@@ -581,7 +587,7 @@ func (s skillhubServer) BatchDeleteSkills(ctx context.Context, in *pb.BatchDelet
 	return &core.Null{}, nil
 }
 
-// ExportLibrary implements Interface. fino:req-fields
+// ExportLibrary implements Interface. fino:req-fields 1=IncludeWorkspaceLinks
 func (s skillhubServer) ExportLibrary(ctx context.Context, in *pb.ExportLibraryRequest) (*pb.ExportLibraryResponse, error) {
 	logs.Ctx(ctx).Debugw("ExportLibrary")
 	if in == nil {
@@ -589,7 +595,7 @@ func (s skillhubServer) ExportLibrary(ctx context.Context, in *pb.ExportLibraryR
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	data, err := s.library.ExportBackup(ctx)
+	data, err := s.library.ExportBackup(ctx, in.GetIncludeWorkspaceLinks())
 	if err != nil {
 		return nil, rpcError(ctx, "ExportLibrary", err)
 	}

@@ -48,6 +48,7 @@ GET /skillhub/v1/skills
 | `tags` | `Array<string>` |  | 否 |  | 最大长度为 30 |
 | `uncategorized` | `boolean` |  | 否 |  |  |
 | `sourceName` | `string` |  | 否 |  | 按列表显示的来源名称精确筛选，优先于 source。；最大长度为 120 |
+| `sourceKey` | `string` |  | 否 |  | 稳定的来源筛选标识，优先于旧的来源筛选字段。；最大长度为 2060 |
 | `category` | `string` |  | 否 |  | 最大长度为 128 |
 | `pageSize` | `integer` | `Int32` | 否 |  | 最小值为 1；最大值为 100 |
 | `pageToken` | `string` |  | 否 |  | 最大长度为 512 |
@@ -924,6 +925,7 @@ GET /skillhub/v1/facets
 | `sources` | `Array<string>` |  | 否 |  |  |
 | `tags` | `Array<string>` |  | 否 |  |  |
 | `sourceNames` | `Array<string>` |  | 否 |  |  |
+| `sourceOptions` | `Array<skillhub.v1.SourceOption>` |  | 否 |  |  |
 
 
 ## Batch Update Skill Metadata
@@ -1083,6 +1085,12 @@ GET /skillhub/v1/library/backup
 ```
 
 ### 请求参数
+
+#### Query 参数
+
+| 参数名 | 参数类型 | 格式类型 | 是否必须 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `includeWorkspaceLinks` | `boolean` |  | 否 |  |  |
 
 ### 返回值
 
@@ -1358,6 +1366,13 @@ POST /skillhub/v1/skills/{skill_id}:merge
 |---|---|---|---|---|---|
 | `typeUrl` | `string` |  | 否 |  |  |
 | `value` | `string` | `Bytes` | 否 |  |  |
+
+### `skillhub.v1.SourceOption`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `key` | `string` |  | 否 |  |  |
+| `label` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.SkillMetadataChange`
 

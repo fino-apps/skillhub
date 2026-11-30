@@ -67,7 +67,7 @@ func TestMergeRepairsDefaultAndKeepsSourceAlias(t *testing.T) {
 	require.ErrorIs(t, err, repo.ErrNotFound)
 
 	beforeExport := time.Now().Add(-time.Second)
-	backup, err := library.ExportBackup(ctx)
+	backup, err := library.ExportBackup(ctx, false)
 	require.NoError(t, err)
 	archive, err := zip.NewReader(bytes.NewReader(backup), int64(len(backup)))
 	require.NoError(t, err)

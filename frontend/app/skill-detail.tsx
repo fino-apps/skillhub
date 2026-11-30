@@ -128,10 +128,10 @@ function Detail({ skillId }: { skillId: string }) {
 
   const url = skill && sourceURL(skill);
   const repository = skill?.repositoryUrl?.trim() ?? "";
-  const archiveDiffers = view?.upstreamRepository &&
-    (view.upstreamRepository !== (repository || url) || (view.upstreamPath || "") !== (skill?.repositoryPath || ""));
+  const versionRepository = view?.upstreamRepository || (view?.commitSha ? repository : "");
+  const versionPath = view?.upstreamRepository ? view.upstreamPath : view?.commitSha ? skill?.repositoryPath : "";
   const hasAdditionalFacts = (repository && repository !== url) || skill?.repositoryPath || skill?.localPath ||
-    archiveDiffers || view?.upstreamCommit || skill?.category || skill?.tags?.length;
+    versionRepository || view?.upstreamCommit || view?.commitSha || skill?.category || skill?.tags?.length;
   const skillInfo = skill && <aside className={`skill-detail-sidebar${hasAdditionalFacts ? "" : " is-primary-only"}`} aria-label="技能信息">
           <h2>技能信息</h2>
           <dl className="skill-facts">
@@ -140,13 +140,15 @@ function Detail({ skillId }: { skillId: string }) {
               <span className="skill-version-status">{view.id === skill.defaultVersion?.id ? "默认" : "历史版本"}</span>
             </dd></>}
             <dt className="skill-fact-primary">来源</dt><dd className="skill-fact-primary">{url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}</dd>
-            {repository && repository !== url && <><dt>绑定仓库</dt><dd>{isWebURL(repository)
+            {repository && <><dt>绑定仓库</dt><dd>{isWebURL(repository)
               ? <a href={repository} target="_blank" rel="noreferrer">{repository.replace(/^https?:\/\//i, "")}</a>
               : repository}</dd></>}
             {skill.repositoryPath && <><dt>仓库内目录</dt><dd><code>{skill.repositoryPath}</code></dd></>}
             {skill.localPath && <><dt>绑定目录</dt><dd><code>{skill.localPath}</code></dd></>}
-            {archiveDiffers && <><dt>归档来源</dt><dd>{view.upstreamRepository}{view.upstreamPath && <code> · {view.upstreamPath}</code>}</dd></>}
-            {view?.upstreamCommit && <><dt>归档 Commit</dt><dd><code>{view.upstreamCommit}</code></dd></>}
+            {versionRepository && <><dt>版本来源</dt><dd>{isWebURL(versionRepository)
+              ? <a href={versionRepository} target="_blank" rel="noreferrer">{versionRepository.replace(/^https?:\/\//i, "")}</a>
+              : versionRepository}{versionPath && <code> · {versionPath}</code>}</dd></>}
+            {(view?.upstreamCommit || view?.commitSha) && <><dt>版本 Commit</dt><dd><code>{view.upstreamCommit || view.commitSha}</code></dd></>}
             {skill.category && <><dt>分类</dt><dd>{skill.category}</dd></>}
             {skill.tags && skill.tags.length > 0 && <><dt>标签</dt><dd className="skill-tag-list">{skill.tags.map((tag) => <span key={tag}>{tag}</span>)}</dd></>}
           </dl>

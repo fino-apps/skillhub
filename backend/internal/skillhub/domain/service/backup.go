@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -24,6 +25,7 @@ const backupManifestName = "skillhub-backup.json"
 type backupManifest struct {
 	Format int `json:"format"`
 	repo.LibraryData
+	WorkspaceLinks []repo.WorkspaceLink `json:",omitempty"`
 }
 
 type backupArchive struct {
@@ -47,7 +49,7 @@ func backupSnapshotName(id model.SkillVersionID) string {
 	return "snapshots/" + string(id) + ".zip"
 }
 
-func (s *Library) ExportBackup(ctx context.Context) ([]byte, error) {
+func (s *Library) ExportBackup(ctx context.Context, includeLinks bool) ([]byte, error) {
 	s.writes.Lock()
 	defer s.writes.Unlock()
 
@@ -55,6 +57,9 @@ func (s *Library) ExportBackup(ctx context.Context) ([]byte, error) {
 	if err := s.store.Transaction(ctx, func(tx repo.LibraryTx) error {
 		var err error
 		manifest.LibraryData, err = tx.BackupData()
+		if err == nil && includeLinks {
+			manifest.WorkspaceLinks, err = tx.WorkspaceLinks()
+		}
 		return err
 	}); err != nil {
 		return nil, err
@@ -190,6 +195,14 @@ func (m backupManifest) validate(files map[string]*zip.File) error {
 			return errors.New("技能库备份包含无效或重复的合并来源")
 		}
 		sources[alias.SourceKey] = true
+	}
+
+	links := make(map[string]bool)
+	for _, link := range m.WorkspaceLinks {
+		if !canonicalBackupID(link.ID) || !skills[link.SkillID] || !filepath.IsAbs(link.Directory) || filepath.Clean(link.Directory) != link.Directory || links[link.Directory] {
+			return errors.New("备份包含无效或重复的工作区关联")
+		}
+		links[link.Directory] = true
 	}
 	tags := make(map[string]bool, len(m.Tags))
 	for _, tag := range m.Tags {

@@ -6,7 +6,7 @@ import GitHubIntake from "./github-intake";
 import LibraryBackup, { downloadLibraryBackup } from "./library-backup";
 import { UploadIntake } from "./local-intake";
 import { BatchMetadata } from "./skill-metadata";
-import { importSourceName, libraryNavigation, message, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
+import { importSourceName, libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
 import { mergeSummaryText } from "./skill-merge";
 import { Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, Popover, useSkillOperation } from "./skill-ui";
 
@@ -28,16 +28,20 @@ function LibraryToolbar({ params, facets, onChange, status, children }: {
   params: URLSearchParams; facets: Facets; onChange: (next: URLSearchParams) => void; status: ReactNode; children: ReactNode;
 }) {
   const [composition, setComposition] = useState<string | null>(null);
+  const [sourceSearch, setSourceSearch] = useState("");
   const composing = useRef(false);
   const query = params.get("q") ?? "";
-  const source = selectedSource(params);
+  const sourceKey = params.get("sourceKey") || "";
+  const legacySource = selectedSource(params);
+  const source = sourceKey || legacySource;
+  const sourceText = facets.sourceOptions?.find((option) => option.key === sourceKey)?.label || legacySource || (sourceKey ? "已选来源" : "全部来源");
   const tags = params.getAll("tag");
   const category = params.get("category") ?? "";
   const tagOptions = Array.from(new Set([...(facets.tags ?? []), ...tags]));
 
   function set(name: string, value: string) {
     const next = new URLSearchParams(params);
-    if (name === "sourceName") next.delete("source");
+    if (name === "sourceKey") { next.delete("source"); next.delete("sourceName"); }
     if (value) next.set(name, value);
     else next.delete(name);
     onChange(next);
@@ -73,14 +77,16 @@ function LibraryToolbar({ params, facets, onChange, status, children }: {
           }} />
       </label>
       <div className="library-facets" role="group" aria-label="筛选技能">
-        <label className="library-facet" data-active={!!source || undefined}>
-          <span className="library-facet-text" aria-hidden="true">{source || "全部来源"}</span>
-          <select aria-label="来源" value={source} onChange={(event) => set("sourceName", event.target.value)}>
-            <option value="">全部来源</option>
-            {source && !facets.sourceNames?.includes(source) && <option value={source}>{source}</option>}
-            {facets.sourceNames?.map((name) => <option key={name} value={name}>{name}</option>)}
-          </select>
-        </label>
+        <Popover className={`skill-filter source-filter${source ? " has-filters" : ""}`} label={`来源：${sourceText}`}
+          summary={<span className="library-facet-text">{sourceText}</span>} closeOnSelect>
+          <div className="filter-panel source-filter-panel">
+            <input type="search" aria-label="搜索来源" placeholder="搜索来源" value={sourceSearch} onChange={(event) => setSourceSearch(event.target.value)} />
+            <button type="button" aria-pressed={!source} onClick={() => { set("sourceKey", ""); setSourceSearch(""); }}>全部来源</button>
+            {facets.sourceOptions?.filter((option) => option.label.toLocaleLowerCase().includes(sourceSearch.trim().toLocaleLowerCase())).map((option) =>
+              <button type="button" key={option.key} aria-pressed={sourceKey === option.key} onClick={() => { set("sourceKey", option.key); setSourceSearch(""); }}>{option.label}</button>)}
+            {facets.sourceOptions && !facets.sourceOptions.some((option) => option.label.toLocaleLowerCase().includes(sourceSearch.trim().toLocaleLowerCase())) && <p>没有匹配的来源</p>}
+          </div>
+        </Popover>
         <label className="library-facet" data-active={!!category || undefined}>
           <span className="library-facet-text" aria-hidden="true">{category === "~" ? "未分类" : category || "全部分类"}</span>
           <select aria-label="分类" value={category} onChange={(event) => set("category", event.target.value)}>
@@ -172,15 +178,6 @@ export default function HomePage() {
     return () => controller.abort();
   }, [refresh, libraryRevision]);
 
-  useEffect(() => {
-    const source = selectedSource(params);
-    if (!source || !facets.sourceNames || facets.sourceNames.includes(source)) return;
-    const next = new URLSearchParams(params);
-    next.delete("sourceName");
-    next.delete("source");
-    setParams(next, { replace: true });
-  }, [facets.sourceNames, params, setParams]);
-
   async function load(pageToken: string, controller = new AbortController(), restoreCount = 0) {
     if (request.current !== controller) {
       request.current?.abort();
@@ -191,7 +188,7 @@ export default function HomePage() {
     const category = params.get("category") ?? "";
     const filter = {
       keyword: params.get("q") ?? "", category: category === "~" ? "" : category,
-      sourceName: selectedSource(params), tags: params.getAll("tag"), uncategorized: category === "~", pageSize: 40,
+      sourceKey: params.get("sourceKey") || "", sourceName: selectedSource(params), tags: params.getAll("tag"), uncategorized: category === "~", pageSize: 40,
     };
     try {
       const items: Skill[] = [];
@@ -307,12 +304,8 @@ export default function HomePage() {
       </tr></thead>
       <tbody>{skills.map((skill) => {
         const version = skill.defaultVersion;
-        const source = skill.upstreamName?.trim() || importSourceName(skill.importKind);
+        const source = sourceLabel(skill);
         const url = sourceURL(skill);
-        const destination = url.replace(/^https?:\/\/(?:github\.com\/(?=.+))?/i, "");
-        const sourceLink = url && (
-          <a className="library-source-link" href={url} title={url} target="_blank" rel="noreferrer">{destination}</a>
-        );
         const tags = (skill.tags ?? []).join(" · ");
         const purpose = skill.purpose?.trim() || skill.description;
         return <tr key={skill.id} className="skillhub-entry" data-selected={selected.includes(skill.id) || undefined}>
@@ -323,13 +316,12 @@ export default function HomePage() {
             <Link id={`skill-link-${skill.id}`} className="library-name" to={`/skills/${skill.id}`} state={{ library }}
               onClick={() => { libraryNavigation.returning = { scope, skills, token, scroll: window.scrollY, skillId: skill.id, revision: libraryNavigation.revision }; }}>{skill.name}</Link>
             {purpose && <span className="library-purpose" title={purpose}>{purpose}</span>}
-            <span className="library-mobile-source">来源：{source}{sourceLink && <> · {sourceLink}</>}</span>
+            <span className="library-mobile-source">来源：{url ? <a href={url} target="_blank" rel="noreferrer">{source}</a> : source}</span>
             <span className="library-mobile-source" title={skill.category || undefined}>分类：{skill.category || "未分类"}</span>
             {tags && <span className="library-mobile-source" title={tags}>标签：{tags}</span>}
           </td>
           <td className="library-source">
-            <span className="library-source-kind">{source}</span>
-            {sourceLink}
+            {url ? <a className="library-source-kind" href={url} title={url} target="_blank" rel="noreferrer">{source}</a> : <span className="library-source-kind">{source}</span>}
           </td>
           <td className="library-category"><span title={skill.category || undefined}>{skill.category || "未分类"}</span></td>
           <td className="library-skill-tags"><span title={tags || undefined}>{tags || "—"}</span></td>

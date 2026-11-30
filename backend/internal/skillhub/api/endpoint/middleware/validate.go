@@ -174,6 +174,10 @@ func validateListSkillsRequest(req *pb.ListSkillsRequest) error {
 		return newRequestValidationError("source_name", err)
 	}
 
+	if err := requestValidator.Var(req.GetSourceKey(), "omitempty,max=2060"); err != nil {
+		return newRequestValidationError("source_key", err)
+	}
+
 	if err := requestValidator.Var(req.GetCategory(), "omitempty,max=128"); err != nil {
 		return newRequestValidationError("category", err)
 	}

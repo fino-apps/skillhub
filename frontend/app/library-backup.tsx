@@ -34,7 +34,7 @@ function defaultChoice(item: ImportItem): Choice {
   return { action: item.candidates?.length ? "" : "add" };
 }
 
-export default function LibraryBackup({ onImported }: { onImported: (result: BackupResult) => void }) {
+export default function LibraryBackup({ onImported, prepareFile, appBackup = false }: { onImported: (result: BackupResult) => void; prepareFile?: (file: File) => Promise<File>; appBackup?: boolean }) {
   const operation = useSkillOperation();
   const [preview, setPreview] = useState<BackupPreview>();
   const [choices, setChoices] = useState<Record<string, Choice>>({});
@@ -46,11 +46,11 @@ export default function LibraryBackup({ onImported }: { onImported: (result: Bac
     void operation.run("preview", async () => {
       if (!(file instanceof File) || !file.size) throw new Error("请选择非空的技能库备份 ZIP。");
       if (file.size > 256 * 1024 * 1024) throw new Error("技能库备份超过 256 MiB。");
-      setPreview(await previewLibraryImport<BackupPreview>({ file }));
+      setPreview(await previewLibraryImport<BackupPreview>({ file: prepareFile ? await prepareFile(file) : file }));
     });
   }}>
-    <p className="skillhub-hint">请选择 skillhub 导出的 ZIP，最大 256 MiB。预览后可选择如何处理重复条目。</p>
-    <label>技能库备份（ZIP）<input type="file" name="backup" accept=".zip,application/zip" required disabled={!!operation.busy} /></label>
+    <p className="skillhub-hint">{appBackup ? "包含技能库、工作区关联、工作区列表和主题。已有目录关联会保留；跳过的技能不恢复关联。不会备份外部工作区文件，迁移后路径可能失效，需要重新关联。" : "请选择 skillhub 导出的 ZIP，最大 256 MiB。预览后可选择如何处理重复条目。"}</p>
+    <label>{appBackup ? "应用备份（ZIP）" : "技能库备份（ZIP）"}<input type="file" name="backup" accept=".zip,application/zip" required disabled={!!operation.busy} /></label>
     <button type="submit" disabled={!!operation.busy}>{operation.busy ? "正在读取备份…" : "预览导入"}</button>
     <Failure error={operation.error} />
   </form>;
@@ -133,7 +133,7 @@ export default function LibraryBackup({ onImported }: { onImported: (result: Bac
 
   return <form className="github-form backup-import-form" onSubmit={(event) => {
     event.preventDefault();
-    if (unresolved || !items.length) return;
+    if (unresolved || (!items.length && !appBackup)) return;
     const decisions = items.flatMap((item) => {
       if (!item.candidates?.length && !choices[item.skill.id]) return [];
       return [{ skillId: item.skill.id, ...selection(item) }];
@@ -156,7 +156,7 @@ export default function LibraryBackup({ onImported }: { onImported: (result: Bac
     {unresolved > 0 && <p role="status">还有 {unresolved} 项需要完成选择或预览。</p>}
     <Failure error={operation.error} />
     <section className="library-actions">
-      <button type="submit" disabled={busy || !!unresolved || items.length === 0}>{busy ? "正在导入…" : "确认导入"}</button>
+      <button type="submit" disabled={busy || !!unresolved || (!items.length && !appBackup)}>{busy ? "正在导入…" : "确认导入"}</button>
       <button type="button" className="secondary" disabled={busy} onClick={() => {
         setPreview(undefined);
         setChoices({});

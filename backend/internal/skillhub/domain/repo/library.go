@@ -17,10 +17,14 @@ type SkillFilter struct {
 	Tags                      []string
 	Uncategorized             bool
 	SourceName                string `json:",omitempty"`
+	SourceKey                 string `json:",omitempty"`
 }
+
+type SourceOption struct{ Key, Label string }
 
 type Facets struct {
 	Categories, Sources, Tags, SourceNames []string
+	SourceOptions                          []SourceOption
 }
 
 type WorkspaceLink struct {
@@ -54,6 +58,8 @@ type LibraryData struct {
 
 type LibraryTx interface {
 	BackupData() (LibraryData, error)
+	WorkspaceLinks() ([]WorkspaceLink, error)
+	CreateWorkspaceLinkIfAbsent(WorkspaceLink) error
 	SkillVersions(skill string) ([]model.SkillVersionSnapshot, error)
 	MoveVersion(model.SkillVersionSnapshot) error
 	MoveSourceAliases(source, target string) error

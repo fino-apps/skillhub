@@ -26,6 +26,12 @@ export default function AppLayout() {
   }, [state]);
 
   useEffect(() => {
+    const restore = () => setState(readWorkspaces());
+    window.addEventListener("skillhub-settings-restored", restore);
+    return () => window.removeEventListener("skillhub-settings-restored", restore);
+  }, []);
+
+  useEffect(() => {
     const pageTitle = pathname === "/issues" ? "Issues" : pathname === "/console" ? "API Console" : pathname === "/discover" ? "发现" : pathname.startsWith("/workspace") ? "工作区" : "";
     document.title = pageTitle ? `${pageTitle} | ${projectTitle}` : projectTitle;
   }, [pathname]);

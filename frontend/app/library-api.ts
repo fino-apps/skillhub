@@ -20,7 +20,7 @@ export type Skill = {
   defaultVersion?: SkillVersion;
 };
 
-export type Facets = { categories?: string[]; sources?: string[]; sourceNames?: string[]; tags?: string[] };
+export type Facets = { categories?: string[]; sources?: string[]; sourceNames?: string[]; sourceOptions?: { key: string; label: string }[]; tags?: string[] };
 export type LibraryPage = { skills?: Skill[]; nextPageToken?: string };
 export type Candidate = { path?: string; name: string; description?: string };
 export type ImportResult = { addedCount?: number; existingCount?: number; failures?: { path?: string; message: string }[] };
@@ -41,12 +41,12 @@ export function isWebURL(value: string) {
 }
 
 export function sourceURL(skill: Skill) {
-  const url = skill.upstreamUrl?.trim();
-  return url && isWebURL(url) ? url : "";
+  return [skill.upstreamUrl, skill.repositoryUrl].map((value) => value?.trim() ?? "").find(isWebURL) || "";
 }
 
 export function sourceLabel(skill: Skill) {
-  return skill.upstreamName?.trim() || sourceURL(skill).replace(/^https?:\/\//i, "") || importSourceName(skill.importKind);
+  return skill.upstreamName?.trim() || skill.repositoryUrl?.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\/$/, "") ||
+    skill.upstreamUrl?.trim().replace(/^https?:\/\//i, "") || "未标注";
 }
 
 export function message(error: unknown) {

@@ -113,6 +113,11 @@ paths:
   /skillhub/v1/library/backup:
     get:
       operationId: ExportLibrary
+      parameters:
+        - name: includeWorkspaceLinks
+          in: query
+          schema:
+            type: boolean
       responses:
         "200":
           headers:
@@ -233,6 +238,13 @@ paths:
             description: 按列表显示的来源名称精确筛选，优先于 source。
             type: string
             maxLength: 120
+        - name: sourceKey
+          in: query
+          description: 稳定的来源筛选标识，优先于旧的来源筛选字段。
+          schema:
+            description: 稳定的来源筛选标识，优先于旧的来源筛选字段。
+            type: string
+            maxLength: 2060
         - name: category
           in: query
           schema:
@@ -1140,6 +1152,9 @@ components:
     skillhub.v1.ExportLibraryRequest:
       title: skillhub.v1.ExportLibraryRequest
       type: object
+      properties:
+        includeWorkspaceLinks:
+          type: boolean
     skillhub.v1.ExportLibraryResponse:
       title: skillhub.v1.ExportLibraryResponse
       type: object
@@ -1506,6 +1521,10 @@ components:
           type: array
           items:
             type: string
+        sourceOptions:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.SourceOption'
         sources:
           type: array
           items:
@@ -1535,6 +1554,10 @@ components:
         source:
           type: string
           maxLength: 120
+        sourceKey:
+          description: 稳定的来源筛选标识，优先于旧的来源筛选字段。
+          type: string
+          maxLength: 2060
         sourceName:
           description: 按列表显示的来源名称精确筛选，优先于 source。
           type: string
@@ -1904,6 +1927,14 @@ components:
         upstreamName:
           type: string
         upstreamUrl:
+          type: string
+    skillhub.v1.SourceOption:
+      title: skillhub.v1.SourceOption
+      type: object
+      properties:
+        key:
+          type: string
+        label:
           type: string
     skillhub.v1.UpdateSkillInput:
       title: skillhub.v1.UpdateSkillInput

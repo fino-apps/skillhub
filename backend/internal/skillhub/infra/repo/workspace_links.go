@@ -28,3 +28,20 @@ func (r *Library) PutWorkspaceLink(ctx context.Context, link port.WorkspaceLink)
 func (r *Library) DeleteWorkspaceLink(ctx context.Context, id string) error {
 	return r.session(ctx).Where("directory = ?", id).Delete(&model.WorkspaceLink{}).Error
 }
+
+func (tx libraryTx) WorkspaceLinks() ([]port.WorkspaceLink, error) {
+	var rows []model.WorkspaceLink
+	if err := tx.db.Where("skill_id IN (?)", tx.db.Model(&model.Skill{}).Select("id")).Order("directory").Find(&rows).Error; err != nil {
+		return nil, err
+	}
+	links := make([]port.WorkspaceLink, 0, len(rows))
+	for _, row := range rows {
+		links = append(links, port.WorkspaceLink{ID: string(row.ID), Directory: row.Directory, SkillID: row.SkillId, BaseDigest: row.BaseDigest})
+	}
+	return links, nil
+}
+
+func (tx libraryTx) CreateWorkspaceLinkIfAbsent(link port.WorkspaceLink) error {
+	row := model.WorkspaceLink{ID: domain.WorkspaceLinkID(link.ID), Directory: link.Directory, SkillId: link.SkillID, BaseDigest: link.BaseDigest}
+	return tx.db.Clauses(clause.OnConflict{DoNothing: true}).Create(&row).Error
+}

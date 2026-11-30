@@ -198,6 +198,8 @@ message ListSkillsRequest {
   bool uncategorized = 5;
   // 按列表显示的来源名称精确筛选，优先于 source。
   string source_name = 6 [(fino.validate) = {omitempty: true max: 120}];
+  // 稳定的来源筛选标识，优先于旧的来源筛选字段。
+  string source_key = 7 [(fino.validate) = {omitempty: true max: 2060}];
   string category = 3 [(fino.validate) = {omitempty: true max: 128}];
 
   int32 page_size = 90 [(fino.validate) = {omitempty: true min: 1 max: 100}];
@@ -579,6 +581,12 @@ message ListFacetsResponse {
   repeated string sources = 2;
   repeated string tags = 3;
   repeated string source_names = 4;
+  repeated SourceOption source_options = 5;
+}
+
+message SourceOption {
+  string key = 1;
+  string label = 2;
 }
 
 message SkillMetadataChange {
@@ -630,7 +638,9 @@ message CommitUploadRequest {
   string upstream_name = 11 [(fino.validate) = {omitempty: true max: 120}];
 }
 
-message ExportLibraryRequest {}
+message ExportLibraryRequest {
+  bool include_workspace_links = 1;
+}
 
 message ExportLibraryResponse {
   google.api.HttpBody archive = 1;

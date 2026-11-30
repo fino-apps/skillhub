@@ -10,6 +10,7 @@ import (
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/model/sqlite"
 	"github.com/fino-io/finokit/db"
+	"github.com/fino-io/finokit/pagination"
 	"github.com/stretchr/testify/require"
 )
 
@@ -20,7 +21,9 @@ func testSQLiteLibrary(t *testing.T) *Library {
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, provider.Close()) })
 	require.NoError(t, provider.NewSession(ctx).AutoMigrate(&sqlite.Skill{}, &sqlite.SkillTag{}, &sqlite.SkillVersion{}, &sqlite.SkillSourceAlias{}, &sqlite.WorkspaceLink{}))
-	store := repo.NewLibrary(repo.LibraryDeps{DB: provider})
+	codec, err := pagination.NewCursorCodec([]byte("0123456789abcdef0123456789abcdef"))
+	require.NoError(t, err)
+	store := repo.NewLibrary(repo.LibraryDeps{DB: provider, PageTokenCodec: codec})
 	return NewLibrary(LibraryDeps{Store: store, SnapshotDir: t.TempDir(), UploadDir: t.TempDir()})
 }
 
@@ -149,4 +152,57 @@ func TestDirectorySourcesShareLibraryFilter(t *testing.T) {
 	skills, _, err := library.Skills(ctx, domainrepo.SkillFilter{SourceName: "本机目录"}, 10, "")
 	require.NoError(t, err)
 	require.Len(t, skills, 2)
+}
+
+func TestSourceOptionsUseRepositoryIdentity(t *testing.T) {
+	ctx := context.Background()
+	library := testSQLiteLibrary(t)
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\n---\n"), 0600))
+	inputs := []Source{
+		{Kind: "github", Repository: "https://github.com/one/skills", InitialMetadata: Metadata{UpstreamName: "团队"}},
+		{Kind: "github", Repository: "https://github.com/two/skills", InitialMetadata: Metadata{UpstreamName: "团队"}},
+		{Kind: "folder"},
+		{Kind: "zip", InitialMetadata: Metadata{UpstreamURL: "https://example.com/source"}},
+	}
+	ids := make([]string, 0, len(inputs))
+	for _, source := range inputs {
+		version, created, err := library.saveDirectory(ctx, dir, "", source, VersionInput{})
+		require.NoError(t, err)
+		require.True(t, created)
+		ids = append(ids, version.SkillId)
+	}
+	facets, err := library.Facets(ctx)
+	require.NoError(t, err)
+	require.ElementsMatch(t, []domainrepo.SourceOption{
+		{Key: "repo:https://github.com/one/skills", Label: "团队 (one/skills)"},
+		{Key: "repo:https://github.com/two/skills", Label: "团队 (two/skills)"},
+		{Key: "none:", Label: "未标注"},
+		{Key: "url:https://example.com/source", Label: "example.com/source"},
+	}, facets.SourceOptions)
+	for i, key := range []string{"repo:https://github.com/one/skills", "repo:https://github.com/two/skills", "none:", "url:https://example.com/source"} {
+		skills, _, err := library.Skills(ctx, domainrepo.SkillFilter{SourceKey: key}, 10, "")
+		require.NoError(t, err)
+		require.Len(t, skills, 1)
+		require.Equal(t, ids[i], string(skills[0].Skill.ID))
+	}
+	_, err = library.ReplaceMetadata(ctx, ids[0], Metadata{UpstreamName: "新名称"})
+	require.NoError(t, err)
+	skills, _, err := library.Skills(ctx, domainrepo.SkillFilter{SourceKey: "repo:https://github.com/one/skills"}, 10, "")
+	require.NoError(t, err)
+	require.Len(t, skills, 1)
+	require.Equal(t, ids[0], string(skills[0].Skill.ID))
+	second, created, err := library.saveDirectory(ctx, dir, "", Source{Kind: "github", Repository: "https://github.com/one/skills", Path: "other"}, VersionInput{})
+	require.NoError(t, err)
+	require.True(t, created)
+	filter := domainrepo.SkillFilter{SourceKey: "repo:https://github.com/one/skills"}
+	firstPage, token, err := library.Skills(ctx, filter, 1, "")
+	require.NoError(t, err)
+	require.NotEmpty(t, token)
+	secondPage, next, err := library.Skills(ctx, filter, 1, token)
+	require.NoError(t, err)
+	require.Empty(t, next)
+	require.ElementsMatch(t, []string{ids[0], second.SkillId}, []string{string(firstPage[0].Skill.ID), string(secondPage[0].Skill.ID)})
+	_, _, err = library.Skills(ctx, domainrepo.SkillFilter{SourceKey: "none:"}, 1, token)
+	require.ErrorIs(t, err, domainrepo.ErrPageToken)
 }

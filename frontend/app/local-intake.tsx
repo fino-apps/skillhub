@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { commitUpload } from "@/generated/api-client";
-import { importSourceName, isWebURL, message, stageZip, tagsFrom, type Candidate, type ImportResult } from "./library-api";
+import { isWebURL, message, stageZip, tagsFrom, type Candidate, type ImportResult } from "./library-api";
 import { Failure } from "./skill-ui";
 
 const importLimit = 100;
@@ -208,7 +208,7 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
     {items.length > 0 && <form key={uploadId} className="github-form" onSubmit={commit}>
       <CandidatePicker items={items} selected={selected} disabled={busy} single={!!skillId} onChange={setSelected} />
       {!skillId && <ImportMetadataFields categories={categories} existingTags={existingTags}
-        defaultSource={importSourceName(directory ? "directory_upload" : "zip")} disabled={busy} />}
+        defaultSource="未标注" disabled={busy} />}
       <button type="submit" disabled={busy || !selected.length}>
         {busy ? "收录中…" : skillId ? "确认收录" : `收录 ${selected.length} 项`}
       </button>
