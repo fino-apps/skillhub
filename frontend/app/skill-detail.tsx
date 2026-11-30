@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { deleteSkill, deleteVersion, getSkill, listFacets, repairVersion, setDefaultVersion } from "@/generated/api-client";
@@ -128,7 +129,7 @@ function Detail({ skillId }: { skillId: string }) {
 
   const url = skill && sourceURL(skill);
   return <main className="skillhub-shell skill-detail-shell">
-    <Link className="skill-back" to={back}>‹ 技能库</Link>
+    <Link className="skill-back" to={back}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 技能库</Link>
     <Failure error={error} />
     {error && <button type="button" className="secondary" onClick={reload}>重试</button>}
     {!skill && !error && <p role="status">读取中…</p>}

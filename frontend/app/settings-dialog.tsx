@@ -1,4 +1,4 @@
-import { ChevronRight, Download, ListTodo, TerminalSquare, Upload } from "lucide-react";
+import { ArrowLeft, ChevronRight, Download, ListTodo, TerminalSquare, Upload } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { isDesktop } from "@/lib/config";
@@ -15,7 +15,7 @@ export default function SettingsDialog({ onClose, onImported }: { onClose: () =>
 
   return <Dialog title={importing ? "恢复备份" : "设置"} className={`settings-dialog${importing ? " settings-dialog-import" : " settings-dialog-menu"}`} dismissOnBackdrop onClose={onClose}>
     {importing ? <>
-      <button type="button" className="skillhub-text-button settings-back" autoFocus onClick={() => { setImporting(false); setReturned(true); }}>← 返回设置</button>
+      <button type="button" className="skillhub-text-button settings-back" autoFocus onClick={() => { setImporting(false); setReturned(true); }}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回设置</button>
       <LibraryBackup onImported={(result) => {
         setImporting(false);
         setReturned(true);
@@ -33,7 +33,7 @@ export default function SettingsDialog({ onClose, onImported }: { onClose: () =>
           <Download className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />{operation.busy === "export" ? "正在导出…" : "导出备份"}
         </button>
         <button type="button" autoFocus={returned} disabled={!!operation.busy} onClick={() => { operation.dismiss(); setImporting(true); }}>
-          <Upload className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />恢复备份<ChevronRight className="settings-menu-chevron" size={18} strokeWidth={1.7} aria-hidden="true" />
+          <Upload className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />恢复备份<ChevronRight className="settings-menu-chevron" size={16} strokeWidth={1.7} aria-hidden="true" />
         </button>
         {!isDesktop && import.meta.env.DEV && <div className="settings-menu-tools">
           <Link to="/console" onClick={onClose}><TerminalSquare className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />API Console</Link>

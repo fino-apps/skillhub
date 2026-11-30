@@ -1,3 +1,4 @@
+import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -147,7 +148,7 @@ export default function SkillContent({ skillId, skillName, versionId, available,
         <details className="skill-disclosure"><summary>原始描述</summary><p>{contents.description}</p></details>}
     </div>
     {path !== "SKILL.md" && <div className="library-actions skill-file-heading">
-      <button type="button" className="skillhub-text-button" onClick={back}>‹ 返回</button>
+      <button type="button" className="skillhub-text-button" onClick={back}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回</button>
       <h2 className="skill-file-title" ref={previewHeading} tabIndex={-1}><code>{path}</code></h2>
     </div>}
     <Failure error={error} />

@@ -23,7 +23,7 @@ export function Dialog({ title, children, onClose, compact, className = "", disa
   }} onCancel={(event) => { if (disableClose) event.preventDefault(); }} aria-labelledby={titleId}>
     <div className="dialog-header">
       <h2 id={titleId}>{title}</h2>
-      <button className="dialog-close" type="button" disabled={disableClose} onClick={() => ref.current?.close()} aria-label="关闭"><X size={19} strokeWidth={1.7} aria-hidden="true" /></button>
+      <button className="dialog-close" type="button" disabled={disableClose} onClick={() => ref.current?.close()} aria-label="关闭"><X size={17} strokeWidth={1.7} aria-hidden="true" /></button>
     </div>
     <div className="dialog-body">{children}</div>
   </dialog>;
@@ -73,7 +73,7 @@ export function Popover({ summary, label, className, children, closeOnSelect = f
 }
 
 export function Menu({ label, children }: { label: string; children: ReactNode }) {
-  return <Popover className="skill-menu" summary={<Ellipsis size={20} strokeWidth={1.7} aria-hidden="true" />} label={label} closeOnSelect>
+  return <Popover className="skill-menu" summary={<Ellipsis size={18} strokeWidth={1.7} aria-hidden="true" />} label={label} closeOnSelect>
     <div className="skill-menu-items">{children}</div>
   </Popover>;
 }

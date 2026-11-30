@@ -34,12 +34,12 @@ export default function AppLayout() {
         <Link className="desktop-brand" to="/" aria-label="SkillHub 首页"><span>SkillHub</span><span aria-hidden="true">S</span></Link>
         <nav className="desktop-navigation" aria-label="主导航">
           <Link className="desktop-nav-link" to="/" aria-current={inLibrary ? "page" : undefined} title="技能库">
-            <span className="desktop-nav-icon" aria-hidden="true"><BookOpen size={19} strokeWidth={1.7} /></span><span className="desktop-nav-label">技能库</span>
+            <span className="desktop-nav-icon" aria-hidden="true"><BookOpen size={18} strokeWidth={1.7} /></span><span className="desktop-nav-label">技能库</span>
           </Link>
           <div className="workspace-nav">
             <div className="workspace-nav-heading">
               <NavLink className="desktop-nav-link" to="/discover" title="发现" onClick={() => setDiscoverOpen(true)}>
-                <span className="desktop-nav-icon" aria-hidden="true"><Compass size={19} strokeWidth={1.7} /></span><span className="desktop-nav-label">发现</span>
+                <span className="desktop-nav-icon" aria-hidden="true"><Compass size={18} strokeWidth={1.7} /></span><span className="desktop-nav-label">发现</span>
               </NavLink>
               <button className="workspace-nav-toggle" type="button" aria-expanded={discoverOpen} aria-controls="discover-navigation" aria-label={discoverOpen ? "收起发现" : "展开发现"} onClick={() => setDiscoverOpen((open) => !open)}>
                 <ChevronRight size={16} strokeWidth={1.7} aria-hidden="true" />
@@ -52,7 +52,7 @@ export default function AppLayout() {
           <div className="workspace-nav">
             <div className="workspace-nav-heading">
               <NavLink className="desktop-nav-link" to="/workspace" title="工作区" onClick={() => setWorkspaceOpen(true)}>
-                <span className="desktop-nav-icon" aria-hidden="true"><FolderKanban size={19} strokeWidth={1.7} /></span><span className="desktop-nav-label">工作区</span>
+                <span className="desktop-nav-icon" aria-hidden="true"><FolderKanban size={18} strokeWidth={1.7} /></span><span className="desktop-nav-label">工作区</span>
               </NavLink>
               <button className="workspace-nav-toggle" type="button" aria-expanded={workspaceOpen} aria-controls="workspace-navigation" aria-label={workspaceOpen ? "收起工作区" : "展开工作区"} onClick={() => setWorkspaceOpen((open) => !open)}>
                 <ChevronRight size={16} strokeWidth={1.7} aria-hidden="true" />
@@ -69,7 +69,7 @@ export default function AppLayout() {
         <nav className="desktop-sidebar-bottom" aria-label="应用设置">
           {!isDesktop && <ThemeToggle />}
           <button className="desktop-nav-link desktop-settings-button" type="button" title="设置" aria-label="设置" aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)}>
-            <span className="desktop-nav-icon" aria-hidden="true"><Settings size={19} strokeWidth={1.7} /></span><span className="desktop-nav-label">设置</span>
+            <span className="desktop-nav-icon" aria-hidden="true"><Settings size={18} strokeWidth={1.7} /></span><span className="desktop-nav-label">设置</span>
           </button>
         </nav>
       </aside>

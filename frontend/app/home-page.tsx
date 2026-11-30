@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, listFacets, listSkills, repairVersion } from "@/generated/api-client";
@@ -54,7 +54,7 @@ function LibraryToolbar({ params, facets, onChange, status, children }: {
     <div className="library-toolbar">
       <h1 id="skill-library-heading" className="library-heading" tabIndex={-1}>技能库</h1>
       <label className="skillhub-search">
-        <Search size={18} strokeWidth={1.7} aria-hidden="true" /><span className="sr-only">搜索 Skill</span>
+        <Search size={17} strokeWidth={1.7} aria-hidden="true" /><span className="sr-only">搜索 Skill</span>
         <input type="search" name="q" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
           placeholder="搜索名称、用途或标签…" value={composition ?? query}
           onCompositionStart={(event) => {
@@ -111,7 +111,7 @@ function LibraryToolbar({ params, facets, onChange, status, children }: {
     </div>
     {!!tags.length && <div className="library-tags" aria-label="已选标签" role="group">
       {tags.map((tag) => <button key={tag} type="button" className="secondary" aria-label={`移除标签 ${tag}`}
-        onClick={() => setTags(tags.filter((value) => value !== tag))}>{tag} <span aria-hidden="true">×</span></button>)}
+        onClick={() => setTags(tags.filter((value) => value !== tag))}>{tag} <X className="inline-icon" size={12} strokeWidth={1.7} aria-hidden="true" /></button>)}
     </div>}
   </>;
 }
