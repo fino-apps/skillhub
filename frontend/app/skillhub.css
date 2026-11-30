@@ -399,9 +399,9 @@
 
 /* Skill detail: a readable document with supporting information alongside it. */
 .skill-detail-shell { container-type: inline-size; max-width: 1360px; }
-.library-skill-detail .skill-detail-heading { margin-bottom: 24px; }
-.library-skill-detail .skill-identity h1 { font-size: 30px; line-height: 1.2; }
-.library-skill-detail .skill-detail-purpose { max-width: 760px; margin-top: 10px; font-size: 15px; line-height: 1.65; }
+.skill-detail-shell .skill-detail-heading { margin-bottom: 24px; }
+.skill-detail-shell .skill-identity h1 { font-size: 30px; line-height: 1.2; }
+.skill-detail-shell .skill-detail-purpose { max-width: 760px; margin-top: 10px; font-size: 15px; line-height: 1.65; }
 .skill-detail-purpose.is-collapsed { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .skill-description-toggle { margin-top: 6px; }
 .skill-description-details { margin-top: 8px; color: var(--muted); font-size: 13px; }
@@ -466,7 +466,7 @@
   .skill-fact-primary { display: none; }
 }
 @media (max-width: 480px) {
-  .library-skill-detail .skill-identity h1 { font-size: 25px; }
+  .skill-detail-shell .skill-identity h1 { font-size: 25px; }
   .skill-detail-main .skill-file-reader > :not(.skill-content-tools) { margin-inline: 16px; }
   .skill-detail-main .skill-file-reader > .skill-markdown { padding-block: 18px; }
 }
