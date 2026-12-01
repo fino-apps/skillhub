@@ -169,11 +169,12 @@
 .library-facets {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(116px, 100%), 1fr));
   flex: none;
-  width: min(296px, 100%);
+  width: min(380px, 100%);
   gap: 8px;
 }
+.library-facets .skill-filter { position: relative; min-width: 0; }
 .library-facets :is(.library-facet, .skill-filter > summary) {
   position: relative;
   display: block;
