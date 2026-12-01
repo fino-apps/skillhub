@@ -5,6 +5,7 @@ import { listUserWorkspaces, scanProject } from "@/generated/api-client";
 import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
 import { Dialog } from "./skill-ui";
 import WorkspaceImport from "./workspace-import";
+import { userPresets } from "./workspace-presets";
 import "./skillhub.css";
 
 type UserResult = { id: string; name: string; path: string; skills?: Candidate[]; missing?: boolean; error?: string };
@@ -13,17 +14,6 @@ function projectTarget(root: string) {
   const path = root.replace(/\/+$/, "");
   return path.endsWith("/.agents/skills") ? path : `${path}/.agents/skills`;
 }
-
-const userPresets = [
-  { name: "Codex", path: ".codex/skills" },
-  { name: "Claude Code", path: ".claude/skills" },
-  { name: "Cursor", path: ".cursor/skills" },
-  { name: "GitHub Copilot", path: ".copilot/skills" },
-  { name: "OpenCode", path: ".config/opencode/skills" },
-  { name: "CodeBuddy", path: ".codebuddy/skills" },
-  { name: "Junie", path: ".junie/skills" },
-  { name: "Pi", path: ".pi/agent/skills" },
-];
 
 export default function WorkspacePage() {
   const { state, setState, storageError } = useOutletContext<WorkspaceContext>();
@@ -167,6 +157,7 @@ export default function WorkspacePage() {
     {editing && <Dialog title={state.items.some((item) => item.id === editing.id) ? "编辑工作区" : editing.scope === "user" ? "添加用户级工作区" : "添加项目"} compact onClose={() => { setEditing(null); setFeedback(""); }}><form onSubmit={save} className="workspace-editor-form">
       {editing.scope === "user" && !state.items.some((item) => item.id === editing.id) && <label>快速选择<select defaultValue="" onChange={(event) => { const preset = userPresets.find((item) => item.name === event.target.value); setEditing({ ...editing, name: preset?.name ?? "", path: preset && home ? `${home}/${preset.path}` : "" }); }}><option value="">自定义</option>{userPresets.map((preset) => <option key={preset.name} value={preset.name}>{preset.name}</option>)}</select></label>}
       <label>名称<input autoFocus value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} required /></label>
+      <label>图标（可选）<input value={editing.icon ?? ""} onChange={(event) => setEditing({ ...editing, icon: event.target.value })} placeholder="输入一个 emoji，留空使用默认图标" maxLength={16} /></label>
       <label>技能目录<input value={editing.path} onChange={(event) => setEditing({ ...editing, path: event.target.value })} placeholder={editing.scope === "user" ? "/Users/用户名/.agents/skills" : "/项目路径/.agents/skills"} required /></label>
       <p className="skillhub-hint">{editing.scope === "project" ? "选择或填写项目根目录会使用其中的 .agents/skills，也可以直接填写技能目录。" : "选择或填写后端所在环境的技能目录；快捷选择会填入常见默认路径。"}目录需要已经存在。</p>
       <p className="skillhub-hint">工作区列表保存在当前浏览器。换浏览器时可通过设置中的应用备份恢复，或重新添加目录。</p>
