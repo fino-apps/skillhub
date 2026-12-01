@@ -1,10 +1,10 @@
 import { Ellipsis, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { exportVersionToDirectory } from "@/generated/api-client";
 import { archiveURL, backendDirectoryLabel, canPickDirectory, message } from "./library-api";
 
-export function Dialog({ title, children, onClose, compact, className = "", disableClose = false, dismissOnBackdrop = false, focusDialog = false }: {
-  title: string; children: ReactNode; onClose: () => void; compact?: boolean; className?: string; disableClose?: boolean; dismissOnBackdrop?: boolean; focusDialog?: boolean;
+export function Dialog({ title, children, onClose, compact, className = "", disableClose = false, dismissOnBackdrop = false, focusDialog = false, style }: {
+  title: string; children: ReactNode; onClose: () => void; compact?: boolean; className?: string; disableClose?: boolean; dismissOnBackdrop?: boolean; focusDialog?: boolean; style?: CSSProperties;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -17,11 +17,11 @@ export function Dialog({ title, children, onClose, compact, className = "", disa
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
   }, []);
-  return <dialog ref={ref} className={`skillhub-dialog${compact ? " skillhub-dialog-compact" : ""} ${className}`} onClose={onClose} onClick={(event) => {
+  return <dialog ref={ref} style={style} className={`skillhub-dialog${compact ? " skillhub-dialog-compact" : ""} ${className}`} onClose={(event) => { event.stopPropagation(); onClose(); }} onClick={(event) => {
     if (!dismissOnBackdrop || event.target !== event.currentTarget) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close();
-  }} onCancel={(event) => { if (disableClose) event.preventDefault(); }} aria-labelledby={titleId}>
+  }} onCancel={(event) => { event.stopPropagation(); if (disableClose) event.preventDefault(); }} aria-labelledby={titleId}>
     <div className="dialog-header">
       <h2 id={titleId} tabIndex={focusDialog ? -1 : undefined}>{title}</h2>
       <button className="dialog-close" type="button" disabled={disableClose} onClick={() => ref.current?.close()} aria-label="关闭"><X size={17} strokeWidth={1.7} aria-hidden="true" /></button>

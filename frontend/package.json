@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@lobehub/icons-static-svg": "^1.107.0",
+    "emoji-picker-react": "^5.1.4",
     "fflate": "^0.8.3",
     "idb-keyval": "^6.2.1",
     "lucide-react": "^1.84.0",
