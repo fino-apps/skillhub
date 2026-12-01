@@ -312,7 +312,7 @@ export default function HomePage() {
         <button type="button" className="secondary" onClick={() => setPanel({ kind: "github" })}>导入 GitHub</button>
       </div>}
     </div>}
-    {skills.length > 0 && <table className="skillhub-table library-table" aria-busy={loading}>
+    {skills.length > 0 && <table className="skillhub-table library-table library-home-table" aria-busy={loading}>
       <thead><tr>
         <th scope="col"><input ref={selectAll} type="checkbox" aria-label={skills.length > 100 ? "选择前 100 项" : "选择当前已加载条目"} checked={allSelected}
           onChange={() => setSelected(allSelected ? [] : selectable.map(({ id }) => id))} /></th>

@@ -284,6 +284,7 @@
 .skillhub-shell .skill-menu-items .skill-danger { color: var(--danger); }
 
 .library-table { margin-top: 14px; border-top: 1px solid var(--line); }
+.library-home-table, .discover-table, .workspace-skill-table { border-top: 0; }
 .library-table thead th:nth-child(1) { width: 42px; }
 .library-table thead .library-source { width: 16%; }
 .library-table thead .library-category { width: 12%; }
