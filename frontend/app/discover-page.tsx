@@ -75,7 +75,6 @@ export default function DiscoverPage() {
       </label>
       <div className="library-filter-status" role="status">{searchState === "ready" && <span>已加载 {results.length} 项</span>}</div>
       <div className="library-actions library-import-actions">
-        <button type="button" className="secondary" onClick={() => selectSource()}>导入 GitHub</button>
         <Menu label="更多来源">
           <button type="button" onClick={() => selectSource("https://github.com/vercel-labs/agent-skills")}>Vercel Agent Skills</button>
           <button type="button" onClick={() => selectSource("https://github.com/anthropics/skills")}>Anthropic Skills</button>
@@ -109,7 +108,7 @@ export default function DiscoverPage() {
         })}</tbody>
       </table>
       {visibleCount < results.length && <button className="secondary skillhub-more" type="button" onClick={() => setVisibleCount((value) => value + 30)}>加载更多</button>}
-    </> : <div className="skillhub-empty" role="status"><strong>没有找到匹配的技能</strong><p>试试其他关键词，或直接输入 GitHub 仓库链接。</p><button type="button" className="skillhub-text-button" onClick={() => setQuery("")}>返回榜单</button></div>)}
+    </> : <div className="skillhub-empty" role="status"><strong>没有找到匹配的技能</strong><p>试试其他关键词，或前往<Link to="/">技能库</Link>导入 GitHub 仓库。</p><button type="button" className="skillhub-text-button" onClick={() => setQuery("")}>返回榜单</button></div>)}
     {source !== null && <Dialog title="导入 GitHub" compact onClose={() => setSource(null)}>
       <GitHubIntake initialLink={source.url} initialSkillId={source.skillId} categories={facets.categories ?? []} existingTags={facets.tags ?? []} onComplete={(result) => {
         libraryNavigation.revision += 1;
