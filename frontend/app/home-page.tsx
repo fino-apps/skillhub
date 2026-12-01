@@ -113,8 +113,8 @@ function LibraryToolbar({ params, facets, onChange, status, children }: {
       </div>
       <div className="library-filter-status">
         {status}
-        {params.size > 0 && <button type="button" className="skillhub-text-button"
-          onClick={() => onChange(new URLSearchParams())}>清除筛选</button>}
+        <button type="button" className="skillhub-text-button" disabled={!params.size}
+          onClick={() => onChange(new URLSearchParams())}>清除筛选</button>
       </div>
       {children}
     </div>
@@ -276,7 +276,7 @@ export default function HomePage() {
 
   return <main className="skillhub-shell library-shell">
     <LibraryToolbar params={params} facets={facets} onChange={updateFilters} status={
-      <span role="status">{!current && loading
+      <span className="library-result-count" role="status">{!current && loading
         ? "正在查找技能…" : current && `${token ? "已加载" : "共"} ${skills.length} 项`}</span>
     }>
       <div className="library-actions library-import-actions">

@@ -229,6 +229,7 @@
   background: var(--surface-muted);
 }
 .library-filter-status { display: flex; align-items: center; gap: 12px; min-height: 28px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.library-result-count { min-width: 9em; font-variant-numeric: tabular-nums; }
 .library-filter-status .skillhub-text-button { min-height: 28px; white-space: nowrap; }
 .library-empty-actions { margin-top: 14px; }
 .library-empty-actions button { margin-top: 0; }
