@@ -1057,36 +1057,6 @@ func DecodeHTTPListSkillsRequest(_ context.Context, r *http.Request) (interface{
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the keyword query parameter")
 	}
 
-	err = unmarshalQueryParam(queryParams, &req.Source, "source")
-	if err != nil && !core.IsNotFoundError(err) {
-		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the source query parameter")
-	}
-
-	err = unmarshalQueryParam(queryParams, &req.Tags, "tags")
-	if err != nil && !core.IsNotFoundError(err) {
-		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the tags query parameter")
-	}
-
-	err = unmarshalQueryParam(queryParams, &req.Uncategorized, "uncategorized")
-	if err != nil && !core.IsNotFoundError(err) {
-		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the uncategorized query parameter")
-	}
-
-	err = unmarshalQueryParam(queryParams, &req.SourceName, "sourceName")
-	if err != nil && !core.IsNotFoundError(err) {
-		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the sourceName query parameter")
-	}
-
-	err = unmarshalQueryParam(queryParams, &req.SourceKey, "sourceKey")
-	if err != nil && !core.IsNotFoundError(err) {
-		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the sourceKey query parameter")
-	}
-
-	err = unmarshalQueryParam(queryParams, &req.Category, "category")
-	if err != nil && !core.IsNotFoundError(err) {
-		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the category query parameter")
-	}
-
 	err = unmarshalQueryParam(queryParams, &req.SourceKeys, "sourceKeys")
 	if err != nil && !core.IsNotFoundError(err) {
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the sourceKeys query parameter")
@@ -1097,9 +1067,9 @@ func DecodeHTTPListSkillsRequest(_ context.Context, r *http.Request) (interface{
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the categories query parameter")
 	}
 
-	err = unmarshalQueryParam(queryParams, &req.AnyTags, "anyTags")
+	err = unmarshalQueryParam(queryParams, &req.Tags, "tags")
 	if err != nil && !core.IsNotFoundError(err) {
-		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the anyTags query parameter")
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the tags query parameter")
 	}
 
 	err = unmarshalQueryParam(queryParams, &req.PageSize, "pageSize")

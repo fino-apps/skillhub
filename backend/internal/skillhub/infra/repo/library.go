@@ -74,33 +74,14 @@ func (r *Library) Skills(ctx context.Context, filter port.SkillFilter, size int,
 			}
 		}
 		query = query.Where("category IN ?", categories)
-	} else if filter.Uncategorized || filter.Category != "" {
-		category := filter.Category
-		if filter.Uncategorized {
-			category = ""
-		}
-		query = query.Where("category = ?", category)
 	}
 
 	if len(filter.SourceKeys) > 0 {
 		query = query.Where(sourceKeySQL+" IN ?", filter.SourceKeys)
-	} else if filter.SourceKey != "" {
-		query = query.Where(sourceKeySQL+" = ?", filter.SourceKey)
-	} else if filter.SourceName != "" {
-		query = query.Where(displayedSourceSQL+" = ?", filter.SourceName)
-	} else if filter.Source != "" {
-		kinds := []string{filter.Source}
-		if filter.Source == "folder" || filter.Source == "directory_upload" {
-			kinds = []string{"folder", "directory_upload"}
-		}
-		query = query.Where("import_kind IN ? OR upstream_name = ?", kinds, filter.Source)
 	}
 
-	for _, tag := range filter.Tags {
-		query = query.Where("id IN (SELECT skill_id FROM skill_tag WHERE tag = ?)", tag)
-	}
-	if len(filter.AnyTags) > 0 {
-		query = query.Where("id IN (SELECT skill_id FROM skill_tag WHERE tag IN ?)", filter.AnyTags)
+	if len(filter.Tags) > 0 {
+		query = query.Where("id IN (SELECT skill_id FROM skill_tag WHERE tag IN ?)", filter.Tags)
 	}
 
 	rows, next, err := page[model.Skill](r.cursor, query, "skills", filter, size, token, func(x model.Skill) string { return string(x.ID) })

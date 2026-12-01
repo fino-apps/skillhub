@@ -162,26 +162,6 @@ func validateListSkillsRequest(req *pb.ListSkillsRequest) error {
 		return newRequestValidationError("keyword", err)
 	}
 
-	if err := requestValidator.Var(req.GetSource(), "omitempty,max=120"); err != nil {
-		return newRequestValidationError("source", err)
-	}
-
-	if err := requestValidator.Var(req.GetTags(), "omitempty,max=30"); err != nil {
-		return newRequestValidationError("tags", err)
-	}
-
-	if err := requestValidator.Var(req.GetSourceName(), "omitempty,max=120"); err != nil {
-		return newRequestValidationError("source_name", err)
-	}
-
-	if err := requestValidator.Var(req.GetSourceKey(), "omitempty,max=2060"); err != nil {
-		return newRequestValidationError("source_key", err)
-	}
-
-	if err := requestValidator.Var(req.GetCategory(), "omitempty,max=128"); err != nil {
-		return newRequestValidationError("category", err)
-	}
-
 	if err := requestValidator.Var(req.GetPageSize(), "omitempty,min=1,max=100"); err != nil {
 		return newRequestValidationError("page_size", err)
 	}

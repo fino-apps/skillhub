@@ -27,10 +27,6 @@ export type ImportResult = { addedCount?: number; existingCount?: number; failur
 
 export const sourceNames: Record<string, string> = { folder: "本机目录", directory_upload: "本机目录", github: "GitHub", zip: "ZIP" };
 
-export function importSourceName(kind = "") {
-  return Object.hasOwn(sourceNames, kind) ? sourceNames[kind] : kind || "未知";
-}
-
 export function isWebURL(value: string) {
   if (!/^https?:\/\//i.test(value)) return false;
   try {

@@ -193,18 +193,12 @@ service SkillhubService {
 
 message ListSkillsRequest {
   string keyword = 1 [(fino.validate) = {omitempty: true max: 240}];
-  string source = 2 [(fino.validate) = {omitempty: true max: 120}];
-  repeated string tags = 4 [(fino.validate) = {omitempty: true max: 30}];
-  bool uncategorized = 5;
-  // 按列表显示的来源名称精确筛选，优先于 source。
-  string source_name = 6 [(fino.validate) = {omitempty: true max: 120}];
-  // 稳定的来源筛选标识，优先于旧的来源筛选字段。
-  string source_key = 7 [(fino.validate) = {omitempty: true max: 2060}];
-  string category = 3 [(fino.validate) = {omitempty: true max: 128}];
   // 同一筛选项内匹配任一值；categories 中的 ~ 表示未分类。
   repeated string source_keys = 8;
   repeated string categories = 9;
-  repeated string any_tags = 10;
+  repeated string tags = 4;
+  reserved 2, 3, 5, 6, 7, 10;
+  reserved "source", "category", "uncategorized", "source_name", "source_key", "any_tags";
 
   int32 page_size = 90 [(fino.validate) = {omitempty: true min: 1 max: 100}];
   string page_token = 91 [(fino.validate) = {omitempty: true max: 512}];

@@ -215,41 +215,6 @@ paths:
           schema:
             type: string
             maxLength: 240
-        - name: source
-          in: query
-          schema:
-            type: string
-            maxLength: 120
-        - name: tags
-          in: query
-          schema:
-            type: array
-            items:
-              type: string
-            maxItems: 30
-        - name: uncategorized
-          in: query
-          schema:
-            type: boolean
-        - name: sourceName
-          in: query
-          description: 按列表显示的来源名称精确筛选，优先于 source。
-          schema:
-            description: 按列表显示的来源名称精确筛选，优先于 source。
-            type: string
-            maxLength: 120
-        - name: sourceKey
-          in: query
-          description: 稳定的来源筛选标识，优先于旧的来源筛选字段。
-          schema:
-            description: 稳定的来源筛选标识，优先于旧的来源筛选字段。
-            type: string
-            maxLength: 2060
-        - name: category
-          in: query
-          schema:
-            type: string
-            maxLength: 128
         - name: sourceKeys
           in: query
           description: 同一筛选项内匹配任一值；categories 中的 ~ 表示未分类。
@@ -264,7 +229,7 @@ paths:
             type: array
             items:
               type: string
-        - name: anyTags
+        - name: tags
           in: query
           schema:
             type: array
@@ -1557,17 +1522,10 @@ components:
       title: skillhub.v1.ListSkillsRequest
       type: object
       properties:
-        anyTags:
-          type: array
-          items:
-            type: string
         categories:
           type: array
           items:
             type: string
-        category:
-          type: string
-          maxLength: 128
         keyword:
           type: string
           maxLength: 240
@@ -1579,29 +1537,15 @@ components:
         pageToken:
           type: string
           maxLength: 512
-        source:
-          type: string
-          maxLength: 120
-        sourceKey:
-          description: 稳定的来源筛选标识，优先于旧的来源筛选字段。
-          type: string
-          maxLength: 2060
         sourceKeys:
           description: 同一筛选项内匹配任一值；categories 中的 ~ 表示未分类。
           type: array
           items:
             type: string
-        sourceName:
-          description: 按列表显示的来源名称精确筛选，优先于 source。
-          type: string
-          maxLength: 120
         tags:
           type: array
           items:
             type: string
-          maxItems: 30
-        uncategorized:
-          type: boolean
     skillhub.v1.ListSkillsResponse:
       title: skillhub.v1.ListSkillsResponse
       type: object

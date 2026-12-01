@@ -6,7 +6,7 @@ import GitHubIntake from "./github-intake";
 import LibraryBackup, { downloadLibraryBackup } from "./library-backup";
 import { UploadIntake } from "./local-intake";
 import { BatchMetadata } from "./skill-metadata";
-import { importSourceName, libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
+import { libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
 import { mergeSummaryText } from "./skill-merge";
 import { Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, Popover, useSkillOperation } from "./skill-ui";
 
@@ -19,14 +19,8 @@ type Panel =
   | { kind: "batch"; skills: Skill[] }
   | { kind: "file"; zip?: boolean };
 
-function selectedSource(params: URLSearchParams) {
-  const legacy = params.get("source");
-  return params.get("sourceName") || (legacy ? importSourceName(legacy) : "");
-}
-
-function LibraryFilter({ name, options, selected, displayOverride, onChange }: {
+function LibraryFilter({ name, options, selected, onChange }: {
   name: string; options: { value: string; label: string }[]; selected: string[] | null;
-  displayOverride?: string;
   onChange: (values: string[]) => void;
 }) {
   const [search, setSearch] = useState("");
@@ -37,8 +31,8 @@ function LibraryFilter({ name, options, selected, displayOverride, onChange }: {
   const checkedCount = matchedValues.filter((value) => values.includes(value)).length;
   const allChecked = matches.length > 0 && checkedCount === matches.length;
   useEffect(() => { if (selectAll.current) selectAll.current.indeterminate = checkedCount > 0 && !allChecked; }, [checkedCount, allChecked]);
-  const display = displayOverride ?? (selected === null ? `全部${name}` : selected.length === 1
-    ? options.find((option) => option.value === selected[0])?.label ?? `已选${name}` : `${name}（${selected.length}）`);
+  const display = selected === null ? `全部${name}` : selected.length === 1
+    ? options.find((option) => option.value === selected[0])?.label ?? `已选${name}` : `${name}（${selected.length}）`;
 
   return <Popover className={`skill-filter${selected !== null ? " has-filters" : ""}`} label={`${name}：${display}`}
     summary={<span className="library-facet-text">{display}</span>}>
@@ -59,11 +53,9 @@ function LibraryToolbar({ params, facets, onChange, status, children }: {
   const [composition, setComposition] = useState<string | null>(null);
   const composing = useRef(false);
   const query = params.get("q") ?? "";
-  const legacySource = selectedSource(params);
   const sourceOptions = (facets.sourceOptions ?? []).map((option) => ({ value: option.key, label: option.label }));
-  const legacyKey = sourceOptions.find((option) => option.label === legacySource)?.value;
   const readSelection = (name: string) => params.has(name) ? params.getAll(name).filter(Boolean) : null;
-  const sources = readSelection("sourceKey") ?? (legacySource ? legacyKey ? [legacyKey] : [] : null);
+  const sources = readSelection("sourceKey");
   const categories = readSelection("category");
   const tags = readSelection("tag");
   const categoryOptions = Array.from(new Set([...(facets.categories ?? []), ...(categories ?? []).filter((value) => value !== "~")]))
@@ -83,7 +75,6 @@ function LibraryToolbar({ params, facets, onChange, status, children }: {
 
   function setSelection(name: string, values: string[], options: { value: string }[]) {
     const next = new URLSearchParams(params);
-    if (name === "sourceKey") { next.delete("source"); next.delete("sourceName"); }
     next.delete(name);
     if (values.length !== options.length || options.some((option) => !values.includes(option.value))) {
       (values.length ? values : [""]).forEach((value) => next.append(name, value));
@@ -114,8 +105,7 @@ function LibraryToolbar({ params, facets, onChange, status, children }: {
           }} />
       </label>
       <div className="library-facets" role="group" aria-label="筛选技能">
-        <LibraryFilter name="来源" options={sourceOptions} selected={sources} displayOverride={legacySource && !legacyKey ? legacySource : undefined}
-          onChange={(values) => setSelection("sourceKey", values, sourceOptions)} />
+        <LibraryFilter name="来源" options={sourceOptions} selected={sources} onChange={(values) => setSelection("sourceKey", values, sourceOptions)} />
         <LibraryFilter name="分类" options={categoryOptions} selected={categories} onChange={(values) => setSelection("category", values, categoryOptions)} />
         <LibraryFilter name="标签" options={tagOptions} selected={tags} onChange={(values) => setSelection("tag", values, tagOptions)} />
       </div>
@@ -196,8 +186,7 @@ export default function HomePage() {
     const emptySelection = ["sourceKey", "category", "tag"].some((name) => params.has(name) && !params.getAll(name).some(Boolean));
     const filter = {
       keyword: params.get("q") ?? "", sourceKeys: params.getAll("sourceKey").filter(Boolean),
-      sourceName: selectedSource(params), categories: params.getAll("category").filter(Boolean),
-      anyTags: params.getAll("tag").filter(Boolean), pageSize: 40,
+      categories: params.getAll("category").filter(Boolean), tags: params.getAll("tag").filter(Boolean), pageSize: 40,
     };
     if (emptySelection) {
       setResults({ scope, skills: [], token: "" });

@@ -29,7 +29,7 @@ func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
 	}
 }
 
-// ListSkills implements Interface. fino:req-fields 1=Keyword,2=Source,4=Tags,5=Uncategorized,6=SourceName,7=SourceKey,3=Category,8=SourceKeys,9=Categories,10=AnyTags,90=PageSize,91=PageToken
+// ListSkills implements Interface. fino:req-fields 1=Keyword,8=SourceKeys,9=Categories,4=Tags,90=PageSize,91=PageToken
 func (s skillhubServer) ListSkills(ctx context.Context, in *pb.ListSkillsRequest) (*pb.ListSkillsResponse, error) {
 	logs.Ctx(ctx).Debugw("ListSkills")
 	if in == nil {
@@ -38,16 +38,10 @@ func (s skillhubServer) ListSkills(ctx context.Context, in *pb.ListSkillsRequest
 	}
 
 	filter := repo.SkillFilter{
-		Keyword:       strings.TrimSpace(in.GetKeyword()),
-		Category:      in.GetCategory(),
-		Source:        in.GetSource(),
-		SourceName:    in.GetSourceName(),
-		SourceKey:     in.GetSourceKey(),
-		Tags:          in.GetTags(),
-		SourceKeys:    in.GetSourceKeys(),
-		Categories:    in.GetCategories(),
-		AnyTags:       in.GetAnyTags(),
-		Uncategorized: in.GetUncategorized(),
+		Keyword:    strings.TrimSpace(in.GetKeyword()),
+		SourceKeys: in.GetSourceKeys(),
+		Categories: in.GetCategories(),
+		Tags:       in.GetTags(),
 	}
 
 	rows, next, err := s.library.Skills(ctx, filter, int(in.GetPageSize()), in.GetPageToken())
