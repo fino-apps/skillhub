@@ -353,12 +353,17 @@ p {
 .workspace-nav-group { display: flex; align-items: center; padding: 8px 0 2px; }
 .workspace-nav-group-toggle { display: flex; flex: 1; align-items: center; gap: 4px; min-width: 0; min-height: 28px; padding: 0 4px; border: 0; border-radius: 5px; background: transparent; color: var(--text); font-size: 12px; text-align: left; }
 .workspace-nav-group-toggle:hover { background: var(--sidebar-active); }
-.workspace-nav-group-toggle svg { flex: none; transition: transform 150ms ease; }
-.workspace-nav-group-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.workspace-nav-group-icon { display: grid; flex: none; place-items: center; width: 14px; height: 14px; }
+.workspace-nav-group-icon svg { grid-area: 1 / 1; }
+.workspace-nav-group-arrow { visibility: hidden; transition: transform 150ms ease; }
+.workspace-nav-group-toggle:is(:hover, :focus-visible) .workspace-nav-group-icon svg:first-child { visibility: hidden; }
+.workspace-nav-group-toggle:is(:hover, :focus-visible) .workspace-nav-group-arrow { visibility: visible; }
+.workspace-nav-group-toggle[aria-expanded="true"] .workspace-nav-group-arrow { transform: rotate(90deg); }
 .workspace-nav-group-project { margin-top: 8px; border-top: 1px solid var(--line); }
 .workspace-nav-group-project a { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 5px; color: var(--muted); font-size: 17px; line-height: 1; text-decoration: none; }
 .workspace-nav-group-project a:hover { background: var(--sidebar-active); color: var(--text); }
 .workspace-nav-item { display: block; min-width: 0; padding: 7px 8px; border-radius: 5px; color: var(--muted); font-size: 13px; line-height: 1.35; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-nav-item-icon { margin-right: 8px; vertical-align: -3px; }
 .workspace-nav-item:hover { background: var(--sidebar-active); color: var(--text); }
 .workspace-nav-item[aria-current] { color: var(--text); background: var(--sidebar-active); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .workspace-nav-toggle svg, .workspace-nav-group-toggle svg { transition: none; } }

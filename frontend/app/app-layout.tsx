@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, Compass, FolderKanban, Plus, Settings } from "lucide-react";
+import { BookOpen, ChevronRight, Compass, Folder, FolderKanban, Plus, Settings, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ThemeToggle } from "@/app/theme-toggle";
@@ -54,7 +54,7 @@ export default function AppLayout() {
               </button>
             </div>
             <div className="workspace-nav-list" id="discover-navigation" hidden={!discoverOpen}>
-              {discoveryBoards.map((board) => <Link className="workspace-nav-item" key={board.value} to={`/discover?board=${board.value}`} aria-current={pathname === "/discover" && discoveryBoard(search) === board.value ? "page" : undefined}>{board.label}</Link>)}
+              {discoveryBoards.map((board) => <Link className="workspace-nav-item" key={board.value} to={`/discover?board=${board.value}`} aria-current={pathname === "/discover" && discoveryBoard(search) === board.value ? "page" : undefined}><board.icon className="workspace-nav-item-icon" size={16} strokeWidth={1.7} aria-hidden="true" />{board.label}</Link>)}
             </div>
           </div>
           <div className="workspace-nav">
@@ -68,14 +68,14 @@ export default function AppLayout() {
             </div>
             <div className="workspace-nav-list" id="workspace-navigation" hidden={!workspaceOpen}>
               <div className="workspace-nav-group workspace-nav-group-project">
-                <button type="button" className="workspace-nav-group-toggle" aria-expanded={userWorkspacesOpen} aria-controls="user-workspace-navigation" onClick={() => setUserWorkspacesOpen((open) => !open)}><ChevronRight size={14} aria-hidden="true" />用户级</button>
+                <button type="button" className="workspace-nav-group-toggle" aria-expanded={userWorkspacesOpen} aria-controls="user-workspace-navigation" onClick={() => setUserWorkspacesOpen((open) => !open)}><span className="workspace-nav-group-icon" aria-hidden="true"><UserRound size={14} strokeWidth={1.7} /><ChevronRight className="workspace-nav-group-arrow" size={14} strokeWidth={1.7} /></span>用户级</button>
                 <Link to="/workspace?add=user" aria-label="添加用户级工作区" title="添加用户级工作区"><Plus size={16} strokeWidth={1.7} aria-hidden="true" /></Link>
               </div>
               <div id="user-workspace-navigation" hidden={!userWorkspacesOpen}>
                 {state.items.filter((item) => item.scope === "user").map((item) => <Link className="workspace-nav-item" key={item.id} to="/workspace" title={item.path ? `${item.name} — ${item.path}` : item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>{item.name}</Link>)}
               </div>
               <div className="workspace-nav-group workspace-nav-group-project">
-                <button type="button" className="workspace-nav-group-toggle" aria-expanded={projectWorkspacesOpen} aria-controls="project-workspace-navigation" onClick={() => setProjectWorkspacesOpen((open) => !open)}><ChevronRight size={14} aria-hidden="true" />项目</button>
+                <button type="button" className="workspace-nav-group-toggle" aria-expanded={projectWorkspacesOpen} aria-controls="project-workspace-navigation" onClick={() => setProjectWorkspacesOpen((open) => !open)}><span className="workspace-nav-group-icon" aria-hidden="true"><Folder size={14} strokeWidth={1.7} /><ChevronRight className="workspace-nav-group-arrow" size={14} strokeWidth={1.7} /></span>项目</button>
                 <Link to="/workspace?add=project" aria-label="添加项目" title="添加项目"><Plus size={16} strokeWidth={1.7} aria-hidden="true" /></Link>
               </div>
               <div id="project-workspace-navigation" hidden={!projectWorkspacesOpen}>{state.items.filter((item) => item.scope === "project").map((item) => <Link className="workspace-nav-item" key={item.id} to="/workspace" title={item.path ? `${item.name} — ${item.path}` : item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>{item.name}</Link>)}</div>
