@@ -645,6 +645,14 @@
 .workspace-editor-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
 .workspace-editor-form input { min-width: 0; width: 100%; }
 .workspace-editor-form p { margin: 0; }
+.workspace-preset-picker { display: grid; gap: 6px; min-width: 0; }
+.workspace-preset-label { font-size: 13px; font-weight: 700; }
+.workspace-preset-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.workspace-preset-grid button { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 36px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 500; text-align: left; }
+.workspace-preset-grid button:hover { background: var(--surface-muted); }
+.workspace-preset-grid button[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-muted); }
+.workspace-preset-grid img, .workspace-preset-grid svg { flex: none; width: 18px; height: 18px; object-fit: contain; }
+.workspace-preset-grid button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .project-name-field, .workspace-directory-field { display: grid; gap: 6px; min-width: 0; }
 .project-name-row { display: flex; min-width: 0; }
 .project-name-row > input { flex: 1; border-radius: 0 6px 6px 0; }
@@ -681,6 +689,7 @@
   .workspace-layout { margin-top: 24px; }
 }
 @media (max-width: 600px) {
+  .workspace-preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workspace-table-wrap thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
   .workspace-table-wrap tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .workspace-table-wrap td { padding: 0; border: 0; }

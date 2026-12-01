@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { FolderPlus } from "lucide-react";
+import { FolderPlus, SlidersHorizontal } from "lucide-react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { defaults, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
 import { listUserWorkspaces, scanProject } from "@/generated/api-client";
@@ -13,6 +13,15 @@ import "./skillhub.css";
 
 type UserResult = { id: string; name: string; path: string; skills?: Candidate[]; missing?: boolean; error?: string };
 const EmojiPicker = lazy(() => import("emoji-picker-react"));
+
+function UserPresetPicker({ item, home, onChange }: { item: Workspace; home: string; onChange: (item: Workspace) => void }) {
+  const [selected, setSelected] = useState("");
+
+  return <div className="workspace-preset-picker"><span className="workspace-preset-label">快速选择</span><div className="workspace-preset-grid" role="group" aria-label="快速选择工作区">
+    {userPresets.map((preset) => <button key={preset.name} type="button" aria-pressed={selected === preset.name} onClick={() => { setSelected(preset.name); onChange({ ...item, name: preset.name, path: home ? `${home}/${preset.path}` : "" }); }}><img className={"monochrome" in preset ? "workspace-brand-monochrome" : undefined} src={preset.icon} alt="" /><span>{preset.name}</span></button>)}
+    <button type="button" aria-pressed={!selected} onClick={() => setSelected("")}><SlidersHorizontal size={18} strokeWidth={1.7} aria-hidden="true" /><span>自定义</span></button>
+  </div></div>;
+}
 
 function ProjectIconPicker({ item, onChange }: { item: Workspace; onChange: (item: Workspace) => void }) {
   const [query, setQuery] = useState("");
@@ -196,7 +205,7 @@ export default function WorkspacePage() {
       </section>
     </div>
     {editing && <Dialog title={state.items.some((item) => item.id === editing.id) ? "编辑工作区" : editing.scope === "user" ? "添加用户级工作区" : "添加项目"} compact onClose={() => { setEditing(null); setFeedback(""); }}><form onSubmit={save} className="workspace-editor-form">
-      {editing.scope === "user" && !state.items.some((item) => item.id === editing.id) && <label>快速选择<select defaultValue="" onChange={(event) => { const preset = userPresets.find((item) => item.name === event.target.value); setEditing({ ...editing, name: preset?.name ?? "", path: preset && home ? `${home}/${preset.path}` : "" }); }}><option value="">自定义</option>{userPresets.map((preset) => <option key={preset.name} value={preset.name}>{preset.name}</option>)}</select></label>}
+      {editing.scope === "user" && !state.items.some((item) => item.id === editing.id) && <UserPresetPicker key={editing.id} item={editing} home={home} onChange={setEditing} />}
       <div className="project-name-field"><label htmlFor="project-name">名称</label><div className="project-name-row"><ProjectIconPicker key={editing.id} item={editing} onChange={setEditing} /><input id="project-name" autoFocus placeholder={editing.scope === "project" ? "项目名称" : "工作区名称"} value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} required /></div></div>
       <div className="workspace-directory-field"><label htmlFor="workspace-directory">{editing.scope === "project" ? "源文件夹" : "技能目录"}</label><div className="project-directory-card"><div className="project-directory-heading"><FolderPlus size={19} strokeWidth={1.7} aria-hidden="true" /><span>本机文件夹</span>{canPickDirectory && <button type="button" className="secondary" onClick={() => void chooseDirectory()}>{editing.path ? "更换" : "添加文件夹"}</button>}</div><input id="workspace-directory" value={editing.path} onChange={(event) => setEditing({ ...editing, path: event.target.value })} placeholder={editing.scope === "project" ? "输入项目文件夹的绝对路径" : "输入技能目录的绝对路径"} required />{editing.scope === "project" && <p className="skillhub-hint">使用项目中的 .agents/skills 目录；也可直接输入该目录。</p>}</div></div>
       {feedback && <p className="skillhub-alert" role="alert">{feedback}</p>}
