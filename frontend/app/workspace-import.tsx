@@ -102,7 +102,7 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
   return <Dialog title="收录或关联" onClose={onClose} disableClose={busy}>
     <div className="workspace-import">
       {loading ? <p role="status">正在检查技能库…</p> : <p className="skillhub-hint">新增 {fresh} 项 · 内容已存在 {exact} 项 · 待确认 {uncertain} 项{rows.some((row) => row.error) ? ` · 失败 ${rows.filter((row) => row.error).length} 项` : ""}</p>}
-      {!loading && pending.some((row) => !row.choice || row.error) && <p className="skillhub-hint">未选择或预览失败的条目会保留，可单独处理。</p>}
+      <p className="skillhub-hint">未选择或预览失败的条目会保留，可单独处理。</p>
       <div className="workspace-import-list">{rows.map((row) => <section className="workspace-import-item" key={row.directory}>
         <div className="workspace-import-heading"><strong>{row.preview?.name || row.directory.split("/").pop()}</strong>{row.done && <span role="status">{row.done}</span>}</div>
         <p className="skillhub-hint"><code>{row.directory}</code></p>
