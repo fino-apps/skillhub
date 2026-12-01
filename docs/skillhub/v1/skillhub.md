@@ -44,7 +44,7 @@ GET /skillhub/v1/skills
 | 参数名 | 参数类型 | 格式类型 | 是否必须 | 默认值 | 说明 |
 |---|---|---|---|---|---|
 | `keyword` | `string` |  | 否 |  | 最大长度为 240 |
-| `sourceKeys` | `Array<string>` |  | 否 |  | 同一筛选项内匹配任一值；categories 中的 ~ 表示未分类。 |
+| `sourceKeys` | `Array<string>` |  | 否 |  | 同一筛选项内匹配任一值；categories 和 tags 中的空字符串分别表示未分类和无标签。 |
 | `categories` | `Array<string>` |  | 否 |  |  |
 | `tags` | `Array<string>` |  | 否 |  |  |
 | `pageSize` | `integer` | `Int32` | 否 |  | 最小值为 1；最大值为 100 |

@@ -199,6 +199,7 @@ func TestLibraryMultiSelectFilters(t *testing.T) {
 		{Kind: "github", Repository: "https://github.com/one/skills", InitialMetadata: Metadata{Category: "Docs", Tags: []string{"writing"}}},
 		{Kind: "github", Repository: "https://github.com/two/skills", InitialMetadata: Metadata{Category: "Code", Tags: []string{"coding"}}},
 		{Kind: "zip", InitialMetadata: Metadata{Tags: []string{"other"}}},
+		{Kind: "github", Repository: "https://github.com/three/skills", InitialMetadata: Metadata{Category: "~"}},
 	}
 	ids := make([]string, 0, len(inputs))
 	for _, source := range inputs {
@@ -213,8 +214,11 @@ func TestLibraryMultiSelectFilters(t *testing.T) {
 		want   []string
 	}{
 		{"sources", domainrepo.SkillFilter{SourceKeys: []string{"repo:https://github.com/one/skills", "repo:https://github.com/two/skills"}}, ids[:2]},
-		{"categories including uncategorized", domainrepo.SkillFilter{Categories: []string{"Docs", "~"}}, []string{ids[0], ids[2]}},
+		{"categories including uncategorized", domainrepo.SkillFilter{Categories: []string{"Docs", ""}}, []string{ids[0], ids[2]}},
+		{"tilde category", domainrepo.SkillFilter{Categories: []string{"~"}}, ids[3:]},
 		{"any tags", domainrepo.SkillFilter{Tags: []string{"writing", "coding"}}, ids[:2]},
+		{"no tags", domainrepo.SkillFilter{Tags: []string{""}}, ids[3:]},
+		{"tags including untagged", domainrepo.SkillFilter{Tags: []string{"writing", ""}}, []string{ids[0], ids[3]}},
 		{"combined", domainrepo.SkillFilter{Categories: []string{"Docs", "Code"}, Tags: []string{"writing", "other"}}, ids[:1]},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

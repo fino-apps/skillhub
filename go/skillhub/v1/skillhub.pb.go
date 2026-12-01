@@ -82,7 +82,7 @@ type ListSkillsRequest struct {
 	unknownFields protoimpl.UnknownFields
 
 	Keyword string `protobuf:"bytes,1,opt,name=keyword,proto3" json:"keyword,omitempty"`
-	// 同一筛选项内匹配任一值；categories 中的 ~ 表示未分类。
+	// 同一筛选项内匹配任一值；categories 和 tags 中的空字符串分别表示未分类和无标签。
 	SourceKeys []string `protobuf:"bytes,8,rep,name=source_keys,json=sourceKeys,proto3" json:"sourceKeys,omitempty"`
 	Categories []string `protobuf:"bytes,9,rep,name=categories,proto3" json:"categories,omitempty"`
 	Tags       []string `protobuf:"bytes,4,rep,name=tags,proto3" json:"tags,omitempty"`

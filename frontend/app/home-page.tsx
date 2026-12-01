@@ -58,10 +58,10 @@ function LibraryToolbar({ params, facets, onChange, status, children }: {
   const sources = readSelection("sourceKey");
   const categories = readSelection("category");
   const tags = readSelection("tag");
-  const categoryOptions = Array.from(new Set([...(facets.categories ?? []), ...(categories ?? []).filter((value) => value !== "~")]))
-    .map((value) => ({ value, label: value }));
-  categoryOptions.unshift({ value: "~", label: "未分类" });
-  const tagOptions = Array.from(new Set([...(facets.tags ?? []), ...(tags ?? [])])).map((value) => ({ value, label: value }));
+  const categoryValues = Array.from(new Set([...(facets.categories ?? []), ...(categories ?? []).map((value) => value.slice(2))])).filter(Boolean);
+  const categoryOptions = [{ value: "c:", label: "未分类" }, ...categoryValues.map((value) => ({ value: `c:${value}`, label: value }))];
+  const tagValues = Array.from(new Set([...(facets.tags ?? []), ...(tags ?? []).map((value) => value.slice(2))])).filter(Boolean);
+  const tagOptions = [{ value: "t:", label: "无标签" }, ...tagValues.map((value) => ({ value: `t:${value}`, label: value }))];
   for (const value of sources ?? []) {
     if (!sourceOptions.some((option) => option.value === value)) sourceOptions.push({ value, label: "已选来源" });
   }
@@ -186,7 +186,8 @@ export default function HomePage() {
     const emptySelection = ["sourceKey", "category", "tag"].some((name) => params.has(name) && !params.getAll(name).some(Boolean));
     const filter = {
       keyword: params.get("q") ?? "", sourceKeys: params.getAll("sourceKey").filter(Boolean),
-      categories: params.getAll("category").filter(Boolean), tags: params.getAll("tag").filter(Boolean), pageSize: 40,
+      categories: params.getAll("category").filter(Boolean).map((value) => value.slice(2)),
+      tags: params.getAll("tag").filter(Boolean).map((value) => value.slice(2)), pageSize: 40,
     };
     if (emptySelection) {
       setResults({ scope, skills: [], token: "" });
