@@ -98,7 +98,7 @@ export default function DiscoverPage() {
         <button type="button" className="discover-recommendation" onClick={() => selectSource("https://github.com/anthropics/skills")} title="Anthropic Skills" aria-label="导入 Anthropic Skills">Anthropic Skills</button>
       </div>
       <div className="library-actions library-import-actions discover-actions">
-        {selected.size > 0 && <button type="button" onClick={() => setBatch(results.filter((skill) => selected.has(skill.id)))}>批量导入 {selected.size} 项</button>}
+        <button type="button" className="discover-batch-button" disabled={!selected.size} onClick={() => setBatch(results.filter((skill) => selected.has(skill.id)))}>批量导入 {selected.size} 项</button>
         <Menu label="更多发现">
           <a href="https://www.skills.sh/topic" target="_blank" rel="noreferrer">主题 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
           <a href="https://www.skills.sh/official" target="_blank" rel="noreferrer">官方技能 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>

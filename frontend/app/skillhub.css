@@ -95,6 +95,7 @@
 .github-candidates li + li { border-top: 1px solid var(--line); }
 .candidate-picker { min-width: 0; margin: 0; padding: 0; border: 0; }
 .candidate-selection { color: var(--muted); font-size: 13px; }
+.candidate-selection-count { display: inline-block; min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
 .candidate-selection button { min-height: 32px; }
 .github-candidates small, .candidate-description { color: var(--muted); font-weight: 400; }
 .candidate-description { display: block; }
@@ -171,6 +172,7 @@
 .library-toolbar.workspace-page-heading > .library-heading { flex: 1 1 180px; min-width: 0; margin-bottom: 0; white-space: normal; overflow-wrap: anywhere; }
 .library-import-actions { gap: 8px; margin-inline-start: auto; }
 .discover-recommendations { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.discover-batch-button { min-width: 132px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .skillhub-shell .discover-recommendation { min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 13px; white-space: nowrap; }
 .skillhub-shell .discover-recommendation:hover { background: var(--surface-muted); }
 .library-facets {
