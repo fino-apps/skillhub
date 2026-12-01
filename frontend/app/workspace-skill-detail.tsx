@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { getWorkspaceSkill, listUserWorkspaces } from "@/generated/api-client";
 import { localCandidate, message } from "./library-api";
@@ -20,6 +20,7 @@ export default function WorkspaceSkillDetail() {
   const relative = params.get("path") ?? "";
   const workspace = state.items.find((item) => item.id === workspaceId);
   const [directory, setDirectory] = useState("");
+  const importDirectories = useMemo(() => [directory], [directory]);
   const [skill, setSkill] = useState<WorkspaceSkill | null>(null);
   const [error, setError] = useState("");
   const [collecting, setCollecting] = useState(false);
@@ -104,7 +105,7 @@ export default function WorkspaceSkillDetail() {
         <div hidden={linkTab}><SkillContent key={`${directory}:${contentRevision}`} skillId="" versionId="" available description={description} workspaceDirectory={directory} sidebar={skillInfo} /></div>
         <div hidden={!linkTab}><WorkspaceLink directory={directory} revision={revision + libraryRevision} onCollect={() => setCollecting(true)} onUpdated={() => { setRevision((value) => value + 1); setContentRevision((value) => value + 1); }} onStatus={setLinkStatus} />{skillInfo}</div>
       </div>
-      {collecting && <WorkspaceImport directories={[directory]} onClose={() => setCollecting(false)} onComplete={() => setRevision((value) => value + 1)} />}
+      {collecting && <WorkspaceImport directories={importDirectories} onClose={() => setCollecting(false)} onComplete={() => setRevision((value) => value + 1)} />}
     </>}
   </main>;
 }
