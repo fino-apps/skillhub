@@ -7,6 +7,7 @@ import ComparePanel from "./compare-panel";
 import InstallCommand from "./install-command";
 import { UploadIntake } from "./local-intake";
 import SkillContent from "./skill-content";
+import SkillDescription from "./skill-description";
 import SkillMetadata from "./skill-metadata";
 import SkillMerge, { mergeSummaryText } from "./skill-merge";
 import { fetchAllVersions, isWebURL, libraryNavigation, message, sourceLabel, sourceURL, type Facets, type Skill } from "./library-api";
@@ -40,7 +41,6 @@ function Detail({ skillId }: { skillId: string }) {
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState("");
   const [panel, setPanel] = useState<Panel | null>(null);
-  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const operation = useSkillOperation();
   const mergeNotice = typeof location.state?.mergeNotice === "string" ? location.state.mergeNotice : "";
   const setNotice = operation.setNotice;
@@ -163,11 +163,8 @@ function Detail({ skillId }: { skillId: string }) {
       <div className="skillhub-heading skill-detail-heading">
         <div className="skill-identity">
           <h1>{skill.name}</h1>
-          {(purpose || description) && <>
-            <p className={`skill-detail-purpose${!purpose && description.length > 240 && !descriptionExpanded ? " is-collapsed" : ""}`}>{purpose || description}</p>
-            {!purpose && description.length > 240 && <button type="button" className="skillhub-text-button skill-description-toggle"
-              aria-expanded={descriptionExpanded} onClick={() => setDescriptionExpanded((expanded) => !expanded)}>{descriptionExpanded ? "收起简介" : "展开简介"}</button>}
-          </>}
+          {purpose ? <p className="skill-detail-purpose">{purpose}</p>
+            : description && <SkillDescription key={description} description={description} />}
           {purpose && description && description !== purpose && <details className="skill-description-details">
             <summary>查看原始描述</summary><p>{description}</p>
           </details>}

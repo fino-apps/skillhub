@@ -3,6 +3,7 @@ import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { getWorkspaceSkill, listUserWorkspaces } from "@/generated/api-client";
 import { localCandidate, message } from "./library-api";
 import SkillContent from "./skill-content";
+import SkillDescription from "./skill-description";
 import { Failure } from "./skill-ui";
 import { defaults, type WorkspaceContext } from "./workspace-state";
 import WorkspaceImport from "./workspace-import";
@@ -29,7 +30,6 @@ export default function WorkspaceSkillDetail() {
   const [retry, setRetry] = useState(0);
   const [linkTab, setLinkTab] = useState(false);
   const [linkStatus, setLinkStatus] = useState("正在检查关联…");
-  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   const saveTabScroll = useDetailTabScroll(linkTab);
 
   useEffect(() => {
@@ -39,7 +39,7 @@ export default function WorkspaceSkillDetail() {
   useEffect(() => {
     const controller = new AbortController();
     setDirectory(""); setSkill(null); setError("");
-    setLinkTab(false); setDescriptionExpanded(false);
+    setLinkTab(false);
     if (!workspace || !relative || relative.startsWith("/") || relative.includes("\\") || relative.split("/").some((part) => part === ".." || part === "")) {
       setError("工作区或技能路径无效，请返回工作区重新选择。");
       return () => controller.abort();
@@ -92,9 +92,7 @@ export default function WorkspaceSkillDetail() {
     {!skill && !error && <p role="status">读取中…</p>}
     {skill && <>
       <div className="skillhub-heading skill-detail-heading"><div className="skill-identity"><h1>{skill.name}</h1>
-        {description && <><p className={`skill-detail-purpose${description.length > 240 && !descriptionExpanded ? " is-collapsed" : ""}`}>{description}</p>
-          {description.length > 240 && <button type="button" className="skillhub-text-button skill-description-toggle" aria-expanded={descriptionExpanded}
-            onClick={() => setDescriptionExpanded((expanded) => !expanded)}>{descriptionExpanded ? "收起简介" : "展开简介"}</button>}</>}
+        {description && <SkillDescription key={description} description={description} />}
       </div><div className="workspace-detail-status"><span>{linkStatus}</span><button type="button" className="skillhub-text-button" onClick={() => switchTab(true)}>查看关联</button></div></div>
       <div className="skill-detail-compact-meta" aria-label="当前技能信息"><span>{workspace?.name || "工作区"} · {scope}</span></div>
       <div className="skill-detail-main">
