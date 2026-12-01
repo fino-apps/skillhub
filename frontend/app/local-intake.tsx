@@ -13,7 +13,7 @@ export function CandidatePicker({ items, selected, onChange, disabled, single, s
   return <fieldset className="candidate-picker">
     <legend className="sr-only">选择要收录的技能</legend>
     {!single && <div className="library-actions candidate-selection">
-      <span role="status">已选 {selected.length} / {available.length} 项{available.length > importLimit && "（每次最多 100 项）"}</span>
+      <span role="status">已选 <span className="candidate-selection-count">{selected.length}</span> / {available.length} 项{available.length > importLimit && "（每次最多 100 项）"}</span>
       <button type="button" className="skillhub-text-button" disabled={disabled || selected.length === Math.min(available.length, importLimit)}
         onClick={() => onChange(available.slice(0, importLimit).map(({ path }) => path ?? ""))}>
         {available.length > importLimit ? "选择前 100 项" : "全选"}
