@@ -168,6 +168,7 @@
 .library-toolbar:has(+ .library-filter-bar) > .library-heading { flex-basis: auto; margin-bottom: 0; }
 .library-filter-bar { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); background: var(--background); }
 .library-filter-bar > .skillhub-search { flex: 1 1 140px; min-width: 0; max-inline-size: 320px; height: 36px; }
+.library-toolbar.workspace-page-heading > .library-heading { margin-bottom: 22px; }
 .library-import-actions { gap: 8px; margin-inline-start: auto; }
 .discover-recommendations { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
 .skillhub-shell .discover-recommendation { min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 13px; white-space: nowrap; }

@@ -178,8 +178,8 @@ export default function WorkspacePage() {
     setProjectRevision((value) => value + 1);
   }
 
-  return <main className="skillhub-shell workspace-shell">
-    <h1 className="library-heading">工作区</h1>
+  return <main className="skillhub-shell library-shell workspace-shell">
+    <div className="library-toolbar workspace-page-heading"><h1 className="library-heading">工作区</h1></div>
     {storageError && <p className="skillhub-alert" role="alert">无法保存工作区记录，请检查浏览器存储权限。</p>}
     <div className="workspace-mobile-switch">
       <label>工作区<select value={state.selected} onChange={(event) => setState((previous) => ({ ...previous, selected: event.target.value }))}>
