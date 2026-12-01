@@ -611,7 +611,7 @@
 .workspace-breadcrumb a { color: inherit; text-decoration: none; }
 .workspace-breadcrumb a:hover { color: var(--accent); text-decoration: underline; }
 .workspace-breadcrumb [aria-current] { color: var(--text); }
-.workspace-collect-bar { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 13px; }
+.workspace-collect-bar { display: flex; align-items: center; gap: 12px; font-size: 13px; }
 .workspace-collect-bar button { padding-inline: 12px; }
 .workspace-import { display: grid; gap: 16px; }
 .workspace-import-list { display: grid; gap: 0; max-height: min(55vh, 560px); overflow-y: auto; border-top: 1px solid var(--line); }
@@ -629,8 +629,9 @@
 .workspace-skill-table thead th:first-child { width: 42px; }
 .workspace-skill-table thead th:nth-child(3) { width: 22%; }
 .workspace-skill-table thead th:last-child { width: 80px; }
-.workspace-summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-top: 18px; font-size: 14px; }
+.workspace-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 18px; font-size: 14px; }
 .workspace-summary span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+.workspace-scan-time { margin-left: auto; }
 .workspace-table-wrap { overflow-x: auto; }
 .workspace-table-wrap table { min-width: 0; }
 .workspace-table-wrap table:not(.workspace-skill-table) th:first-child { width: 25%; }
