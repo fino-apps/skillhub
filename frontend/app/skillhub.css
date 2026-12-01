@@ -167,8 +167,10 @@
 .library-toolbar > .skillhub-search { flex: 1 1 140px; min-width: 0; max-inline-size: 320px; height: 36px; }
 .library-import-actions { gap: 8px; margin-inline-start: auto; }
 .discover-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
-.discover-recommendations { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; white-space: nowrap; }
-.discover-recommendations .skillhub-text-button { min-height: 36px; }
+.discover-meta .library-filter-status { min-width: 100px; }
+.discover-recommendations { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.skillhub-shell .discover-recommendation { min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 13px; white-space: nowrap; }
+.skillhub-shell .discover-recommendation:hover { background: var(--surface-muted); }
 .library-facets {
   position: relative;
   display: grid;

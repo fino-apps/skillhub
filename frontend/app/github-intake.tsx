@@ -70,7 +70,7 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
   }
 
   useEffect(() => {
-    if (!initialLink || !initialSkillId) return;
+    if (!initialLink) return;
     const controller = new AbortController();
     void scan(initialLink, "", "", initialSkillId, controller.signal);
     return () => controller.abort();

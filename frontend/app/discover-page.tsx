@@ -1,4 +1,4 @@
-import { ExternalLink, Search, Star } from "lucide-react";
+import { ExternalLink, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { listDiscovery, listFacets, searchDiscovery } from "@/generated/api-client";
@@ -76,11 +76,8 @@ export default function DiscoverPage() {
       <div className="discover-meta">
         <div className="library-filter-status" role="status">{searchState === "ready" && <span>已加载 {results.length} 项</span>}</div>
         <div className="discover-recommendations" aria-label="推荐仓库">
-          <Star size={14} strokeWidth={1.7} aria-hidden="true" />
-          <span>推荐：</span>
-          <button type="button" className="skillhub-text-button" onClick={() => selectSource("https://github.com/vercel-labs/agent-skills")} aria-label="导入 Vercel Agent Skills">Vercel</button>
-          <span aria-hidden="true">·</span>
-          <button type="button" className="skillhub-text-button" onClick={() => selectSource("https://github.com/anthropics/skills")} aria-label="导入 Anthropic Skills">Anthropic</button>
+          <button type="button" className="discover-recommendation" onClick={() => selectSource("https://github.com/vercel-labs/agent-skills")} aria-label="导入 Vercel Agent Skills">Vercel Skills</button>
+          <button type="button" className="discover-recommendation" onClick={() => selectSource("https://github.com/anthropics/skills")} aria-label="导入 Anthropic Skills">Anthropic Skills</button>
         </div>
       </div>
       <div className="library-actions library-import-actions discover-actions">
