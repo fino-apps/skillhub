@@ -169,6 +169,7 @@ export default function WorkspacePage() {
       <label>名称<input autoFocus value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} required /></label>
       <label>技能目录<input value={editing.path} onChange={(event) => setEditing({ ...editing, path: event.target.value })} placeholder={editing.scope === "user" ? "/Users/用户名/.agents/skills" : "/项目路径/.agents/skills"} required /></label>
       <p className="skillhub-hint">{editing.scope === "project" ? "选择或填写项目根目录会使用其中的 .agents/skills，也可以直接填写技能目录。" : "选择或填写后端所在环境的技能目录；快捷选择会填入常见默认路径。"}目录需要已经存在。</p>
+      <p className="skillhub-hint">工作区列表保存在当前浏览器。换浏览器时可通过设置中的应用备份恢复，或重新添加目录。</p>
       {feedback && <p className="skillhub-alert" role="alert">{feedback}</p>}
       <div className="workspace-actions">{canPickDirectory && <button type="button" className="secondary" onClick={() => void chooseDirectory()}>{editing.scope === "project" ? "选择项目" : "选择目录"}</button>}<button type="button" className="secondary" onClick={() => { setEditing(null); setFeedback(""); }}>取消</button><button type="submit">保存</button></div>
     </form></Dialog>}

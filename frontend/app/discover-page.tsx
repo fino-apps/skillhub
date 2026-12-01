@@ -3,14 +3,11 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { listDiscovery, listFacets, searchDiscovery } from "@/generated/api-client";
 import GitHubIntake from "./github-intake";
+import DiscoveryBatch, { isGitHubSource, type DiscoverySkill } from "./discovery-batch";
 import { libraryNavigation, type Facets } from "./library-api";
 import { Dialog, Menu } from "./skill-ui";
 import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import "./skillhub.css";
-
-type DiscoverySkill = { id: string; name: string; source: string; installs: string | number };
-
-const isGitHubSource = (value: string) => /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(value);
 
 export default function DiscoverPage() {
   const [facets, setFacets] = useState<Facets>({});
@@ -24,6 +21,8 @@ export default function DiscoverPage() {
   const [retry, setRetry] = useState(0);
   const [visibleCount, setVisibleCount] = useState(30);
   const [results, setResults] = useState<DiscoverySkill[]>([]);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [batch, setBatch] = useState<DiscoverySkill[] | null>(null);
   const [searchState, setSearchState] = useState<"idle" | "loading" | "ready" | "error">("idle");
 
   useEffect(() => { setQuery(""); }, [location.key]);
@@ -33,6 +32,7 @@ export default function DiscoverPage() {
     if (text.length === 1) { setResults([]); setSearchState("idle"); return; }
     const controller = new AbortController();
     setResults([]);
+    setSelected(new Set());
     setVisibleCount(30);
     setSearchState("loading");
     const timer = window.setTimeout(() => {
@@ -59,6 +59,8 @@ export default function DiscoverPage() {
   }
 
   const searching = Boolean(query.trim());
+  const selectable = results.filter((skill) => isGitHubSource(skill.source));
+  const allSelected = selectable.length > 0 && selectable.every((skill) => selected.has(skill.id));
 
   return <main className="skillhub-shell library-shell discover-shell">
     <div className="library-toolbar">
@@ -81,6 +83,7 @@ export default function DiscoverPage() {
         </div>
       </div>
       <div className="library-actions library-import-actions discover-actions">
+        {selected.size > 0 && <button type="button" onClick={() => setBatch(results.filter((skill) => selected.has(skill.id)))}>批量导入 {selected.size} 项</button>}
         <Menu label="更多发现">
           <a href="https://www.skills.sh/topic" target="_blank" rel="noreferrer">主题 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
           <a href="https://www.skills.sh/official" target="_blank" rel="noreferrer">官方技能 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
@@ -95,11 +98,13 @@ export default function DiscoverPage() {
     {searchState === "loading" && <div className="skillhub-empty" role="status">{searching ? "正在搜索技能…" : "正在加载榜单…"}</div>}
     {searchState === "error" && <div className="skillhub-empty" role="alert"><strong>暂时无法加载技能</strong><p>请检查网络后重试，或在 skills.sh 上浏览。</p><button type="button" className="secondary" onClick={() => setRetry((value) => value + 1)}>重新加载</button></div>}
     {searchState === "ready" && (results.length ? <>
+      <p className="skillhub-hint">可选择全部结果批量导入 GitHub 技能；其他来源请前往原站查看。</p>
       <table className="skillhub-table library-table discover-table" aria-label={searching ? "搜索结果" : "技能榜单"}>
-        <thead><tr><th scope="col"><span className="sr-only">排名</span></th><th scope="col">Skill</th><th scope="col" className="discover-source-column">来源</th><th scope="col" className="discover-count-column">安装量</th><th scope="col">操作</th></tr></thead>
+        <thead><tr><th scope="col"><input type="checkbox" aria-label="选择全部 GitHub 结果" checked={allSelected} onChange={(event) => setSelected(event.target.checked ? new Set(selectable.map((skill) => skill.id)) : new Set())} /></th><th scope="col"><span className="sr-only">排名</span></th><th scope="col">Skill</th><th scope="col" className="discover-source-column">来源</th><th scope="col" className="discover-count-column">安装量</th><th scope="col">操作</th></tr></thead>
         <tbody>{results.slice(0, visibleCount).map((skill, index) => {
           const url = `https://www.skills.sh/${skill.source.includes("/") ? "" : "site/"}${skill.id.split("/").map(encodeURIComponent).join("/")}`;
           return <tr className="skillhub-entry" key={skill.id}>
+            <td><input type="checkbox" aria-label={`选择 ${skill.name}`} disabled={!isGitHubSource(skill.source)} checked={selected.has(skill.id)} onChange={(event) => { const checked = event.target.checked; setSelected((current) => { const next = new Set(current); if (checked) next.add(skill.id); else next.delete(skill.id); return next; }); }} /></td>
             <td className="discover-rank">{!searching && <span aria-label={`排名 ${index + 1}`}>{index + 1}</span>}</td>
             <td><a className="library-name" href={url} target="_blank" rel="noreferrer">{skill.name} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
               <span className="discover-mobile-meta">{skill.source} · {Number(skill.installs).toLocaleString()} 次安装</span></td>
@@ -107,7 +112,7 @@ export default function DiscoverPage() {
             <td className="discover-count-column">{Number(skill.installs).toLocaleString()}</td>
             <td><div className="library-row-controls">{isGitHubSource(skill.source)
               ? <button type="button" className="skillhub-text-button" aria-label={`导入 ${skill.name}`} onClick={() => selectSource(`https://github.com/${skill.source}`, skill.id.slice(skill.source.length + 1))}>导入</button>
-              : <a href={url} target="_blank" rel="noreferrer" aria-label={`在 skills.sh 查看 ${skill.name}`}>查看 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>}</div></td>
+              : <a href={url} target="_blank" rel="noreferrer" aria-label={`在 skills.sh 查看 ${skill.name}，暂不支持导入`}>原站查看（暂不支持导入） <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>}</div></td>
           </tr>;
         })}</tbody>
       </table>
@@ -120,5 +125,6 @@ export default function DiscoverPage() {
         if (!result.failures?.length) { setSource(null); setFormKey((value) => value + 1); }
       }} />
     </Dialog>}
+    {batch && <DiscoveryBatch skills={batch} onClose={() => { setBatch(null); setSelected(new Set()); setFormKey((value) => value + 1); }} onComplete={() => setNotice("批量导入已更新技能库。")} />}
   </main>;
 }

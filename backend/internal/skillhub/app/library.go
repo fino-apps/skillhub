@@ -14,9 +14,15 @@ import (
 
 func failure(err error) error {
 	var snapshot *service.InvalidBackupSnapshot
+	var checkout *service.GitHubCheckoutError
+	var lfs *service.GitHubLFSError
 	switch {
 	case errors.As(err, &snapshot):
 		return errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(snapshot.Error()))
+	case errors.As(err, &checkout):
+		return errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(checkout.Stage+"失败，"+checkout.Hint))
+	case errors.As(err, &lfs):
+		return errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(lfs.Error()))
 	case errors.Is(err, repo.ErrNotFound):
 		return errcode.WrapPlatformNotFound(err)
 	case errors.Is(err, repo.ErrPageToken), errors.Is(err, service.ErrInvalid):

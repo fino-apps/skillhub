@@ -66,6 +66,9 @@ func (s *Library) comparisonSource(ctx context.Context, location Location) (comp
 			if err != nil {
 				return source, invalid(err)
 			}
+			if err := checkGitHubFiles(dir); err != nil {
+				return source, invalid(err)
+			}
 		} else {
 			dir, err = LocalDirectory(location.LocalPath)
 			if err != nil {
