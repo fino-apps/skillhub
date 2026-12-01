@@ -1,5 +1,5 @@
 import { ExternalLink, Search } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { listDiscovery, listFacets, searchDiscovery } from "@/generated/api-client";
 import GitHubIntake from "./github-intake";
@@ -20,6 +20,7 @@ export default function DiscoverPage() {
   const board = discoveryBoard(location.search);
   const [retry, setRetry] = useState(0);
   const [visibleCount, setVisibleCount] = useState(30);
+  const loadMore = useRef<HTMLDivElement>(null);
   const [results, setResults] = useState<DiscoverySkill[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [batch, setBatch] = useState<DiscoverySkill[] | null>(null);
@@ -52,6 +53,19 @@ export default function DiscoverPage() {
     void listFacets<Facets>({}, { signal: controller.signal }).then(setFacets, () => {});
     return () => controller.abort();
   }, [formKey]);
+
+  useEffect(() => {
+    const target = loadMore.current;
+    if (!target || searchState !== "ready" || visibleCount >= results.length) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        setVisibleCount((value) => value + 30);
+      }
+    }, { rootMargin: "200px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [searchState, visibleCount, results.length]);
 
   function selectSource(url = "", skillId?: string) {
     setNotice("");
@@ -117,7 +131,7 @@ export default function DiscoverPage() {
           </tr>;
         })}</tbody>
       </table>
-      {visibleCount < results.length && <button className="secondary skillhub-more" type="button" onClick={() => setVisibleCount((value) => value + 30)}>加载更多</button>}
+      {visibleCount < results.length && <div ref={loadMore} className="skillhub-more" />}
     </> : <div className="skillhub-empty" role="status"><strong>没有找到匹配的技能</strong><p>试试其他关键词，或前往<Link to="/">技能库</Link>导入 GitHub 仓库。</p><button type="button" className="skillhub-text-button" onClick={() => setQuery("")}>返回榜单</button></div>)}
     {source !== null && <Dialog title="导入 GitHub" compact onClose={() => setSource(null)}>
       <GitHubIntake initialLink={source.url} initialSkillId={source.skillId} categories={facets.categories ?? []} existingTags={facets.tags ?? []} onComplete={(result) => {

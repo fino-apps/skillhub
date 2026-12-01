@@ -127,6 +127,7 @@ export default function HomePage() {
   const initial = useRef(libraryNavigation.returning?.scope === scope ? libraryNavigation.returning : null);
   const request = useRef<AbortController | null>(null);
   const selectAll = useRef<HTMLInputElement>(null);
+  const loadMore = useRef<HTMLDivElement>(null);
   const [results, setResults] = useState<{ scope: string; skills: Skill[]; token: string } | null>(initial.current);
   const [selected, setSelected] = useState<string[]>([]);
   const [facets, setFacets] = useState<Facets>({});
@@ -214,6 +215,19 @@ export default function HomePage() {
       if (!controller.signal.aborted) setPending(false);
     }
   }
+
+  useEffect(() => {
+    const target = loadMore.current;
+    if (!target || !token || loading || error) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        void load(token);
+      }
+    }, { rootMargin: "200px" });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [scope, token, loading, error]);
 
   function updateFilters(next: URLSearchParams) {
     if (next.toString() === scope) return;
@@ -342,10 +356,10 @@ export default function HomePage() {
         </tr>;
       })}</tbody>
     </table>}
-    {error?.pageToken && <Failure error={error.message} />}
-    {token && <button className="secondary skillhub-more" type="button" disabled={loading} onClick={() => void load(token)}>
-      {loading ? "加载中…" : error?.pageToken ? "重试加载更多" : "加载更多"}
-    </button>}
+    {token && <div ref={loadMore} className="skillhub-more">
+      {error?.pageToken ? <><Failure error={error.message} /><button className="secondary" type="button" onClick={() => void load(token)}>重试</button></>
+        : loading && <span role="status">加载中…</span>}
+    </div>}
 
     {panel?.kind === "file" && <Dialog title="导入文件" compact onClose={() => setPanel(null)}>
       <UploadIntake key={panel.zip ? "zip" : "directory"} directory={!panel.zip}
