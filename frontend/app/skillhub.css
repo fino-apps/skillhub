@@ -64,6 +64,7 @@
 .intake-error { color: var(--danger); font-size: 13px; }
 .github-form { display: grid; gap: 12px; }
 .github-form > div { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+.github-form > .skillhub-hint { display: block; min-width: 0; overflow-wrap: anywhere; }
 .github-form input:not([type="checkbox"]):not([type="radio"]), .github-form textarea, .version-notes input { min-width: 0; width: 100%; }
 .github-form > button { justify-self: start; }
 .github-preview { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
@@ -608,6 +609,10 @@
   .discover-mobile-count { display: block; color: var(--muted); font-size: 12px; }
   .discover-table thead .discover-rank { width: 48px; }
   .discover-table thead th:last-child { width: 96px; }
+}
+@media (max-width: 480px) {
+  .discover-table thead .discover-rank { width: 36px; }
+  .discover-table thead th:last-child { width: 58px; }
 }
 
 .workspace-results { margin-top: 24px; border-top: 1px solid var(--line); }
