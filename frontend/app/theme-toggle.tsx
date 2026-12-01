@@ -22,25 +22,20 @@ function preferredTheme(): Theme {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-export function ThemeToggle({ followSystem = false }: { followSystem?: boolean }) {
+export function ThemeToggle() {
   const [theme, setTheme] = useState<Theme>("light");
 
   useEffect(() => {
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
-      const nextTheme = followSystem ? (media.matches ? "dark" : "light") : preferredTheme();
+      const nextTheme = preferredTheme();
       document.documentElement.dataset.theme = nextTheme;
       setFavicon(nextTheme);
       setTheme(nextTheme);
     };
     apply();
     window.addEventListener("skillhub-settings-restored", apply);
-    if (followSystem) {
-      media.addEventListener("change", apply);
-      return () => { media.removeEventListener("change", apply); window.removeEventListener("skillhub-settings-restored", apply); };
-    }
     return () => window.removeEventListener("skillhub-settings-restored", apply);
-  }, [followSystem]);
+  }, []);
 
   function toggleTheme() {
     const nextTheme = theme === "dark" ? "light" : "dark";
@@ -53,8 +48,6 @@ export function ThemeToggle({ followSystem = false }: { followSystem?: boolean }
     }
     setTheme(nextTheme);
   }
-
-  if (followSystem) return null;
 
   return (
     <button className="theme-toggle" type="button" onClick={toggleTheme} aria-pressed={theme === "dark"}>

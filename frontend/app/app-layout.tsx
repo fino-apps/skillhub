@@ -94,13 +94,13 @@ export default function AppLayout() {
           </div>
         </nav>
         <nav className="desktop-sidebar-bottom" aria-label="应用设置">
-          {!isDesktop && <ThemeToggle />}
+          <ThemeToggle />
           <button className="desktop-nav-link desktop-settings-button" type="button" title="设置" aria-label="设置" aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)}>
             <span className="desktop-nav-icon" aria-hidden="true"><Settings size={18} strokeWidth={1.7} /></span><span className="desktop-nav-label">设置</span>
           </button>
         </nav>
       </aside>
-      <div className="desktop-content">{isDesktop && <ThemeToggle followSystem />}<Outlet context={{ state, setState, storageError, libraryRevision }} /></div>
+      <div className="desktop-content"><Outlet context={{ state, setState, storageError, libraryRevision }} /></div>
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} onImported={() => setLibraryRevision((revision) => revision + 1)} />}
     </div>;
 }
