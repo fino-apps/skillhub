@@ -1759,7 +1759,6 @@ components:
       type: object
       properties:
         currentSkillId:
-          description: 应用层校验恰好指定一种来源。
           type: string
         github:
           $ref: '#/components/schemas/skillhub.v1.GitHubSource'
@@ -1767,6 +1766,26 @@ components:
           type: string
         versionId:
           type: string
+      not:
+        anyOf:
+          - required:
+              - currentSkillId
+              - versionId
+          - required:
+              - currentSkillId
+              - localPath
+          - required:
+              - currentSkillId
+              - github
+          - required:
+              - versionId
+              - localPath
+          - required:
+              - versionId
+              - github
+          - required:
+              - localPath
+              - github
     skillhub.v1.SkillMergeRequest:
       title: skillhub.v1.SkillMergeRequest
       type: object

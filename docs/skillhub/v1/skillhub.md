@@ -1359,7 +1359,7 @@ POST /skillhub/v1/skills/{skill_id}:merge
 
 | 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
 |---|---|---|---|---|---|
-| `currentSkillId` | `string` |  | 否 |  | 应用层校验恰好指定一种来源。 |
+| `currentSkillId` | `string` |  | 否 |  |  |
 | `versionId` | `string` |  | 否 |  |  |
 | `localPath` | `string` |  | 否 |  |  |
 | `github` | `skillhub.v1.GitHubSource` |  | 否 |  |  |

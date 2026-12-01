@@ -308,11 +308,12 @@ message CreateVersionResponse {
 
 // SkillLocation 选择最近收录版本、指定版本、本机目录或 GitHub 来源。
 message SkillLocation {
-  // 应用层校验恰好指定一种来源。
-  string current_skill_id = 1;
-  string version_id = 2;
-  string local_path = 3;
-  GitHubSource github = 4;
+  oneof source {
+    string current_skill_id = 1;
+    string version_id = 2;
+    string local_path = 3;
+    GitHubSource github = 4;
+  }
 }
 
 message GitHubSource {

@@ -542,23 +542,9 @@ export const apiRoutes = {
     defaultPayload: {
       left: {
         currentSkillId: "",
-        versionId: "",
-        localPath: "",
-        github: {
-          repositoryUrl: "",
-          skillPath: "",
-          ref: "",
-        },
       },
       right: {
         currentSkillId: "",
-        versionId: "",
-        localPath: "",
-        github: {
-          repositoryUrl: "",
-          skillPath: "",
-          ref: "",
-        },
       },
     },
   },
