@@ -7,10 +7,12 @@ import { readWorkspaces, storageKey, type Workspace } from "./workspace-state";
 import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import SettingsDialog from "./settings-dialog";
 import { userPresets } from "./workspace-presets";
+import { ProjectIcon } from "./workspace-icons";
 
 const projectTitle = isDesktop ? "skillhub" : "skillhub | fino";
 
 function WorkspaceIcon({ item }: { item: Workspace }) {
+  if (item.scope === "project") return <span className="workspace-item-icon"><ProjectIcon icon={item.icon} color={item.iconColor} /></span>;
   if (item.icon) return <span className="workspace-item-icon" aria-hidden="true">{item.icon}</span>;
   const preset = item.scope === "user" ? userPresets.find((entry) => item.path.replace(/\/+$/, "").endsWith(`/${entry.path}`) || item.name === entry.name) : undefined;
   if (preset) return <img className={`workspace-item-icon${"monochrome" in preset ? " workspace-brand-monochrome" : ""}`} src={preset.icon} alt="" />;

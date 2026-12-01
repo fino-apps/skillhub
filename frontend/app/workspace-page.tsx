@@ -3,12 +3,39 @@ import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { defaults, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
 import { listUserWorkspaces, scanProject } from "@/generated/api-client";
 import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
-import { Dialog } from "./skill-ui";
+import { Dialog, Popover } from "./skill-ui";
 import WorkspaceImport from "./workspace-import";
 import { userPresets } from "./workspace-presets";
+import { ProjectIcon, projectIconColors, projectIcons } from "./workspace-icons";
 import "./skillhub.css";
 
 type UserResult = { id: string; name: string; path: string; skills?: Candidate[]; missing?: boolean; error?: string };
+
+function ProjectIconPicker({ item, onChange }: { item: Workspace; onChange: (item: Workspace) => void }) {
+  const [query, setQuery] = useState("");
+  const [mode, setMode] = useState<"icons" | "emoji">("icons");
+  const matches = projectIcons.filter((icon) => `${icon.label} ${icon.id}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const selectedColor = projectIconColors.some((color) => color.id === item.iconColor) ? item.iconColor : "default";
+
+  return <Popover className="project-icon-picker" label="选择项目图标" summary={<ProjectIcon icon={item.icon} color={item.iconColor} size={20} />}>
+    <div className="project-icon-panel">
+      <div className="project-icon-tabs" role="group" aria-label="图标类型">
+        <button type="button" aria-pressed={mode === "icons"} onClick={() => setMode("icons")}>图标</button>
+        <button type="button" aria-pressed={mode === "emoji"} onClick={() => setMode("emoji")}>表情符号</button>
+      </div>
+      {mode === "icons" ? <>
+        <input type="search" aria-label="搜索图标" placeholder="搜索图标" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <div className="project-icon-colors" role="group" aria-label="图标颜色">
+          {projectIconColors.map((color) => <button key={color.id} type="button" className={`project-icon-color-choice project-icon-color-${color.id}`} aria-label={color.label} aria-pressed={selectedColor === color.id} onClick={() => onChange({ ...item, iconColor: color.id })}><span /></button>)}
+        </div>
+        <div className="project-icon-grid" role="group" aria-label="选择图标">
+          {matches.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-label={label} title={label} aria-pressed={(item.icon || "lucide:folder") === `lucide:${id}`} onClick={() => onChange({ ...item, icon: `lucide:${id}` })}><Icon size={20} strokeWidth={1.7} aria-hidden="true" /></button>)}
+        </div>
+        {matches.length === 0 && <p className="skillhub-hint">没有找到匹配的图标。</p>}
+      </> : <label>自定义表情符号<input value={item.icon && !item.icon.startsWith("lucide:") ? item.icon : ""} onChange={(event) => onChange({ ...item, icon: event.target.value })} placeholder="输入一个 emoji" maxLength={16} /></label>}
+    </div>
+  </Popover>;
+}
 
 function projectTarget(root: string) {
   const path = root.replace(/\/+$/, "");
@@ -87,7 +114,13 @@ export default function WorkspacePage() {
     setFeedback("");
     try {
       const selectedPath = await pickDirectory();
-      if (selectedPath) setEditing((current) => current?.id === editing.id ? { ...current, path: current.scope === "project" ? projectTarget(selectedPath) : selectedPath.replace(/\/+$/, "") || "/" } : current);
+      if (selectedPath) setEditing((current) => {
+        if (current?.id !== editing.id) return current;
+        const path = selectedPath.replace(/\/+$/, "") || "/";
+        const projectRoot = path.replace(/\/\.agents\/skills$/, "");
+        const name = current.scope === "project" && !current.name.trim() ? projectRoot.split("/").filter(Boolean).pop() || "" : current.name;
+        return { ...current, name, path: current.scope === "project" ? projectTarget(path) : path };
+      });
     } catch (error) {
       setFeedback(message(error));
     }
@@ -156,13 +189,12 @@ export default function WorkspacePage() {
     </div>
     {editing && <Dialog title={state.items.some((item) => item.id === editing.id) ? "编辑工作区" : editing.scope === "user" ? "添加用户级工作区" : "添加项目"} compact onClose={() => { setEditing(null); setFeedback(""); }}><form onSubmit={save} className="workspace-editor-form">
       {editing.scope === "user" && !state.items.some((item) => item.id === editing.id) && <label>快速选择<select defaultValue="" onChange={(event) => { const preset = userPresets.find((item) => item.name === event.target.value); setEditing({ ...editing, name: preset?.name ?? "", path: preset && home ? `${home}/${preset.path}` : "" }); }}><option value="">自定义</option>{userPresets.map((preset) => <option key={preset.name} value={preset.name}>{preset.name}</option>)}</select></label>}
-      <label>名称<input autoFocus value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} required /></label>
-      <label>图标（可选）<input value={editing.icon ?? ""} onChange={(event) => setEditing({ ...editing, icon: event.target.value })} placeholder="输入一个 emoji，留空使用默认图标" maxLength={16} /></label>
-      <label>技能目录<input value={editing.path} onChange={(event) => setEditing({ ...editing, path: event.target.value })} placeholder={editing.scope === "user" ? "/Users/用户名/.agents/skills" : "/项目路径/.agents/skills"} required /></label>
-      <p className="skillhub-hint">{editing.scope === "project" ? "选择或填写项目根目录会使用其中的 .agents/skills，也可以直接填写技能目录。" : "选择或填写后端所在环境的技能目录；快捷选择会填入常见默认路径。"}目录需要已经存在。</p>
+      {editing.scope === "project" ? <div className="project-name-field"><label htmlFor="project-name">名称</label><div className="project-name-row"><ProjectIconPicker key={editing.id} item={editing} onChange={setEditing} /><input id="project-name" autoFocus value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} required /></div></div> : <><label>名称<input autoFocus value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} required /></label><label>图标（可选）<input value={editing.icon ?? ""} onChange={(event) => setEditing({ ...editing, icon: event.target.value })} placeholder="输入一个 emoji，留空使用默认图标" maxLength={16} /></label></>}
+      <div className="workspace-directory-field"><label htmlFor="workspace-directory">{editing.scope === "project" ? "项目目录" : "技能目录"}</label><div className="workspace-directory-row"><input id="workspace-directory" value={editing.path} onChange={(event) => setEditing({ ...editing, path: event.target.value })} placeholder={editing.scope === "user" ? "/Users/用户名/.agents/skills" : "/项目路径"} required />{canPickDirectory && <button type="button" className="secondary" onClick={() => void chooseDirectory()}>选择目录</button>}</div></div>
+      <p className="skillhub-hint">{editing.scope === "project" ? "选择项目根目录，或直接填写其中的 .agents/skills 目录。" : "选择或填写后端所在环境的技能目录；快捷选择会填入常见默认路径。"}目录需要已经存在。</p>
       <p className="skillhub-hint">工作区列表保存在当前浏览器。换浏览器时可通过设置中的应用备份恢复，或重新添加目录。</p>
       {feedback && <p className="skillhub-alert" role="alert">{feedback}</p>}
-      <div className="workspace-actions">{canPickDirectory && <button type="button" className="secondary" onClick={() => void chooseDirectory()}>{editing.scope === "project" ? "选择项目" : "选择目录"}</button>}<button type="button" className="secondary" onClick={() => { setEditing(null); setFeedback(""); }}>取消</button><button type="submit">保存</button></div>
+      <div className="workspace-actions workspace-editor-actions"><button type="button" className="secondary" onClick={() => { setEditing(null); setFeedback(""); }}>取消</button><button type="submit">{state.items.some((item) => item.id === editing.id) ? "保存更改" : editing.scope === "project" ? "添加项目" : "添加工作区"}</button></div>
     </form></Dialog>}
   </main>;
 }

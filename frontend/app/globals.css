@@ -366,6 +366,21 @@ p {
 .workspace-nav-item-icon { margin-right: 8px; vertical-align: -3px; }
 .workspace-nav-child { margin-left: 16px; }
 .workspace-item-icon { display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; text-align: center; object-fit: contain; line-height: 16px; overflow: hidden; }
+.project-icon-color-default { color: inherit; }
+.project-icon-color-red { color: #d34242; }
+.project-icon-color-orange { color: #bf5b19; }
+.project-icon-color-yellow { color: #957000; }
+.project-icon-color-green { color: #19844a; }
+.project-icon-color-blue { color: #2374cd; }
+.project-icon-color-purple { color: #8650cc; }
+.project-icon-color-pink { color: #c64085; }
+html[data-theme="dark"] .project-icon-color-red { color: #ff7777; }
+html[data-theme="dark"] .project-icon-color-orange { color: #ffa066; }
+html[data-theme="dark"] .project-icon-color-yellow { color: #f1c84b; }
+html[data-theme="dark"] .project-icon-color-green { color: #54cd8c; }
+html[data-theme="dark"] .project-icon-color-blue { color: #75b7ff; }
+html[data-theme="dark"] .project-icon-color-purple { color: #c298ff; }
+html[data-theme="dark"] .project-icon-color-pink { color: #ff91c9; }
 html[data-theme="dark"] .workspace-brand-monochrome { filter: invert(1); }
 .workspace-nav-item:hover { background: var(--sidebar-active); color: var(--text); }
 .workspace-nav-item[aria-current] { color: var(--text); background: var(--sidebar-active); font-weight: 600; }
