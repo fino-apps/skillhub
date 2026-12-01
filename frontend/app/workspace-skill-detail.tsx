@@ -14,7 +14,7 @@ type WorkspaceSkill = { name: string; description?: string; files?: string[] };
 type UserWorkspace = { id: string; path: string; missing?: boolean; error?: string };
 
 export default function WorkspaceSkillDetail() {
-  const { state, setState } = useOutletContext<WorkspaceContext>();
+  const { state, setState, libraryRevision } = useOutletContext<WorkspaceContext>();
   const [params] = useSearchParams();
   const workspaceId = params.get("workspace") ?? "";
   const relative = params.get("path") ?? "";
@@ -102,7 +102,7 @@ export default function WorkspaceSkillDetail() {
           <button type="button" aria-pressed={linkTab} onClick={() => switchTab(true)}>技能库关联</button>
         </nav>
         <div hidden={linkTab}><SkillContent key={`${directory}:${contentRevision}`} skillId="" versionId="" available description={description} workspaceDirectory={directory} sidebar={skillInfo} /></div>
-        <div hidden={!linkTab}><WorkspaceLink directory={directory} revision={revision} onCollect={() => setCollecting(true)} onUpdated={() => { setRevision((value) => value + 1); setContentRevision((value) => value + 1); }} onStatus={setLinkStatus} />{skillInfo}</div>
+        <div hidden={!linkTab}><WorkspaceLink directory={directory} revision={revision + libraryRevision} onCollect={() => setCollecting(true)} onUpdated={() => { setRevision((value) => value + 1); setContentRevision((value) => value + 1); }} onStatus={setLinkStatus} />{skillInfo}</div>
       </div>
       {collecting && <WorkspaceImport directories={[directory]} onClose={() => setCollecting(false)} onComplete={() => setRevision((value) => value + 1)} />}
     </>}

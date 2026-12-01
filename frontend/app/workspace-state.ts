@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 
 export type Workspace = { id: string; name: string; scope: "user" | "project"; path: string };
 export type WorkspaceState = { items: Workspace[]; selected: string };
-export type WorkspaceContext = { state: WorkspaceState; setState: Dispatch<SetStateAction<WorkspaceState>>; storageError: boolean };
+export type WorkspaceContext = { state: WorkspaceState; setState: Dispatch<SetStateAction<WorkspaceState>>; storageError: boolean; libraryRevision: number };
 export const storageKey = "skillhub-workspaces-v1";
 export const workspaceNavigation: { workspaceId: string; scroll: number } = { workspaceId: "", scroll: 0 };
 export const defaults: Workspace[] = [

@@ -45,6 +45,16 @@ type BackupImportResult struct {
 	Added, Existing int32
 }
 
+type InvalidBackupSnapshot struct {
+	VersionID model.SkillVersionID
+}
+
+func (e *InvalidBackupSnapshot) Error() string {
+	return fmt.Sprintf("版本 %s 的快照无效，请先修复", e.VersionID)
+}
+
+func (e *InvalidBackupSnapshot) Unwrap() error { return ErrInvalid }
+
 func backupSnapshotName(id model.SkillVersionID) string {
 	return "snapshots/" + string(id) + ".zip"
 }
@@ -100,6 +110,9 @@ func (s *Library) ExportBackup(ctx context.Context, includeLinks bool) ([]byte, 
 		}
 		if err != nil {
 			return nil, err
+		}
+		if err := validateBackupSnapshot(data, version.ContentDigest); err != nil {
+			return nil, &InvalidBackupSnapshot{VersionID: version.ID}
 		}
 		if err := writeEntry(backupSnapshotName(version.ID), bytes.NewReader(data), int64(len(data))); err != nil {
 			return nil, err

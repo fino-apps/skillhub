@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import { deleteSkill, deleteVersion, getSkill, listFacets, repairVersion, setDefaultVersion } from "@/generated/api-client";
 import { isDesktop } from "@/lib/config";
 import ComparePanel from "./compare-panel";
@@ -29,6 +29,7 @@ export default function SkillDetail() {
 }
 
 function Detail({ skillId }: { skillId: string }) {
+  const { libraryRevision } = useOutletContext<{ libraryRevision: number }>();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -58,13 +59,13 @@ function Detail({ skillId }: { skillId: string }) {
         setVersions(versions);
       }, (err) => { if (!controller.signal.aborted) setError(message(err)); });
     return () => controller.abort();
-  }, [skillId, refresh]);
+  }, [skillId, refresh, libraryRevision]);
 
   useEffect(() => {
     const controller = new AbortController();
     void listFacets<Facets>({}, { signal: controller.signal }).then((result) => setCategories(result.categories ?? []), () => {});
     return () => controller.abort();
-  }, [refresh]);
+  }, [refresh, libraryRevision]);
 
   function reload() {
     libraryNavigation.revision += 1;

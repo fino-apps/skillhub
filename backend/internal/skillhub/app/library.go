@@ -8,11 +8,15 @@ import (
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
 	"github.com/fino-apps/skillhub/backend/pkg/errcode"
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
+	"github.com/fino-io/finokit/errorx"
 	"github.com/fino-io/finokit/logs"
 )
 
 func failure(err error) error {
+	var snapshot *service.InvalidBackupSnapshot
 	switch {
+	case errors.As(err, &snapshot):
+		return errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(snapshot.Error()))
 	case errors.Is(err, repo.ErrNotFound):
 		return errcode.WrapPlatformNotFound(err)
 	case errors.Is(err, repo.ErrPageToken), errors.Is(err, service.ErrInvalid):
