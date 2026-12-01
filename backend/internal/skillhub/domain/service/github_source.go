@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -41,16 +42,25 @@ func GitHubURL(raw string) (string, error) {
 	return "https://github.com/" + strings.ToLower(owner+"/"+name), nil
 }
 
-func Checkout(ctx context.Context, raw, ref string) (string, string, func(), error) {
+func Checkout(ctx context.Context, raw, ref string, paths []string, manifestsOnly bool) (string, string, func(), error) {
 	repository, err := GitHubURL(raw)
 	if err != nil {
 		return "", "", nil, err
 	}
+	return checkoutRepository(ctx, repository, ref, paths, manifestsOnly)
+}
+
+func checkoutRepository(ctx context.Context, repository, ref string, paths []string, manifestsOnly bool) (string, string, func(), error) {
 	if ref == "" {
 		ref = "HEAD"
 	}
 	if strings.HasPrefix(ref, "-") || strings.ContainsAny(ref, ": \t\r\n") {
 		return "", "", nil, errors.New("无效的 Git 引用")
+	}
+	for _, path := range paths {
+		if !validGitPath(path) {
+			return "", "", nil, errors.New("无效的 Skill 路径")
+		}
 	}
 
 	dir, err := os.MkdirTemp("", "skillhub-git-")
@@ -58,38 +68,96 @@ func Checkout(ctx context.Context, raw, ref string) (string, string, func(), err
 		return "", "", nil, err
 	}
 	cleanup := func() { _ = os.RemoveAll(dir) }
-	run := func(args ...string) (string, error) {
+	run := func(input string, args ...string) (string, error) {
 		cmd := exec.CommandContext(ctx, "git", args...) // #nosec G204 -- fixed subcommands and validated repository and ref; no shell.
 		cmd.Dir = dir
 		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+		cmd.Stdin = strings.NewReader(input)
 		out, err := cmd.CombinedOutput()
 		if err != nil {
+			if ctx.Err() != nil {
+				return "", ctx.Err()
+			}
 			return "", fmt.Errorf("git %s: %w: %s", args[0], err, strings.TrimSpace(string(out)))
 		}
 		return strings.TrimSpace(string(out)), nil
 	}
 
-	for _, args := range [][]string{{"init", "-q"}, {"-c", "protocol.file.allow=never", "fetch", "-q", "--depth=1", "--", repository, ref}, {"-c", "filter.lfs.required=false", "-c", "filter.lfs.smudge=cat", "-c", "filter.lfs.process=", "checkout", "-q", "--detach", "FETCH_HEAD"}} {
-		if _, err := run(args...); err != nil {
+	type step struct {
+		stage string
+		input string
+		args  []string
+	}
+	steps := []step{
+		{"准备本地仓库", "", []string{"init", "-q"}},
+		{"准备本地仓库", "", []string{"remote", "add", "origin", repository}},
+		{"拉取仓库", "", []string{"-c", "protocol.file.allow=never", "fetch", "-q", "--depth=1", "--filter=blob:none", "origin", ref}},
+	}
+	if manifestsOnly {
+		steps = append(steps, step{"准备检出", "/SKILL.md\n/**/SKILL.md\n", []string{"sparse-checkout", "set", "--no-cone", "--stdin"}})
+	} else if len(paths) > 0 && !containsRoot(paths) {
+		quoted := make([]string, len(paths))
+		for i, path := range paths {
+			quoted[i] = path
+			if strings.HasPrefix(path, `"`) {
+				quoted[i] = strconv.Quote(path)
+			}
+		}
+		steps = append(steps, step{"准备检出", strings.Join(quoted, "\n") + "\n", []string{"sparse-checkout", "set", "--cone", "--stdin"}})
+	}
+	steps = append(steps, step{"检出版本", "", []string{"-c", "protocol.file.allow=never", "-c", "filter.lfs.required=false", "-c", "filter.lfs.smudge=cat", "-c", "filter.lfs.process=", "checkout", "-q", "--detach", "FETCH_HEAD"}})
+	for _, step := range steps {
+		if _, err := run(step.input, step.args...); err != nil {
 			cleanup()
-			stage := "准备本地仓库"
-			hint := "请检查网络、仓库地址和访问权限后重试"
-			if args[0] == "-c" && args[1] == "protocol.file.allow=never" {
-				stage = "拉取仓库"
+			if ctx.Err() != nil {
+				return "", "", nil, ctx.Err()
 			}
-			if args[0] == "-c" && args[1] == "filter.lfs.required=false" {
-				stage = "检出版本"
+			return "", "", nil, &GitHubCheckoutError{Stage: step.stage, Hint: "请检查网络、仓库地址和访问权限后重试", Err: err}
+		}
+	}
+	if manifestsOnly {
+		for _, path := range paths {
+			if path == "" || path == "." {
+				continue
 			}
-			return "", "", nil, &GitHubCheckoutError{Stage: stage, Hint: hint, Err: err}
+			if _, err := os.Lstat(filepath.Join(dir, filepath.FromSlash(path))); errors.Is(err, os.ErrNotExist) {
+				kind, err := run("", "cat-file", "-t", "HEAD:"+path)
+				if err == nil && kind == "tree" {
+					root, err := os.OpenRoot(dir)
+					if err != nil {
+						cleanup()
+						return "", "", nil, err
+					}
+					err = root.MkdirAll(filepath.FromSlash(path), 0700)
+					_ = root.Close()
+					if err != nil {
+						cleanup()
+						return "", "", nil, err
+					}
+				}
+			}
 		}
 	}
 
-	commit, err := run("rev-parse", "HEAD")
+	commit, err := run("", "rev-parse", "HEAD")
 	if err != nil {
 		cleanup()
 		return "", "", nil, err
 	}
 	return dir, commit, cleanup, nil
+}
+
+func validGitPath(path string) bool {
+	return path == "" || (fs.ValidPath(path) && !strings.ContainsAny(path, "\\:\r\n"))
+}
+
+func containsRoot(paths []string) bool {
+	for _, path := range paths {
+		if path == "" || path == "." {
+			return true
+		}
+	}
+	return false
 }
 
 func Within(dir, path string) (string, error) {

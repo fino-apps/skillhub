@@ -1,0 +1,103 @@
+package service
+
+import (
+	"context"
+	"net"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestPartialCheckout(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Skipf("local Git server unavailable: %v", err)
+	}
+	address := listener.Addr().String()
+	_, port, err := net.SplitHostPort(address)
+	require.NoError(t, err)
+	require.NoError(t, listener.Close())
+
+	base := t.TempDir()
+	repo := filepath.Join(base, "repo")
+	require.NoError(t, os.Mkdir(repo, 0700))
+	git := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = repo
+		out, err := cmd.CombinedOutput()
+		require.NoError(t, err, string(out))
+		return strings.TrimSpace(string(out))
+	}
+	git("init", "-q")
+	git("config", "user.name", "Test")
+	git("config", "user.email", "test@example.com")
+	git("config", "uploadpack.allowFilter", "true")
+	for path, content := range map[string]string{
+		"SKILL.md":            "---\nname: root\n---\n",
+		"skills/a/SKILL.md":   "---\nname: a\n---\n",
+		"skills/a/asset.txt":  "asset",
+		"skills/b/SKILL.md":   "---\nname: b\n---\n",
+		"\"quoted/SKILL.md":   "---\nname: quoted\n---\n",
+		"empty/readme.txt":    "no skill",
+		"unrelated/large.txt": strings.Repeat("unrelated", 10000),
+	} {
+		file := filepath.Join(repo, path)
+		require.NoError(t, os.MkdirAll(filepath.Dir(file), 0700))
+		require.NoError(t, os.WriteFile(file, []byte(content), 0600))
+	}
+	git("add", ".")
+	git("commit", "-qm", "first")
+	commit := git("rev-parse", "HEAD")
+	require.NoError(t, os.WriteFile(filepath.Join(repo, "skills/a/asset.txt"), []byte("changed"), 0600))
+	git("commit", "-qam", "second")
+
+	daemon := exec.Command("git", "daemon", "--reuseaddr", "--export-all", "--base-path="+base, "--listen=127.0.0.1", "--port="+port, base)
+	require.NoError(t, daemon.Start())
+	t.Cleanup(func() { _ = daemon.Process.Kill(); _ = daemon.Wait() })
+	require.Eventually(t, func() bool {
+		conn, err := net.DialTimeout("tcp", address, 100*time.Millisecond)
+		if err != nil {
+			return false
+		}
+		_ = conn.Close()
+		return true
+	}, 5*time.Second, 20*time.Millisecond)
+	remote := "git://" + address + "/repo"
+
+	root, gotCommit, cleanup, err := checkoutRepository(context.Background(), remote, commit, []string{"empty"}, true)
+	require.NoError(t, err)
+	defer cleanup()
+	require.Equal(t, commit, gotCommit)
+	preview, err := previewGitHubDirectory(root, "", gotCommit, false, true)
+	require.NoError(t, err)
+	require.Len(t, preview.Items, 4)
+	_, err = os.Stat(filepath.Join(root, "skills/a/asset.txt"))
+	require.True(t, os.IsNotExist(err))
+	empty, err := previewGitHubDirectory(root, "empty", gotCommit, false, false)
+	require.NoError(t, err)
+	require.Empty(t, empty.Items)
+
+	selected, gotCommit, cleanupSelected, err := checkoutRepository(context.Background(), remote, commit, []string{"skills/a"}, false)
+	require.NoError(t, err)
+	defer cleanupSelected()
+	require.Equal(t, commit, gotCommit)
+	asset, err := os.ReadFile(filepath.Join(selected, "skills/a/asset.txt"))
+	require.NoError(t, err)
+	require.Equal(t, "asset", string(asset))
+	_, err = os.Stat(filepath.Join(selected, "skills/b/SKILL.md"))
+	require.True(t, os.IsNotExist(err))
+	_, err = os.Stat(filepath.Join(selected, "unrelated/large.txt"))
+	require.True(t, os.IsNotExist(err))
+
+	quoted, _, cleanupQuoted, err := checkoutRepository(context.Background(), remote, commit, []string{`"quoted`}, false)
+	require.NoError(t, err)
+	defer cleanupQuoted()
+	_, err = ReadManifest(filepath.Join(quoted, `"quoted`))
+	require.NoError(t, err)
+}

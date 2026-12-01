@@ -36,15 +36,15 @@ type Upload struct {
 }
 
 func PreviewGitHub(ctx context.Context, source Source, collection, scanNested bool) (*Preview, error) {
-	root, commit, clean, err := Checkout(ctx, source.Repository, source.Ref)
-	if err != nil {
-		return nil, invalid(err)
-	}
-	defer clean()
 	path := source.Path
 	if collection && path == "" {
 		path = "skills"
 	}
+	root, commit, clean, err := Checkout(ctx, source.Repository, source.Ref, []string{path}, true)
+	if err != nil {
+		return nil, invalid(err)
+	}
+	defer clean()
 
 	return previewGitHubDirectory(root, path, commit, collection, scanNested)
 }
@@ -107,7 +107,20 @@ func (s *Library) ImportDirectories(ctx context.Context, repositoryURL, ref, sha
 			return nil, ErrInvalid
 		}
 
-		dir, commit, cleanup, err := Checkout(ctx, repository, sha)
+		var selected []string
+		for _, path := range paths {
+			if validGitPath(path) {
+				selected = append(selected, path)
+			}
+		}
+		if len(selected) == 0 {
+			result := &ImportResult{}
+			for _, path := range paths {
+				accountImport(result, path, false, ErrInvalid)
+			}
+			return result, nil
+		}
+		dir, commit, cleanup, err := Checkout(ctx, repository, sha, selected, false)
 		if err != nil {
 			return nil, invalid(err)
 		}
@@ -122,7 +135,11 @@ func (s *Library) ImportDirectories(ctx context.Context, repositoryURL, ref, sha
 		if root == "" {
 			dir, err = LocalDirectory(path)
 		} else {
-			dir, err = Within(root, path)
+			if !validGitPath(path) {
+				err = ErrInvalid
+			} else {
+				dir, err = Within(root, path)
+			}
 			source.Path = filepath.ToSlash(filepath.Clean(path))
 			if source.Path == "." {
 				source.Path = ""
@@ -272,7 +289,7 @@ func (s *Library) CreateVersion(ctx context.Context, skillID, path, ref, commitS
 		if !CommitPattern.MatchString(commitSHA) {
 			return model.SkillVersionSnapshot{}, ErrInvalid
 		}
-		root, commit, cleanup, err := Checkout(ctx, skill.RepositoryUrl, commitSHA)
+		root, commit, cleanup, err := Checkout(ctx, skill.RepositoryUrl, commitSHA, []string{skill.RepositoryPath}, false)
 		if err != nil {
 			return model.SkillVersionSnapshot{}, invalid(err)
 		}

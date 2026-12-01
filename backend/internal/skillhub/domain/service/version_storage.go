@@ -194,7 +194,7 @@ func (s *Library) Repair(ctx context.Context, skillID, versionID string) error {
 		return ErrConflict
 	}
 
-	root, _, cleanup, err := Checkout(ctx, repository, row.CommitSha)
+	root, _, cleanup, err := Checkout(ctx, repository, row.CommitSha, []string{path}, false)
 	if err != nil {
 		return invalid(err)
 	}

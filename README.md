@@ -11,7 +11,7 @@ skillhub 是单机 Skill 技能库。直接导入或导出完整文件夹，也�
 open .fino/desktop/darwin-amd64/skillhub-0.1.0-amd64.dmg
 ```
 
-脚本使用 Go 1.27.4 和 MyGo v0.10.0，同时生成 `skillhub.app` 和 `.dmg`。打开磁盘映像，将 skillhub 拖到「应用程序」，推出磁盘后从「应用程序」启动。应用随包提供前端和本地 Go 服务，运行时可以直接从 Finder 启动。数据库和快照保存在 `~/Library/Application Support/SkillHub/`，日志在 `~/Library/Logs/SkillHub/app.log`。已有技能库可以通过备份 ZIP 导入。GitHub 收录需要本机 Git 和网络。仓库中其他目录使用 Git LFS 不影响扫描和收录；如果所选技能本身包含 LFS 文件，请先手动获取完整文件，再通过目录导入。
+脚本使用 Go 1.27.4 和 MyGo v0.10.0，同时生成 `skillhub.app` 和 `.dmg`。打开磁盘映像，将 skillhub 拖到「应用程序」，推出磁盘后从「应用程序」启动。应用随包提供前端和本地 Go 服务，运行时可以直接从 Finder 启动。数据库和快照保存在 `~/Library/Application Support/SkillHub/`，日志在 `~/Library/Logs/SkillHub/app.log`。已有技能库可以通过备份 ZIP 导入。GitHub 收录需要本机 Git 2.35 或更高版本和网络，使用部分克隆和稀疏检出按需获取文件。仓库中其他目录使用 Git LFS 不影响扫描和收录；如果所选技能本身包含 LFS 文件，请先手动获取完整文件，再通过目录导入。
 
 推送形如 `v1.2.3` 的标签后，GitHub Actions 会先运行 Go 测试，再构建 Intel 版 DMG，并将其和 SHA-256 校验文件发布到当前仓库的 GitHub Release。发布版本号取自标签，工作流使用仓库默认的 `GITHUB_TOKEN`，无需配置额外的发布令牌。已发布的版本不会被重跑覆盖；失败后可以重跑以完成尚未发布的草稿。首次使用前需将工作流文件推送到 GitHub：
 
