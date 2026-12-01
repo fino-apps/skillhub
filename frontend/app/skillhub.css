@@ -650,6 +650,7 @@
 .project-name-row > input { flex: 1; border-radius: 0 6px 6px 0; }
 .project-icon-trigger { display: grid; flex: none; place-items: center; width: 44px; min-height: 38px; padding: 0; border: 1px solid var(--line); border-right: 0; border-radius: 6px 0 0 6px; background: var(--surface-muted); color: var(--text); }
 .project-icon-trigger:hover { background: var(--surface-recessed); }
+.project-icon-trigger img { width: 20px; height: 20px; object-fit: contain; }
 .skillhub-dialog.project-icon-dialog { position: fixed; inset: auto; margin: 0; width: min(440px, calc(100% - 32px)); }
 .project-icon-dialog::backdrop { background: transparent; }
 .project-icon-dialog .dialog-header { position: absolute; top: 8px; right: 8px; padding: 0; border: 0; background: transparent; }
@@ -657,7 +658,8 @@
 .project-icon-dialog .dialog-body { padding: 12px 16px 16px; }
 .project-icon-panel { display: grid; gap: 10px; }
 .project-icon-panel > input { width: 100%; }
-.project-icon-tabs { display: flex; gap: 4px; }
+.project-icon-tabs { display: flex; gap: 4px; padding-right: 34px; }
+.project-icon-tabs .project-icon-reset { margin-left: auto; color: var(--muted); font-size: 12px; }
 .project-icon-tabs button, .project-icon-grid button { display: grid; place-items: center; min-width: 0; min-height: 34px; padding: 6px; border: 0; border-radius: 6px; background: transparent; color: var(--text); }
 .project-icon-grid button { color: inherit; }
 .project-icon-tabs button[aria-pressed="true"], .project-icon-grid button[aria-pressed="true"], .project-icon-tabs button:hover, .project-icon-grid button:hover { background: var(--surface-muted); }
@@ -670,9 +672,6 @@
 .project-directory-heading { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
 .project-directory-heading span { flex: 1; }
 .project-directory-heading button { flex: none; }
-.workspace-directory-row { display: flex; gap: 8px; min-width: 0; }
-.workspace-directory-row input { flex: 1; }
-.workspace-directory-row button { flex: none; }
 .workspace-editor-actions { justify-content: flex-end; }
 @media (max-width: 720px) {
   .workspace-mobile-switch { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 20px; }

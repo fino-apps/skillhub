@@ -17,3 +17,7 @@ export const userPresets = [
   { name: "Junie", path: ".junie/skills", icon: junieIcon },
   { name: "Pi", path: ".pi/agent/skills", icon: piIcon, monochrome: true },
 ] as const;
+
+export function findUserPreset(item: { name: string; path: string }) {
+  return userPresets.find((entry) => item.path.replace(/\/+$/, "").endsWith(`/${entry.path}`) || item.name === entry.name);
+}
