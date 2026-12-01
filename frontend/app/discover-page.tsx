@@ -79,6 +79,9 @@ export default function DiscoverPage() {
   return <main className="skillhub-shell library-shell discover-shell">
     <div className="library-toolbar">
       <h1 className="library-heading">发现</h1>
+
+    </div>
+    <div className="library-filter-bar">
       <label className="skillhub-search">
         <Search size={17} strokeWidth={1.7} aria-hidden="true" /><span className="sr-only">搜索 skills.sh</span>
         <input type="search" placeholder="搜索 skills.sh 技能…" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -89,12 +92,10 @@ export default function DiscoverPage() {
           {discoveryBoards.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
       </label>
-      <div className="discover-meta">
-        <div className="library-filter-status" role="status">{searchState === "ready" && <span>已加载 {results.length} 项</span>}</div>
-        <div className="discover-recommendations" aria-label="推荐仓库">
-          <button type="button" className="discover-recommendation" onClick={() => selectSource("https://github.com/vercel-labs/agent-skills")} aria-label="导入 Vercel Agent Skills">Vercel Skills</button>
-          <button type="button" className="discover-recommendation" onClick={() => selectSource("https://github.com/anthropics/skills")} aria-label="导入 Anthropic Skills">Anthropic Skills</button>
-        </div>
+      <div className="library-filter-status" role="status">{searchState === "ready" && <span>已加载 {results.length} 项</span>}</div>
+      <div className="discover-recommendations" aria-label="推荐仓库">
+        <button type="button" className="discover-recommendation" onClick={() => selectSource("https://github.com/vercel-labs/agent-skills")} title="Vercel Skills" aria-label="导入 Vercel Agent Skills">Vercel Skills</button>
+        <button type="button" className="discover-recommendation" onClick={() => selectSource("https://github.com/anthropics/skills")} title="Anthropic Skills" aria-label="导入 Anthropic Skills">Anthropic Skills</button>
       </div>
       <div className="library-actions library-import-actions discover-actions">
         {selected.size > 0 && <button type="button" onClick={() => setBatch(results.filter((skill) => selected.has(skill.id)))}>批量导入 {selected.size} 项</button>}

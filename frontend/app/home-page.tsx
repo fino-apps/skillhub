@@ -85,6 +85,8 @@ function LibraryToolbar({ params, facets, onChange, status, children }: {
   return <>
     <div className="library-toolbar">
       <h1 id="skill-library-heading" className="library-heading" tabIndex={-1}>技能库</h1>
+    </div>
+    <div className="library-filter-bar">
       <label className="skillhub-search">
         <Search size={17} strokeWidth={1.7} aria-hidden="true" /><span className="sr-only">搜索 Skill</span>
         <input type="search" name="q" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
@@ -188,7 +190,7 @@ export default function HomePage() {
     const filter = {
       keyword: params.get("q") ?? "", sourceKeys: params.getAll("sourceKey").filter(Boolean),
       categories: params.getAll("category").filter(Boolean).map((value) => value.slice(2)),
-      tags: params.getAll("tag").filter(Boolean).map((value) => value.slice(2)), pageSize: 40,
+      tags: params.getAll("tag").filter(Boolean).map((value) => value.slice(2)), pageSize: 30,
     };
     if (emptySelection) {
       setResults({ scope, skills: [], token: "" });
