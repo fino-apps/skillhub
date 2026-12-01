@@ -73,13 +73,13 @@ export default function DiscoverPage() {
   }
 
   const searching = Boolean(query.trim());
+  const boardLabel = discoveryBoards.find((item) => item.value === board)?.label;
   const selectable = results.filter((skill) => isGitHubSource(skill.source));
   const allSelected = selectable.length > 0 && selectable.every((skill) => selected.has(skill.id));
 
   return <main className="skillhub-shell library-shell discover-shell">
     <div className="library-toolbar">
-      <h1 className="library-heading">发现</h1>
-
+      <h1 className="library-heading">发现 / {searching ? "搜索结果" : boardLabel}</h1>
     </div>
     <div className="library-filter-bar">
       <label className="skillhub-search">
@@ -87,7 +87,7 @@ export default function DiscoverPage() {
         <input type="search" placeholder="搜索 skills.sh 技能…" value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
       <label className="library-facet discover-board" data-active={board !== "all-time" || undefined}>
-        <span className="library-facet-text" aria-hidden="true">{searching ? "搜索结果" : discoveryBoards.find((item) => item.value === board)?.label}</span>
+        <span className="library-facet-text" aria-hidden="true">{searching ? "搜索结果" : boardLabel}</span>
         <select aria-label="榜单" value={board} disabled={searching} onChange={(event) => setSearchParams({ board: event.target.value })}>
           {discoveryBoards.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>

@@ -179,7 +179,9 @@ export default function WorkspacePage() {
   }
 
   return <main className="skillhub-shell library-shell workspace-shell">
-    <div className="library-toolbar workspace-page-heading"><h1 className="library-heading">工作区</h1></div>
+    <div className="library-toolbar workspace-page-heading">
+      <h1 className="library-heading">工作区 / {selected.scope === "user" ? "用户区" : "项目"} / {selected.name}</h1>
+    </div>
     {storageError && <p className="skillhub-alert" role="alert">无法保存工作区记录，请检查浏览器存储权限。</p>}
     <div className="workspace-mobile-switch">
       <label>工作区<select value={state.selected} onChange={(event) => setState((previous) => ({ ...previous, selected: event.target.value }))}>
@@ -191,8 +193,10 @@ export default function WorkspacePage() {
     </div>
     <div className="workspace-layout">
       <section className="workspace-detail" aria-label="工作区详情">
-        <div className="workspace-detail-heading"><nav className="workspace-breadcrumb" aria-label="面包屑导航"><span>工作区</span><span aria-hidden="true">/</span><span aria-current="page">{selected.name}</span></nav><div className="workspace-actions">{!builtIn && <button className="secondary" type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>{selected.path ? "编辑" : "设置目录"}</button>}{!builtIn && <button className="secondary" type="button" onClick={remove}>移除</button>}<button type="button" disabled={busy || (defaultWorkspace ? userLoading : !selected.path)} onClick={() => void scan()}>{busy || (defaultWorkspace && userLoading) ? "扫描中…" : defaultWorkspace || result ? "重新扫描" : "扫描"}</button></div></div>
-        <p className="workspace-target">目标目录：{selectedPath ? <code>{selectedPath}</code> : defaultWorkspace ? userError ? "无法获取目录" : "正在获取目录" : "尚未设置，请点击设置目录"}</p>
+        <div className="workspace-detail-heading">
+          <p className="workspace-target">目标目录：{selectedPath ? <code>{selectedPath}</code> : defaultWorkspace ? userError ? "无法获取目录" : "正在获取目录" : "尚未设置，请点击设置目录"}</p>
+          <div className="workspace-actions">{!builtIn && <button className="secondary" type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>{selected.path ? "编辑" : "设置目录"}</button>}{!builtIn && <button className="secondary" type="button" onClick={remove}>移除</button>}<button type="button" disabled={busy || (defaultWorkspace ? userLoading : !selected.path)} onClick={() => void scan()}>{busy || (defaultWorkspace && userLoading) ? "扫描中…" : defaultWorkspace || result ? "重新扫描" : "扫描"}</button></div>
+        </div>
         {feedback && !editing && <p className="skillhub-alert" role="alert">{feedback}</p>}
         {notice && !editing && <p className="workspace-notice" role="status">{notice}</p>}
         {defaultWorkspace && userError && <p className="skillhub-alert" role="alert">{userError}</p>}

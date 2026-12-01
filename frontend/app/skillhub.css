@@ -168,7 +168,7 @@
 .library-toolbar:has(+ .library-filter-bar) > .library-heading { flex-basis: auto; margin-bottom: 0; }
 .library-filter-bar { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); background: var(--background); }
 .library-filter-bar > .skillhub-search { flex: 1 1 140px; min-width: 0; max-inline-size: 320px; height: 36px; }
-.library-toolbar.workspace-page-heading > .library-heading { margin-bottom: 22px; }
+.library-toolbar.workspace-page-heading > .library-heading { flex: 1 1 180px; min-width: 0; margin-bottom: 0; white-space: normal; overflow-wrap: anywhere; }
 .library-import-actions { gap: 8px; margin-inline-start: auto; }
 .discover-recommendations { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
 .skillhub-shell .discover-recommendation { min-height: 30px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 13px; white-space: nowrap; }
@@ -642,9 +642,8 @@
 .workspace-layout { margin-top: 22px; }
 .workspace-mobile-switch { display: none; }
 .workspace-detail { min-width: 0; }
-.workspace-detail-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 12px; }
-.workspace-detail-heading h2 { margin: 0; font-size: 18px; }
-.workspace-detail-heading p, .workspace-target { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.workspace-detail-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.workspace-target { min-width: 0; margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .workspace-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .workspace-actions button { padding-inline: 12px; }
 .workspace-editor-form { display: grid; gap: 14px; }
