@@ -350,7 +350,7 @@ p {
 .workspace-nav-toggle svg { width: 16px; height: 16px; transition: transform 150ms ease; }
 .workspace-nav-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
 .workspace-nav-list { max-height: min(48vh, 420px); overflow-y: auto; margin: 2px 0 6px; padding: 0 0 2px 16px; }
-.workspace-nav-group { display: flex; align-items: center; padding: 8px 0 2px; }
+.workspace-nav-group { display: flex; align-items: center; }
 .workspace-nav-group-toggle { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 28px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: var(--text); font-size: 12px; text-align: left; }
 .workspace-nav-group-toggle:hover { background: var(--sidebar-active); }
 .workspace-nav-group-icon { display: grid; flex: none; place-items: center; width: 16px; height: 16px; }
@@ -359,7 +359,6 @@ p {
 .workspace-nav-group-toggle:is(:hover, :focus-visible) .workspace-nav-group-icon svg:first-child { visibility: hidden; }
 .workspace-nav-group-toggle:is(:hover, :focus-visible) .workspace-nav-group-arrow { visibility: visible; }
 .workspace-nav-group-toggle[aria-expanded="true"] .workspace-nav-group-arrow { transform: rotate(90deg); }
-.workspace-nav-group-project { margin-top: 8px; border-top: 1px solid var(--line); }
 .workspace-nav-group-project a { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 5px; color: var(--muted); font-size: 17px; line-height: 1; text-decoration: none; }
 .workspace-nav-group-project a:hover { background: var(--sidebar-active); color: var(--text); }
 .workspace-nav-item { display: block; min-width: 0; padding: 7px 10px; border-radius: 5px; color: var(--muted); font-size: 13px; line-height: 1.35; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
