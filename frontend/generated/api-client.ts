@@ -357,10 +357,6 @@ export function exportLibrary(payload: ApiRequest = {}, options: ApiRequestOptio
   return requestApi<Blob>(apiRoutes.exportLibrary, payload, options);
 }
 
-export function importLibrary<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
-  return requestApi<TResponse>(apiRoutes.importLibrary, payload, options);
-}
-
 export function previewLibraryImport<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.previewLibraryImport, payload, options);
 }

@@ -171,7 +171,7 @@ export default function HomePage() {
   useEffect(() => {
     const controller = new AbortController();
     void listFacets<Facets>({}, { signal: controller.signal }).then((result) => {
-      if (!controller.signal.aborted) setFacets({ ...result, sourceNames: result.sourceNames ?? [] });
+      if (!controller.signal.aborted) setFacets(result);
     }, () => {});
     return () => controller.abort();
   }, [refresh, libraryRevision]);

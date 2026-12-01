@@ -20,8 +20,8 @@ type SkillFilter struct {
 type SourceOption struct{ Key, Label string }
 
 type Facets struct {
-	Categories, Sources, Tags, SourceNames []string
-	SourceOptions                          []SourceOption
+	Categories, Tags []string
+	SourceOptions    []SourceOption
 }
 
 type WorkspaceLink struct {

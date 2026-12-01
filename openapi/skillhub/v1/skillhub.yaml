@@ -131,27 +131,6 @@ paths:
               schema:
                 type: string
                 format: binary
-    post:
-      operationId: ImportLibrary
-      requestBody:
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              properties:
-                file:
-                  type: string
-                  format: binary
-              required:
-                - file
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/skillhub.v1.ImportLibraryResponse'
   /skillhub/v1/library/backup:commit:
     post:
       operationId: CommitLibraryImport
@@ -943,27 +922,14 @@ components:
       title: skillhub.v1.CommitUploadRequest
       type: object
       properties:
-        category:
-          description: 整理信息仅应用到本批新收录的 Skill。
-          type: string
-          maxLength: 128
         directoryUpload:
           description: 浏览器选择目录后打包上传时为 true。
           type: boolean
         makeDefault:
           type: boolean
-        notes:
-          type: string
-          maxLength: 4096
-        purpose:
-          type: string
-          maxLength: 240
+        metadata:
+          $ref: '#/components/schemas/skillhub.v1.ImportMetadata'
         skillPaths:
-          type: array
-          items:
-            type: string
-          maxItems: 100
-        tags:
           type: array
           items:
             type: string
@@ -974,12 +940,6 @@ components:
         uploadId:
           type: string
           format: uuid
-        upstreamName:
-          type: string
-          maxLength: 120
-        upstreamUrl:
-          type: string
-          maxLength: 2048
       required:
         - uploadId
         - skillPaths
@@ -1402,41 +1362,40 @@ components:
           type: string
         path:
           type: string
-    skillhub.v1.ImportLibraryRequest:
-      title: skillhub.v1.ImportLibraryRequest
-      type: object
-      properties:
-        file:
-          type: string
-          format: byte
-    skillhub.v1.ImportLibraryResponse:
-      title: skillhub.v1.ImportLibraryResponse
-      type: object
-      properties:
-        addedCount:
-          type: integer
-          format: int32
-        existingCount:
-          type: integer
-          format: int32
-    skillhub.v1.ImportSkillRequest:
-      title: skillhub.v1.ImportSkillRequest
+    skillhub.v1.ImportMetadata:
+      title: skillhub.v1.ImportMetadata
       type: object
       properties:
         category:
-          description: 整理信息仅应用到本批新收录的 Skill。
           type: string
           maxLength: 128
-        commitSha:
-          type: string
-          minLength: 40
-          maxLength: 40
         notes:
           type: string
           maxLength: 4096
         purpose:
           type: string
           maxLength: 240
+        tags:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+        upstreamName:
+          type: string
+          maxLength: 120
+        upstreamUrl:
+          type: string
+          maxLength: 2048
+    skillhub.v1.ImportSkillRequest:
+      title: skillhub.v1.ImportSkillRequest
+      type: object
+      properties:
+        commitSha:
+          type: string
+          minLength: 40
+          maxLength: 40
+        metadata:
+          $ref: '#/components/schemas/skillhub.v1.ImportMetadata'
         repositoryUrl:
           description: 本地收录时仓库字段留空，skill_paths 为本机绝对路径。
           type: string
@@ -1449,17 +1408,6 @@ components:
         sourceRef:
           type: string
           maxLength: 200
-        tags:
-          type: array
-          items:
-            type: string
-          maxItems: 100
-        upstreamName:
-          type: string
-          maxLength: 120
-        upstreamUrl:
-          type: string
-          maxLength: 2048
       required:
         - skillPaths
     skillhub.v1.ImportSkillResponse:
@@ -1502,18 +1450,10 @@ components:
           type: array
           items:
             type: string
-        sourceNames:
-          type: array
-          items:
-            type: string
         sourceOptions:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.SourceOption'
-        sources:
-          type: array
-          items:
-            type: string
         tags:
           type: array
           items:

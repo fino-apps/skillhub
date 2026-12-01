@@ -178,7 +178,7 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
     setError("");
     try {
       const metadata = skillId ? {} : readImportMetadata(form);
-      const reply = await commitUpload<ImportResult>({ uploadId, skillPaths: selected, targetSkillId: skillId, directoryUpload: directory, ...metadata });
+      const reply = await commitUpload<ImportResult>({ uploadId, skillPaths: selected, targetSkillId: skillId, directoryUpload: directory, metadata });
       const failed = new Set(reply.failures?.map(({ path }) => path ?? "") ?? []);
       const remaining = items.filter((item) => !selected.includes(item.path ?? "") || failed.has(item.path ?? ""));
       setItems(remaining);

@@ -70,7 +70,7 @@ docker compose --env-file deploy/compose/.env \
 - **安装命令**。详情页生成的命令会从当前 skillhub 地址下载 ZIP，在目标机器上需要 `curl` 和 `unzip`。直接调用安装命令 API 时，运行前设置 `SKILLHUB_URL` 为可访问的服务地址，例如 `http://127.0.0.1:8082`。
 - **整理**。按名称、用途、来源、分类和标签查找。多选可批量修改分类和标签，或确认后删除所选 Skill 及其已保存版本。详情页的「… → 合并到其他 Skill」可预览版本变动，确认后保留选定主条目并移除当前重复条目。预览后条目或版本发生变化时需要重新预览。旧收录来源随主条目保留，并随整库备份恢复。
 
-备份下载使用 `GET /skillhub/v1/library/backup`。交互式恢复先向 `POST /skillhub/v1/library/backup:preview` 的 multipart `file` 字段上传 ZIP，再向 `POST /skillhub/v1/library/backup:commit` 提交返回的 `uploadId` 和逐条选择。原 `POST /skillhub/v1/library/backup` 仍可直接导入并跳过已有条目。库内合并先调用 `POST /skillhub/v1/skills/{skill_id}:previewMerge`，再向 `POST /skillhub/v1/skills/{skill_id}:merge` 提交相同目标和预览返回的 `revision`。
+备份下载使用 `GET /skillhub/v1/library/backup`。交互式恢复先向 `POST /skillhub/v1/library/backup:preview` 的 multipart `file` 字段上传 ZIP，再向 `POST /skillhub/v1/library/backup:commit` 提交返回的 `uploadId` 和逐条选择。库内合并先调用 `POST /skillhub/v1/skills/{skill_id}:previewMerge`，再向 `POST /skillhub/v1/skills/{skill_id}:merge` 提交相同目标和预览返回的 `revision`。
 
 批量删除接口为 `POST /skillhub/v1/skills:batchDelete`，请求体格式为 `{"skillIds":["01900000-0000-7000-8000-000000000001"]}`。每次提交 1–100 个 Skill ID，重复 ID 只处理一次，任一 ID 不存在时整批回滚。
 

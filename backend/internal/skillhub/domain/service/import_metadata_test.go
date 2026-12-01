@@ -121,20 +121,19 @@ func TestDirectorySourcesShareLibraryFilter(t *testing.T) {
 
 	facets, err := library.Facets(ctx)
 	require.NoError(t, err)
-	require.Equal(t, []string{"folder", "github"}, facets.Sources)
-	require.Equal(t, []string{"GitHub", "本机目录"}, facets.SourceNames)
+	require.Equal(t, []domainrepo.SourceOption{{Key: "none:", Label: "未标注"}}, facets.SourceOptions)
 
 	_, err = library.ReplaceMetadata(ctx, ids["directory_upload"], Metadata{UpstreamName: "github"})
 	require.NoError(t, err)
 	facets, err = library.Facets(ctx)
 	require.NoError(t, err)
-	require.Equal(t, []string{"GitHub", "github", "本机目录"}, facets.SourceNames)
+	require.ElementsMatch(t, []domainrepo.SourceOption{{Key: "none:", Label: "未标注"}, {Key: "name:github", Label: "github"}}, facets.SourceOptions)
 
 	_, err = library.ReplaceMetadata(ctx, ids["directory_upload"], Metadata{})
 	require.NoError(t, err)
 	facets, err = library.Facets(ctx)
 	require.NoError(t, err)
-	require.Equal(t, []string{"GitHub", "本机目录"}, facets.SourceNames)
+	require.Equal(t, []domainrepo.SourceOption{{Key: "none:", Label: "未标注"}}, facets.SourceOptions)
 }
 
 func TestSourceOptionsUseRepositoryIdentity(t *testing.T) {

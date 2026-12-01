@@ -828,26 +828,6 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
-			MethodName:  "ImportLibrary",
-			BindingName: "ImportLibrary",
-			Method:      "POST",
-			Path:        "/skillhub/v1/library/backup",
-		}
-		router.Methods(route.Method).Path(route.Path).Handler(
-			httpmw.WrapRoute(
-				route,
-				httptransport.NewServer(
-					endpoints.ImportLibraryEndpoint,
-					DecodeHTTPImportLibraryRequest,
-					encodeResponse,
-					serverOptions...,
-				),
-			),
-		)
-	}
-
-	{
-		route := httpmw.Route{
 			MethodName:  "PreviewLibraryImport",
 			BindingName: "PreviewLibraryImport",
 			Method:      "POST",
@@ -2057,26 +2037,6 @@ func DecodeHTTPExportLibraryRequest(_ context.Context, r *http.Request) (interfa
 	if err != nil && !core.IsNotFoundError(err) {
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the includeWorkspaceLinks query parameter")
 	}
-
-	return &req, nil
-}
-
-// DecodeHTTPImportLibraryRequest is a transport/http.DecodeRequestFunc that
-// decodes a JSON-encoded importlibrary request from the HTTP request
-// body. Primarily useful in a server.
-func DecodeHTTPImportLibraryRequest(_ context.Context, r *http.Request) (interface{}, error) {
-	var req pb.ImportLibraryRequest
-	file, err := readMultipartHTTPFile(r, "file", 268435456)
-	if err != nil {
-		return nil, err
-	}
-	req.File = file
-
-	pathParams := mux.Vars(r)
-	_ = pathParams
-
-	queryParams := core.NewUrlQueryFrom(r.URL.Query())
-	_ = queryParams
 
 	return &req, nil
 }

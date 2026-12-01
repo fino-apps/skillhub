@@ -243,7 +243,14 @@ func (s skillhubServer) PreviewImport(ctx context.Context, in *pb.PreviewImportR
 	}, nil
 }
 
-// ImportSkill implements Interface. fino:req-fields 1=RepositoryUrl,2=SourceRef,3=CommitSha,4=SkillPaths,5=Category,6=Tags,7=Purpose,8=Notes,9=UpstreamUrl,10=UpstreamName
+func importMetadata(input *pb.ImportMetadata) service.Metadata {
+	return service.Metadata{
+		Category: input.GetCategory(), Tags: input.GetTags(), Purpose: input.GetPurpose(),
+		Notes: input.GetNotes(), UpstreamName: input.GetUpstreamName(), UpstreamURL: input.GetUpstreamUrl(),
+	}
+}
+
+// ImportSkill implements Interface. fino:req-fields 1=RepositoryUrl,2=SourceRef,3=CommitSha,4=SkillPaths,11=Metadata
 func (s skillhubServer) ImportSkill(ctx context.Context, in *pb.ImportSkillRequest) (*pb.ImportSkillResponse, error) {
 	logs.Ctx(ctx).Debugw("ImportSkill")
 	if in == nil {
@@ -251,10 +258,7 @@ func (s skillhubServer) ImportSkill(ctx context.Context, in *pb.ImportSkillReque
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	metadata := service.Metadata{
-		Category: in.GetCategory(), Tags: in.GetTags(), Purpose: in.GetPurpose(),
-		Notes: in.GetNotes(), UpstreamName: in.GetUpstreamName(), UpstreamURL: in.GetUpstreamUrl(),
-	}
+	metadata := importMetadata(in.GetMetadata())
 	result, err := s.library.ImportDirectories(ctx, in.GetRepositoryUrl(), in.GetSourceRef(), in.GetCommitSha(), in.GetSkillPaths(), metadata)
 	if err != nil {
 		return nil, rpcError(ctx, "ImportSkill", err)
@@ -447,8 +451,6 @@ func (s skillhubServer) ListFacets(ctx context.Context, in *pb.ListFacetsRequest
 	}
 	return &pb.ListFacetsResponse{
 		Categories:    result.Categories,
-		Sources:       result.Sources,
-		SourceNames:   result.SourceNames,
 		SourceOptions: options,
 		Tags:          result.Tags,
 	}, nil
@@ -503,7 +505,7 @@ func (s skillhubServer) UploadZip(ctx context.Context, in *pb.UploadZipRequest) 
 	}, nil
 }
 
-// CommitUpload implements Interface. fino:req-fields 1=UploadId,2=SkillPaths,3=TargetSkillId,4=MakeDefault,5=Category,6=Tags,7=Purpose,8=Notes,9=UpstreamUrl,10=DirectoryUpload,11=UpstreamName
+// CommitUpload implements Interface. fino:req-fields 1=UploadId,2=SkillPaths,3=TargetSkillId,4=MakeDefault,10=DirectoryUpload,12=Metadata
 func (s skillhubServer) CommitUpload(ctx context.Context, in *pb.CommitUploadRequest) (*pb.ImportSkillResponse, error) {
 	logs.Ctx(ctx).Debugw("CommitUpload")
 	if in == nil {
@@ -511,10 +513,7 @@ func (s skillhubServer) CommitUpload(ctx context.Context, in *pb.CommitUploadReq
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	metadata := service.Metadata{
-		Category: in.GetCategory(), Tags: in.GetTags(), Purpose: in.GetPurpose(),
-		Notes: in.GetNotes(), UpstreamName: in.GetUpstreamName(), UpstreamURL: in.GetUpstreamUrl(),
-	}
+	metadata := importMetadata(in.GetMetadata())
 	result, err := s.library.ImportArchive(ctx, in.GetUploadId(), in.GetTargetSkillId(), in.GetSkillPaths(), service.ArchiveImportOptions{
 		MakeDefault: in.GetMakeDefault(), DirectoryUpload: in.GetDirectoryUpload(), Metadata: metadata,
 	})
@@ -602,27 +601,6 @@ func (s skillhubServer) ExportLibrary(ctx context.Context, in *pb.ExportLibraryR
 	return &pb.ExportLibraryResponse{
 		Archive:  &httpbody.HttpBody{Data: data, ContentType: "application/zip"},
 		Filename: "skillhub-backup.zip",
-	}, nil
-}
-
-// ImportLibrary implements Interface. fino:req-fields 1=File
-func (s skillhubServer) ImportLibrary(ctx context.Context, in *pb.ImportLibraryRequest) (*pb.ImportLibraryResponse, error) {
-	logs.Ctx(ctx).Debugw("ImportLibrary")
-	if in == nil {
-		logs.Ctx(ctx).Warnw("invalid import_library request", "reason", "request_missing")
-		return nil, errcode.NewSkillhubRequestMissing()
-	}
-
-	result, err := s.library.ImportBackup(ctx, in.GetFile())
-	if err != nil {
-		return nil, rpcError(ctx, "ImportLibrary", err)
-	}
-
-	logs.Ctx(ctx).Infow("ImportLibrary succeeded", "added_count", result.Added, "existing_count", result.Existing)
-
-	return &pb.ImportLibraryResponse{
-		AddedCount:    result.Added,
-		ExistingCount: result.Existing,
 	}, nil
 }
 

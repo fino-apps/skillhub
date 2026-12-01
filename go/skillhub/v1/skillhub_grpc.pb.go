@@ -57,7 +57,6 @@ const (
 	SkillhubService_CompareSkills_FullMethodName            = "/skillhub.v1.SkillhubService/CompareSkills"
 	SkillhubService_GetInstallCommand_FullMethodName        = "/skillhub.v1.SkillhubService/GetInstallCommand"
 	SkillhubService_ExportLibrary_FullMethodName            = "/skillhub.v1.SkillhubService/ExportLibrary"
-	SkillhubService_ImportLibrary_FullMethodName            = "/skillhub.v1.SkillhubService/ImportLibrary"
 	SkillhubService_PreviewLibraryImport_FullMethodName     = "/skillhub.v1.SkillhubService/PreviewLibraryImport"
 	SkillhubService_CommitLibraryImport_FullMethodName      = "/skillhub.v1.SkillhubService/CommitLibraryImport"
 	SkillhubService_PreviewSkillMerge_FullMethodName        = "/skillhub.v1.SkillhubService/PreviewSkillMerge"
@@ -105,7 +104,6 @@ type SkillhubServiceClient interface {
 	CompareSkills(ctx context.Context, in *CompareSkillsRequest, opts ...grpc.CallOption) (*CompareSkillsResponse, error)
 	GetInstallCommand(ctx context.Context, in *GetInstallCommandRequest, opts ...grpc.CallOption) (*GetInstallCommandResponse, error)
 	ExportLibrary(ctx context.Context, in *ExportLibraryRequest, opts ...grpc.CallOption) (*ExportLibraryResponse, error)
-	ImportLibrary(ctx context.Context, in *ImportLibraryRequest, opts ...grpc.CallOption) (*ImportLibraryResponse, error)
 	PreviewLibraryImport(ctx context.Context, in *PreviewLibraryImportRequest, opts ...grpc.CallOption) (*PreviewLibraryImportResponse, error)
 	CommitLibraryImport(ctx context.Context, in *CommitLibraryImportRequest, opts ...grpc.CallOption) (*CommitLibraryImportResponse, error)
 	PreviewSkillMerge(ctx context.Context, in *PreviewSkillMergeRequest, opts ...grpc.CallOption) (*VersionMergeSummary, error)
@@ -453,15 +451,6 @@ func (c *skillhubServiceClient) ExportLibrary(ctx context.Context, in *ExportLib
 	return out, nil
 }
 
-func (c *skillhubServiceClient) ImportLibrary(ctx context.Context, in *ImportLibraryRequest, opts ...grpc.CallOption) (*ImportLibraryResponse, error) {
-	out := new(ImportLibraryResponse)
-	err := c.cc.Invoke(ctx, SkillhubService_ImportLibrary_FullMethodName, in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *skillhubServiceClient) PreviewLibraryImport(ctx context.Context, in *PreviewLibraryImportRequest, opts ...grpc.CallOption) (*PreviewLibraryImportResponse, error) {
 	out := new(PreviewLibraryImportResponse)
 	err := c.cc.Invoke(ctx, SkillhubService_PreviewLibraryImport_FullMethodName, in, out, opts...)
@@ -539,7 +528,6 @@ type SkillhubServiceServer interface {
 	CompareSkills(context.Context, *CompareSkillsRequest) (*CompareSkillsResponse, error)
 	GetInstallCommand(context.Context, *GetInstallCommandRequest) (*GetInstallCommandResponse, error)
 	ExportLibrary(context.Context, *ExportLibraryRequest) (*ExportLibraryResponse, error)
-	ImportLibrary(context.Context, *ImportLibraryRequest) (*ImportLibraryResponse, error)
 	PreviewLibraryImport(context.Context, *PreviewLibraryImportRequest) (*PreviewLibraryImportResponse, error)
 	CommitLibraryImport(context.Context, *CommitLibraryImportRequest) (*CommitLibraryImportResponse, error)
 	PreviewSkillMerge(context.Context, *PreviewSkillMergeRequest) (*VersionMergeSummary, error)
@@ -661,9 +649,6 @@ func (UnimplementedSkillhubServiceServer) GetInstallCommand(context.Context, *Ge
 }
 func (UnimplementedSkillhubServiceServer) ExportLibrary(context.Context, *ExportLibraryRequest) (*ExportLibraryResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ExportLibrary not implemented")
-}
-func (UnimplementedSkillhubServiceServer) ImportLibrary(context.Context, *ImportLibraryRequest) (*ImportLibraryResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ImportLibrary not implemented")
 }
 func (UnimplementedSkillhubServiceServer) PreviewLibraryImport(context.Context, *PreviewLibraryImportRequest) (*PreviewLibraryImportResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method PreviewLibraryImport not implemented")
@@ -1356,24 +1341,6 @@ func _SkillhubService_ExportLibrary_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
-func _SkillhubService_ImportLibrary_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ImportLibraryRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(SkillhubServiceServer).ImportLibrary(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: SkillhubService_ImportLibrary_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(SkillhubServiceServer).ImportLibrary(ctx, req.(*ImportLibraryRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _SkillhubService_PreviewLibraryImport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(PreviewLibraryImportRequest)
 	if err := dec(in); err != nil {
@@ -1600,10 +1567,6 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ExportLibrary",
 			Handler:    _SkillhubService_ExportLibrary_Handler,
-		},
-		{
-			MethodName: "ImportLibrary",
-			Handler:    _SkillhubService_ImportLibrary_Handler,
 		},
 		{
 			MethodName: "PreviewLibraryImport",

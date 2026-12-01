@@ -41,10 +41,6 @@ func (b backupArchive) hasSnapshot(version model.SkillVersionSnapshot) bool {
 	return b.snapshot(version) != nil
 }
 
-type BackupImportResult struct {
-	Added, Existing int32
-}
-
 type InvalidBackupSnapshot struct {
 	VersionID model.SkillVersionID
 }
@@ -181,15 +177,6 @@ func parseBackupArchive(input io.ReaderAt, size int64) (backupArchive, error) {
 		return backupArchive{}, invalid(err)
 	}
 	return backupArchive{backupManifest: manifest, files: files}, nil
-}
-
-func (s *Library) ImportBackup(ctx context.Context, data []byte) (BackupImportResult, error) {
-	backup, err := parseBackup(data)
-	if err != nil {
-		return BackupImportResult{}, err
-	}
-	result, err := s.applyBackup(ctx, backup, nil, true)
-	return BackupImportResult{Added: result.Added, Existing: result.Skipped}, err
 }
 
 func (m backupManifest) validate(files map[string]*zip.File) error {

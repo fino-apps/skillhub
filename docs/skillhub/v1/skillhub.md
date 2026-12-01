@@ -658,12 +658,7 @@ POST /skillhub/v1/imports
 | `sourceRef` | `string` |  | 否 |  | 最大长度为 200 |
 | `commitSha` | `string` |  | 否 |  | 最小长度为 40；最大长度为 40 |
 | `skillPaths` | `Array<string>` |  | 是 |  | 最大长度为 100 |
-| `category` | `string` |  | 否 |  | 整理信息仅应用到本批新收录的 Skill。；最大长度为 128 |
-| `tags` | `Array<string>` |  | 否 |  | 最大长度为 100 |
-| `purpose` | `string` |  | 否 |  | 最大长度为 240 |
-| `notes` | `string` |  | 否 |  | 最大长度为 4096 |
-| `upstreamUrl` | `string` |  | 否 |  | 最大长度为 2048 |
-| `upstreamName` | `string` |  | 否 |  | 最大长度为 120 |
+| `metadata` | `skillhub.v1.ImportMetadata` |  | 否 |  | 整理信息仅应用到本批新收录的 Skill。 |
 
 ### 返回值
 
@@ -919,9 +914,7 @@ GET /skillhub/v1/facets
 | 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
 |---|---|---|---|---|---|
 | `categories` | `Array<string>` |  | 否 |  |  |
-| `sources` | `Array<string>` |  | 否 |  |  |
 | `tags` | `Array<string>` |  | 否 |  |  |
-| `sourceNames` | `Array<string>` |  | 否 |  |  |
 | `sourceOptions` | `Array<skillhub.v1.SourceOption>` |  | 否 |  |  |
 
 
@@ -997,13 +990,8 @@ POST /skillhub/v1/uploads/{upload_id}:commit
 | `skillPaths` | `Array<string>` |  | 是 |  | 最大长度为 100 |
 | `targetSkillId` | `string` |  | 否 |  | UUID |
 | `makeDefault` | `boolean` |  | 否 |  |  |
-| `category` | `string` |  | 否 |  | 整理信息仅应用到本批新收录的 Skill。；最大长度为 128 |
-| `tags` | `Array<string>` |  | 否 |  | 最大长度为 100 |
-| `purpose` | `string` |  | 否 |  | 最大长度为 240 |
-| `notes` | `string` |  | 否 |  | 最大长度为 4096 |
-| `upstreamUrl` | `string` |  | 否 |  | 最大长度为 2048 |
 | `directoryUpload` | `boolean` |  | 否 |  | 浏览器选择目录后打包上传时为 true。 |
-| `upstreamName` | `string` |  | 否 |  | 最大长度为 120 |
+| `metadata` | `skillhub.v1.ImportMetadata` |  | 否 |  | 整理信息仅应用到本批新收录的 Skill。 |
 
 ### 返回值
 
@@ -1097,32 +1085,6 @@ GET /skillhub/v1/library/backup
 |---|---|---|---|---|---|
 | `archive` | `google.api.HttpBody` |  | 否 |  |  |
 | `filename` | `string` |  | 否 |  |  |
-
-
-## Import Library
-
-### 请求路径
-
-```http
-POST /skillhub/v1/library/backup
-```
-
-### 请求参数
-
-#### Body 请求对象
-
-| type | description |
-|---|---|
-| `string` |  |
-
-### 返回值
-
-#### 返回对象
-
-| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
-|---|---|---|---|---|---|
-| `addedCount` | `integer` | `Int32` | 否 |  |  |
-| `existingCount` | `integer` | `Int32` | 否 |  |  |
 
 
 ## Preview Library Import
@@ -1341,6 +1303,17 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `repositoryUrl` | `string` |  | 否 |  | 必须是 GitHub HTTPS 仓库地址。 |
 | `skillPath` | `string` |  | 否 |  | 空路径表示 Skill 位于仓库根目录。 |
 | `ref` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.ImportMetadata`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `category` | `string` |  | 否 |  | 最大长度为 128 |
+| `tags` | `Array<string>` |  | 否 |  | 最大长度为 100 |
+| `purpose` | `string` |  | 否 |  | 最大长度为 240 |
+| `notes` | `string` |  | 否 |  | 最大长度为 4096 |
+| `upstreamUrl` | `string` |  | 否 |  | 最大长度为 2048 |
+| `upstreamName` | `string` |  | 否 |  | 最大长度为 120 |
 
 ### `skillhub.v1.ImportFailure`
 

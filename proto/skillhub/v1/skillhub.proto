@@ -168,11 +168,6 @@ service SkillhubService {
     option (fino.http) = {attachment_filename_field: "filename"};
   }
 
-  rpc ImportLibrary(ImportLibraryRequest) returns (ImportLibraryResponse) {
-    option (google.api.http) = {post: "/skillhub/v1/library/backup" body: "file"};
-    option (fino.http) = {multipart: {max_file_bytes: 268435456}};
-  }
-
   rpc PreviewLibraryImport(PreviewLibraryImportRequest) returns (PreviewLibraryImportResponse) {
     option (google.api.http) = {post: "/skillhub/v1/library/backup:preview" body: "file"};
     option (fino.http) = {multipart: {max_file_bytes: 268435456}};
@@ -458,12 +453,18 @@ message ImportSkillRequest {
   string commit_sha = 3 [(fino.validate) = {omitempty: true min: 40 max: 40}];
   repeated string skill_paths = 4 [(fino.validate) = {required: true max: 100}];
   // 整理信息仅应用到本批新收录的 Skill。
-  string category = 5 [(fino.validate) = {omitempty: true max: 128}];
-  repeated string tags = 6 [(fino.validate) = {omitempty: true max: 100}];
-  string purpose = 7 [(fino.validate) = {omitempty: true max: 240}];
-  string notes = 8 [(fino.validate) = {omitempty: true max: 4096}];
-  string upstream_url = 9 [(fino.validate) = {omitempty: true max: 2048}];
-  string upstream_name = 10 [(fino.validate) = {omitempty: true max: 120}];
+  ImportMetadata metadata = 11;
+  reserved 5, 6, 7, 8, 9, 10;
+  reserved "category", "tags", "purpose", "notes", "upstream_url", "upstream_name";
+}
+
+message ImportMetadata {
+  string category = 1 [(fino.validate) = {omitempty: true max: 128}];
+  repeated string tags = 2 [(fino.validate) = {omitempty: true max: 100}];
+  string purpose = 3 [(fino.validate) = {omitempty: true max: 240}];
+  string notes = 4 [(fino.validate) = {omitempty: true max: 4096}];
+  string upstream_url = 5 [(fino.validate) = {omitempty: true max: 2048}];
+  string upstream_name = 6 [(fino.validate) = {omitempty: true max: 120}];
 }
 
 message ImportFailure {
@@ -576,10 +577,10 @@ message ListFacetsRequest {}
 
 message ListFacetsResponse {
   repeated string categories = 1;
-  repeated string sources = 2;
   repeated string tags = 3;
-  repeated string source_names = 4;
   repeated SourceOption source_options = 5;
+  reserved 2, 4;
+  reserved "sources", "source_names";
 }
 
 message SourceOption {
@@ -625,15 +626,12 @@ message CommitUploadRequest {
   repeated string skill_paths = 2 [(fino.validate) = {required: true max: 100}];
   string target_skill_id = 3 [(fino.validate) = {omitempty: true uuid: true}];
   bool make_default = 4;
-  // 整理信息仅应用到本批新收录的 Skill。
-  string category = 5 [(fino.validate) = {omitempty: true max: 128}];
-  repeated string tags = 6 [(fino.validate) = {omitempty: true max: 100}];
-  string purpose = 7 [(fino.validate) = {omitempty: true max: 240}];
-  string notes = 8 [(fino.validate) = {omitempty: true max: 4096}];
-  string upstream_url = 9 [(fino.validate) = {omitempty: true max: 2048}];
   // 浏览器选择目录后打包上传时为 true。
   bool directory_upload = 10;
-  string upstream_name = 11 [(fino.validate) = {omitempty: true max: 120}];
+  // 整理信息仅应用到本批新收录的 Skill。
+  ImportMetadata metadata = 12;
+  reserved 5, 6, 7, 8, 9, 11;
+  reserved "category", "tags", "purpose", "notes", "upstream_url", "upstream_name";
 }
 
 message ExportLibraryRequest {
@@ -643,15 +641,6 @@ message ExportLibraryRequest {
 message ExportLibraryResponse {
   google.api.HttpBody archive = 1;
   string filename = 2;
-}
-
-message ImportLibraryRequest {
-  bytes file = 1;
-}
-
-message ImportLibraryResponse {
-  int32 added_count = 1;
-  int32 existing_count = 2;
 }
 
 message PreviewLibraryImportRequest {

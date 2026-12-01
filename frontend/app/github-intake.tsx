@@ -96,7 +96,7 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
       const result = await importSkill<ImportResult>({
         repositoryUrl: preview.source.repositoryUrl, sourceRef: preview.source.ref,
         commitSha: preview.result.resolvedCommitSha, skillPaths: selected,
-        ...metadata,
+        metadata,
       });
       if (result.failures?.length) {
         setFeedback(result);

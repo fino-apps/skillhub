@@ -272,12 +272,6 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCExportLibraryResponse,
 			serverOptions...,
 		),
-		importLibrary: grpctransport.NewServer(
-			endpoints.ImportLibraryEndpoint,
-			DecodeGRPCImportLibraryRequest,
-			EncodeGRPCImportLibraryResponse,
-			serverOptions...,
-		),
 		previewLibraryImport: grpctransport.NewServer(
 			endpoints.PreviewLibraryImportEndpoint,
 			DecodeGRPCPreviewLibraryImportRequest,
@@ -346,7 +340,6 @@ type grpcServer struct {
 	compareSkills            grpctransport.Handler
 	getInstallCommand        grpctransport.Handler
 	exportLibrary            grpctransport.Handler
-	importLibrary            grpctransport.Handler
 	previewLibraryImport     grpctransport.Handler
 	commitLibraryImport      grpctransport.Handler
 	previewSkillMerge        grpctransport.Handler
@@ -651,14 +644,6 @@ func (s *grpcServer) ExportLibrary(ctx context.Context, req *pb.ExportLibraryReq
 	return rep.(*pb.ExportLibraryResponse), nil
 }
 
-func (s *grpcServer) ImportLibrary(ctx context.Context, req *pb.ImportLibraryRequest) (*pb.ImportLibraryResponse, error) {
-	_, rep, err := s.importLibrary.ServeGRPC(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return rep.(*pb.ImportLibraryResponse), nil
-}
-
 func (s *grpcServer) PreviewLibraryImport(ctx context.Context, req *pb.PreviewLibraryImportRequest) (*pb.PreviewLibraryImportResponse, error) {
 	_, rep, err := s.previewLibraryImport.ServeGRPC(ctx, req)
 	if err != nil {
@@ -952,13 +937,6 @@ func DecodeGRPCExportLibraryRequest(_ context.Context, grpcReq interface{}) (int
 	return req, nil
 }
 
-// DecodeGRPCImportLibraryRequest is a transport/grpc.DecodeRequestFunc that converts a
-// gRPC ImportLibrary request to a user-domain ImportLibrary request. Primarily useful in a server.
-func DecodeGRPCImportLibraryRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
-	req := grpcReq.(*pb.ImportLibraryRequest)
-	return req, nil
-}
-
 // DecodeGRPCPreviewLibraryImportRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC PreviewLibraryImport request to a user-domain PreviewLibraryImport request. Primarily useful in a server.
 func DecodeGRPCPreviewLibraryImportRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -1245,13 +1223,6 @@ func EncodeGRPCGetInstallCommandResponse(_ context.Context, response interface{}
 // user-domain ExportLibrary response to a gRPC ExportLibrary reply. Primarily useful in a server.
 func EncodeGRPCExportLibraryResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.ExportLibraryResponse)
-	return resp, nil
-}
-
-// EncodeGRPCImportLibraryResponse is a transport/grpc.EncodeResponseFunc that converts a
-// user-domain ImportLibrary response to a gRPC ImportLibrary reply. Primarily useful in a server.
-func EncodeGRPCImportLibraryResponse(_ context.Context, response interface{}) (interface{}, error) {
-	resp := response.(*pb.ImportLibraryResponse)
 	return resp, nil
 }
 

@@ -39,15 +39,6 @@ func (r *Library) session(ctx context.Context) *gorm.DB {
 	return r.provider.NewSession(ctx)
 }
 
-const displayedSourceSQL = `COALESCE(NULLIF(TRIM(upstream_name), ''), CASE import_kind
-	WHEN 'folder' THEN '本机目录'
-	WHEN 'directory_upload' THEN '本机目录'
-	WHEN 'github' THEN 'GitHub'
-	WHEN 'zip' THEN 'ZIP'
-	WHEN '' THEN '未知'
-	ELSE import_kind
-END)`
-
 // GitHub repositories are normalized when collected; retain a stable identity
 // independently of the optional, editable display name.
 const normalizedRepositorySQL = `lower(rtrim(trim(repository_url), '/'))`
@@ -175,23 +166,11 @@ func (r *Library) Facets(ctx context.Context) (port.Facets, error) {
 		output *[]string
 	}{
 		{&model.Skill{}, "category", &result.Categories},
-		{&model.Skill{}, "import_kind", &result.Sources},
 		{&model.SkillTag{}, "tag", &result.Tags},
 	} {
 		if err := db.Model(field.model).Where(field.column+" <> ''").Distinct().Order(field.column).Pluck(field.column, field.output).Error; err != nil {
 			return result, err
 		}
-	}
-	for i, source := range result.Sources {
-		if source == "directory_upload" {
-			result.Sources[i] = "folder"
-		}
-	}
-	slices.Sort(result.Sources)
-	result.Sources = slices.Compact(result.Sources)
-	if err := db.Model(&model.Skill{}).Select(displayedSourceSQL+" AS source_name").
-		Distinct().Order("source_name").Pluck("source_name", &result.SourceNames).Error; err != nil {
-		return result, err
 	}
 	var sourceRows []struct{ Key, RepositoryURL, UpstreamName, UpstreamURL string }
 	if err := db.Model(&model.Skill{}).Distinct().Select(sourceKeySQL + " AS key, repository_url, upstream_name, upstream_url").Scan(&sourceRows).Error; err != nil {

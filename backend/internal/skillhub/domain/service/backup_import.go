@@ -282,7 +282,7 @@ func (s *Library) CommitBackupImport(ctx context.Context, uploadID string, choic
 		return result, err
 	}
 
-	result, err = s.applyBackup(ctx, backup, choices, false)
+	result, err = s.applyBackup(ctx, backup, choices)
 	_ = file.Close()
 	if err == nil {
 		_ = os.RemoveAll(filepath.Join(s.uploads, uploadID))
@@ -290,7 +290,7 @@ func (s *Library) CommitBackupImport(ctx context.Context, uploadID string, choic
 	return result, err
 }
 
-func (s *Library) applyBackup(ctx context.Context, backup backupArchive, choices []BackupChoice, skipExisting bool) (BackupCommitResult, error) {
+func (s *Library) applyBackup(ctx context.Context, backup backupArchive, choices []BackupChoice) (BackupCommitResult, error) {
 	var result BackupCommitResult
 	decisions, err := backupDecisions(backup.backupManifest, choices)
 	if err != nil {
@@ -359,15 +359,11 @@ func (s *Library) applyBackup(ctx context.Context, backup backupArchive, choices
 				result.Versions.add(plan.summary)
 			default:
 				targetID, err := importIndependentSkill(tx, skill, versions, tags[id], aliases[id], decision.Action == "add", restore)
-				switch {
-				case err == nil:
-					targets[id] = targetID
-					result.Added++
-				case skipExisting && errors.Is(err, ErrConflict):
-					result.Skipped++
-				default:
+				if err != nil {
 					return err
 				}
+				targets[id] = targetID
+				result.Added++
 			}
 		}
 		for _, link := range backup.WorkspaceLinks {
