@@ -145,7 +145,7 @@
   .compare-files { max-height: 150px; }
 }
 .compare-source select, .batch-metadata select, .compare-preview-toolbar select { height: 36px; padding: 0 10px; font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
-.copy-command { max-height: 260px; padding: 14px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-muted); }
+.copy-command { max-height: 260px; padding: 14px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; font-size: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-recessed); }
 
 
 .skillhub-shell :where(select, .library-facet, .skill-filter > summary) {
@@ -316,7 +316,7 @@
 .library-table .skillhub-entry[data-selected] td { background: var(--surface-muted); }
 .library-table .library-name { display: inline-block; color: var(--text); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
 .library-table .library-name:hover { color: var(--accent-strong); text-decoration: underline; }
-.library-table .skillhub-entry:is(:hover, :focus-within, [data-selected]) a { color: var(--accent-strong); }
+.library-table .skillhub-entry:is(:hover, :focus-within, [data-selected]) a:not(.library-name) { color: var(--accent-strong); }
 .library-purpose { color: var(--muted); overflow-wrap: anywhere; }
 .library-table .library-purpose {
   display: -webkit-box;
@@ -530,6 +530,7 @@
 .skill-markdown :is(th, td) { padding: 6px 10px; border: 1px solid var(--line); text-align: left; }
 .skill-markdown th { background: var(--surface-muted); }
 .skill-markdown a { color: var(--accent); }
+.skill-markdown th a { color: var(--accent-strong); }
 .version-history { padding: 0; margin: 10px 0; list-style: none; font-size: 13px; }
 .version-history > li {
   display: grid;
