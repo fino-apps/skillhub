@@ -206,3 +206,43 @@ func TestSourceOptionsUseRepositoryIdentity(t *testing.T) {
 	_, _, err = library.Skills(ctx, domainrepo.SkillFilter{SourceKey: "none:"}, 1, token)
 	require.ErrorIs(t, err, domainrepo.ErrPageToken)
 }
+
+func TestLibraryMultiSelectFilters(t *testing.T) {
+	ctx := context.Background()
+	library := testSQLiteLibrary(t)
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\n---\n"), 0600))
+	inputs := []Source{
+		{Kind: "github", Repository: "https://github.com/one/skills", InitialMetadata: Metadata{Category: "Docs", Tags: []string{"writing"}}},
+		{Kind: "github", Repository: "https://github.com/two/skills", InitialMetadata: Metadata{Category: "Code", Tags: []string{"coding"}}},
+		{Kind: "zip", InitialMetadata: Metadata{Tags: []string{"other"}}},
+	}
+	ids := make([]string, 0, len(inputs))
+	for _, source := range inputs {
+		version, created, err := library.saveDirectory(ctx, dir, "", source, VersionInput{})
+		require.NoError(t, err)
+		require.True(t, created)
+		ids = append(ids, version.SkillId)
+	}
+	for _, tc := range []struct {
+		name   string
+		filter domainrepo.SkillFilter
+		want   []string
+	}{
+		{"sources", domainrepo.SkillFilter{SourceKeys: []string{"repo:https://github.com/one/skills", "repo:https://github.com/two/skills"}}, ids[:2]},
+		{"categories including uncategorized", domainrepo.SkillFilter{Categories: []string{"Docs", "~"}}, []string{ids[0], ids[2]}},
+		{"any tags", domainrepo.SkillFilter{AnyTags: []string{"writing", "coding"}}, ids[:2]},
+		{"combined", domainrepo.SkillFilter{Categories: []string{"Docs", "Code"}, AnyTags: []string{"writing", "other"}}, ids[:1]},
+		{"legacy tags require all", domainrepo.SkillFilter{Tags: []string{"writing", "coding"}}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			rows, _, err := library.Skills(ctx, tc.filter, 10, "")
+			require.NoError(t, err)
+			var got []string
+			for _, row := range rows {
+				got = append(got, string(row.Skill.ID))
+			}
+			require.ElementsMatch(t, tc.want, got)
+		})
+	}
+}

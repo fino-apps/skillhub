@@ -50,6 +50,9 @@ GET /skillhub/v1/skills
 | `sourceName` | `string` |  | 否 |  | 按列表显示的来源名称精确筛选，优先于 source。；最大长度为 120 |
 | `sourceKey` | `string` |  | 否 |  | 稳定的来源筛选标识，优先于旧的来源筛选字段。；最大长度为 2060 |
 | `category` | `string` |  | 否 |  | 最大长度为 128 |
+| `sourceKeys` | `Array<string>` |  | 否 |  | 同一筛选项内匹配任一值；categories 中的 ~ 表示未分类。 |
+| `categories` | `Array<string>` |  | 否 |  |  |
+| `anyTags` | `Array<string>` |  | 否 |  |  |
 | `pageSize` | `integer` | `Int32` | 否 |  | 最小值为 1；最大值为 100 |
 | `pageToken` | `string` |  | 否 |  | 最大长度为 512 |
 

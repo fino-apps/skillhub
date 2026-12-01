@@ -13,11 +13,12 @@ var (
 )
 
 type SkillFilter struct {
-	Keyword, Category, Source string
-	Tags                      []string
-	Uncategorized             bool
-	SourceName                string `json:",omitempty"`
-	SourceKey                 string `json:",omitempty"`
+	Keyword, Category, Source       string
+	Tags                            []string
+	SourceKeys, Categories, AnyTags []string
+	Uncategorized                   bool
+	SourceName                      string `json:",omitempty"`
+	SourceKey                       string `json:",omitempty"`
 }
 
 type SourceOption struct{ Key, Label string }

@@ -250,6 +250,26 @@ paths:
           schema:
             type: string
             maxLength: 128
+        - name: sourceKeys
+          in: query
+          description: 同一筛选项内匹配任一值；categories 中的 ~ 表示未分类。
+          schema:
+            description: 同一筛选项内匹配任一值；categories 中的 ~ 表示未分类。
+            type: array
+            items:
+              type: string
+        - name: categories
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+        - name: anyTags
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
         - name: pageSize
           in: query
           schema:
@@ -1537,6 +1557,14 @@ components:
       title: skillhub.v1.ListSkillsRequest
       type: object
       properties:
+        anyTags:
+          type: array
+          items:
+            type: string
+        categories:
+          type: array
+          items:
+            type: string
         category:
           type: string
           maxLength: 128
@@ -1558,6 +1586,11 @@ components:
           description: 稳定的来源筛选标识，优先于旧的来源筛选字段。
           type: string
           maxLength: 2060
+        sourceKeys:
+          description: 同一筛选项内匹配任一值；categories 中的 ~ 表示未分类。
+          type: array
+          items:
+            type: string
         sourceName:
           description: 按列表显示的来源名称精确筛选，优先于 source。
           type: string

@@ -201,6 +201,10 @@ message ListSkillsRequest {
   // 稳定的来源筛选标识，优先于旧的来源筛选字段。
   string source_key = 7 [(fino.validate) = {omitempty: true max: 2060}];
   string category = 3 [(fino.validate) = {omitempty: true max: 128}];
+  // 同一筛选项内匹配任一值；categories 中的 ~ 表示未分类。
+  repeated string source_keys = 8;
+  repeated string categories = 9;
+  repeated string any_tags = 10;
 
   int32 page_size = 90 [(fino.validate) = {omitempty: true min: 1 max: 100}];
   string page_token = 91 [(fino.validate) = {omitempty: true max: 512}];

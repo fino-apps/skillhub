@@ -66,7 +66,15 @@ func (r *Library) Skills(ctx context.Context, filter port.SkillFilter, size int,
 		query = query.Where("instr(lower(name), lower(?)) > 0 OR instr(lower(description), lower(?)) > 0 OR instr(lower(purpose), lower(?)) > 0 OR id IN (SELECT skill_id FROM skill_tag WHERE instr(lower(tag), lower(?)) > 0)", value, value, value, value)
 	}
 
-	if filter.Uncategorized || filter.Category != "" {
+	if len(filter.Categories) > 0 {
+		categories := slices.Clone(filter.Categories)
+		for i, category := range categories {
+			if category == "~" {
+				categories[i] = ""
+			}
+		}
+		query = query.Where("category IN ?", categories)
+	} else if filter.Uncategorized || filter.Category != "" {
 		category := filter.Category
 		if filter.Uncategorized {
 			category = ""
@@ -74,7 +82,9 @@ func (r *Library) Skills(ctx context.Context, filter port.SkillFilter, size int,
 		query = query.Where("category = ?", category)
 	}
 
-	if filter.SourceKey != "" {
+	if len(filter.SourceKeys) > 0 {
+		query = query.Where(sourceKeySQL+" IN ?", filter.SourceKeys)
+	} else if filter.SourceKey != "" {
 		query = query.Where(sourceKeySQL+" = ?", filter.SourceKey)
 	} else if filter.SourceName != "" {
 		query = query.Where(displayedSourceSQL+" = ?", filter.SourceName)
@@ -88,6 +98,9 @@ func (r *Library) Skills(ctx context.Context, filter port.SkillFilter, size int,
 
 	for _, tag := range filter.Tags {
 		query = query.Where("id IN (SELECT skill_id FROM skill_tag WHERE tag = ?)", tag)
+	}
+	if len(filter.AnyTags) > 0 {
+		query = query.Where("id IN (SELECT skill_id FROM skill_tag WHERE tag IN ?)", filter.AnyTags)
 	}
 
 	rows, next, err := page[model.Skill](r.cursor, query, "skills", filter, size, token, func(x model.Skill) string { return string(x.ID) })

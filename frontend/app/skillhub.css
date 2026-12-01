@@ -169,7 +169,7 @@
 .library-facets {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) 72px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   flex: none;
   width: min(296px, 100%);
   gap: 8px;
@@ -241,23 +241,19 @@
   box-shadow: 0 8px 24px #0002;
 }
 .skill-filter > .filter-panel {
-  width: max-content;
-  min-width: min(132px, 100%);
-  max-width: min(216px, 100%);
+  width: 260px;
+  max-width: min(260px, 90vw);
   max-height: min(280px, 55vh);
   overflow: auto;
   overscroll-behavior: contain;
   padding: 4px;
 }
-.filter-tags.skill-fields { gap: 2px; }
-.filter-tags label { padding: 6px 8px; border-radius: 4px; overflow-wrap: anywhere; cursor: pointer; }
-.filter-tags label:is(:hover, :focus-within) { background: var(--surface-muted); }
-.filter-tags p { margin: 0; padding: 6px 8px; color: var(--muted); font-size: 13px; }
-.skill-filter > .source-filter-panel { inset-inline: 0 auto; width: 260px; max-width: min(260px, 90vw); }
-.source-filter-panel input { width: 100%; min-width: 0; height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--text); font: inherit; }
-.skillhub-shell .source-filter-panel button { display: block; width: 100%; min-height: 32px; padding: 6px 8px; border: 0; border-radius: 4px; background: transparent; color: var(--text); text-align: left; overflow-wrap: anywhere; font: inherit; }
-.skillhub-shell .source-filter-panel button:is(:hover, :focus-visible, [aria-pressed="true"]) { background: var(--surface-muted); }
-.source-filter-panel p { margin: 0; padding: 8px; color: var(--muted); font-size: 13px; }
+.library-facets .skill-filter:first-child > .filter-panel { inset-inline: 0 auto; }
+.filter-panel input[type="search"] { width: 100%; min-width: 0; height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface); color: var(--text); font: inherit; }
+.skillhub-shell .filter-panel button, .filter-panel .filter-option { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 6px 8px; border: 0; border-radius: 4px; background: transparent; color: var(--text); text-align: left; overflow-wrap: anywhere; font: inherit; cursor: pointer; }
+.skillhub-shell .filter-panel button:is(:hover, :focus-visible, [aria-pressed="true"]), .filter-panel .filter-option:is(:hover, :focus-within) { background: var(--surface-muted); }
+.filter-select-all { border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; font-weight: 600 !important; }
+.filter-panel p { margin: 0; padding: 8px; color: var(--muted); font-size: 13px; }
 .skill-menu-items { display: grid; min-width: max-content; padding: 4px; }
 .skillhub-shell .skill-menu-items :is(button, a) {
   display: block;

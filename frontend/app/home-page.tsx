@@ -1,4 +1,4 @@
-import { Search, X } from "lucide-react";
+import { Search } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, listFacets, listSkills, repairVersion } from "@/generated/api-client";
@@ -24,33 +24,70 @@ function selectedSource(params: URLSearchParams) {
   return params.get("sourceName") || (legacy ? importSourceName(legacy) : "");
 }
 
+function LibraryFilter({ name, options, selected, displayOverride, onChange }: {
+  name: string; options: { value: string; label: string }[]; selected: string[] | null;
+  displayOverride?: string;
+  onChange: (values: string[]) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const selectAll = useRef<HTMLInputElement>(null);
+  const values = selected ?? options.map((option) => option.value);
+  const matches = options.filter(({ label }) => label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
+  const matchedValues = matches.map((option) => option.value);
+  const checkedCount = matchedValues.filter((value) => values.includes(value)).length;
+  const allChecked = matches.length > 0 && checkedCount === matches.length;
+  useEffect(() => { if (selectAll.current) selectAll.current.indeterminate = checkedCount > 0 && !allChecked; }, [checkedCount, allChecked]);
+  const display = displayOverride ?? (selected === null ? `全部${name}` : selected.length === 1
+    ? options.find((option) => option.value === selected[0])?.label ?? `已选${name}` : `${name}（${selected.length}）`);
+
+  return <Popover className={`skill-filter${selected !== null ? " has-filters" : ""}`} label={`${name}：${display}`}
+    summary={<span className="library-facet-text">{display}</span>}>
+    <div className="filter-panel">
+      <input type="search" aria-label={`搜索${name}`} placeholder={`搜索${name}`} value={search} onChange={(event) => setSearch(event.target.value)} />
+      <label className="filter-option filter-select-all"><input ref={selectAll} type="checkbox" checked={allChecked} disabled={!matches.length}
+        onChange={() => onChange(allChecked ? values.filter((value) => !matchedValues.includes(value)) : [...new Set([...values, ...matchedValues])])} />全选{search.trim() ? "搜索结果" : ""}</label>
+      {matches.map(({ value, label }) => <label key={value} className="filter-option"><input type="checkbox" checked={values.includes(value)}
+        onChange={() => onChange(values.includes(value) ? values.filter((item) => item !== value) : [...values, value])} />{label}</label>)}
+      {!matches.length && <p>没有匹配的{name}</p>}
+    </div>
+  </Popover>;
+}
+
 function LibraryToolbar({ params, facets, onChange, status, children }: {
   params: URLSearchParams; facets: Facets; onChange: (next: URLSearchParams) => void; status: ReactNode; children: ReactNode;
 }) {
   const [composition, setComposition] = useState<string | null>(null);
-  const [sourceSearch, setSourceSearch] = useState("");
   const composing = useRef(false);
   const query = params.get("q") ?? "";
-  const sourceKey = params.get("sourceKey") || "";
   const legacySource = selectedSource(params);
-  const source = sourceKey || legacySource;
-  const sourceText = facets.sourceOptions?.find((option) => option.key === sourceKey)?.label || legacySource || (sourceKey ? "已选来源" : "全部来源");
-  const tags = params.getAll("tag");
-  const category = params.get("category") ?? "";
-  const tagOptions = Array.from(new Set([...(facets.tags ?? []), ...tags]));
+  const sourceOptions = (facets.sourceOptions ?? []).map((option) => ({ value: option.key, label: option.label }));
+  const legacyKey = sourceOptions.find((option) => option.label === legacySource)?.value;
+  const readSelection = (name: string) => params.has(name) ? params.getAll(name).filter(Boolean) : null;
+  const sources = readSelection("sourceKey") ?? (legacySource ? legacyKey ? [legacyKey] : [] : null);
+  const categories = readSelection("category");
+  const tags = readSelection("tag");
+  const categoryOptions = Array.from(new Set([...(facets.categories ?? []), ...(categories ?? []).filter((value) => value !== "~")]))
+    .map((value) => ({ value, label: value }));
+  categoryOptions.unshift({ value: "~", label: "未分类" });
+  const tagOptions = Array.from(new Set([...(facets.tags ?? []), ...(tags ?? [])])).map((value) => ({ value, label: value }));
+  for (const value of sources ?? []) {
+    if (!sourceOptions.some((option) => option.value === value)) sourceOptions.push({ value, label: "已选来源" });
+  }
 
   function set(name: string, value: string) {
     const next = new URLSearchParams(params);
-    if (name === "sourceKey") { next.delete("source"); next.delete("sourceName"); }
     if (value) next.set(name, value);
     else next.delete(name);
     onChange(next);
   }
 
-  function setTags(values: string[]) {
+  function setSelection(name: string, values: string[], options: { value: string }[]) {
     const next = new URLSearchParams(params);
-    next.delete("tag");
-    values.forEach((value) => next.append("tag", value));
+    if (name === "sourceKey") { next.delete("source"); next.delete("sourceName"); }
+    next.delete(name);
+    if (values.length !== options.length || options.some((option) => !values.includes(option.value))) {
+      (values.length ? values : [""]).forEach((value) => next.append(name, value));
+    }
     onChange(next);
   }
 
@@ -77,36 +114,10 @@ function LibraryToolbar({ params, facets, onChange, status, children }: {
           }} />
       </label>
       <div className="library-facets" role="group" aria-label="筛选技能">
-        <Popover className={`skill-filter source-filter${source ? " has-filters" : ""}`} label={`来源：${sourceText}`}
-          summary={<span className="library-facet-text">{sourceText}</span>} closeOnSelect>
-          <div className="filter-panel source-filter-panel">
-            <input type="search" aria-label="搜索来源" placeholder="搜索来源" value={sourceSearch} onChange={(event) => setSourceSearch(event.target.value)} />
-            <button type="button" aria-pressed={!source} onClick={() => { set("sourceKey", ""); setSourceSearch(""); }}>全部来源</button>
-            {facets.sourceOptions?.filter((option) => option.label.toLocaleLowerCase().includes(sourceSearch.trim().toLocaleLowerCase())).map((option) =>
-              <button type="button" key={option.key} aria-pressed={sourceKey === option.key} onClick={() => { set("sourceKey", option.key); setSourceSearch(""); }}>{option.label}</button>)}
-            {facets.sourceOptions && !facets.sourceOptions.some((option) => option.label.toLocaleLowerCase().includes(sourceSearch.trim().toLocaleLowerCase())) && <p>没有匹配的来源</p>}
-          </div>
-        </Popover>
-        <label className="library-facet" data-active={!!category || undefined}>
-          <span className="library-facet-text" aria-hidden="true">{category === "~" ? "未分类" : category || "全部分类"}</span>
-          <select aria-label="分类" value={category} onChange={(event) => set("category", event.target.value)}>
-            <option value="">全部分类</option><option value="~">未分类</option>
-            {category && category !== "~" && !facets.categories?.includes(category) && <option>{category}</option>}
-            {facets.categories?.map((category) => <option key={category}>{category}</option>)}
-          </select>
-        </label>
-        <Popover className={`skill-filter${tags.length ? " has-filters" : ""}`} summary={<span className="library-facet-text">标签</span>}>
-          <div className="filter-panel">
-            <fieldset className="skill-fields filter-tags">
-              <legend className="sr-only">标签</legend>
-              {tagOptions.length === 0 && <p>暂无可筛选的标签</p>}
-              {tagOptions.map((tag) => <label key={tag} className="github-checkbox">
-                <input type="checkbox" checked={tags.includes(tag)} onChange={(event) =>
-                  setTags(event.target.checked ? [...tags, tag] : tags.filter((value) => value !== tag))} />{tag}
-              </label>)}
-            </fieldset>
-          </div>
-        </Popover>
+        <LibraryFilter name="来源" options={sourceOptions} selected={sources} displayOverride={legacySource && !legacyKey ? legacySource : undefined}
+          onChange={(values) => setSelection("sourceKey", values, sourceOptions)} />
+        <LibraryFilter name="分类" options={categoryOptions} selected={categories} onChange={(values) => setSelection("category", values, categoryOptions)} />
+        <LibraryFilter name="标签" options={tagOptions} selected={tags} onChange={(values) => setSelection("tag", values, tagOptions)} />
       </div>
       <div className="library-filter-status">
         {status}
@@ -115,10 +126,7 @@ function LibraryToolbar({ params, facets, onChange, status, children }: {
       </div>
       {children}
     </div>
-    {!!tags.length && <div className="library-tags" aria-label="已选标签" role="group">
-      {tags.map((tag) => <button key={tag} type="button" className="secondary" aria-label={`移除标签 ${tag}`}
-        onClick={() => setTags(tags.filter((value) => value !== tag))}>{tag} <X className="inline-icon" size={12} strokeWidth={1.7} aria-hidden="true" /></button>)}
-    </div>}
+
   </>;
 }
 
@@ -185,11 +193,17 @@ export default function HomePage() {
     }
     setPending(true);
     setFailure(null);
-    const category = params.get("category") ?? "";
+    const emptySelection = ["sourceKey", "category", "tag"].some((name) => params.has(name) && !params.getAll(name).some(Boolean));
     const filter = {
-      keyword: params.get("q") ?? "", category: category === "~" ? "" : category,
-      sourceKey: params.get("sourceKey") || "", sourceName: selectedSource(params), tags: params.getAll("tag"), uncategorized: category === "~", pageSize: 40,
+      keyword: params.get("q") ?? "", sourceKeys: params.getAll("sourceKey").filter(Boolean),
+      sourceName: selectedSource(params), categories: params.getAll("category").filter(Boolean),
+      anyTags: params.getAll("tag").filter(Boolean), pageSize: 40,
     };
+    if (emptySelection) {
+      setResults({ scope, skills: [], token: "" });
+      setPending(false);
+      return;
+    }
     try {
       const items: Skill[] = [];
       let next = pageToken;

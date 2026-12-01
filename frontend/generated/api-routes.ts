@@ -22,7 +22,7 @@ export const apiRoutes = {
     method: "GET",
     path: "/skillhub/v1/skills",
     pathParams: [],
-    queryParams: ["category", "keyword", "pageSize", "pageToken", "source", "sourceKey", "sourceName", "tags", "uncategorized"],
+    queryParams: ["anyTags", "categories", "category", "keyword", "pageSize", "pageToken", "source", "sourceKey", "sourceKeys", "sourceName", "tags", "uncategorized"],
     body: "",
     defaultPayload: {
       keyword: "",
@@ -32,6 +32,9 @@ export const apiRoutes = {
       sourceName: "",
       sourceKey: "",
       category: "",
+      sourceKeys: [],
+      categories: [],
+      anyTags: [],
       pageSize: 0,
       pageToken: "",
     },
