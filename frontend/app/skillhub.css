@@ -582,14 +582,22 @@
 .discover-board:hover { background: var(--surface-muted); }
 .discover-board:has(select:disabled) { color: var(--muted); cursor: default; }
 .discover-board select:disabled { cursor: default; }
-.discover-table thead .discover-source-column { width: 28%; }
-.discover-table thead .discover-count-column { width: 14%; }
-.discover-table .discover-rank, .discover-count-column { font-variant-numeric: tabular-nums; }
-.discover-source-column { overflow-wrap: anywhere; }
-.discover-mobile-meta { display: none; }
+.discover-table thead .discover-rank { width: 64px; }
+.discover-table thead .library-source { width: 24%; }
+.discover-table thead .discover-count-column { width: 120px; }
+.discover-table thead th:last-child { width: 110px; text-align: right; }
+.discover-skill-heading { position: relative; top: 2px; }
+.discover-table td:is(.discover-rank, .discover-count-column) { font-variant-numeric: tabular-nums; }
+.discover-table .discover-rank { text-align: left; }
+.discover-table .discover-count-column { text-align: right; }
+.discover-table .library-row-controls { justify-content: flex-end; }
+.discover-table .skillhub-entry td { vertical-align: bottom; }
+.discover-mobile-count { display: none; }
 @media (max-width: 760px) {
-  .discover-table :is(.discover-source-column, .discover-count-column) { display: none; }
-  .discover-mobile-meta { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+  .discover-table .discover-count-column { display: none; }
+  .discover-mobile-count { display: block; color: var(--muted); font-size: 12px; }
+  .discover-table thead .discover-rank { width: 48px; }
+  .discover-table thead th:last-child { width: 96px; }
 }
 
 .workspace-results { margin-top: 28px; border-top: 1px solid var(--line); }

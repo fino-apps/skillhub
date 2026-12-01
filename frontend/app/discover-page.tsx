@@ -98,21 +98,22 @@ export default function DiscoverPage() {
     {searchState === "loading" && <div className="skillhub-empty" role="status">{searching ? "正在搜索技能…" : "正在加载榜单…"}</div>}
     {searchState === "error" && <div className="skillhub-empty" role="alert"><strong>暂时无法加载技能</strong><p>请检查网络后重试，或在 skills.sh 上浏览。</p><button type="button" className="secondary" onClick={() => setRetry((value) => value + 1)}>重新加载</button></div>}
     {searchState === "ready" && (results.length ? <>
-      <p className="skillhub-hint">可选择全部结果批量导入 GitHub 技能；其他来源请前往原站查看。</p>
       <table className="skillhub-table library-table discover-table" aria-label={searching ? "搜索结果" : "技能榜单"}>
-        <thead><tr><th scope="col"><input type="checkbox" aria-label="选择全部 GitHub 结果" checked={allSelected} onChange={(event) => setSelected(event.target.checked ? new Set(selectable.map((skill) => skill.id)) : new Set())} /></th><th scope="col"><span className="sr-only">排名</span></th><th scope="col">Skill</th><th scope="col" className="discover-source-column">来源</th><th scope="col" className="discover-count-column">安装量</th><th scope="col">操作</th></tr></thead>
+        <thead><tr><th scope="col"><input type="checkbox" aria-label="选择全部 GitHub 结果" checked={allSelected} onChange={(event) => setSelected(event.target.checked ? new Set(selectable.map((skill) => skill.id)) : new Set())} /></th><th scope="col" className="discover-rank">{!searching && "排名"}</th><th scope="col"><span className="discover-skill-heading">Skill</span></th><th scope="col" className="library-source">来源</th><th scope="col" className="discover-count-column">安装量</th><th scope="col">操作</th></tr></thead>
         <tbody>{results.slice(0, visibleCount).map((skill, index) => {
           const url = `https://www.skills.sh/${skill.source.includes("/") ? "" : "site/"}${skill.id.split("/").map(encodeURIComponent).join("/")}`;
+          const sourceURL = isGitHubSource(skill.source) ? `https://github.com/${skill.source}` : "";
           return <tr className="skillhub-entry" key={skill.id}>
-            <td><input type="checkbox" aria-label={`选择 ${skill.name}`} disabled={!isGitHubSource(skill.source)} checked={selected.has(skill.id)} onChange={(event) => { const checked = event.target.checked; setSelected((current) => { const next = new Set(current); if (checked) next.add(skill.id); else next.delete(skill.id); return next; }); }} /></td>
+            <td><input type="checkbox" aria-label={`选择 ${skill.name}`} disabled={!sourceURL} checked={selected.has(skill.id)} onChange={(event) => { const checked = event.target.checked; setSelected((current) => { const next = new Set(current); if (checked) next.add(skill.id); else next.delete(skill.id); return next; }); }} /></td>
             <td className="discover-rank">{!searching && <span aria-label={`排名 ${index + 1}`}>{index + 1}</span>}</td>
             <td><a className="library-name" href={url} target="_blank" rel="noreferrer">{skill.name} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
-              <span className="discover-mobile-meta">{skill.source} · {Number(skill.installs).toLocaleString()} 次安装</span></td>
-            <td className="discover-source-column">{skill.source}</td>
+              <span className="library-mobile-source">来源：{sourceURL ? <a href={sourceURL} target="_blank" rel="noreferrer">{skill.source}</a> : skill.source}</span>
+              <span className="discover-mobile-count">{Number(skill.installs).toLocaleString()} 次安装</span></td>
+            <td className="library-source">{sourceURL ? <a className="library-source-kind" href={sourceURL} title={sourceURL} target="_blank" rel="noreferrer">{skill.source}</a> : <span className="library-source-kind">{skill.source}</span>}</td>
             <td className="discover-count-column">{Number(skill.installs).toLocaleString()}</td>
-            <td><div className="library-row-controls">{isGitHubSource(skill.source)
-              ? <button type="button" className="skillhub-text-button" aria-label={`导入 ${skill.name}`} onClick={() => selectSource(`https://github.com/${skill.source}`, skill.id.slice(skill.source.length + 1))}>导入</button>
-              : <a href={url} target="_blank" rel="noreferrer" aria-label={`在 skills.sh 查看 ${skill.name}，暂不支持导入`}>原站查看（暂不支持导入） <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>}</div></td>
+            <td><div className="library-row-controls">{sourceURL
+              ? <button type="button" className="skillhub-text-button" aria-label={`导入 ${skill.name}`} onClick={() => selectSource(sourceURL, skill.id.slice(skill.source.length + 1))}>导入</button>
+              : <a href={url} target="_blank" rel="noreferrer" aria-label={`在 skills.sh 查看 ${skill.name}，暂不支持导入`}>原站查看 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>}</div></td>
           </tr>;
         })}</tbody>
       </table>
