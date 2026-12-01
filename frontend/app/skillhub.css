@@ -166,6 +166,9 @@
 .library-toolbar > .library-heading { flex-basis: 100%; margin-bottom: 12px; }
 .library-toolbar > .skillhub-search { flex: 1 1 140px; min-width: 0; max-inline-size: 320px; height: 36px; }
 .library-import-actions { gap: 8px; margin-inline-start: auto; }
+.discover-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+.discover-recommendations { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.discover-recommendations .skillhub-text-button { min-height: 36px; }
 .library-facets {
   position: relative;
   display: grid;
@@ -557,6 +560,7 @@
   .library-heading { flex-basis: 100%; }
   .library-toolbar > .skillhub-search { flex-basis: 100%; max-inline-size: none; }
   .library-import-actions { gap: 4px; }
+  .discover-actions { flex-wrap: nowrap; }
   .library-actions.library-import-actions > button { padding-inline: 8px; }
   .library-table thead th:nth-child(1) { width: 28px; }
   .skill-detail-heading .skill-identity { flex-basis: 100%; }

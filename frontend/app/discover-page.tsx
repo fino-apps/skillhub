@@ -1,4 +1,4 @@
-import { ExternalLink, Search } from "lucide-react";
+import { ExternalLink, Search, Star } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { listDiscovery, listFacets, searchDiscovery } from "@/generated/api-client";
@@ -73,16 +73,23 @@ export default function DiscoverPage() {
           {discoveryBoards.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
       </label>
-      <div className="library-filter-status" role="status">{searchState === "ready" && <span>已加载 {results.length} 项</span>}</div>
-      <div className="library-actions library-import-actions">
-        <Menu label="更多来源">
-          <button type="button" onClick={() => selectSource("https://github.com/vercel-labs/agent-skills")}>Vercel Agent Skills</button>
-          <button type="button" onClick={() => selectSource("https://github.com/anthropics/skills")}>Anthropic Skills</button>
-          <a href="https://www.skills.sh/" target="_blank" rel="noreferrer">打开 skills.sh <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
+      <div className="discover-meta">
+        <div className="library-filter-status" role="status">{searchState === "ready" && <span>已加载 {results.length} 项</span>}</div>
+        <div className="discover-recommendations" aria-label="推荐仓库">
+          <Star size={14} strokeWidth={1.7} aria-hidden="true" />
+          <span>推荐：</span>
+          <button type="button" className="skillhub-text-button" onClick={() => selectSource("https://github.com/vercel-labs/agent-skills")} aria-label="导入 Vercel Agent Skills">Vercel</button>
+          <span aria-hidden="true">·</span>
+          <button type="button" className="skillhub-text-button" onClick={() => selectSource("https://github.com/anthropics/skills")} aria-label="导入 Anthropic Skills">Anthropic</button>
+        </div>
+      </div>
+      <div className="library-actions library-import-actions discover-actions">
+        <Menu label="更多发现">
           <a href="https://www.skills.sh/topic" target="_blank" rel="noreferrer">主题 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
           <a href="https://www.skills.sh/official" target="_blank" rel="noreferrer">官方技能 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
           <a href="https://www.skills.sh/packs" target="_blank" rel="noreferrer">技能包 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
           <a href="https://www.skills.sh/audits" target="_blank" rel="noreferrer">安全审计 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
+          <a href="https://www.skills.sh/" target="_blank" rel="noreferrer">打开 skills.sh <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
         </Menu>
       </div>
     </div>
