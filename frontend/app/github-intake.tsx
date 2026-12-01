@@ -60,8 +60,8 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
       const matches = skillId ? matchDiscoveryCandidates(result.skills ?? [], skillId) : [];
       setPreview({ link, source, result, skillId, matchCount: matches.length });
       setSelected(skillId
-        ? matches.length === 1 ? [matches[0].path ?? ""] : []
-        : (result.skills ?? []).slice(0, 100).map((skill) => skill.path ?? ""));
+        ? matches.length === 1 && !matches[0].problem ? [matches[0].path ?? ""] : []
+        : (result.skills ?? []).filter((skill) => !skill.problem).slice(0, 100).map((skill) => skill.path ?? ""));
     } catch (err) {
       if (!signal?.aborted) setError(message(err));
     } finally {
@@ -110,6 +110,10 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
     }
   }
 
+  const hiddenProblems = preview?.skillId && preview.matchCount
+    ? (preview.result.skills ?? []).filter((item) => item.problem && !matchDiscoveryCandidates([item], preview.skillId!).length)
+    : [];
+
   return <>
     <form className="github-form" onSubmit={inspect} onChange={() => { setPreview(null); setFeedback(null); }}>
       <fieldset className="skill-fields" disabled={busy}>
@@ -132,6 +136,7 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
         ? <form className="github-form" onSubmit={save}>
           {preview.skillId && preview.matchCount !== 1 && <p role="status">{preview.matchCount ? `找到多个与 ${preview.skillId} 匹配的技能，请确认目录。` : `未找到与 ${preview.skillId} 匹配的技能，请确认要收录的目录。`}</p>}
           <CandidatePicker items={preview.skillId && preview.matchCount ? matchDiscoveryCandidates(preview.result.skills ?? [], preview.skillId) : preview.result.skills ?? []} selected={selected} onChange={(items) => { setLookup({ state: "idle" }); setSelected(items); }} disabled={busy} single={!!preview.skillId} showPath={!!preview.skillId} />
+          {hiddenProblems.length > 0 && <div className="skillhub-hint" role="status">其他需要处理的目录：<ul>{hiddenProblems.map((item) => <li key={item.path}>{item.path || "仓库根目录"} · {item.problem}</li>)}</ul></div>}
           {preview.skillId && lookup.state === "loading" && <p role="status">正在检查技能库…</p>}
           {preview.skillId && lookup.state === "error" && <p role="alert">无法检查是否已收录。 <button type="button" className="skillhub-text-button" onClick={() => setLookupRetry((value) => value + 1)}>重试</button></p>}
           {preview.skillId && lookup.state === "found" && <p role="status">此 Skill 已收录。 <Link to={`/skills/${lookup.skillId}`}>查看技能</Link></p>}

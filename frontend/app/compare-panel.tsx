@@ -2,12 +2,12 @@ import { useEffect, useState, type FormEvent } from "react";
 import ReactDiffViewer from "react-diff-viewer-continued";
 import { compareSkills, scanProject } from "@/generated/api-client";
 import { shortVersion, versionLabel, type SkillVersion } from "./skill-version";
-import { backendDirectoryLabel, canPickDirectory, fetchAllSkills, fetchAllVersions, localCandidate, pickDirectory, type Skill } from "./library-api";
+import { backendDirectoryLabel, canPickDirectory, fetchAllSkills, fetchAllVersions, localCandidate, pickDirectory, type Candidate, type Skill } from "./library-api";
 type Source = { skillId: string; versionId: string; path: string };
 export type Change = { path: string; kind: string; binary?: boolean; leftText?: string; rightText?: string; detail?: string };
 
 function LocalSource({ path, onChange }: { path: string; onChange: (path: string) => void }) {
-  const [found, setFound] = useState<{ path: string; name: string }[]>([]);
+  const [found, setFound] = useState<Candidate[]>([]);
   const [base, setBase] = useState("");
   const [scanning, setScanning] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -19,7 +19,7 @@ function LocalSource({ path, onChange }: { path: string; onChange: (path: string
     setFeedback("");
     setFound([]);
     try {
-      const result = await scanProject<{ skills?: { path: string; name: string }[] }>({ projectPath });
+      const result = await scanProject<{ skills?: Candidate[] }>({ projectPath });
       const skills = result.skills ?? [];
       setFound(skills);
       setBase(projectPath);
@@ -42,7 +42,7 @@ function LocalSource({ path, onChange }: { path: string; onChange: (path: string
       if (relative) onChange(localCandidate(base, relative));
     }}>
       <option value="" disabled>选择扫描结果</option>
-      {found.map((skill) => <option key={skill.path} value={skill.path}>{skill.name}</option>)}
+      {found.map((skill) => <option key={skill.path} value={skill.path} disabled={!!skill.problem}>{skill.name}{skill.problem ? ` · ${skill.problem}` : ""}</option>)}
     </select></label>}
     {feedback && <p className="skillhub-hint" role="status">{feedback}</p>}
   </div>;

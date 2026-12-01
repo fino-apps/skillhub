@@ -9,13 +9,14 @@ export function CandidatePicker({ items, selected, onChange, disabled, single, s
   items: Candidate[]; selected: string[]; onChange: (selection: string[]) => void; disabled?: boolean; single?: boolean; showPath?: boolean;
 }) {
   const group = useId();
+  const available = items.filter((item) => !item.problem);
   return <fieldset className="candidate-picker">
     <legend className="sr-only">选择要收录的技能</legend>
     {!single && <div className="library-actions candidate-selection">
-      <span role="status">已选 {selected.length} / {items.length} 项{items.length > importLimit && "（每次最多 100 项）"}</span>
-      <button type="button" className="skillhub-text-button" disabled={disabled || selected.length === Math.min(items.length, importLimit)}
-        onClick={() => onChange(items.slice(0, importLimit).map(({ path }) => path ?? ""))}>
-        {items.length > importLimit ? "选择前 100 项" : "全选"}
+      <span role="status">已选 {selected.length} / {available.length} 项{available.length > importLimit && "（每次最多 100 项）"}</span>
+      <button type="button" className="skillhub-text-button" disabled={disabled || selected.length === Math.min(available.length, importLimit)}
+        onClick={() => onChange(available.slice(0, importLimit).map(({ path }) => path ?? ""))}>
+        {available.length > importLimit ? "选择前 100 项" : "全选"}
       </button>
       <button type="button" className="skillhub-text-button" disabled={disabled || !selected.length} onClick={() => onChange([])}>清空</button>
     </div>}
@@ -25,9 +26,9 @@ export function CandidatePicker({ items, selected, onChange, disabled, single, s
         const checked = selected.includes(path);
         return <li key={path}><label className="github-checkbox">
           <input type={single ? "radio" : "checkbox"} name={group} checked={checked}
-            disabled={disabled || (!checked && selected.length >= importLimit)}
+            disabled={disabled || !!item.problem || (!checked && selected.length >= importLimit)}
             onChange={() => onChange(single ? [path] : checked ? selected.filter((value) => value !== path) : [...selected, path])} />
-          <span><strong>{item.name}</strong><span className="candidate-description">{item.description}</span>{showPath && <small>{path || "仓库根目录"}</small>}</span>
+          <span><strong>{item.name}</strong><span className="candidate-description">{item.problem || item.description}</span>{(showPath || item.problem) && <small>{path || "仓库根目录"}</small>}</span>
         </label></li>;
       })}
     </ul>
@@ -161,7 +162,7 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
       const candidates = reply.skills ?? [];
       setUploadId(reply.uploadId);
       setItems(candidates);
-      setSelected(candidates.slice(0, skillId ? 1 : importLimit).map((item) => item.path ?? ""));
+      setSelected(candidates.filter((item) => !item.problem).slice(0, skillId ? 1 : importLimit).map((item) => item.path ?? ""));
     } catch (err) {
       setError(message(err));
       input.value = "";
@@ -182,7 +183,7 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
       const failed = new Set(reply.failures?.map(({ path }) => path ?? "") ?? []);
       const remaining = items.filter((item) => !selected.includes(item.path ?? "") || failed.has(item.path ?? ""));
       setItems(remaining);
-      setSelected(remaining.slice(0, skillId ? 1 : importLimit).map((item) => item.path ?? ""));
+      setSelected(remaining.filter((item) => !item.problem).slice(0, skillId ? 1 : importLimit).map((item) => item.path ?? ""));
       const total = {
         ...reply,
         addedCount: (result?.addedCount ?? 0) + (reply.addedCount ?? 0),

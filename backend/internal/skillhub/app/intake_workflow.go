@@ -9,7 +9,7 @@ import (
 func candidateViews(items []service.Candidate) []*pb.SkillCandidate {
 	result := make([]*pb.SkillCandidate, 0, len(items))
 	for _, item := range items {
-		result = append(result, &pb.SkillCandidate{Path: item.Path, Name: item.Name, Description: item.Description})
+		result = append(result, &pb.SkillCandidate{Path: item.Path, Name: item.Name, Description: item.Description, Problem: item.Problem})
 	}
 	return result
 }

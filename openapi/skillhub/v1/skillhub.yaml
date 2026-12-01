@@ -1753,6 +1753,9 @@ components:
           type: string
         path:
           type: string
+        problem:
+          description: 非空表示该目录需要处理后才能收录。
+          type: string
     skillhub.v1.SkillLocation:
       title: skillhub.v1.SkillLocation
       description: SkillLocation 选择最近收录版本、指定版本、本机目录或 GitHub 来源。

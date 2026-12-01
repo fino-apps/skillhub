@@ -46,6 +46,9 @@ func ReadManifest(dir string) (Manifest, error) {
 	if len(data) > PreviewLimit {
 		return Manifest{}, errors.New("SKILL.md 太大")
 	}
+	if isLFSPointer(data) {
+		return Manifest{}, &LFSPointerError{Path: "SKILL.md"}
+	}
 
 	text := strings.ReplaceAll(string(data), "\r\n", "\n")
 	text, ok := strings.CutPrefix(text, "---\n")
@@ -70,6 +73,7 @@ func ReadManifest(dir string) (Manifest, error) {
 type Candidate struct {
 	Path string
 	Manifest
+	Problem string
 }
 
 func Scan(dir string) ([]Candidate, error) {
@@ -91,9 +95,13 @@ func Scan(dir string) ([]Candidate, error) {
 		}
 		manifest, err := ReadManifest(filepath.Dir(path))
 		if err != nil {
+			var lfs *LFSPointerError
+			if errors.As(err, &lfs) {
+				items = append(items, Candidate{Path: filepath.ToSlash(rel), Manifest: Manifest{Name: filepath.Base(filepath.Dir(path))}, Problem: lfs.Error()})
+			}
 			return nil
 		}
-		items = append(items, Candidate{filepath.ToSlash(rel), manifest})
+		items = append(items, Candidate{Path: filepath.ToSlash(rel), Manifest: manifest})
 		return nil
 	})
 	return items, err

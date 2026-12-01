@@ -22,7 +22,7 @@ export type Skill = {
 
 export type Facets = { categories?: string[]; sourceOptions?: { key: string; label: string }[]; tags?: string[] };
 export type LibraryPage = { skills?: Skill[]; nextPageToken?: string };
-export type Candidate = { path?: string; name: string; description?: string };
+export type Candidate = { path?: string; name: string; description?: string; problem?: string };
 export type ImportResult = { addedCount?: number; existingCount?: number; failures?: { path?: string; message: string }[] };
 
 export const sourceNames: Record<string, string> = { folder: "本机目录", directory_upload: "本机目录", github: "GitHub", zip: "ZIP" };

@@ -1262,6 +1262,7 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `path` | `string` |  | 否 |  |  |
 | `name` | `string` |  | 否 |  |  |
 | `description` | `string` |  | 否 |  |  |
+| `problem` | `string` |  | 否 |  | 非空表示该目录需要处理后才能收录。 |
 
 ### `skillhub.v1.WorkspaceImportCandidate`
 

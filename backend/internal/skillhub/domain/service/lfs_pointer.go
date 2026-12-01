@@ -16,6 +16,11 @@ func (e *LFSPointerError) Error() string {
 	return "技能文件 " + e.Path + " 是 Git LFS 指针，请获取完整文件后重试"
 }
 
+func isLFSPointer(data []byte) bool {
+	const version = "version https://git-lfs.github.com/spec/v1"
+	return len(data) <= 1024 && (strings.HasPrefix(string(data), version+"\n") || strings.HasPrefix(string(data), version+"\r\n")) && lfsOID.Match(data) && lfsSize.Match(data)
+}
+
 // checkSkillFiles prevents LFS pointers from being saved as actual skill files.
 func checkSkillFiles(dir string) error {
 	paths, err := Files(dir)
@@ -40,7 +45,7 @@ func checkSkillFiles(dir string) error {
 		if closeErr != nil {
 			return closeErr
 		}
-		if len(data) <= 1024 && strings.HasPrefix(string(data), "version https://git-lfs.github.com/spec/v1\n") && lfsOID.Match(data) && lfsSize.Match(data) {
+		if isLFSPointer(data) {
 			return &LFSPointerError{Path: path}
 		}
 	}

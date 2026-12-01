@@ -331,6 +331,8 @@ message SkillCandidate {
   string path = 1;
   string name = 2;
   string description = 3;
+  // 非空表示该目录需要处理后才能收录。
+  string problem = 4;
 }
 
 message ScanProjectResponse {

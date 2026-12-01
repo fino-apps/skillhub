@@ -55,8 +55,13 @@ func previewGitHubDirectory(root, path, commit string, collection, scanNested bo
 		return nil, invalid(err)
 	}
 	if !collection && !scanNested {
-		if manifest, err := ReadManifest(dir); err == nil {
+		manifest, err := ReadManifest(dir)
+		if err == nil {
 			return &Preview{Commit: commit, Items: []Candidate{{Path: path, Manifest: manifest}}}, nil
+		}
+		var lfs *LFSPointerError
+		if errors.As(err, &lfs) {
+			return nil, invalid(err)
 		}
 	}
 

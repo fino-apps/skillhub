@@ -179,12 +179,20 @@ export default function WorkspacePage() {
 function SkillList({ skills, root, workspaceId }: { skills: Candidate[]; root: string; workspaceId: string }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [collecting, setCollecting] = useState<string[] | null>(null);
+  useEffect(() => {
+    const available = new Set(skills.filter((skill) => !skill.problem).map((skill) => skill.path || "."));
+    setSelected((previous) => {
+      const current = previous.filter((path) => available.has(path));
+      return current.length === previous.length ? previous : current;
+    });
+  }, [skills]);
   if (!skills.length) return <div className="skillhub-empty"><strong>目录中没有发现技能</strong><p>确认目录中包含带有效 SKILL.md 的技能后重新扫描。</p></div>;
   return <>
     {selected.length > 0 && <div className="workspace-collect-bar"><span>已选 {selected.length} 项</span><button type="button" className="secondary" onClick={() => setCollecting(selected.map((path) => localCandidate(root, path)))}>收录所选</button></div>}
     <div className="workspace-table-wrap" tabIndex={0} aria-label="技能列表"><table className="skillhub-table library-table workspace-skill-table"><thead><tr><th scope="col"><span className="sr-only">选择</span></th><th scope="col">Skill / 用途</th><th scope="col">目录</th><th scope="col">操作</th></tr></thead><tbody>{skills.map((skill) => {
       const path = skill.path || ".";
       const query = new URLSearchParams({ workspace: workspaceId, path });
+      if (skill.problem) return <tr className="skillhub-entry" key={path}><td><input type="checkbox" aria-label={`选择 ${skill.name}`} disabled /></td><td><strong>{skill.name}</strong><span className="library-purpose">{skill.problem}</span></td><td><code>{path}</code></td><td>需要处理</td></tr>;
       return <tr className="skillhub-entry" key={path}><td><input type="checkbox" aria-label={`选择 ${skill.name}`} checked={selected.includes(path)} disabled={selected.length >= 100 && !selected.includes(path)} onChange={(event) => { const checked = event.target.checked; setSelected((previous) => checked ? [...previous, path] : previous.filter((item) => item !== path)); }} /></td><td><Link className="library-name" to={`/workspace/skill?${query}`} onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.scroll = window.scrollY; }}>{skill.name}</Link>{skill.description && <span className="library-purpose" title={skill.description}>{skill.description}</span>}</td><td><code>{path}</code></td><td><Link className="skillhub-text-button" to={`/workspace/skill?${query}`} onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.scroll = window.scrollY; }}>管理</Link></td></tr>;
     })}</tbody></table></div>
     {collecting && <WorkspaceImport directories={collecting} onClose={() => setCollecting(null)} onComplete={(completed) => setSelected((previous) => previous.filter((path) => !completed.includes(localCandidate(root, path))))} />}

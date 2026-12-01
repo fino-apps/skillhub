@@ -43,3 +43,33 @@ func TestSkillImportsRejectOnlyPointersInSelectedDirectory(t *testing.T) {
 	require.Len(t, result.Failures, 1)
 	require.ErrorAs(t, result.Failures[0].Err, &lfs)
 }
+
+func TestScanReportsPointerManifestAlongsideValidSkill(t *testing.T) {
+	root := t.TempDir()
+	for _, name := range []string{"valid", "pointer"} {
+		require.NoError(t, os.Mkdir(filepath.Join(root, name), 0700))
+	}
+	require.NoError(t, os.WriteFile(filepath.Join(root, "valid", "SKILL.md"), []byte("---\nname: valid-skill\n---\n"), 0600))
+	pointer := "version https://git-lfs.github.com/spec/v1\noid sha256:" + strings.Repeat("a", 64) + "\nsize 1234\n"
+	require.NoError(t, os.WriteFile(filepath.Join(root, "pointer", "SKILL.md"), []byte(pointer), 0600))
+	items, err := ScanWorkspace(root)
+	require.NoError(t, err)
+	require.Len(t, items, 2)
+	require.Equal(t, "pointer", items[0].Path)
+	require.Contains(t, items[0].Problem, "Git LFS")
+	require.Equal(t, "valid-skill", items[1].Name)
+	require.Empty(t, items[1].Problem)
+
+	preview, err := previewGitHubDirectory(root, "", "commit", false, true)
+	require.NoError(t, err)
+	require.Len(t, preview.Items, 2)
+	require.Contains(t, preview.Items[0].Problem, "Git LFS")
+
+	archive, _, err := Archive(root)
+	require.NoError(t, err)
+	library := NewLibrary(LibraryDeps{SnapshotDir: t.TempDir(), UploadDir: t.TempDir()})
+	upload, err := library.StageArchive(archive)
+	require.NoError(t, err)
+	require.Len(t, upload.Items, 2)
+	require.Contains(t, upload.Items[0].Problem, "Git LFS")
+}
