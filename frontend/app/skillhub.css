@@ -611,7 +611,7 @@
   .discover-table thead th:last-child { width: 96px; }
 }
 @media (max-width: 480px) {
-  .discover-table thead .discover-rank { width: 36px; }
+  .discover-table thead .discover-rank { width: 42px; }
   .discover-table thead th:last-child { width: 58px; }
 }
 
