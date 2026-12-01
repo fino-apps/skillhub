@@ -24,8 +24,8 @@ func TestGitHubCheckoutErrorShowsStageWithoutCommandOutput(t *testing.T) {
 }
 
 func TestGitHubLFSImportFailureIsActionable(t *testing.T) {
-	result := importResponse(&service.ImportResult{Failures: []service.ImportFailure{{Path: "skills/example", Err: &service.GitHubLFSError{Path: "asset.bin"}}}})
+	result := importResponse(&service.ImportResult{Failures: []service.ImportFailure{{Path: "skills/example", Err: &service.LFSPointerError{Path: "asset.bin"}}}})
 	require.Len(t, result.Failures, 1)
 	require.Contains(t, result.Failures[0].Message, "Git LFS")
-	require.Contains(t, result.Failures[0].Message, "目录导入")
+	require.Contains(t, result.Failures[0].Message, "获取完整文件")
 }

@@ -88,6 +88,10 @@ export default function DiscoveryBatch({ skills, onClose, onComplete }: { skills
   const pendingScans = groups.filter((group) => !group.commit && group.items.some((item) => !item.done)).length;
   const ready = groups.flatMap((group) => group.items).filter((item) => !item.done && item.choice).length;
   const done = groups.flatMap((group) => group.items).filter((item) => item.done).length;
+  const duplicates = new Set(groups.filter((group) => {
+    const choices = group.items.filter((item) => item.choice).map((item) => group.candidates?.[Number(item.choice) - 1]?.path ?? "");
+    return group.items.some((item) => !item.done && item.choice) && new Set(choices).size !== choices.length;
+  }).map((group) => group.source));
 
   return <Dialog title="批量导入发现技能" onClose={onClose} disableClose={!!busy}>
     <div className="workspace-import">
@@ -96,11 +100,12 @@ export default function DiscoveryBatch({ skills, onClose, onComplete }: { skills
       <div className="workspace-import-list">{groups.map((group) => <section className="workspace-import-item" key={group.source}>
         <div className="workspace-import-heading"><strong>{group.source}</strong><span>{group.summary || (group.commit ? `已扫描 · ${group.items.length} 项` : "待扫描")}</span></div>
         {group.error && <p className="skillhub-alert" role="alert">{group.error}。可重试{group.commit ? "收录" : "扫描"}。</p>}
+        {duplicates.has(group.source) && <p className="skillhub-alert" role="alert">多个榜单技能选择了同一目录，请调整选择或跳过重复项。</p>}
         {group.commit && group.items.filter((item) => !item.done).map((item) => {
           const matches = matchDiscoveryCandidates(group.candidates ?? [], item.skill.id.slice(group.source.length + 1));
           return <label key={item.skill.id}>{item.skill.name}{item.error && <span role="alert">{item.error}</span>}
             <select value={item.choice} disabled={!!busy} onChange={(event) => { const choice = event.target.value; update(group.source, (current) => ({ ...current, items: current.items.map((entry) => entry.skill.id === item.skill.id ? { ...entry, choice, error: undefined } : entry) })); }}>
-              <option value="">{matches.length > 1 ? "多个匹配，请选择目录" : "未匹配，请选择目录或跳过"}</option>
+              <option value="">{matches.length > 1 ? "多个匹配，请选择目录或跳过" : matches.length === 0 ? "未匹配，请选择目录或跳过" : "跳过此项"}</option>
               {(group.candidates ?? []).map((candidate, index) => <option value={String(index + 1)} key={`${candidate.path}:${index}`}>{candidate.name} · {candidate.path || "仓库根目录"}</option>)}
             </select>
           </label>;
@@ -111,7 +116,7 @@ export default function DiscoveryBatch({ skills, onClose, onComplete }: { skills
         {busy ? <button type="button" className="secondary" onClick={() => controller.current?.abort()}>停止</button> : <>
           <button type="button" className="secondary" onClick={onClose}>关闭</button>
           {pendingScans > 0 && <button type="button" className="secondary" onClick={() => void scan()}>扫描或重试 {pendingScans} 个仓库</button>}
-          <button type="button" disabled={!ready} onClick={() => void commit()}>收录已选择的 {ready} 项</button>
+          <button type="button" disabled={!ready || duplicates.size > 0} onClick={() => void commit()}>收录已选择的 {ready} 项</button>
         </>}
       </div>
     </div>

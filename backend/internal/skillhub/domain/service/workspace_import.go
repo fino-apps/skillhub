@@ -34,6 +34,9 @@ func (s *Library) previewWorkspaceImport(ctx context.Context, path string) (Work
 	if err != nil {
 		return WorkspaceImportPreview{}, err
 	}
+	if err := checkSkillFiles(dir); err != nil {
+		return WorkspaceImportPreview{}, invalid(err)
+	}
 	manifest, err := ReadManifest(dir)
 	if err != nil {
 		return WorkspaceImportPreview{}, invalid(err)

@@ -35,10 +35,8 @@ func (s *Library) saveDirectory(ctx context.Context, dir, target string, source 
 }
 
 func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, source Source, input VersionInput) (model.SkillVersionSnapshot, bool, error) {
-	if source.Kind == "github" {
-		if err := checkGitHubFiles(dir); err != nil {
-			return model.SkillVersionSnapshot{}, false, invalid(err)
-		}
+	if err := checkSkillFiles(dir); err != nil {
+		return model.SkillVersionSnapshot{}, false, invalid(err)
 	}
 	manifest, err := ReadManifest(dir)
 	if err != nil {
@@ -205,7 +203,7 @@ func (s *Library) Repair(ctx context.Context, skillID, versionID string) error {
 	if err != nil {
 		return invalid(err)
 	}
-	if err := checkGitHubFiles(dir); err != nil {
+	if err := checkSkillFiles(dir); err != nil {
 		return invalid(err)
 	}
 

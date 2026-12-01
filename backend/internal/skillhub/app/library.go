@@ -15,7 +15,7 @@ import (
 func failure(err error) error {
 	var snapshot *service.InvalidBackupSnapshot
 	var checkout *service.GitHubCheckoutError
-	var lfs *service.GitHubLFSError
+	var lfs *service.LFSPointerError
 	switch {
 	case errors.As(err, &snapshot):
 		return errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(snapshot.Error()))
