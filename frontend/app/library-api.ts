@@ -22,7 +22,7 @@ export type Skill = {
 
 export type Facets = { categories?: string[]; sourceOptions?: { key: string; label: string }[]; tags?: string[] };
 export type LibraryPage = { skills?: Skill[]; totalCount?: number; nextPageToken?: string };
-export type Candidate = { path?: string; name: string; description?: string; problem?: string; treeId?: string };
+export type Candidate = { path?: string; name: string; description?: string; problem?: string; treeId?: string; contentDigest?: string };
 export type ImportResult = { addedCount?: number; existingCount?: number; failures?: { path?: string; message: string }[] };
 
 export const sourceNames: Record<string, string> = { folder: "本机目录", directory_upload: "本机目录", github: "GitHub", zip: "ZIP" };
@@ -83,7 +83,7 @@ export async function fetchAllSkills(signal?: AbortSignal) {
   return skills;
 }
 
-export async function fetchAllVersions(skillId: string, signal: AbortSignal) {
+export async function fetchAllVersions(skillId: string, signal?: AbortSignal) {
   const versions: SkillVersion[] = [];
   let pageToken = "";
   do {

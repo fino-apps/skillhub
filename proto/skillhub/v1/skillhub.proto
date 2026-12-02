@@ -336,6 +336,7 @@ message SkillCandidate {
   string problem = 4;
   // Git 预览时的目录对象标识，可用于判断同一版本的目录内容是否一致。
   string tree_id = 5;
+  string content_digest = 6;
 }
 
 message ScanProjectResponse {
@@ -636,6 +637,7 @@ message CommitUploadRequest {
   bool directory_upload = 10;
   // 整理信息仅应用到本批新收录的 Skill。
   ImportMetadata metadata = 12;
+  bool create_separate = 13;
   reserved 5, 6, 7, 8, 9, 11;
   reserved "category", "tags", "purpose", "notes", "upstream_url", "upstream_name";
 }

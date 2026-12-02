@@ -100,6 +100,7 @@
 .github-form .import-matches label { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; font-weight: 400; }
 .github-form .import-matches input[type="radio"] { flex: none; width: 16px; height: 16px; margin: 2px 0 0; padding: 0; accent-color: var(--accent); }
 .import-matches span { min-width: 0; }
+.import-match-notice { color: var(--accent); }
 .import-matches small { display: block; margin-top: 3px; overflow-wrap: anywhere; }
 .candidate-selection { color: var(--muted); font-size: 13px; }
 .candidate-selection-count { display: inline-block; min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }

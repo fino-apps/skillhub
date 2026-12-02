@@ -922,6 +922,8 @@ components:
       title: skillhub.v1.CommitUploadRequest
       type: object
       properties:
+        createSeparate:
+          type: boolean
         directoryUpload:
           description: 浏览器选择目录后打包上传时为 true。
           type: boolean
@@ -1750,6 +1752,8 @@ components:
       title: skillhub.v1.SkillCandidate
       type: object
       properties:
+        contentDigest:
+          type: string
         description:
           type: string
         name:

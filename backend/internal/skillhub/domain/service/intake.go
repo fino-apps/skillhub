@@ -254,6 +254,19 @@ func (s *Library) StageArchive(file []byte) (*Upload, error) {
 	if len(items) == 0 {
 		return nil, ErrInvalid
 	}
+	for i := range items {
+		if items[i].Problem != "" {
+			continue
+		}
+		path, err := Within(dir, items[i].Path)
+		if err != nil {
+			return nil, err
+		}
+		_, items[i].ContentDigest, err = Archive(path)
+		if err != nil {
+			items[i].Problem = err.Error()
+		}
+	}
 	valid = true
 	return &Upload{ID: id, Items: items}, nil
 }
@@ -290,6 +303,7 @@ func (s *Library) cleanUploads(now time.Time) error {
 type ArchiveImportOptions struct {
 	MakeDefault     bool
 	DirectoryUpload bool
+	CreateSeparate  bool
 	Metadata        Metadata
 }
 
@@ -305,7 +319,7 @@ func (s *Library) ImportArchive(ctx context.Context, upload, target string, path
 	if err != nil {
 		return nil, err
 	}
-	source := Source{Kind: "zip", InitialMetadata: metadata}
+	source := Source{Kind: "zip", InitialMetadata: metadata, CreateSeparate: options.CreateSeparate && target == ""}
 	if options.DirectoryUpload {
 		source.Kind = "directory_upload"
 	}

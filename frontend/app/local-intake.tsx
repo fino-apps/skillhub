@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { commitUpload } from "@/generated/api-client";
-import { fetchAllSkills, isWebURL, message, sourceLabel, sourceNames, stageZip, tagsFrom, type Candidate, type ImportResult, type Skill } from "./library-api";
+import { fetchAllSkills, fetchAllVersions, isWebURL, message, sourceLabel, sourceNames, stageZip, tagsFrom, type Candidate, type ImportResult, type Skill } from "./library-api";
 import { Failure } from "./skill-ui";
 import { shortVersion, versionLabel } from "./skill-version";
 
@@ -151,6 +151,7 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
   const [result, setResult] = useState<ImportResult | null>(null);
   const [existingSkills, setExistingSkills] = useState<Skill[]>([]);
   const [targets, setTargets] = useState<Record<string, string>>({});
+  const [digests, setDigests] = useState<Record<string, string[]>>({});
 
   async function read(input: HTMLInputElement) {
     const files = input.files;
@@ -166,10 +167,17 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
       const reply = await stageZip(file);
       const skills = skillId ? [] : await fetchAllSkills();
       const candidates = reply.skills ?? [];
+      const matches = skills.filter((skill) => candidates.some((item) => skill.name.trim().toLocaleLowerCase() === item.name.trim().toLocaleLowerCase()));
+      const versionIds = skillId ? [skillId] : matches.map((skill) => skill.id);
+      const versions = await Promise.all(versionIds.map(async (id) => [id, (await fetchAllVersions(id)).flatMap((version) => version.contentDigest ? [version.contentDigest] : [])] as const));
+      const existingDigests = Object.fromEntries(versions);
+      const checkedCandidates = skillId ? candidates.map((item) => item.contentDigest && existingDigests[skillId]?.includes(item.contentDigest)
+        ? { ...item, problem: "版本一致，内容已存在，无法重复导入。" } : item) : candidates;
+      setDigests(existingDigests);
       setExistingSkills(skills);
       setUploadId(reply.uploadId);
-      setItems(candidates);
-      setSelected(candidates.filter((item) => !item.problem).slice(0, skillId ? 1 : importLimit).map((item) => item.path ?? ""));
+      setItems(checkedCandidates);
+      setSelected(checkedCandidates.filter((item) => !item.problem).slice(0, skillId ? 1 : importLimit).map((item) => item.path ?? ""));
     } catch (err) {
       setError(message(err));
       input.value = "";
@@ -186,15 +194,15 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
     setError("");
     try {
       const metadata = skillId ? {} : readImportMetadata(form);
-      const reply: ImportResult = { addedCount: 0, existingCount: 0, failures: [] };
+      const reply = { addedCount: 0, existingCount: 0, failures: [] as NonNullable<ImportResult["failures"]> };
       for (const path of selected) {
         try {
-          const part = await commitUpload<ImportResult>({ uploadId, skillPaths: [path], targetSkillId: skillId || targets[path] || undefined, directoryUpload: directory, metadata });
-          reply.addedCount! += part.addedCount ?? 0;
-          reply.existingCount! += part.existingCount ?? 0;
-          reply.failures!.push(...(part.failures ?? []));
+          const part = await commitUpload<ImportResult>({ uploadId, skillPaths: [path], targetSkillId: skillId || targets[path] || undefined, createSeparate: !skillId && !targets[path], directoryUpload: directory, metadata });
+          reply.addedCount += part.addedCount ?? 0;
+          reply.existingCount += part.existingCount ?? 0;
+          reply.failures.push(...(part.failures ?? []));
         } catch (err) {
-          reply.failures!.push({ path, message: message(err) });
+          reply.failures.push({ path, message: message(err) });
         }
       }
       const failed = new Set(reply.failures?.map(({ path }) => path ?? "") ?? []);
@@ -234,8 +242,9 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
             onChange={() => setTargets((current) => ({ ...current, [path]: "" }))} />作为新 Skill 导入</label>
           {matches.map((skill) => <label key={skill.id}>
             <input type="radio" name={`target-${path}`} checked={targets[path] === skill.id}
+              disabled={!!item.contentDigest && digests[skill.id]?.includes(item.contentDigest)}
               onChange={() => setTargets((current) => ({ ...current, [path]: skill.id }))} />
-            <span>作为新版本导入
+            <span>作为新版本导入 {item.contentDigest && digests[skill.id]?.includes(item.contentDigest) && <span className="import-match-notice">版本一致，内容已存在，无法重复导入。</span>}
               <small>来源：{sourceLabel(skill) === "未标注" ? sourceNames[skill.importKind ?? ""] || "未标注" : sourceLabel(skill)}{skill.localPath ? ` · ${skill.localPath}` : skill.repositoryPath ? ` · ${skill.repositoryPath}` : ""}</small>
               {skill.defaultVersion && <small>当前版本：{skill.defaultVersion.commitSha ? "Git commit" : "内容摘要"} {shortVersion(skill.defaultVersion)} · {versionLabel(skill.defaultVersion)}</small>}
               {skill.description && <small>{skill.description}</small>}

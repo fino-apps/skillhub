@@ -268,7 +268,7 @@ func (tx libraryTx) Version(skill, id string) (domain.SkillVersionSnapshot, erro
 func (tx libraryTx) MatchingVersion(skill, commit, digest string) (domain.SkillVersionSnapshot, error) {
 	db := tx.db.Where("skill_id = ?", skill)
 	if commit == "" {
-		db = db.Where("commit_sha = '' AND content_digest = ?", digest)
+		db = db.Where("content_digest = ?", digest)
 	} else {
 		db = db.Where("commit_sha = ? AND (content_digest = ? OR content_digest = '')", commit, digest)
 	}

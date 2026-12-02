@@ -512,7 +512,7 @@ func (s skillhubServer) UploadZip(ctx context.Context, in *pb.UploadZipRequest) 
 	}, nil
 }
 
-// CommitUpload implements Interface. fino:req-fields 1=UploadId,2=SkillPaths,3=TargetSkillId,4=MakeDefault,10=DirectoryUpload,12=Metadata
+// CommitUpload implements Interface. fino:req-fields 1=UploadId,2=SkillPaths,3=TargetSkillId,4=MakeDefault,10=DirectoryUpload,12=Metadata,13=CreateSeparate
 func (s skillhubServer) CommitUpload(ctx context.Context, in *pb.CommitUploadRequest) (*pb.ImportSkillResponse, error) {
 	logs.Ctx(ctx).Debugw("CommitUpload")
 	if in == nil {
@@ -522,7 +522,10 @@ func (s skillhubServer) CommitUpload(ctx context.Context, in *pb.CommitUploadReq
 
 	metadata := importMetadata(in.GetMetadata())
 	result, err := s.library.ImportArchive(ctx, in.GetUploadId(), in.GetTargetSkillId(), in.GetSkillPaths(), service.ArchiveImportOptions{
-		MakeDefault: in.GetMakeDefault(), DirectoryUpload: in.GetDirectoryUpload(), Metadata: metadata,
+		MakeDefault:     in.GetMakeDefault(),
+		DirectoryUpload: in.GetDirectoryUpload(),
+		CreateSeparate:  in.GetCreateSeparate(),
+		Metadata:        metadata,
 	})
 	if err != nil {
 		return nil, rpcError(ctx, "CommitUpload", err)

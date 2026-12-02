@@ -17,6 +17,7 @@ import (
 type Source struct {
 	Kind, Repository, Path, Ref, Commit string
 	InitialMetadata                     Metadata
+	CreateSeparate                      bool
 }
 
 func sourceKey(kind, value string) string {
@@ -61,6 +62,9 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 	}
 
 	key := sourceKey(keyKind, value)
+	if source.CreateSeparate {
+		key = sourceKey("separate", uuid.NewString())
+	}
 	now := core.Now()
 	var version model.SkillVersionSnapshot
 	var savedFile string
