@@ -27,7 +27,10 @@ type Library struct {
 	pickDirectory               func(context.Context) (string, error)
 	writes                      sync.Mutex
 	commits                     sync.Mutex
+	gitCache                    gitCache
 }
+
+func (s *Library) Close() { s.gitCache.close() }
 
 type LibraryDeps struct {
 	Store         repo.Library

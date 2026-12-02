@@ -230,7 +230,7 @@ func (s skillhubServer) PreviewImport(ctx context.Context, in *pb.PreviewImportR
 		Ref:        source.GetRef(),
 	}
 
-	result, err := service.PreviewGitHub(ctx, input, in.GetScanCollection(), in.GetScanNested())
+	result, err := s.library.PreviewGitHub(ctx, input, in.GetScanCollection(), in.GetScanNested())
 	if err != nil {
 		return nil, rpcError(ctx, "PreviewImport", err)
 	}

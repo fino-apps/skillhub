@@ -9,9 +9,9 @@ import (
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 )
 
-func buildServer(deps infra, paths libraryPaths, pickDirectory func(context.Context) (string, error)) (pb.SkillhubServiceServer, error) {
+func buildServer(deps infra, paths libraryPaths, pickDirectory func(context.Context) (string, error)) (pb.SkillhubServiceServer, func(), error) {
 	if err := migrateSchema(deps.DB); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	libraryRepo := infrarepo.NewLibrary(infrarepo.LibraryDeps{
@@ -29,5 +29,5 @@ func buildServer(deps infra, paths libraryPaths, pickDirectory func(context.Cont
 
 	return app.NewService(app.ServiceDeps{
 		Library: libraryService,
-	}), nil
+	}), libraryService.Close, nil
 }

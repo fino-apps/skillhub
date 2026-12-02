@@ -63,24 +63,12 @@ func checkoutRepository(ctx context.Context, repository, ref string, paths []str
 		}
 	}
 
-	dir, err := os.MkdirTemp("", "skillhub-git-")
+	dir, cleanup, err := makeGitTemp()
 	if err != nil {
 		return "", "", nil, err
 	}
-	cleanup := func() { _ = os.RemoveAll(dir) }
 	run := func(input string, args ...string) (string, error) {
-		cmd := exec.CommandContext(ctx, "git", args...) // #nosec G204 -- fixed subcommands and validated repository and ref; no shell.
-		cmd.Dir = dir
-		cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
-		cmd.Stdin = strings.NewReader(input)
-		out, err := cmd.CombinedOutput()
-		if err != nil {
-			if ctx.Err() != nil {
-				return "", ctx.Err()
-			}
-			return "", fmt.Errorf("git %s: %w: %s", args[0], err, strings.TrimSpace(string(out)))
-		}
-		return strings.TrimSpace(string(out)), nil
+		return runGit(ctx, dir, input, args...)
 	}
 
 	type step struct {
@@ -96,14 +84,7 @@ func checkoutRepository(ctx context.Context, repository, ref string, paths []str
 	if manifestsOnly {
 		steps = append(steps, step{"准备检出", "/SKILL.md\n/**/SKILL.md\n", []string{"sparse-checkout", "set", "--no-cone", "--stdin"}})
 	} else if len(paths) > 0 && !containsRoot(paths) {
-		quoted := make([]string, len(paths))
-		for i, path := range paths {
-			quoted[i] = path
-			if strings.HasPrefix(path, `"`) {
-				quoted[i] = strconv.Quote(path)
-			}
-		}
-		steps = append(steps, step{"准备检出", strings.Join(quoted, "\n") + "\n", []string{"sparse-checkout", "set", "--cone", "--stdin"}})
+		steps = append(steps, step{"准备检出", sparsePaths(paths), []string{"sparse-checkout", "set", "--cone", "--stdin"}})
 	}
 	steps = append(steps, step{"检出版本", "", []string{"-c", "protocol.file.allow=never", "-c", "filter.lfs.required=false", "-c", "filter.lfs.smudge=cat", "-c", "filter.lfs.process=", "checkout", "-q", "--detach", "FETCH_HEAD"}})
 	for _, step := range steps {
@@ -145,6 +126,52 @@ func checkoutRepository(ctx context.Context, repository, ref string, paths []str
 		return "", "", nil, err
 	}
 	return dir, commit, cleanup, nil
+}
+
+func runGit(ctx context.Context, dir, input string, args ...string) (string, error) {
+	cmd := exec.CommandContext(ctx, "git", args...) // #nosec G204 -- arguments are passed without a shell.
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	cmd.Stdin = strings.NewReader(input)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		return "", fmt.Errorf("git %s: %w: %s", args[0], err, strings.TrimSpace(string(out)))
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+func checkoutPaths(ctx context.Context, dir, commit string, paths []string) error {
+	head, err := runGit(ctx, dir, "", "rev-parse", "HEAD")
+	if err != nil {
+		return err
+	}
+	if head != commit {
+		return errors.New("缓存的 Git 版本不匹配")
+	}
+	args := []string{"-c", "protocol.file.allow=never", "-c", "filter.lfs.required=false", "-c", "filter.lfs.smudge=cat", "-c", "filter.lfs.process=", "sparse-checkout"}
+	input := ""
+	if containsRoot(paths) {
+		args = append(args, "disable")
+	} else {
+		args = append(args, "set", "--cone", "--stdin")
+		input = sparsePaths(paths)
+	}
+	_, err = runGit(ctx, dir, input, args...)
+	return err
+}
+
+func sparsePaths(paths []string) string {
+	quoted := make([]string, len(paths))
+	for i, path := range paths {
+		quoted[i] = path
+		if strings.HasPrefix(path, `"`) {
+			quoted[i] = strconv.Quote(path)
+		}
+	}
+	return strings.Join(quoted, "\n") + "\n"
 }
 
 func validGitPath(path string) bool {

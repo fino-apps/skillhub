@@ -135,15 +135,18 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 		}
 		return paths[0], nil
 	}
-	service, err := buildServer(deps, paths, pickDirectory)
+
+	service, closeLibrary, err := buildServer(deps, paths, pickDirectory)
 	if err != nil {
 		return err
 	}
+	defer closeLibrary()
 
 	assets, err := fs.Sub(desktopAssets, "desktop-assets")
 	if err != nil {
 		return err
 	}
+
 	listener, err := net.Listen("tcp4", cfg.HttpAddr)
 	if err != nil {
 		return err

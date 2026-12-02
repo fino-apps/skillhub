@@ -19,6 +19,16 @@ function makeGroups(skills: DiscoverySkill[]): Group[] {
   return [...groups.values()];
 }
 
+async function forEachRepository(groups: Group[], signal: AbortSignal, work: (group: Group) => Promise<void>) {
+  let next = 0;
+  async function worker() {
+    while (!signal.aborted && next < groups.length) {
+      await work(groups[next++]);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(3, groups.length) }, () => worker()));
+}
+
 export default function DiscoveryBatch({ skills, onClose, onComplete }: { skills: DiscoverySkill[]; onClose: () => void; onComplete: () => void }) {
   const [groups, setGroups] = useState(() => makeGroups(skills));
   const [busy, setBusy] = useState("");
@@ -33,11 +43,10 @@ export default function DiscoveryBatch({ skills, onClose, onComplete }: { skills
     const request = new AbortController();
     controller.current = request;
     setBusy("扫描中");
-    for (const group of groups.filter((item) => !item.commit && item.items.some((entry) => !entry.done))) {
-      if (request.signal.aborted) break;
+    await forEachRepository(groups.filter((item) => !item.commit && item.items.some((entry) => !entry.done)), request.signal, async (group) => {
       try {
         const result = await previewImport<{ resolvedCommitSha: string; skills?: Candidate[] }>({ source: { repositoryUrl: `https://github.com/${group.source}` }, scanNested: true }, { signal: request.signal });
-        if (request.signal.aborted) break;
+        if (request.signal.aborted) return;
         const candidates = result.skills ?? [];
         update(group.source, (current) => ({ ...current, error: undefined, commit: result.resolvedCommitSha, candidates, items: current.items.map((item) => {
           if (item.done) return item;
@@ -47,7 +56,7 @@ export default function DiscoveryBatch({ skills, onClose, onComplete }: { skills
       } catch (error) {
         if (!request.signal.aborted) update(group.source, (current) => ({ ...current, error: message(error) }));
       }
-    }
+    });
     controller.current = null;
     setBusy("");
   }
@@ -56,12 +65,11 @@ export default function DiscoveryBatch({ skills, onClose, onComplete }: { skills
     const request = new AbortController();
     controller.current = request;
     setBusy("收录中");
-    for (const group of groups) {
-      if (request.signal.aborted) break;
-      if (duplicates.has(group.source)) continue;
+    await forEachRepository(groups, request.signal, async (group) => {
+      if (duplicates.has(group.source)) return;
       const candidates = group.candidates ?? [];
       const selected = group.items.filter((item) => !item.done && item.choice);
-      if (!group.commit || !selected.length) continue;
+      if (!group.commit || !selected.length) return;
       const paths = [...new Set(selected.map((item) => candidates[Number(item.choice) - 1]?.path ?? ""))];
       for (let offset = 0; offset < paths.length; offset += 100) {
         if (request.signal.aborted) break;
@@ -78,10 +86,13 @@ export default function DiscoveryBatch({ skills, onClose, onComplete }: { skills
           libraryNavigation.revision += 1;
           onComplete();
         } catch (error) {
-          if (!request.signal.aborted) update(group.source, (current) => ({ ...current, error: message(error) }));
+          if (!request.signal.aborted) update(group.source, (current) => ({ ...current, error: message(error), items: current.items.map((item) => {
+            const path = candidates[Number(item.choice) - 1]?.path ?? "";
+            return !item.done && item.choice && batch.includes(path) ? { ...item, error: message(error) } : item;
+          }) }));
         }
       }
-    }
+    });
     controller.current = null;
     setBusy("");
   }

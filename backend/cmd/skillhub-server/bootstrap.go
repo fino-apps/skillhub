@@ -65,10 +65,11 @@ func serve(ctx context.Context, cfg nserver.Config) error {
 		}
 	}()
 
-	server, err := buildServer(infra, paths, nil)
+	server, closeLibrary, err := buildServer(infra, paths, nil)
 	if err != nil {
 		return err
 	}
+	defer closeLibrary()
 
 	return api.RunContext(ctx, cfg, server, tracer, instrumentation)
 }

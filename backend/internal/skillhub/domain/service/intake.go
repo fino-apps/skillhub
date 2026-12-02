@@ -35,18 +35,29 @@ type Upload struct {
 	Items []Candidate
 }
 
-func PreviewGitHub(ctx context.Context, source Source, collection, scanNested bool) (*Preview, error) {
+func (s *Library) PreviewGitHub(ctx context.Context, source Source, collection, scanNested bool) (*Preview, error) {
+	repository, err := GitHubURL(source.Repository)
+	if err != nil {
+		return nil, invalid(err)
+	}
 	path := source.Path
 	if collection && path == "" {
 		path = "skills"
 	}
-	root, commit, clean, err := Checkout(ctx, source.Repository, source.Ref, []string{path}, true)
+	root, commit, clean, err := Checkout(ctx, repository, source.Ref, []string{path}, true)
 	if err != nil {
 		return nil, invalid(err)
 	}
-	defer clean()
-
-	return previewGitHubDirectory(root, path, commit, collection, scanNested)
+	result, err := previewGitHubDirectory(root, path, commit, collection, scanNested)
+	if err != nil || ctx.Err() != nil {
+		clean()
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		return nil, err
+	}
+	s.gitCache.put(cacheKey(repository, commit), root, clean)
+	return result, nil
 }
 
 func previewGitHubDirectory(root, path, commit string, collection, scanNested bool) (*Preview, error) {
@@ -120,13 +131,34 @@ func (s *Library) ImportDirectories(ctx context.Context, repositoryURL, ref, sha
 			}
 			return result, nil
 		}
-		dir, commit, cleanup, err := Checkout(ctx, repository, sha, selected, false)
+		key := cacheKey(repository, sha)
+		entry, err := s.gitCache.acquire(ctx, key)
 		if err != nil {
-			return nil, invalid(err)
+			return nil, err
 		}
-		defer cleanup()
-		root = dir
-		source.Kind, source.Repository, source.Ref, source.Commit = "github", repository, ref, commit
+		if entry != nil {
+			if err = checkoutPaths(ctx, entry.dir, sha, selected); err == nil {
+				root = entry.dir
+				defer s.gitCache.release(key, entry, false)
+			} else {
+				s.gitCache.release(key, entry, true)
+				if ctx.Err() != nil {
+					return nil, ctx.Err()
+				}
+			}
+		}
+		if root == "" {
+			dir, commit, cleanup, err := Checkout(ctx, repository, sha, selected, false)
+			if err != nil {
+				return nil, invalid(err)
+			}
+			defer cleanup()
+			if commit != sha {
+				return nil, ErrConflict
+			}
+			root = dir
+		}
+		source.Kind, source.Repository, source.Ref, source.Commit = "github", repository, ref, sha
 	}
 	var result ImportResult
 	for _, path := range paths {
