@@ -1,12 +1,14 @@
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { commitUpload } from "@/generated/api-client";
-import { isWebURL, message, stageZip, tagsFrom, type Candidate, type ImportResult } from "./library-api";
+import { fetchAllSkills, isWebURL, message, sourceLabel, sourceNames, stageZip, tagsFrom, type Candidate, type ImportResult, type Skill } from "./library-api";
 import { Failure } from "./skill-ui";
+import { shortVersion, versionLabel } from "./skill-version";
 
 const importLimit = 100;
 
-export function CandidatePicker({ items, selected, onChange, disabled, single, showPath }: {
+export function CandidatePicker({ items, selected, onChange, disabled, single, showPath, detail }: {
   items: Candidate[]; selected: string[]; onChange: (selection: string[]) => void; disabled?: boolean; single?: boolean; showPath?: boolean;
+  detail?: (item: Candidate) => ReactNode;
 }) {
   const group = useId();
   const available = items.filter((item) => !item.problem);
@@ -29,7 +31,7 @@ export function CandidatePicker({ items, selected, onChange, disabled, single, s
             disabled={disabled || !!item.problem || (!checked && selected.length >= importLimit)}
             onChange={() => onChange(single ? [path] : checked ? selected.filter((value) => value !== path) : [...selected, path])} />
           <span><strong>{item.name}</strong><span className="candidate-description">{item.problem || item.description}</span>{(showPath || item.problem) && <small>{path || "仓库根目录"}</small>}</span>
-        </label></li>;
+        </label>{checked && detail?.(item)}</li>;
       })}
     </ul>
   </fieldset>;
@@ -45,8 +47,8 @@ export function ImportFeedback({ result }: { result: ImportResult | null }) {
   </div>;
 }
 
-export function ImportMetadataFields({ categories, existingTags, defaultSource, defaultUrl, disabled, initiallyOpen = false }: {
-  categories: string[]; existingTags: string[]; defaultSource: string; defaultUrl?: string; disabled: boolean; initiallyOpen?: boolean;
+export function ImportMetadataFields({ categories, existingTags, defaultSource, initialSource, defaultUrl, disabled, initiallyOpen = false }: {
+  categories: string[]; existingTags: string[]; defaultSource: string; initialSource?: string; defaultUrl?: string; disabled: boolean; initiallyOpen?: boolean;
 }) {
   const hintId = useId();
   const categoriesId = useId();
@@ -69,7 +71,7 @@ export function ImportMetadataFields({ categories, existingTags, defaultSource, 
       <legend className="sr-only">整理信息</legend>
       <span className="skillhub-hint" id={hintId}>应用到本批新收录的 Skill</span>
       <label>短用途<input name="purpose" maxLength={240} /></label>
-      <label>来源名称<input name="upstreamName" maxLength={120} placeholder={defaultSource} /></label>
+      <label>来源名称<input name="upstreamName" maxLength={120} placeholder={defaultSource} defaultValue={initialSource} /></label>
       <label>来源链接<input name="upstreamUrl" type="url" maxLength={2048} defaultValue={defaultUrl} /></label>
       <label>分类<input name="category" maxLength={128} list={categoriesId} /></label>
       <datalist id={categoriesId}>{categories.map((name) => <option key={name} value={name} />)}</datalist>
@@ -147,6 +149,8 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<ImportResult | null>(null);
+  const [existingSkills, setExistingSkills] = useState<Skill[]>([]);
+  const [targets, setTargets] = useState<Record<string, string>>({});
 
   async function read(input: HTMLInputElement) {
     const files = input.files;
@@ -156,10 +160,13 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
     setResult(null);
     setItems([]);
     setUploadId("");
+    setTargets({});
     try {
       const file = directory ? await archiveDirectory(files) : files[0];
       const reply = await stageZip(file);
+      const skills = skillId ? [] : await fetchAllSkills();
       const candidates = reply.skills ?? [];
+      setExistingSkills(skills);
       setUploadId(reply.uploadId);
       setItems(candidates);
       setSelected(candidates.filter((item) => !item.problem).slice(0, skillId ? 1 : importLimit).map((item) => item.path ?? ""));
@@ -179,7 +186,17 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
     setError("");
     try {
       const metadata = skillId ? {} : readImportMetadata(form);
-      const reply = await commitUpload<ImportResult>({ uploadId, skillPaths: selected, targetSkillId: skillId, directoryUpload: directory, metadata });
+      const reply: ImportResult = { addedCount: 0, existingCount: 0, failures: [] };
+      for (const path of selected) {
+        try {
+          const part = await commitUpload<ImportResult>({ uploadId, skillPaths: [path], targetSkillId: skillId || targets[path] || undefined, directoryUpload: directory, metadata });
+          reply.addedCount! += part.addedCount ?? 0;
+          reply.existingCount! += part.existingCount ?? 0;
+          reply.failures!.push(...(part.failures ?? []));
+        } catch (err) {
+          reply.failures!.push({ path, message: message(err) });
+        }
+      }
       const failed = new Set(reply.failures?.map(({ path }) => path ?? "") ?? []);
       const remaining = items.filter((item) => !selected.includes(item.path ?? "") || failed.has(item.path ?? ""));
       setItems(remaining);
@@ -207,9 +224,27 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
     <ImportFeedback result={result} />
     {busy && !uploadId && <p role="status">正在读取{directory ? "目录" : "ZIP 文件"}…</p>}
     {items.length > 0 && <form key={uploadId} className="github-form" onSubmit={commit}>
-      <CandidatePicker items={items} selected={selected} disabled={busy} single={!!skillId} onChange={setSelected} />
+      <CandidatePicker items={items} selected={selected} disabled={busy} single={!!skillId} onChange={setSelected} detail={skillId ? undefined : (item) => {
+        const matches = existingSkills.filter((skill) => skill.name.trim().toLocaleLowerCase() === item.name.trim().toLocaleLowerCase());
+        if (!matches.length) return null;
+        const path = item.path ?? "";
+        return <fieldset className="import-matches" disabled={busy}>
+          <legend>发现同名 Skill，选择导入方式</legend>
+          <label><input type="radio" name={`target-${path}`} checked={!targets[path]}
+            onChange={() => setTargets((current) => ({ ...current, [path]: "" }))} />作为新 Skill 导入</label>
+          {matches.map((skill) => <label key={skill.id}>
+            <input type="radio" name={`target-${path}`} checked={targets[path] === skill.id}
+              onChange={() => setTargets((current) => ({ ...current, [path]: skill.id }))} />
+            <span>作为新版本导入
+              <small>来源：{sourceLabel(skill) === "未标注" ? sourceNames[skill.importKind ?? ""] || "未标注" : sourceLabel(skill)}{skill.localPath ? ` · ${skill.localPath}` : skill.repositoryPath ? ` · ${skill.repositoryPath}` : ""}</small>
+              {skill.defaultVersion && <small>当前版本：{skill.defaultVersion.commitSha ? "Git commit" : "内容摘要"} {shortVersion(skill.defaultVersion)} · {versionLabel(skill.defaultVersion)}</small>}
+              {skill.description && <small>{skill.description}</small>}
+            </span>
+          </label>)}
+        </fieldset>;
+      }} />
       {!skillId && <ImportMetadataFields categories={categories} existingTags={existingTags}
-        defaultSource="未标注" disabled={busy} />}
+        defaultSource="本机目录" initialSource="本机目录" disabled={busy} />}
       <button type="submit" disabled={busy || !selected.length}>
         {busy ? "收录中…" : skillId ? "确认收录" : `收录 ${selected.length} 项`}
       </button>
