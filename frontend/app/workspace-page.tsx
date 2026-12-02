@@ -7,6 +7,7 @@ import { listUserWorkspaces, scanProject } from "@/generated/api-client";
 import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
 import { Dialog } from "./skill-ui";
 import WorkspaceImport from "./workspace-import";
+import { WorkspaceAdd, WorkspaceSkillActions } from "./workspace-manage";
 import { findUserPreset, userPresets } from "./workspace-presets";
 import { ProjectIcon, projectIconColors, projectIcons } from "./workspace-icons";
 import "./skillhub.css";
@@ -63,6 +64,8 @@ export default function WorkspacePage() {
   const { state, setState, storageError } = useOutletContext<WorkspaceContext>();
   const [searchParams, setSearchParams] = useSearchParams();
   const [editing, setEditing] = useState<Workspace | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [initialSkillId, setInitialSkillId] = useState("");
   const [result, setResult] = useState<{ path: string; skills: Candidate[]; time: Date } | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -111,6 +114,14 @@ export default function WorkspacePage() {
     }).finally(() => { if (!controller.signal.aborted) setBusy(false); });
     return () => controller.abort();
   }, [selected.id, selected.path, defaultWorkspace, projectRevision]);
+
+  useEffect(() => {
+    const skillId = searchParams.get("addSkill");
+    if (!skillId) return;
+    setInitialSkillId(skillId);
+    setAdding(true);
+    setSearchParams((previous) => { const next = new URLSearchParams(previous); next.delete("addSkill"); return next; }, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     const scope = searchParams.get("add");
@@ -195,19 +206,20 @@ export default function WorkspacePage() {
       <section className="workspace-detail" aria-label="工作区详情">
         <div className="workspace-detail-heading">
           <p className="workspace-target">目标目录：{selectedPath ? <code>{selectedPath}</code> : defaultWorkspace ? userError ? "无法获取目录" : "正在获取目录" : "尚未设置，请点击设置目录"}</p>
-          <div className="workspace-actions">{!builtIn && <button className="secondary" type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>{selected.path ? "编辑" : "设置目录"}</button>}{!builtIn && <button className="secondary" type="button" onClick={remove}>移除</button>}<button className="workspace-scan-button" type="button" disabled={busy || (defaultWorkspace ? userLoading : !selected.path)} onClick={() => void scan()}>{busy || (defaultWorkspace && userLoading) ? "扫描中…" : defaultWorkspace || result ? "重新扫描" : "扫描"}</button></div>
+          <div className="workspace-actions"><button type="button" disabled={!selectedPath} onClick={() => { setInitialSkillId(""); setAdding(true); }}>添加 Skill</button>{!builtIn && <button className="secondary" type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>{selected.path ? "编辑" : "设置目录"}</button>}{!builtIn && <button className="secondary" type="button" onClick={remove}>移除</button>}<button className="workspace-scan-button" type="button" disabled={busy || (defaultWorkspace ? userLoading : !selected.path)} onClick={() => void scan()}>{busy || (defaultWorkspace && userLoading) ? "扫描中…" : defaultWorkspace || result ? "重新扫描" : "扫描"}</button></div>
         </div>
         {feedback && !editing && <p className="skillhub-alert" role="alert">{feedback}</p>}
         {notice && !editing && <p className="workspace-notice" role="status">{notice}</p>}
         {defaultWorkspace && userError && <p className="skillhub-alert" role="alert">{userError}</p>}
-        {defaultWorkspace && defaultResult?.missing && <div className="skillhub-empty"><strong>目录不存在</strong><p>该工具的用户技能目录尚未创建；不会自动创建目录。</p></div>}
+        {defaultWorkspace && defaultResult?.missing && <div className="skillhub-empty"><strong>目录不存在</strong><p>添加 Skill 时会创建该目录。</p></div>}
         {defaultWorkspace && defaultResult?.error && <p className="skillhub-alert" role="alert">{defaultResult.error}</p>}
-        {defaultWorkspace && defaultResult && !defaultResult.missing && !defaultResult.error && <div className="workspace-results"><SkillList key={selected.id} skills={defaultResult.skills ?? []} root={defaultResult.path} workspaceId={selected.id} /></div>}
+        {defaultWorkspace && defaultResult && !defaultResult.missing && !defaultResult.error && <div className="workspace-results"><SkillList key={`${selected.id}-${userRevision}`} skills={defaultResult.skills ?? []} root={defaultResult.path} workspaceId={selected.id} onChanged={scan} /></div>}
         {!defaultWorkspace && result?.path === selected.path ? <div className="workspace-results">
-          <SkillList key={selected.id} skills={result.skills} root={result.path} workspaceId={selected.id} scannedAt={result.time} />
+          <SkillList key={`${selected.id}-${projectRevision}`} skills={result.skills} root={result.path} workspaceId={selected.id} scannedAt={result.time} onChanged={scan} />
         </div> : !defaultWorkspace && !feedback && <div className="skillhub-empty"><strong>{busy ? "正在扫描…" : selected.path ? "准备扫描工作区" : "设置目标目录"}</strong>{!busy && !selected.path && <p>设置技能目录后即可扫描。</p>}</div>}
       </section>
     </div>
+    {adding && <WorkspaceAdd root={selectedPath} initialSkillId={initialSkillId} onClose={() => setAdding(false)} onChanged={scan} />}
     {editing && <Dialog title={state.items.some((item) => item.id === editing.id) ? "编辑工作区" : editing.scope === "user" ? "添加用户级工作区" : "添加项目"} compact onClose={() => { setEditing(null); setFeedback(""); }}><form onSubmit={save} className="workspace-editor-form">
       {editing.scope === "user" && !state.items.some((item) => item.id === editing.id) && <UserPresetPicker key={editing.id} item={editing} home={home} onChange={setEditing} />}
       <div className="project-name-field"><label htmlFor="project-name">名称</label><div className="project-name-row"><ProjectIconPicker key={editing.id} item={editing} onChange={setEditing} /><input id="project-name" autoFocus placeholder={editing.scope === "project" ? "项目名称" : "工作区名称"} value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} required /></div></div>
@@ -218,9 +230,11 @@ export default function WorkspacePage() {
   </main>;
 }
 
-function SkillList({ skills, root, workspaceId, scannedAt }: { skills: Candidate[]; root: string; workspaceId: string; scannedAt?: Date }) {
+function SkillList({ skills, root, workspaceId, scannedAt, onChanged }: { skills: Candidate[]; root: string; workspaceId: string; scannedAt?: Date; onChanged: () => void }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [collecting, setCollecting] = useState<string[] | null>(null);
+  const [queryText, setQueryText] = useState("");
+  const matches = skills.filter((skill) => `${skill.name} ${skill.description || ""}`.toLowerCase().includes(queryText.trim().toLowerCase()));
   useEffect(() => {
     const available = new Set(skills.filter((skill) => !skill.problem).map((skill) => skill.path || "."));
     setSelected((previous) => {
@@ -229,13 +243,14 @@ function SkillList({ skills, root, workspaceId, scannedAt }: { skills: Candidate
     });
   }, [skills]);
   return <>
-    <div className="workspace-summary"><strong>技能 · {skills.length}</strong>{skills.length > 0 && <div className="workspace-collect-bar"><span role="status">已选 {selected.length} 项</span><button type="button" className="secondary" disabled={!selected.length} onClick={() => setCollecting(selected.map((path) => localCandidate(root, path)))}>收录所选</button></div>}{scannedAt && <span className="workspace-scan-time">扫描于 {scannedAt.toLocaleString("zh-CN")}</span>}</div>
-    {!skills.length ? <div className="skillhub-empty"><strong>目录中没有发现技能</strong><p>确认目录中包含带有效 SKILL.md 的技能后重新扫描。</p></div> : <div className="workspace-table-wrap" tabIndex={0} aria-label="技能列表"><table className="skillhub-table library-table workspace-skill-table"><thead><tr><th scope="col"><span className="sr-only">选择</span></th><th scope="col">Skill / 用途</th><th scope="col">目录</th><th scope="col">操作</th></tr></thead><tbody>{skills.map((skill) => {
+    <div className="workspace-summary"><strong>技能 · {skills.length}</strong>{skills.length > 0 && <div className="workspace-collect-bar"><span role="status">已选 {selected.length} 项</span><button type="button" className="secondary" disabled={!selected.length} onClick={() => setCollecting(selected.map((path) => localCandidate(root, path)))}>保存所选到技能库</button></div>}{scannedAt && <span className="workspace-scan-time">扫描于 {scannedAt.toLocaleString("zh-CN")}</span>}</div>
+    {skills.length > 0 && <input className="workspace-skill-search" type="search" aria-label="搜索工作区 Skill" placeholder="搜索 Skill" value={queryText} onChange={(event) => setQueryText(event.target.value)} />}
+    {!skills.length ? <div className="skillhub-empty"><strong>目录中没有发现技能</strong><p>添加已有 Skill，或新建一个开始使用。</p></div> : !matches.length ? <div className="skillhub-empty"><strong>没有匹配的 Skill</strong></div> : <div className="workspace-table-wrap" tabIndex={0} aria-label="技能列表"><table className="skillhub-table library-table workspace-skill-table"><thead><tr><th scope="col"><span className="sr-only">选择</span></th><th scope="col">Skill / 用途</th><th scope="col">目录</th><th scope="col">操作</th></tr></thead><tbody>{matches.map((skill) => {
       const path = skill.path || ".";
       const query = new URLSearchParams({ workspace: workspaceId, path });
       if (skill.problem) return <tr className="skillhub-entry" key={path}><td><input type="checkbox" aria-label={`选择 ${skill.name}`} disabled /></td><td><strong>{skill.name}</strong><span className="library-purpose">{skill.problem}</span></td><td><code>{path}</code></td><td>需要处理</td></tr>;
-      return <tr className="skillhub-entry" key={path} data-selected={selected.includes(path) || undefined}><td><input type="checkbox" aria-label={`选择 ${skill.name}`} checked={selected.includes(path)} disabled={selected.length >= 100 && !selected.includes(path)} onChange={(event) => { const checked = event.target.checked; setSelected((previous) => checked ? [...previous, path] : previous.filter((item) => item !== path)); }} /></td><td><Link className="library-name" to={`/workspace/skill?${query}`} onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.scroll = window.scrollY; }}>{skill.name}</Link>{skill.description && <span className="library-purpose" title={skill.description}>{skill.description}</span>}</td><td><code>{path}</code></td><td><Link className="skillhub-text-button" to={`/workspace/skill?${query}`} onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.scroll = window.scrollY; }}>管理</Link></td></tr>;
+      return <tr className="skillhub-entry" key={path} data-selected={selected.includes(path) || undefined}><td><input type="checkbox" aria-label={`选择 ${skill.name}`} checked={selected.includes(path)} disabled={selected.length >= 100 && !selected.includes(path)} onChange={(event) => { const checked = event.target.checked; setSelected((previous) => checked ? [...previous, path] : previous.filter((item) => item !== path)); }} /></td><td><Link className="library-name" to={`/workspace/skill?${query}`} onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.scroll = window.scrollY; }}>{skill.name}</Link>{skill.description && <span className="library-purpose" title={skill.description}>{skill.description}</span>}</td><td><code>{path}</code></td><td><WorkspaceSkillActions root={root} path={path} name={skill.name} workspaceId={workspaceId} onChanged={onChanged} onCollect={() => setCollecting([localCandidate(root, path)])} /></td></tr>;
     })}</tbody></table></div>}
-    {collecting && <WorkspaceImport directories={collecting} onClose={() => setCollecting(null)} onComplete={(completed) => setSelected((previous) => previous.filter((path) => !completed.includes(localCandidate(root, path))))} />}
+    {collecting && <WorkspaceImport directories={collecting} onClose={() => setCollecting(null)} onComplete={(completed) => { setSelected((previous) => previous.filter((path) => !completed.includes(localCandidate(root, path)))); if (completed.length) onChanged(); }} />}
   </>;
 }

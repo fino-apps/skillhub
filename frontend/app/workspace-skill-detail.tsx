@@ -39,7 +39,7 @@ export default function WorkspaceSkillDetail() {
   useEffect(() => {
     const controller = new AbortController();
     setDirectory(""); setSkill(null); setError("");
-    setLinkTab(false);
+    setLinkTab(params.get("tab") === "versions");
     if (!workspace || !relative || relative.startsWith("/") || relative.includes("\\") || relative.split("/").some((part) => part === ".." || part === "")) {
       setError("工作区或技能路径无效，请返回工作区重新选择。");
       return () => controller.abort();
@@ -93,12 +93,12 @@ export default function WorkspaceSkillDetail() {
     {skill && <>
       <div className="skillhub-heading skill-detail-heading"><div className="skill-identity"><h1>{skill.name}</h1>
         {description && <SkillDescription key={description} description={description} />}
-      </div><div className="workspace-detail-status"><span>{linkStatus}</span><button type="button" className="skillhub-text-button" onClick={() => switchTab(true)}>查看关联</button></div></div>
+      </div><div className="workspace-detail-status"><span>{linkStatus}</span><button type="button" className="skillhub-text-button" onClick={() => switchTab(true)}>查看版本</button></div></div>
       <div className="skill-detail-compact-meta" aria-label="当前技能信息"><span>{workspace?.name || "工作区"} · {scope}</span></div>
       <div className="skill-detail-main">
         <nav className="skill-tabs" aria-label="Skill 详情">
           <button type="button" aria-pressed={!linkTab} onClick={() => switchTab(false)}>内容</button>
-          <button type="button" aria-pressed={linkTab} onClick={() => switchTab(true)}>技能库关联</button>
+          <button type="button" aria-pressed={linkTab} onClick={() => switchTab(true)}>版本</button>
         </nav>
         <div hidden={linkTab}><SkillContent key={`${directory}:${contentRevision}`} skillId="" versionId="" available description={description} workspaceDirectory={directory} sidebar={skillInfo} /></div>
         <div hidden={!linkTab}><WorkspaceLink directory={directory} revision={revision + libraryRevision} onCollect={() => setCollecting(true)} onUpdated={() => { setRevision((value) => value + 1); setContentRevision((value) => value + 1); }} onStatus={setLinkStatus} />{skillInfo}</div>

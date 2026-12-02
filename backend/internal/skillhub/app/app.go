@@ -938,9 +938,26 @@ func (s skillhubServer) ApplyWorkspaceVersion(ctx context.Context, in *pb.ApplyW
 	if err != nil {
 		return nil, rpcError(ctx, "ApplyWorkspaceVersion", err)
 	}
+
 	return workspaceLinkResponse(result), nil
 }
 
 func workspaceLinkResponse(result service.WorkspaceLinkStatus) *pb.GetWorkspaceLinkResponse {
 	return &pb.GetWorkspaceLinkResponse{Linked: result.Linked, SkillId: result.SkillID, SkillName: result.SkillName, BaseDigest: result.BaseDigest, WorkspaceDigest: result.WorkspaceDigest, TargetVersionId: result.TargetVersionID, TargetDigest: result.TargetDigest, State: result.State, Problem: result.Problem}
+}
+
+// ManageWorkspaceSkill implements Interface. fino:req-fields 1=Action,2=Directory,3=Name,4=Description,5=SkillId,6=VersionId,7=Path,8=ExpectedDigest
+func (s skillhubServer) ManageWorkspaceSkill(ctx context.Context, in *pb.ManageWorkspaceSkillRequest) (*pb.ManageWorkspaceSkillResponse, error) {
+	logs.Ctx(ctx).Debugw("ManageWorkspaceSkill")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid manage_workspace_skill request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	directory, err := s.library.ManageWorkspaceSkill(ctx, in.GetAction(), in.GetDirectory(), in.GetName(), in.GetDescription(), in.GetSkillId(), in.GetVersionId(), in.GetPath(), in.GetExpectedDigest())
+	if err != nil {
+		return nil, rpcError(ctx, "ManageWorkspaceSkill", err)
+	}
+
+	return &pb.ManageWorkspaceSkillResponse{Directory: directory}, nil
 }

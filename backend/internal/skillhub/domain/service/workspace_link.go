@@ -218,13 +218,6 @@ func (s *Library) ApplyWorkspaceVersion(ctx context.Context, path, skillID, vers
 	if link.SkillID != skillID {
 		return WorkspaceLinkStatus{}, ErrConflict
 	}
-	skill, err := s.store.Skill(ctx, skillID)
-	if err != nil {
-		return WorkspaceLinkStatus{}, err
-	}
-	if skill.DefaultVersionId != versionID {
-		return WorkspaceLinkStatus{}, ErrConflict
-	}
 	row, err := s.store.Version(ctx, skillID, versionID)
 	if err != nil {
 		return WorkspaceLinkStatus{}, err

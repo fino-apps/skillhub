@@ -789,6 +789,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.GetWorkspaceSkillResponse'
+  /skillhub/v1/workspaces/skill:manage:
+    post:
+      operationId: ManageWorkspaceSkill
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.ManageWorkspaceSkillRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ManageWorkspaceSkillResponse'
   /skillhub/v1/workspaces/user:
     get:
       operationId: ListUserWorkspaces
@@ -1540,6 +1556,43 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.VersionView'
+    skillhub.v1.ManageWorkspaceSkillRequest:
+      title: skillhub.v1.ManageWorkspaceSkillRequest
+      type: object
+      properties:
+        action:
+          type: string
+          maxLength: 16
+        description:
+          type: string
+          maxLength: 1024
+        directory:
+          type: string
+          maxLength: 2048
+        expectedDigest:
+          type: string
+          maxLength: 64
+        name:
+          type: string
+          maxLength: 128
+        path:
+          type: string
+          maxLength: 2048
+        skillId:
+          type: string
+          format: uuid
+        versionId:
+          type: string
+          format: uuid
+      required:
+        - action
+        - directory
+    skillhub.v1.ManageWorkspaceSkillResponse:
+      title: skillhub.v1.ManageWorkspaceSkillResponse
+      type: object
+      properties:
+        directory:
+          type: string
     skillhub.v1.MergeSkillEntry:
       title: skillhub.v1.MergeSkillEntry
       type: object

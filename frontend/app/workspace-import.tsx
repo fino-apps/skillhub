@@ -99,7 +99,7 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
   const fresh = rows.filter((row) => row.preview && !row.preview.candidates?.length).length;
   const uncertain = rows.filter((row) => row.preview?.candidates?.length && !row.preview.candidates.some((item) => item.matchingVersionId && item.snapshotAvailable)).length;
 
-  return <Dialog title="收录或关联" onClose={onClose} disableClose={busy}>
+  return <Dialog title="保存到技能库" onClose={onClose} disableClose={busy}>
     <div className="workspace-import">
       {loading ? <p role="status">正在检查技能库…</p> : <p className="skillhub-hint">新增 {fresh} 项 · 内容已存在 {exact} 项 · 待确认 {uncertain} 项{rows.some((row) => row.error) ? ` · 失败 ${rows.filter((row) => row.error).length} 项` : ""}</p>}
       <p className="skillhub-hint">未选择或预览失败的条目会保留，可单独处理。</p>

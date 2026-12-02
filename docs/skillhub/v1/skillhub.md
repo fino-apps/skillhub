@@ -262,6 +262,38 @@ POST /skillhub/v1/projects:scan
 | `skills` | `Array<skillhub.v1.SkillCandidate>` |  | 否 |  |  |
 
 
+## Manage Workspace Skill
+
+### 请求路径
+
+```http
+POST /skillhub/v1/workspaces/skill:manage
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `action` | `string` |  | 是 |  | 最大长度为 16 |
+| `directory` | `string` |  | 是 |  | 最大长度为 2048 |
+| `name` | `string` |  | 否 |  | 最大长度为 128 |
+| `description` | `string` |  | 否 |  | 最大长度为 1024 |
+| `skillId` | `string` |  | 否 |  | UUID |
+| `versionId` | `string` |  | 否 |  | UUID |
+| `path` | `string` |  | 否 |  | 最大长度为 2048 |
+| `expectedDigest` | `string` |  | 否 |  | 最大长度为 64 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `directory` | `string` |  | 否 |  |  |
+
+
 ## Get Workspace Skill
 
 ### 请求路径

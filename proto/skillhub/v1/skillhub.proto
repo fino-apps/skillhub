@@ -43,6 +43,10 @@ service SkillhubService {
     option (google.api.http) = {post: "/skillhub/v1/projects:scan" body: "*"};
   }
 
+  rpc ManageWorkspaceSkill(ManageWorkspaceSkillRequest) returns (ManageWorkspaceSkillResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/workspaces/skill:manage" body: "*"};
+  }
+
   rpc GetWorkspaceSkill(GetWorkspaceSkillRequest) returns (GetWorkspaceSkillResponse) {
     option (google.api.http) = {get: "/skillhub/v1/workspaces/skill"};
   }
@@ -328,6 +332,7 @@ message GitHubSource {
 message ScanProjectRequest {
   string project_path = 1 [(fino.validate) = {required: true max: 2048}];
 }
+
 message SkillCandidate {
   string path = 1;
   string name = 2;
@@ -343,10 +348,26 @@ message ScanProjectResponse {
   repeated SkillCandidate skills = 1;
 }
 
+message ManageWorkspaceSkillRequest {
+  string action = 1 [(fino.validate) = {required: true max: 16}];
+  string directory = 2 [(fino.validate) = {required: true max: 2048}];
+  string name = 3 [(fino.validate) = {omitempty: true max: 128}];
+  string description = 4 [(fino.validate) = {omitempty: true max: 1024}];
+  string skill_id = 5 [(fino.validate) = {omitempty: true uuid: true}];
+  string version_id = 6 [(fino.validate) = {omitempty: true uuid: true}];
+  string path = 7 [(fino.validate) = {omitempty: true max: 2048}];
+  string expected_digest = 8 [(fino.validate) = {omitempty: true max: 64}];
+}
+
+message ManageWorkspaceSkillResponse {
+  string directory = 1;
+}
+
 message GetWorkspaceSkillRequest {
   string directory = 1 [(fino.validate) = {required: true max: 2048}];
   string file_path = 2 [(fino.validate) = {omitempty: true max: 2048}];
 }
+
 message GetWorkspaceSkillResponse {
   string name = 1;
   string description = 2;
@@ -362,6 +383,7 @@ message GetWorkspaceSkillResponse {
 message PreviewWorkspaceImportRequest {
   string directory = 1 [(fino.validate) = {required: true max: 2048}];
 }
+
 message WorkspaceImportCandidate {
   string skill_id = 1;
   string name = 2;
@@ -372,12 +394,14 @@ message WorkspaceImportCandidate {
   bool snapshot_available = 7;
   string default_version_id = 8;
 }
+
 message PreviewWorkspaceImportResponse {
   string name = 1;
   string digest = 2;
   string revision = 3;
   repeated WorkspaceImportCandidate candidates = 4;
 }
+
 message CommitWorkspaceImportRequest {
   string directory = 1 [(fino.validate) = {required: true max: 2048}];
   string digest = 2 [(fino.validate) = {required: true min: 64 max: 64}];
@@ -386,6 +410,7 @@ message CommitWorkspaceImportRequest {
   string action = 4 [(fino.validate) = {required: true max: 16}];
   string target_skill_id = 5 [(fino.validate) = {omitempty: true uuid: true}];
 }
+
 message CommitWorkspaceImportResponse {
   string skill_id = 1;
   string version_id = 2;

@@ -28,7 +28,7 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
   }, [directory]);
   useEffect(() => { setStatus(null); setError(""); void refresh().catch((err) => setError(message(err))); }, [refresh, revision]);
   useEffect(() => {
-    onStatus(error && !status ? "关联状态不可用" : !status ? "正在检查关联…" : !status.linked ? "尚未关联技能库" : labels[status.state || ""] || "无法判断");
+    onStatus(error && !status ? "关联状态不可用" : !status ? "正在检查关联…" : !status.linked ? "未保存到技能库" : labels[status.state || ""] || "无法判断");
   }, [status, error, onStatus]);
 
   async function run(action: () => Promise<void>) {
@@ -56,7 +56,7 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
     if (!status?.skillId || !comparison?.leftDigest || !selected) return;
     await run(async () => {
       await applyWorkspaceVersion({ directory, skillId: status.skillId, versionId: selected, expectedDigest: comparison.leftDigest });
-      await refresh(); onUpdated(); setDialog(null); setNotice("已应用默认版本。原内容的恢复快照保存在后端快照目录的 workspace-recovery 中。");
+      await refresh(); onUpdated(); setDialog(null); setNotice("已更新工作区版本。原内容的恢复快照保存在后端快照目录的 workspace-recovery 中。");
     });
   }
   return <section className="workspace-link" aria-label="技能库关联">
@@ -66,7 +66,7 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
     {error && <p className="skillhub-alert" role="alert">{error}</p>}
     {notice && <p className="workspace-notice" role="status">{notice}</p>}
     {!status && !error && <p role="status">正在检查关联…</p>}
-    {status && !status.linked && <div className="workspace-link-empty"><span>尚未关联技能库</span><button type="button" onClick={onCollect}>收录或关联</button></div>}
+    {status && !status.linked && <div className="workspace-link-empty"><span>未保存到技能库</span><button type="button" onClick={onCollect}>保存到技能库</button></div>}
     {status?.linked && <>
       <div className="workspace-link-status"><div><span className="workspace-link-label">关联 Skill</span><Link to={`/skills/${status.skillId}`}>{status.skillName || "关联条目已失效"}</Link></div><div><span className="workspace-link-label">相对默认版本</span><strong>{labels[status.state || ""] || "无法判断"}</strong></div></div>
       {status.problem && <p className="skillhub-hint">{status.problem}</p>}
@@ -90,8 +90,7 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
       </select></label><p className="skillhub-hint">左侧是工作区，右侧是所选技能库版本。应用时会保存工作区的恢复快照。</p>
       {busy && <p role="status">处理中…</p>}
       {comparison && (comparison.files?.length ? <CompareResults files={comparison.files} /> : <p>内容一致。</p>)}
-      <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setDialog(null)}>关闭</button><button type="button" disabled={busy || !comparison || selected !== status?.targetVersionId || !comparison.files?.length} onClick={() => { if (window.confirm("应用默认版本会覆盖或删除上面列出的工作区文件。继续吗？")) void apply(); }}>应用到工作区</button></div>
-      {selected !== status?.targetVersionId && <p className="skillhub-hint">其他版本可用于比对；如需应用，请先在技能库中设为默认版本。</p>}
+      <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setDialog(null)}>关闭</button><button type="button" disabled={busy || !comparison || !comparison.files?.length} onClick={() => { if (window.confirm("更新版本会覆盖或删除上面列出的工作区文件。继续吗？")) void apply(); }}>更新工作区</button></div>
       </div>
     </Dialog>}
   </section>;

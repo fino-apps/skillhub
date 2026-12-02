@@ -170,6 +170,7 @@ function Detail({ skillId }: { skillId: string }) {
           </details>}
         </div>
         <div className="library-actions">
+          <Link className="secondary workspace-add-link" to={`/workspace?addSkill=${encodeURIComponent(skillId)}`}>添加到工作区</Link>
           {view && (view.available
             ? <button type="button" disabled={busy} onClick={() => { operation.dismiss(); setPanel({ kind: "export", version: view }); }}>
               导出

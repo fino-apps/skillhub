@@ -241,6 +241,10 @@ export function scanProject<TResponse = unknown>(payload: ApiRequest = {}, optio
   return requestApi<TResponse>(apiRoutes.scanProject, payload, options);
 }
 
+export function manageWorkspaceSkill<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.manageWorkspaceSkill, payload, options);
+}
+
 export function getWorkspaceSkill<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.getWorkspaceSkill, payload, options);
 }

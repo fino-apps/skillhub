@@ -783,3 +783,19 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 .workspace-link-compare { display: grid; gap: 12px; }
 .workspace-link-compare > label { display: grid; gap: 6px; max-width: 460px; }
 .workspace-link-compare select { width: 100%; min-width: 0; }
+
+.workspace-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.workspace-row-status { color: var(--muted); font-size: 13px; }
+.workspace-add-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
+.workspace-add-tabs button[aria-pressed="false"] { background: transparent; color: var(--muted); }
+.workspace-add-form, .workspace-add-form label { display: grid; gap: 10px; }
+.workspace-add-form { gap: 14px; }
+.workspace-add-form p { margin: 0; }
+.workspace-add-list { max-height: 320px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+.workspace-add-list label { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border-bottom: 1px solid var(--line); }
+.workspace-add-list label:last-child { border-bottom: 0; }
+.workspace-add-list label span { min-width: 0; display: grid; gap: 3px; }
+.workspace-add-list small { color: var(--muted); overflow-wrap: anywhere; }
+
+.workspace-skill-search { width: min(320px, 100%); margin-top: 16px; }
+.workspace-add-link { display: inline-flex; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); text-decoration: none; }

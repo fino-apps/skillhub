@@ -242,6 +242,26 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "ManageWorkspaceSkill",
+			BindingName: "ManageWorkspaceSkill",
+			Method:      "POST",
+			Path:        "/skillhub/v1/workspaces/skill:manage",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ManageWorkspaceSkillEndpoint,
+					DecodeHTTPManageWorkspaceSkillRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "GetWorkspaceSkill",
 			BindingName: "GetWorkspaceSkill",
 			Method:      "GET",
@@ -1244,6 +1264,35 @@ func DecodeHTTPCreateVersionRequest(_ context.Context, r *http.Request) (interfa
 // body. Primarily useful in a server.
 func DecodeHTTPScanProjectRequest(_ context.Context, r *http.Request) (interface{}, error) {
 	var req pb.ScanProjectRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPManageWorkspaceSkillRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded manageworkspaceskill request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPManageWorkspaceSkillRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ManageWorkspaceSkillRequest
 
 	buf, err := readHTTPBody(r)
 	if err != nil {
