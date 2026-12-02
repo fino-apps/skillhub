@@ -66,12 +66,15 @@ export function WorkspaceAdd({ root, initialSkillId, onClose, onChanged }: { roo
   }
   const selectionReady = !loading && chosen.length > 0 && chosen.every((id) => skills.some((skill) => skill.id === id && skill.defaultVersion?.id && skill.defaultVersion.available));
   const matches = skills.filter((skill) => `${skill.name} ${skill.purpose || ""} ${skill.description || ""}`.toLowerCase().includes(query.trim().toLowerCase()));
-  return <Dialog title="添加 Skill" onClose={onClose} disableClose={busy}>
+  return <Dialog title="添加 Skill" className="workspace-add-dialog" onClose={onClose} disableClose={busy}>
     <div className="workspace-add-tabs" role="group" aria-label="添加方式"><button type="button" aria-pressed={mode === "library"} onClick={() => { setMode("library"); setError(""); }}>从技能库添加</button><button type="button" aria-pressed={mode === "create"} onClick={() => { setMode("create"); setError(""); }}>新建 Skill</button></div>
     <form className="workspace-add-form" onSubmit={(event) => void submit(event)}>
       {mode === "create" ? <><label>名称<input required maxLength={64} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="例如 my-skill" value={name} onChange={(event) => setName(event.target.value)} /></label><p className="skillhub-hint">使用小写字母、数字和连字符。</p><label>用途<textarea required maxLength={1024} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="描述这个 Skill 适合处理什么任务" /></label></> : <>
         <input type="search" aria-label="搜索技能库" placeholder="搜索技能库" value={query} onChange={(event) => setQuery(event.target.value)} />
-        {loading ? <p role="status">正在读取技能库…</p> : !matches.length ? <p className="skillhub-hint">{query ? "没有匹配的 Skill。" : "技能库还是空的。"}</p> : <div className="workspace-add-list">{matches.map((skill) => <label key={skill.id}><input type="checkbox" disabled={busy || ((!skill.defaultVersion?.id || !skill.defaultVersion.available) && !chosen.includes(skill.id))} checked={chosen.includes(skill.id)} onChange={(event) => setChosen((previous) => event.target.checked ? [...previous, skill.id] : previous.filter((id) => id !== skill.id))} /><span><strong>{skill.name}</strong><small>{skill.purpose || skill.description || (!skill.defaultVersion?.available ? "默认版本不可用" : "")}</small></span></label>)}</div>}
+        {loading ? <p role="status">正在读取技能库…</p> : !matches.length ? <p className="skillhub-hint">{query ? "没有匹配的 Skill。" : "技能库还是空的。"}</p> : <div className="workspace-add-list">{matches.map((skill) => {
+          const purpose = skill.purpose || skill.description || (!skill.defaultVersion?.available ? "默认版本不可用" : "");
+          return <label key={skill.id}><input type="checkbox" disabled={busy || ((!skill.defaultVersion?.id || !skill.defaultVersion.available) && !chosen.includes(skill.id))} checked={chosen.includes(skill.id)} onChange={(event) => setChosen((previous) => event.target.checked ? [...previous, skill.id] : previous.filter((id) => id !== skill.id))} /><span><strong>{skill.name}</strong><small title={purpose}>{purpose}</small></span></label>;
+        })}</div>}
       </>}
       {error && <p className="skillhub-alert" role="alert">{error}</p>}
       {mode === "library" && !loading && chosen.length > 0 && !selectionReady && <p className="skillhub-alert" role="alert">所选 Skill 不存在或默认版本不可用，请关闭后重试或选择其他 Skill。</p>}

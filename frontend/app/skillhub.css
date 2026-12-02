@@ -787,16 +787,20 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 
 .workspace-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .workspace-row-status { color: var(--muted); font-size: 13px; }
+.skillhub-dialog.workspace-add-dialog { width: min(700px, calc(100% - 32px)); max-height: calc(100dvh - 32px); }
 .workspace-add-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
 .workspace-add-tabs button[aria-pressed="false"] { background: transparent; color: var(--muted); }
 .workspace-add-form, .workspace-add-form label { display: grid; gap: 10px; }
 .workspace-add-form { gap: 14px; }
 .workspace-add-form p { margin: 0; }
-.workspace-add-list { max-height: 320px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
-.workspace-add-list label { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border-bottom: 1px solid var(--line); }
+.workspace-add-list { max-height: min(320px, 35dvh); overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+.workspace-add-list label { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border-bottom: 1px solid var(--line); cursor: pointer; }
 .workspace-add-list label:last-child { border-bottom: 0; }
-.workspace-add-list label span { min-width: 0; display: grid; gap: 3px; }
-.workspace-add-list small { color: var(--muted); overflow-wrap: anywhere; }
+.workspace-add-list input[type="checkbox"] { flex: none; width: 16px; height: 16px; margin: 2px 0 0; padding: 0; accent-color: var(--accent); }
+.workspace-add-list label span { min-width: 0; display: grid; gap: 3px; margin: 0; color: var(--text); font-size: 13px; font-weight: 400; }
+.workspace-add-list strong { overflow-wrap: anywhere; }
+.workspace-add-list small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.workspace-add-form > .skillhub-hint { overflow-wrap: anywhere; }
 
 .workspace-skill-search { width: min(320px, 100%); margin-top: 16px; }
 .workspace-add-link { display: inline-flex; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); text-decoration: none; }
