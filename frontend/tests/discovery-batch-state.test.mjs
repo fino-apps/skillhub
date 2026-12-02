@@ -26,28 +26,31 @@ test("current statuses are mutually exclusive even for a failed selected item", 
   assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), 4);
 });
 
-test("reconciliation checks historical versions and clears stale completed state", async () => {
+test("reconciliation recognizes existing sources even when the scanned commit differs", () => {
   const groups = [makeGroup()];
+  groups[0].items[1].error = undefined;
   const skills = [{ id: "b-id", name: "b", repositoryUrl: "https://github.com/owner/repo", repositoryPath: "skills/b", defaultVersion: { id: "new", commitSha: "new" } }];
-  const result = await reconcileGroups(groups, skills, async () => [{ id: "old", commitSha: "old" }], new AbortController().signal);
+  const result = reconcileGroups(groups, skills);
   assert.equal(result[0].items[0].done, false);
   assert.equal(result[0].items[1].done, true);
   assert.equal(result[0].items[1].error, undefined);
   assert.equal(groups[0].items[0].done, true);
 });
 
-test("reconciliation fails without changing saved progress if version lookup fails", async () => {
+test("reconciliation keeps a reported failure even if its source exists", () => {
   const groups = [makeGroup()];
   const skills = [{ id: "b-id", name: "b", repositoryUrl: "https://github.com/owner/repo", repositoryPath: "skills/b" }];
-  await assert.rejects(reconcileGroups(groups, skills, async () => { throw new Error("offline"); }, new AbortController().signal), /offline/);
+  const result = reconcileGroups(groups, skills);
+  assert.equal(result[0].items[1].done, false);
+  assert.equal(result[0].items[1].error, "network");
   assert.equal(groups[0].items[0].done, true);
   assert.equal(groups[0].items[1].done, undefined);
 });
 
-test("reconciliation recognizes a repository-root candidate without a path field", async () => {
+test("reconciliation recognizes a repository-root candidate without a path field", () => {
   const group = { source: "owner/repo", commit: "old", candidates: [{ name: "root" }], items: [{ skill: skill("root"), choice: "1" }] };
   const skills = [{ id: "root", name: "root", repositoryUrl: "https://github.com/owner/repo", defaultVersion: { id: "v", commitSha: "old" } }];
-  const result = await reconcileGroups([group], skills, async () => { throw new Error("unexpected lookup"); }, new AbortController().signal);
+  const result = reconcileGroups([group], skills);
   assert.equal(result[0].items[0].done, true);
 });
 
@@ -70,10 +73,4 @@ test("duplicate paths block only pending items and are excluded from ready", () 
   assert.equal(counts.done, 1);
   assert.equal(counts.duplicate, 1);
   assert.equal(counts.ready, 0);
-});
-
-test("aborted reconciliation does not return a partial result", async () => {
-  const controller = new AbortController();
-  controller.abort();
-  await assert.rejects(reconcileGroups([makeGroup()], [], async () => [], controller.signal), { name: "AbortError" });
 });

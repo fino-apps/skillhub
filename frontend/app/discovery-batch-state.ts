@@ -1,6 +1,5 @@
 import { matchDiscoveryCandidates } from "./discovery-candidates";
 import type { Candidate, Skill } from "./library-api";
-import type { SkillVersion } from "./skill-version";
 
 export type DiscoverySkill = { id: string; name: string; source: string; installs: string | number };
 export type BatchItem = { skill: DiscoverySkill; choice: string; done?: boolean; error?: string };
@@ -29,37 +28,13 @@ export function statusCounts(groups: BatchGroup[]): Record<BatchStatus, number> 
 
 const sourceKey = (url: string, path: string) => `${url.replace(/\.git\/?$/i, "").replace(/\/$/, "").toLowerCase()}\n${path || "."}`;
 
-export async function reconcileGroups(groups: BatchGroup[], skills: Skill[], versions: (id: string, signal: AbortSignal) => Promise<SkillVersion[]>, signal: AbortSignal): Promise<BatchGroup[]> {
-  const wanted = new Map<string, Set<string>>();
-  for (const group of groups) for (const item of group.items) {
-    if (!item.choice || !group.commit) continue;
-    const candidate = group.candidates?.[Number(item.choice) - 1];
-    if (!candidate) continue;
-    const key = sourceKey(`https://github.com/${group.source}`, candidate.path ?? "");
-    if (!wanted.has(key)) wanted.set(key, new Set());
-    wanted.get(key)!.add(group.commit);
-  }
-  const found = new Set<string>();
-  const checks = skills.filter((skill) => skill.repositoryUrl && wanted.has(sourceKey(skill.repositoryUrl, skill.repositoryPath ?? "")));
-  let next = 0;
-  await Promise.all(Array.from({ length: Math.min(3, checks.length) }, async () => {
-    while (!signal.aborted && next < checks.length) {
-      const skill = checks[next++];
-      const key = sourceKey(skill.repositoryUrl!, skill.repositoryPath ?? "");
-      const commits = wanted.get(key)!;
-      const known = skill.defaultVersion?.commitSha;
-      if (known && commits.has(known)) found.add(`${key}\n${known}`);
-      if ([...commits].some((commit) => commit !== known)) {
-        for (const version of await versions(skill.id, signal)) if (version.commitSha) found.add(`${key}\n${version.commitSha}`);
-      }
-    }
-  }));
-  if (signal.aborted) throw new DOMException("Aborted", "AbortError");
+export function reconcileGroups(groups: BatchGroup[], skills: Skill[]): BatchGroup[] {
+  const found = new Set(skills.filter((skill) => skill.repositoryUrl).map((skill) => sourceKey(skill.repositoryUrl!, skill.repositoryPath ?? "")));
   return groups.map((group) => ({ ...group, items: group.items.map((item) => {
     if (!item.choice || !group.commit) return item;
     const candidate = group.candidates?.[Number(item.choice) - 1];
     if (!candidate) return item;
-    const done = found.has(`${sourceKey(`https://github.com/${group.source}`, candidate.path ?? "")}\n${group.commit}`);
+    const done = found.has(sourceKey(`https://github.com/${group.source}`, candidate.path ?? "")) && !item.error;
     return { ...item, done, error: done ? undefined : item.error };
   }) }));
 }

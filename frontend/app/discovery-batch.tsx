@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { importSkill, previewImport } from "@/generated/api-client";
 import { chooseDiscoveryCandidate, matchDiscoveryCandidates } from "./discovery-candidates";
 import { duplicateChoices, itemStatus, reconcileGroups, statusCounts, type BatchGroup, type DiscoverySkill } from "./discovery-batch-state";
-import { fetchAllSkills, fetchAllVersions, libraryNavigation, message, type Candidate, type ImportResult } from "./library-api";
+import { fetchAllSkills, libraryNavigation, message, type Candidate, type ImportResult } from "./library-api";
 import { Dialog } from "./skill-ui";
 
 export type { DiscoverySkill } from "./discovery-batch-state";
@@ -62,7 +62,7 @@ export default function DiscoveryBatch({ skills, saved, onClose, onComplete }: {
     if (!saved) return;
     const request = new AbortController();
     setReconcileState("checking");
-    void fetchAllSkills(request.signal).then((existing) => reconcileGroups(groups, existing, fetchAllVersions, request.signal)).then((result) => {
+    void fetchAllSkills(request.signal).then((existing) => reconcileGroups(groups, existing)).then((result) => {
       if (!request.signal.aborted) { setGroups(result); setReconcileState("ready"); }
     }, () => { if (!request.signal.aborted) setReconcileState("error"); });
     return () => request.abort();
