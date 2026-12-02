@@ -138,13 +138,32 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 		if err := os.WriteFile(filepath.Join(recovery, uuid.NewString()+".zip"), data, 0600); err != nil {
 			return "", err
 		}
-		if err := os.RemoveAll(dir); err != nil {
+		// Keep the original directory on the same filesystem. Open file handles can
+		// still write after a rename, so a ZIP alone cannot preserve concurrent edits.
+		recoveryDir, err := os.MkdirTemp(filepath.Dir(dir), ".skillhub-recovery-")
+		if err != nil {
 			return "", err
+		}
+		recovered := filepath.Join(recoveryDir, filepath.Base(dir))
+		if err := os.Rename(dir, recovered); err != nil {
+			_ = os.Remove(recoveryDir)
+			return "", err
+		}
+		_, movedDigest, err := Archive(recovered)
+		if err != nil || movedDigest != expected {
+			// Never overwrite a new directory created at the original path.
+			if _, statErr := os.Lstat(dir); errors.Is(statErr, os.ErrNotExist) {
+				if restoreErr := os.Rename(recovered, dir); restoreErr == nil {
+					_ = os.Remove(recoveryDir)
+					return "", ErrConflict
+				}
+			}
+			return "", invalid(fmt.Errorf("文件发生变化，原目录保存在 %s，请手动恢复", recovered))
 		}
 		if err := s.store.DeleteWorkspaceLink(ctx, dir); err != nil && !errors.Is(err, repo.ErrNotFound) {
-			return "", err
+			return "", fmt.Errorf("文件已移至 %s，但关联未移除：%w", recovered, err)
 		}
-		return dir, nil
+		return recovered, nil
 	default:
 		return "", ErrInvalid
 	}
