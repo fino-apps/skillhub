@@ -56,6 +56,29 @@ func (s *Library) PreviewGitHub(ctx context.Context, source Source, collection, 
 		}
 		return nil, err
 	}
+	if scanNested && len(result.Items) > 0 {
+		var refs []string
+		for _, item := range result.Items {
+			if !validGitPath(item.Path) {
+				refs = append(refs, "HEAD:invalid-path")
+			} else if item.Path == "" || item.Path == "." {
+				refs = append(refs, "HEAD^{tree}")
+			} else {
+				refs = append(refs, "HEAD:"+item.Path)
+			}
+		}
+		if output, lookupErr := runGit(ctx, root, strings.Join(refs, "\n")+"\n", "cat-file", "--batch-check=%(objectname) %(objecttype)"); lookupErr == nil {
+			for i, line := range strings.Split(output, "\n") {
+				if i >= len(result.Items) {
+					break
+				}
+				fields := strings.Fields(line)
+				if validGitPath(result.Items[i].Path) && len(fields) == 2 && fields[1] == "tree" && CommitPattern.MatchString(fields[0]) {
+					result.Items[i].TreeID = fields[0]
+				}
+			}
+		}
+	}
 	s.gitCache.put(cacheKey(repository, commit), root, clean)
 	return result, nil
 }

@@ -74,6 +74,7 @@ type Candidate struct {
 	Path string
 	Manifest
 	Problem string
+	TreeID  string
 }
 
 func Scan(dir string) ([]Candidate, error) {
@@ -82,8 +83,18 @@ func Scan(dir string) ([]Candidate, error) {
 		if err != nil {
 			return err
 		}
-		if entry.IsDir() && path != dir && strings.HasPrefix(entry.Name(), ".") {
-			return filepath.SkipDir
+		if entry.IsDir() && path != dir {
+			rel, relErr := filepath.Rel(dir, path)
+			if relErr != nil {
+				return relErr
+			}
+			parts := strings.Split(filepath.ToSlash(rel), "/")
+			if strings.HasPrefix(entry.Name(), ".") && entry.Name() != ".claude" && entry.Name() != ".agents" && entry.Name() != ".github" && entry.Name() != ".codex" {
+				return filepath.SkipDir
+			}
+			if len(parts) > 1 && (parts[len(parts)-2] == ".claude" || parts[len(parts)-2] == ".agents" || parts[len(parts)-2] == ".github" || parts[len(parts)-2] == ".codex") && entry.Name() != "skills" {
+				return filepath.SkipDir
+			}
 		}
 		if !entry.Type().IsRegular() || entry.Name() != "SKILL.md" {
 			return nil

@@ -39,13 +39,15 @@ func TestPartialCheckout(t *testing.T) {
 	git("config", "user.email", "test@example.com")
 	git("config", "uploadpack.allowFilter", "true")
 	for path, content := range map[string]string{
-		"SKILL.md":            "---\nname: root\n---\n",
-		"skills/a/SKILL.md":   "---\nname: a\n---\n",
-		"skills/a/asset.txt":  "asset",
-		"skills/b/SKILL.md":   "---\nname: b\n---\n",
-		"\"quoted/SKILL.md":   "---\nname: quoted\n---\n",
-		"empty/readme.txt":    "no skill",
-		"unrelated/large.txt": strings.Repeat("unrelated", 10000),
+		"SKILL.md":                   "---\nname: root\n---\n",
+		"skills/a/SKILL.md":          "---\nname: a\n---\n",
+		"skills/a/asset.txt":         "asset",
+		"skills/b/SKILL.md":          "---\nname: b\n---\n",
+		".claude/skills/a/SKILL.md":  "---\nname: a\n---\n",
+		".claude/skills/a/asset.txt": "asset",
+		"\"quoted/SKILL.md":          "---\nname: quoted\n---\n",
+		"empty/readme.txt":           "no skill",
+		"unrelated/large.txt":        strings.Repeat("unrelated", 10000),
 	} {
 		file := filepath.Join(repo, path)
 		require.NoError(t, os.MkdirAll(filepath.Dir(file), 0700))
@@ -76,7 +78,7 @@ func TestPartialCheckout(t *testing.T) {
 	require.Equal(t, commit, gotCommit)
 	preview, err := previewGitHubDirectory(root, "", gotCommit, false, true)
 	require.NoError(t, err)
-	require.Len(t, preview.Items, 4)
+	require.Len(t, preview.Items, 5)
 	_, err = os.Stat(filepath.Join(root, "skills/a/asset.txt"))
 	require.True(t, os.IsNotExist(err))
 	empty, err := previewGitHubDirectory(root, "empty", gotCommit, false, false)
@@ -117,6 +119,15 @@ func TestPartialCheckout(t *testing.T) {
 	library := testSQLiteLibrary(t)
 	defer library.Close()
 	const repository = "https://github.com/example/repo"
+	nested, err := library.PreviewGitHub(context.Background(), Source{Repository: repository, Ref: commit}, false, true)
+	require.NoError(t, err)
+	trees := make(map[string]string)
+	for _, item := range nested.Items {
+		trees[item.Path] = item.TreeID
+	}
+	require.NotEmpty(t, trees["skills/a"])
+	require.Equal(t, trees["skills/a"], trees[".claude/skills/a"])
+	require.NotEqual(t, trees["skills/a"], trees["skills/b"])
 	result, err := library.PreviewGitHub(context.Background(), Source{Repository: repository, Path: "skills/a", Ref: commit}, false, false)
 	require.NoError(t, err)
 	require.Equal(t, commit, result.Commit)

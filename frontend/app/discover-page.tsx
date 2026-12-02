@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { listDiscovery, listFacets, searchDiscovery } from "@/generated/api-client";
 import GitHubIntake from "./github-intake";
-import DiscoveryBatch, { isGitHubSource, type DiscoverySkill } from "./discovery-batch";
+import DiscoveryBatch, { isGitHubSource, readDiscoveryBatch, type DiscoverySkill } from "./discovery-batch";
 import { libraryNavigation, type Facets } from "./library-api";
 import { Dialog, Menu } from "./skill-ui";
 import { discoveryBoard, discoveryBoards } from "./discovery-boards";
@@ -24,6 +24,8 @@ export default function DiscoverPage() {
   const [results, setResults] = useState<DiscoverySkill[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [batch, setBatch] = useState<DiscoverySkill[] | null>(null);
+  const [savedBatch, setSavedBatch] = useState(readDiscoveryBatch);
+  const [resumeBatch, setResumeBatch] = useState(false);
   const [searchState, setSearchState] = useState<"idle" | "loading" | "ready" | "error">("idle");
 
   useEffect(() => { setQuery(""); }, [location.key]);
@@ -92,13 +94,14 @@ export default function DiscoverPage() {
           {discoveryBoards.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
       </label>
-      <div className="library-filter-status" role="status"><span className="library-result-count">{searchState === "ready" && `已加载 ${results.length} 项`}</span></div>
+      <div className="library-filter-status" role="status"><span className="library-result-count">{searchState === "ready" && `已加载 ${results.length} 项 · 支持 GitHub 批量导入 ${selectable.length} 项 · 其他来源 ${results.length - selectable.length} 项`}</span></div>
       <div className="discover-recommendations" aria-label="推荐仓库">
         <button type="button" className="discover-recommendation" onClick={() => selectSource("https://github.com/vercel-labs/agent-skills")} title="Vercel Skills" aria-label="导入 Vercel Agent Skills">Vercel Skills</button>
         <button type="button" className="discover-recommendation" onClick={() => selectSource("https://github.com/anthropics/skills")} title="Anthropic Skills" aria-label="导入 Anthropic Skills">Anthropic Skills</button>
       </div>
       <div className="library-actions library-import-actions discover-actions">
-        <button type="button" className="discover-batch-button" disabled={!selected.size} onClick={() => setBatch(results.filter((skill) => selected.has(skill.id)))}>批量导入 {selected.size} 项</button>
+        {savedBatch && <button type="button" className="secondary" onClick={() => { setResumeBatch(true); setBatch(savedBatch.skills); }}>恢复上次批量导入</button>}
+        <button type="button" className="discover-batch-button" disabled={!selected.size} onClick={() => { setResumeBatch(false); setBatch(results.filter((skill) => selected.has(skill.id))); }}>批量导入 {selected.size} 项</button>
         <Menu label="更多发现">
           <a href="https://www.skills.sh/topic" target="_blank" rel="noreferrer">主题 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
           <a href="https://www.skills.sh/official" target="_blank" rel="noreferrer">官方技能 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
@@ -144,6 +147,6 @@ export default function DiscoverPage() {
         if (!result.failures?.length) { setSource(null); setFormKey((value) => value + 1); }
       }} />
     </Dialog>}
-    {batch && <DiscoveryBatch skills={batch} onClose={() => { setBatch(null); setSelected(new Set()); setFormKey((value) => value + 1); }} onComplete={() => setNotice("批量导入已更新技能库。")} />}
+    {batch && <DiscoveryBatch skills={batch} saved={resumeBatch ? savedBatch : null} onClose={() => { setBatch(null); setSavedBatch(readDiscoveryBatch()); setSelected(new Set()); setFormKey((value) => value + 1); }} onComplete={() => setNotice("批量导入已更新技能库。")} />}
   </main>;
 }

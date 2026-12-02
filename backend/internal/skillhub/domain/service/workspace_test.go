@@ -36,6 +36,23 @@ func TestScanMoreThanImportBatch(t *testing.T) {
 	}
 }
 
+func TestScanFindsConventionalHiddenSkillDirectories(t *testing.T) {
+	dir := t.TempDir()
+	for _, path := range []string{".claude/skills/visible", ".agents/skills/visible", ".github/skills/visible", ".codex/skills/visible", ".claude/cache/ignored", ".git/skills/ignored", ".other/skills/ignored"} {
+		path = filepath.Join(dir, path)
+		if err := os.MkdirAll(path, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(path, "SKILL.md"), []byte("---\nname: example\n---\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	items, err := Scan(dir)
+	if err != nil || len(items) != 4 {
+		t.Fatalf("Scan() = %#v, %v, want four conventional hidden skill directories", items, err)
+	}
+}
+
 func TestScanWorkspaceFollowsSkillLinks(t *testing.T) {
 	dir, target := t.TempDir(), t.TempDir()
 	if err := os.WriteFile(filepath.Join(target, "SKILL.md"), []byte("---\nname: linked\ndescription: Linked\n---\n"), 0600); err != nil {

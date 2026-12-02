@@ -333,6 +333,8 @@ message SkillCandidate {
   string description = 3;
   // 非空表示该目录需要处理后才能收录。
   string problem = 4;
+  // Git 预览时的目录对象标识，可用于判断同一版本的目录内容是否一致。
+  string tree_id = 5;
 }
 
 message ScanProjectResponse {

@@ -1263,6 +1263,7 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `name` | `string` |  | 否 |  |  |
 | `description` | `string` |  | 否 |  |  |
 | `problem` | `string` |  | 否 |  | 非空表示该目录需要处理后才能收录。 |
+| `treeId` | `string` |  | 否 |  | Git 预览时的目录对象标识，可用于判断同一版本的目录内容是否一致。 |
 
 ### `skillhub.v1.WorkspaceImportCandidate`
 
