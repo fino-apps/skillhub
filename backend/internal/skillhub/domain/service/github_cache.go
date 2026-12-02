@@ -28,6 +28,17 @@ type gitCache struct {
 	mu      sync.Mutex
 	entries map[string]*gitCacheEntry
 	closed  bool
+	stats   GitCacheStats
+}
+
+type GitCacheStats struct {
+	Hits, Misses, Evictions, Fetches uint64
+}
+
+func (s *Library) GitCacheStats() GitCacheStats {
+	s.gitCache.mu.Lock()
+	defer s.gitCache.mu.Unlock()
+	return s.gitCache.stats
 }
 
 func cacheKey(repository, commit string) string { return repository + "\x00" + commit }
@@ -88,16 +99,20 @@ func (c *gitCache) acquire(ctx context.Context, key string) (*gitCacheEntry, err
 		}
 		entry := c.entries[key]
 		if c.closed || entry == nil {
+			c.stats.Misses++
 			c.mu.Unlock()
 			return nil, nil
 		}
 		if !entry.busy && time.Since(entry.used) >= gitCacheLifetime {
+			c.stats.Misses++
+			c.stats.Evictions++
 			cleanup := c.remove(key, entry)
 			c.mu.Unlock()
 			cleanup()
 			return nil, nil
 		}
 		if !entry.busy {
+			c.stats.Hits++
 			entry.busy = true
 			entry.ready = make(chan struct{})
 			c.mu.Unlock()
@@ -153,6 +168,7 @@ func (c *gitCache) schedule(key string, entry *gitCacheEntry) {
 		c.mu.Lock()
 		var cleanup func()
 		if c.entries[key] == entry && !entry.busy && time.Since(entry.used) >= gitCacheLifetime {
+			c.stats.Evictions++
 			cleanup = c.remove(key, entry)
 		}
 		c.mu.Unlock()
@@ -177,6 +193,7 @@ func (c *gitCache) trim() []func() {
 		if (len(c.entries) <= gitCacheEntries && total <= gitCacheBytes) || oldest == nil {
 			return removed
 		}
+		c.stats.Evictions++
 		removed = append(removed, c.remove(oldestKey, oldest))
 	}
 }

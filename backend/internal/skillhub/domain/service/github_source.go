@@ -26,6 +26,18 @@ type GitHubCheckoutError struct {
 func (e *GitHubCheckoutError) Error() string { return "GitHub " + e.Stage + ": " + e.Err.Error() }
 func (e *GitHubCheckoutError) Unwrap() error { return e.Err }
 
+func gitFailureHint(err error) string {
+	output := strings.ToLower(err.Error())
+	switch {
+	case strings.Contains(output, "repository not found"), strings.Contains(output, "could not read username"), strings.Contains(output, "authentication failed"), strings.Contains(output, "403"):
+		return "仓库可能不存在、不可公开访问或需要认证，请检查地址和访问权限"
+	case strings.Contains(output, "could not resolve host"), strings.Contains(output, "failed to connect"), strings.Contains(output, "connection timed out"), strings.Contains(output, "connection reset"):
+		return "连接 GitHub 失败，请检查网络或代理后重试"
+	default:
+		return "请检查网络、仓库地址和访问权限后重试"
+	}
+}
+
 func GitHubURL(raw string) (string, error) {
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme != "https" || u.Host != "github.com" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
@@ -93,7 +105,7 @@ func checkoutRepository(ctx context.Context, repository, ref string, paths []str
 			if ctx.Err() != nil {
 				return "", "", nil, ctx.Err()
 			}
-			return "", "", nil, &GitHubCheckoutError{Stage: step.stage, Hint: "请检查网络、仓库地址和访问权限后重试", Err: err}
+			return "", "", nil, &GitHubCheckoutError{Stage: step.stage, Hint: gitFailureHint(err), Err: err}
 		}
 	}
 	if manifestsOnly {

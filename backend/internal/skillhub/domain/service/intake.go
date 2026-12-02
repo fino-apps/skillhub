@@ -171,6 +171,9 @@ func (s *Library) ImportDirectories(ctx context.Context, repositoryURL, ref, sha
 			}
 		}
 		if root == "" {
+			s.gitCache.mu.Lock()
+			s.gitCache.stats.Fetches++
+			s.gitCache.mu.Unlock()
 			dir, commit, cleanup, err := Checkout(ctx, repository, sha, selected, false)
 			if err != nil {
 				return nil, invalid(err)

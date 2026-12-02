@@ -274,7 +274,9 @@ func (s skillhubServer) ImportSkill(ctx context.Context, in *pb.ImportSkillReque
 	if len(result.Failures) > 0 {
 		logs.Ctx(ctx).Warnw("ImportSkill completed with failures", "reason", "partial_failure", "failed_count", len(result.Failures))
 	}
-	logs.Ctx(ctx).Infow("ImportSkill completed", "added_count", result.Added, "existing_count", result.Existing)
+	cache := s.library.GitCacheStats()
+	logs.Ctx(ctx).Infow("ImportSkill completed", "added_count", result.Added, "existing_count", result.Existing,
+		"git_cache_hits_total", cache.Hits, "git_cache_misses_total", cache.Misses, "git_cache_evictions_total", cache.Evictions, "git_import_fetches_total", cache.Fetches)
 
 	return importResponse(result), nil
 }

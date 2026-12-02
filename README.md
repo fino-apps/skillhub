@@ -90,6 +90,8 @@ npm --prefix frontend run build
 
 本地开发先从 `backend/.env.example` 创建 `backend/.env`。已有本地数据位于其他目录时，可在停服后迁入 `backend/skillhub-data`，也可通过 `db.dsn` 和 `SKILLHUB_SNAPSHOT_DIR` 继续使用原位置。执行 `npm --prefix frontend ci`，再分别运行 `go -C backend run ./cmd/skillhub-server` 与 `npm --prefix frontend run dev`。Vite 将业务 API 代理到本机后端，本机目录选择和 Git 使用当前用户的环境。
 
+GitHub 收录完成日志包含进程启动以来的缓存命中、未命中、淘汰和收录阶段拉取尝试次数（`git_cache_hits_total`、`git_cache_misses_total`、`git_cache_evictions_total`、`git_import_fetches_total`）。这些是累计计数，不包含预览阶段的首次拉取；服务重启后归零。
+
 ## 后端分层
 
 `cmd/skillhub-server` 负责配置、建表和依赖装配。Fino 生成的 HTTP 与 gRPC 路由进入 `app`，由 App 转换 Proto 入参、组装响应并映射业务错误。`domain/service` 管理收录、版本快照和元数据规则，通过 `domain/repo` 的仓储接口访问数据。`infra/repo` 负责 SQLite 查询、事务和游标分页。

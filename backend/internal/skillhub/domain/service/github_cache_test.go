@@ -20,6 +20,7 @@ func TestGitCacheReservationsAndCleanup(t *testing.T) {
 	entry, err := cache.acquire(context.Background(), key)
 	require.NoError(t, err)
 	require.NotNil(t, entry)
+	require.EqualValues(t, 1, cache.stats.Hits)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -58,6 +59,8 @@ func TestGitCacheEvictsOldestAndExpires(t *testing.T) {
 	entry, err := cache.acquire(context.Background(), key)
 	require.NoError(t, err)
 	require.Nil(t, entry)
+	require.EqualValues(t, 1, cache.stats.Misses)
+	require.EqualValues(t, 2, cache.stats.Evictions)
 	_, err = os.Stat(key)
 	require.True(t, os.IsNotExist(err))
 }
