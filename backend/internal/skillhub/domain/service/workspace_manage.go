@@ -14,6 +14,19 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+// WorkspaceOperationError contains a user-facing action and keeps the original cause for logs.
+type WorkspaceOperationError struct {
+	Message string
+	Err     error
+}
+
+func (e *WorkspaceOperationError) Error() string { return e.Message }
+func (e *WorkspaceOperationError) Unwrap() error { return e.Err }
+
+func workspaceInvalid(message string) error {
+	return &WorkspaceOperationError{Message: message, Err: ErrInvalid}
+}
+
 var workspaceSkillName = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 
 // ManageWorkspaceSkill creates, installs, or removes a skill under a workspace root.
@@ -48,15 +61,15 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 			}
 			digest = row.ContentDigest
 			if digest == "" || validateBackupSnapshot(data, digest) != nil {
-				return "", invalid(errors.New("技能版本快照不可用"))
+				return "", workspaceInvalid("技能版本快照不可用，请先在技能库中修复")
 			}
 		} else if !workspaceSkillName.MatchString(name) || len(name) > 64 || strings.TrimSpace(description) == "" {
-			return "", invalid(errors.New("名称须使用小写字母、数字和连字符，并填写用途"))
+			return "", workspaceInvalid("名称须使用小写字母、数字和连字符，并填写用途")
 		}
 		dir := filepath.Join(base, name)
 		if err := os.Mkdir(dir, 0700); err != nil {
 			if errors.Is(err, os.ErrExist) {
-				return "", invalid(fmt.Errorf("目标目录已存在：%s", dir))
+				return "", workspaceInvalid(fmt.Sprintf("目标目录已存在：%s，请选择其他 Skill 或目录", dir))
 			}
 			return "", err
 		}
@@ -106,7 +119,7 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 			return "", err
 		}
 		if resolved != dir {
-			return "", invalid(errors.New("符号链接目录暂不支持删除"))
+			return "", workspaceInvalid("符号链接目录暂不支持删除")
 		}
 		if _, err := ReadManifest(dir); err != nil {
 			return "", invalid(err)
@@ -124,7 +137,7 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 				return err
 			}
 			if entry.Name() == ".git" {
-				return errors.New("技能目录包含 .git，无法删除")
+				return workspaceInvalid("技能目录包含 .git，无法删除")
 			}
 			return nil
 		})
@@ -158,10 +171,10 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 					return "", ErrConflict
 				}
 			}
-			return "", invalid(fmt.Errorf("文件发生变化，原目录保存在 %s，请手动恢复", recovered))
+			return "", workspaceInvalid(fmt.Sprintf("文件发生变化，原目录保存在 %s，请手动恢复", recovered))
 		}
 		if err := s.store.DeleteWorkspaceLink(ctx, dir); err != nil && !errors.Is(err, repo.ErrNotFound) {
-			return "", fmt.Errorf("文件已移至 %s，但关联未移除：%w", recovered, err)
+			return "", &WorkspaceOperationError{Message: fmt.Sprintf("文件已移至 %s，但关联未移除，请检查后重试", recovered), Err: err}
 		}
 		return recovered, nil
 	default:

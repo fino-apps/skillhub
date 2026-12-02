@@ -16,7 +16,13 @@ func failure(err error) error {
 	var snapshot *service.InvalidBackupSnapshot
 	var checkout *service.GitHubCheckoutError
 	var lfs *service.LFSPointerError
+	var workspace *service.WorkspaceOperationError
 	switch {
+	case errors.As(err, &workspace):
+		if errors.Is(err, service.ErrInvalid) {
+			return errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(workspace.Message))
+		}
+		return errcode.WrapPlatformInternalServerError(err, errorx.WithExtraMessage(workspace.Message))
 	case errors.As(err, &snapshot):
 		return errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(snapshot.Error()))
 	case errors.As(err, &checkout):
