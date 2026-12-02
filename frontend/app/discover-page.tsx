@@ -95,7 +95,7 @@ export default function DiscoverPage() {
           {discoveryBoards.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
       </label>
-      <div className="library-filter-status" role="status"><span className="library-result-count">{searchState === "ready" && `已加载 ${results.length} 项 · 支持 GitHub 批量导入 ${selectable.length} 项 · 其他来源 ${results.length - selectable.length} 项`}</span></div>
+      <div className="library-filter-status" role="status"><span className="library-result-count">{searchState === "ready" && `共 ${results.length} 项`}</span></div>
       <div className="discover-recommendations" aria-label="推荐仓库">
         <button type="button" className="discover-recommendation" onClick={() => selectSource("https://github.com/vercel-labs/agent-skills")} title="Vercel Skills" aria-label="导入 Vercel Agent Skills">Vercel Skills</button>
         <button type="button" className="discover-recommendation" onClick={() => selectSource("https://github.com/anthropics/skills")} title="Anthropic Skills" aria-label="导入 Anthropic Skills">Anthropic Skills</button>
