@@ -240,7 +240,7 @@ func (s *Library) ApplyWorkspaceVersion(ctx context.Context, path, skillID, vers
 	if err != nil {
 		return WorkspaceLinkStatus{}, err
 	}
-	defer os.RemoveAll(temp)
+	defer func() { _ = os.RemoveAll(temp) }()
 	if err = Unpack(data, temp); err != nil {
 		return WorkspaceLinkStatus{}, invalid(err)
 	}
@@ -288,7 +288,7 @@ func replaceWorkspaceFiles(dir, stage string, old, target []string) error {
 	if err != nil {
 		return err
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 	for _, p := range old {
 		if err := root.Remove(p); err != nil {
 			return err
@@ -304,7 +304,7 @@ func replaceWorkspaceFiles(dir, stage string, old, target []string) error {
 	if err != nil {
 		return err
 	}
-	defer source.Close()
+	defer func() { _ = source.Close() }()
 	for _, p := range target {
 		if err := root.MkdirAll(filepath.Dir(p), 0700); err != nil {
 			return err
@@ -315,13 +315,11 @@ func replaceWorkspaceFiles(dir, stage string, old, target []string) error {
 		}
 		info, err := in.Stat()
 		if err != nil {
-			in.Close()
-			return err
+			return errors.Join(err, in.Close())
 		}
 		out, err := root.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600|info.Mode().Perm()&0111)
 		if err != nil {
-			in.Close()
-			return err
+			return errors.Join(err, in.Close())
 		}
 		_, err = io.Copy(out, in)
 		err = errors.Join(err, out.Close(), in.Close())

@@ -31,7 +31,7 @@ func checkSkillFiles(dir string) error {
 	if err != nil {
 		return err
 	}
-	defer root.Close()
+	defer func() { _ = root.Close() }()
 	for _, path := range paths {
 		file, err := root.Open(path)
 		if err != nil {

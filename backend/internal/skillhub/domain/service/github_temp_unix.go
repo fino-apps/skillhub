@@ -29,7 +29,13 @@ func makeGitTemp() (string, func(), error) {
 	if err != nil {
 		return "", nil, err
 	}
-	lock, err := os.OpenFile(filepath.Join(parent, "owner.lock"), os.O_CREATE|os.O_RDWR, 0600)
+	root, err := os.OpenRoot(parent)
+	if err != nil {
+		_ = os.RemoveAll(parent)
+		return "", nil, err
+	}
+	lock, err := root.OpenFile("owner.lock", os.O_CREATE|os.O_RDWR, 0600)
+	_ = root.Close()
 	if err != nil {
 		_ = os.RemoveAll(parent)
 		return "", nil, err
@@ -55,6 +61,11 @@ func cleanAbandonedGitTemps(base string, ticks <-chan time.Time) {
 }
 
 func removeAbandonedGitTemps(base string) {
+	root, err := os.OpenRoot(base)
+	if err != nil {
+		return
+	}
+	defer func() { _ = root.Close() }()
 	entries, err := os.ReadDir(base)
 	if err != nil {
 		return
@@ -68,7 +79,7 @@ func removeAbandonedGitTemps(base string) {
 			continue
 		}
 		parent := filepath.Join(base, entry.Name())
-		lock, err := os.OpenFile(filepath.Join(parent, "owner.lock"), os.O_RDWR, 0)
+		lock, err := root.OpenFile(filepath.Join(entry.Name(), "owner.lock"), os.O_RDWR, 0)
 		if err != nil {
 			continue
 		}
