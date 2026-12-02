@@ -127,7 +127,8 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 		if resolved != dir {
 			return "", workspaceInvalid("符号链接目录暂不支持删除")
 		}
-		if _, err := ReadManifest(dir); err != nil {
+		manifest, err := ReadManifest(dir)
+		if err != nil {
 			return "", invalid(err)
 		}
 		data, digest, err := Archive(dir)
@@ -179,7 +180,7 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 			_ = os.Remove(recoveryDir)
 			return "", err
 		}
-		metadata, err := json.Marshal(workspaceTrashMetadata{OriginalPath: rel, DeletedAt: time.Now().UTC(), Link: link, Snapshot: snapshot})
+		metadata, err := json.Marshal(workspaceTrashMetadata{Name: manifest.Name, OriginalPath: rel, DeletedAt: time.Now().UTC(), Link: link, Snapshot: snapshot})
 		if err == nil {
 			err = os.WriteFile(filepath.Join(recoveryDir, "metadata.json"), metadata, 0600)
 		}

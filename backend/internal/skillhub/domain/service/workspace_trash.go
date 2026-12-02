@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -21,10 +22,12 @@ type WorkspaceTrashItem struct {
 }
 
 type workspaceTrashMetadata struct {
+	Name         string
 	OriginalPath string
 	DeletedAt    time.Time
 	Link         repo.WorkspaceLink
 	Snapshot     string
+	Purging      bool
 }
 
 func workspaceTrashRoot(base string, create bool) (string, error) {
@@ -81,14 +84,17 @@ func (s *Library) ListWorkspaceTrash(root string) ([]WorkspaceTrashItem, error) 
 		}
 		recovered := filepath.Join(record, filepath.Base(metadata.OriginalPath))
 		info, err := os.Lstat(recovered)
-		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			continue
 		}
-		manifest, err := ReadManifest(recovered)
-		if err != nil {
+		if err == nil && (!info.IsDir() || info.Mode()&os.ModeSymlink != 0) {
 			continue
 		}
-		items = append(items, WorkspaceTrashItem{Path: filepath.Join(workspaceTrashDir, entry.Name()), Name: manifest.Name, OriginalPath: metadata.OriginalPath, DeletedAt: metadata.DeletedAt.UTC().Format(time.RFC3339Nano)})
+		name := metadata.Name
+		if name == "" {
+			name = filepath.Base(metadata.OriginalPath)
+		}
+		items = append(items, WorkspaceTrashItem{Path: filepath.Join(workspaceTrashDir, entry.Name()), Name: name, OriginalPath: metadata.OriginalPath, DeletedAt: metadata.DeletedAt.UTC().Format(time.RFC3339Nano)})
 	}
 	sort.Slice(items, func(i, j int) bool { return items[i].DeletedAt > items[j].DeletedAt })
 	return items, nil
@@ -120,43 +126,80 @@ func (s *Library) manageTrash(ctx context.Context, base, path, action string) (s
 	if json.Unmarshal(data, &metadata) != nil || metadata.OriginalPath != item.OriginalPath {
 		return "", workspaceInvalid("回收站记录无效，请检查原目录")
 	}
+	if metadata.Snapshot != "" {
+		id := strings.TrimSuffix(metadata.Snapshot, ".zip")
+		if _, err := uuid.Parse(id); err != nil || metadata.Snapshot != id+".zip" {
+			return "", workspaceInvalid("回收站快照记录无效")
+		}
+	}
 	if action == "purge" {
-		if metadata.Snapshot != "" {
-			id := strings.TrimSuffix(metadata.Snapshot, ".zip")
-			if _, err := uuid.Parse(id); err != nil || metadata.Snapshot != id+".zip" {
-				return "", workspaceInvalid("回收站快照记录无效")
+		if !metadata.Purging {
+			metadata.Purging = true
+			data, err := json.Marshal(metadata)
+			if err != nil {
+				return "", err
 			}
-			if err := os.Remove(filepath.Join(s.snapshots, "workspace-recovery", metadata.Snapshot)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			temp, err := os.CreateTemp(recovery, ".metadata-*")
+			if err != nil {
+				return "", err
+			}
+			defer os.Remove(temp.Name())
+			_, writeErr := temp.Write(data)
+			closeErr := temp.Close()
+			if writeErr != nil {
+				return "", writeErr
+			}
+			if closeErr != nil {
+				return "", closeErr
+			}
+			if err := os.Rename(temp.Name(), filepath.Join(recovery, "metadata.json")); err != nil {
 				return "", err
 			}
 		}
-		if err := os.RemoveAll(recovery); err != nil {
+		if err := os.RemoveAll(recovered); err != nil {
 			return "", err
 		}
-		return "", nil
-	}
-	parent := filepath.Dir(original)
-	resolved, err := filepath.EvalSymlinks(parent)
-	if err != nil {
-		return "", workspaceInvalid("原目录的上级目录不存在或不可访问")
-	}
-	if resolved != parent {
-		return "", workspaceInvalid("原目录的上级目录包含符号链接，无法安全恢复")
-	}
-	if err := renameNoReplace(recovered, original); err != nil {
-		if errors.Is(err, os.ErrExist) {
-			return "", workspaceInvalid("原目录已存在，请先处理同名目录")
+	} else {
+		if metadata.Purging {
+			return "", workspaceInvalid(fmt.Sprintf("永久删除未完成，原目录可能不完整；删除前快照位于 %s", filepath.Join(s.snapshots, "workspace-recovery", metadata.Snapshot)))
 		}
-		return "", err
+		parent := filepath.Dir(original)
+		resolved, err := filepath.EvalSymlinks(parent)
+		if err != nil {
+			return "", workspaceInvalid("原目录的上级目录不存在或不可访问")
+		}
+		if resolved != parent {
+			return "", workspaceInvalid("原目录的上级目录包含符号链接，无法安全恢复")
+		}
+		if err := renameNoReplace(recovered, original); err != nil {
+			if errors.Is(err, os.ErrExist) {
+				return "", workspaceInvalid("原目录已存在，请先处理同名目录")
+			}
+			return "", err
+		}
+		if metadata.Link.SkillID != "" {
+			metadata.Link.Directory = original
+			if err := s.store.PutWorkspaceLink(ctx, metadata.Link); err != nil {
+				return "", workspaceInvalid("文件已恢复，但关联恢复失败，请重新关联")
+			}
+		}
 	}
-	if metadata.Link.SkillID != "" {
-		metadata.Link.Directory = original
-		if err := s.store.PutWorkspaceLink(ctx, metadata.Link); err != nil {
-			return "", workspaceInvalid("文件已恢复，但关联恢复失败，请重新关联")
+	if metadata.Snapshot != "" {
+		if err := os.Remove(filepath.Join(s.snapshots, "workspace-recovery", metadata.Snapshot)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			if action == "restore" {
+				return "", workspaceInvalid("文件已恢复，但快照清理失败；可在回收站重试清理")
+			}
+			return "", err
 		}
 	}
 	if err := os.RemoveAll(recovery); err != nil {
-		return "", workspaceInvalid("文件已恢复，但回收站记录清理失败")
+		if action == "restore" {
+			return "", workspaceInvalid("文件已恢复，但回收站记录清理失败")
+		}
+		return "", err
+	}
+	if action == "purge" {
+		return "", nil
 	}
 	return original, nil
 }
