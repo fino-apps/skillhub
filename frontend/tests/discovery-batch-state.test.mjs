@@ -1,0 +1,79 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+import ts from "typescript";
+
+const compile = (source) => ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+const url = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
+const candidates = url(compile(await readFile(new URL("../app/discovery-candidates.ts", import.meta.url), "utf8")));
+const source = compile(await readFile(new URL("../app/discovery-batch-state.ts", import.meta.url), "utf8")).replace('"./discovery-candidates"', JSON.stringify(candidates));
+const { statusCounts, reconcileGroups } = await import(url(source));
+
+const skill = (name) => ({ id: `owner/repo/${name}`, name, source: "owner/repo", installs: 1 });
+const makeGroup = () => ({ source: "owner/repo", commit: "old", candidates: [{ name: "a", path: "skills/a" }, { name: "b", path: "skills/b" }], items: [
+  { skill: skill("a"), choice: "1", done: true },
+  { skill: skill("b"), choice: "2", error: "network" },
+  { skill: skill("missing"), choice: "" },
+] });
+
+test("current statuses are mutually exclusive even for a failed selected item", () => {
+  const counts = statusCounts([makeGroup(), { source: "other/repo", error: "offline", items: [{ skill: skill("x"), choice: "" }] }]);
+  assert.equal(counts.done, 1);
+  assert.equal(counts.failed, 1);
+  assert.equal(counts.ready, 0);
+  assert.equal(counts.unmatched, 1);
+  assert.equal(counts.scan_failed, 1);
+  assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), 4);
+});
+
+test("reconciliation checks historical versions and clears stale completed state", async () => {
+  const groups = [makeGroup()];
+  const skills = [{ id: "b-id", name: "b", repositoryUrl: "https://github.com/owner/repo", repositoryPath: "skills/b", defaultVersion: { id: "new", commitSha: "new" } }];
+  const result = await reconcileGroups(groups, skills, async () => [{ id: "old", commitSha: "old" }], new AbortController().signal);
+  assert.equal(result[0].items[0].done, false);
+  assert.equal(result[0].items[1].done, true);
+  assert.equal(result[0].items[1].error, undefined);
+  assert.equal(groups[0].items[0].done, true);
+});
+
+test("reconciliation fails without changing saved progress if version lookup fails", async () => {
+  const groups = [makeGroup()];
+  const skills = [{ id: "b-id", name: "b", repositoryUrl: "https://github.com/owner/repo", repositoryPath: "skills/b" }];
+  await assert.rejects(reconcileGroups(groups, skills, async () => { throw new Error("offline"); }, new AbortController().signal), /offline/);
+  assert.equal(groups[0].items[0].done, true);
+  assert.equal(groups[0].items[1].done, undefined);
+});
+
+test("reconciliation recognizes a repository-root candidate without a path field", async () => {
+  const group = { source: "owner/repo", commit: "old", candidates: [{ name: "root" }], items: [{ skill: skill("root"), choice: "1" }] };
+  const skills = [{ id: "root", name: "root", repositoryUrl: "https://github.com/owner/repo", defaultVersion: { id: "v", commitSha: "old" } }];
+  const result = await reconcileGroups([group], skills, async () => { throw new Error("unexpected lookup"); }, new AbortController().signal);
+  assert.equal(result[0].items[0].done, true);
+});
+
+test("600 item status totals remain consistent across repositories", () => {
+  const groups = Array.from({ length: 78 }, (_, index) => ({ source: `owner/repo${index}`, items: [] }));
+  for (let index = 0; index < 600; index++) {
+    const group = groups[index % groups.length];
+    group.items.push({ skill: { ...skill(`item${index}`), source: group.source }, choice: "" });
+  }
+  const counts = statusCounts(groups);
+  assert.equal(counts.scan_pending, 600);
+  assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), 600);
+});
+
+test("duplicate paths block only pending items and are excluded from ready", () => {
+  const group = makeGroup();
+  group.items[1].choice = "1";
+  group.items[1].error = undefined;
+  const counts = statusCounts([group]);
+  assert.equal(counts.done, 1);
+  assert.equal(counts.duplicate, 1);
+  assert.equal(counts.ready, 0);
+});
+
+test("aborted reconciliation does not return a partial result", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(reconcileGroups([makeGroup()], [], async () => [], controller.signal), { name: "AbortError" });
+});

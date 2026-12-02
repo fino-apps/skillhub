@@ -26,6 +26,7 @@ export default function DiscoverPage() {
   const [batch, setBatch] = useState<DiscoverySkill[] | null>(null);
   const [savedBatch, setSavedBatch] = useState(readDiscoveryBatch);
   const [resumeBatch, setResumeBatch] = useState(false);
+  const [replaceBatch, setReplaceBatch] = useState<DiscoverySkill[] | null>(null);
   const [searchState, setSearchState] = useState<"idle" | "loading" | "ready" | "error">("idle");
 
   useEffect(() => { setQuery(""); }, [location.key]);
@@ -101,7 +102,7 @@ export default function DiscoverPage() {
       </div>
       <div className="library-actions library-import-actions discover-actions">
         {savedBatch && <button type="button" className="secondary" onClick={() => { setResumeBatch(true); setBatch(savedBatch.skills); }}>恢复上次批量导入</button>}
-        <button type="button" className="discover-batch-button" disabled={!selected.size} onClick={() => { setResumeBatch(false); setBatch(results.filter((skill) => selected.has(skill.id))); }}>批量导入 {selected.size} 项</button>
+        <button type="button" className="discover-batch-button" disabled={!selected.size} onClick={() => { const next = results.filter((skill) => selected.has(skill.id)); if (savedBatch) setReplaceBatch(next); else { setResumeBatch(false); setBatch(next); } }}>批量导入 {selected.size} 项</button>
         <Menu label="更多发现">
           <a href="https://www.skills.sh/topic" target="_blank" rel="noreferrer">主题 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
           <a href="https://www.skills.sh/official" target="_blank" rel="noreferrer">官方技能 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
@@ -146,6 +147,13 @@ export default function DiscoverPage() {
         setNotice(`新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项。`);
         if (!result.failures?.length) { setSource(null); setFormKey((value) => value + 1); }
       }} />
+    </Dialog>}
+    {replaceBatch && <Dialog title="已有批量导入进度" compact onClose={() => setReplaceBatch(null)}>
+      <p>开始新批次会替换浏览器中保存的上次进度。可以先继续处理上次批次。</p>
+      <div className="workspace-import-actions">
+        <button type="button" className="secondary" onClick={() => { setReplaceBatch(null); setResumeBatch(true); setBatch(savedBatch!.skills); }}>继续上次批次</button>
+        <button type="button" onClick={() => { setResumeBatch(false); setBatch(replaceBatch); setReplaceBatch(null); }}>放弃上次并开始新批次</button>
+      </div>
     </Dialog>}
     {batch && <DiscoveryBatch skills={batch} saved={resumeBatch ? savedBatch : null} onClose={() => { setBatch(null); setSavedBatch(readDiscoveryBatch()); setSelected(new Set()); setFormKey((value) => value + 1); }} onComplete={() => setNotice("批量导入已更新技能库。")} />}
   </main>;
