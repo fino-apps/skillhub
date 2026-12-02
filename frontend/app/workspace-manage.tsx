@@ -61,7 +61,7 @@ export function WorkspaceAdd({ root, initialSkillId, onClose, onChanged }: { roo
         }
       }
       onChanged(); onClose();
-    } catch (err) { setError(message(err)); }
+    } catch (err) { setError(message(err).replace(/^bad request,\s*/i, "")); }
     finally { setBusy(false); }
   }
   const selectionReady = !loading && chosen.length > 0 && chosen.every((id) => skills.some((skill) => skill.id === id && skill.defaultVersion?.id && skill.defaultVersion.available));

@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"errors"
+	"os"
 	"strings"
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
@@ -206,6 +208,9 @@ func (s skillhubServer) ScanProject(ctx context.Context, in *pb.ScanProjectReque
 	}
 
 	dir, err := service.LocalDirectory(in.GetProjectPath())
+	if errors.Is(err, os.ErrNotExist) {
+		return &pb.ScanProjectResponse{}, nil
+	}
 	if err != nil {
 		return nil, rpcError(ctx, "ScanProject", err)
 	}

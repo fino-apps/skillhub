@@ -649,11 +649,12 @@
 .workspace-import-actions button { padding-inline: 14px; }
 .workspace-skill-table thead th:first-child { width: 42px; }
 .workspace-skill-table thead th:nth-child(3) { width: 22%; }
-.workspace-skill-table thead th:last-child { width: 80px; }
+.workspace-skill-table thead th:last-child { width: 170px; }
 .workspace-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding-top: 18px; font-size: 14px; }
 .workspace-summary span { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .workspace-scan-time { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .workspace-table-wrap { overflow-x: auto; }
+.workspace-table-wrap:has(.workspace-skill-table) { overflow: visible; }
 .workspace-table-wrap table { min-width: 0; }
 .workspace-table-wrap table:not(.workspace-skill-table) th:first-child { width: 25%; }
 .workspace-table-wrap table:not(.workspace-skill-table) th:nth-child(2) { width: 25%; }
@@ -799,3 +800,5 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 
 .workspace-skill-search { width: min(320px, 100%); margin-top: 16px; }
 .workspace-add-link { display: inline-flex; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); text-decoration: none; }
+
+.workspace-add-form textarea { min-height: 96px; font-family: inherit; }
