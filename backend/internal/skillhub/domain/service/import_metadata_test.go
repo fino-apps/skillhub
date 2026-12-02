@@ -178,6 +178,9 @@ func TestSourceOptionsUseRepositoryIdentity(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, created)
 	filter := domainrepo.SkillFilter{SourceKeys: []string{"repo:https://github.com/one/skills"}}
+	count, err := library.CountSkills(ctx, filter)
+	require.NoError(t, err)
+	require.EqualValues(t, 2, count)
 	firstPage, token, err := library.Skills(ctx, filter, 1, "")
 	require.NoError(t, err)
 	require.NotEmpty(t, token)
@@ -212,6 +215,8 @@ func TestLibraryMultiSelectFilters(t *testing.T) {
 		filter domainrepo.SkillFilter
 		want   []string
 	}{
+		{"keyword", domainrepo.SkillFilter{Keyword: "writing"}, ids[:1]},
+		{"no matches", domainrepo.SkillFilter{Keyword: "missing"}, nil},
 		{"sources", domainrepo.SkillFilter{SourceKeys: []string{"repo:https://github.com/one/skills", "repo:https://github.com/two/skills"}}, ids[:2]},
 		{"categories including uncategorized", domainrepo.SkillFilter{Categories: []string{"Docs", ""}}, []string{ids[0], ids[2]}},
 		{"tilde category", domainrepo.SkillFilter{Categories: []string{"~"}}, ids[3:]},
@@ -221,6 +226,9 @@ func TestLibraryMultiSelectFilters(t *testing.T) {
 		{"combined", domainrepo.SkillFilter{Categories: []string{"Docs", "Code"}, Tags: []string{"writing", "other"}}, ids[:1]},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			count, err := library.CountSkills(ctx, tc.filter)
+			require.NoError(t, err)
+			require.EqualValues(t, len(tc.want), count)
 			rows, _, err := library.Skills(ctx, tc.filter, 10, "")
 			require.NoError(t, err)
 			var got []string

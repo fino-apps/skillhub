@@ -56,6 +56,10 @@ type SkillDetails struct {
 	Default *model.SkillVersionSnapshot
 }
 
+func (s *Library) CountSkills(ctx context.Context, filter repo.SkillFilter) (int64, error) {
+	return s.store.CountSkills(ctx, filter)
+}
+
 func (s *Library) Skills(ctx context.Context, filter repo.SkillFilter, size int, token string) ([]SkillDetails, string, error) {
 	rows, next, err := s.store.Skills(ctx, filter, size, token)
 	if err != nil {

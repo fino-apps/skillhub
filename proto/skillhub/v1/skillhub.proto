@@ -201,6 +201,7 @@ message ListSkillsRequest {
 
 message ListSkillsResponse {
   repeated SkillView skills = 1;
+  int32 total_count = 92;
   string next_page_token = 93;
 }
 

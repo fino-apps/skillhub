@@ -1496,6 +1496,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.SkillView'
+        totalCount:
+          type: integer
+          format: int32
     skillhub.v1.ListUserWorkspacesRequest:
       title: skillhub.v1.ListUserWorkspacesRequest
       type: object

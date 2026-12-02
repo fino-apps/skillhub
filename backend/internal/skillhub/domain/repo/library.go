@@ -33,6 +33,7 @@ type Library interface {
 	PutWorkspaceLink(context.Context, WorkspaceLink) error
 	DeleteWorkspaceLink(context.Context, string) error
 	Transaction(context.Context, func(LibraryTx) error) error
+	CountSkills(context.Context, SkillFilter) (int64, error)
 	Skills(context.Context, SkillFilter, int, string) ([]model.SkillSnapshot, string, error)
 	Versions(context.Context, string, int, string) ([]model.SkillVersionSnapshot, string, error)
 	Skill(context.Context, string) (model.SkillSnapshot, error)

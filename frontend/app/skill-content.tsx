@@ -194,7 +194,7 @@ export default function SkillContent({ skillId, versionId, available, descriptio
             const language = Array.isArray(classes) ? String(classes.find((name) => String(name).startsWith("language-")) ?? "").replace(/^language-/, "") : "";
             return <SkillCode text={text} language={language} />;
           },
-          table({ children }) { return <div className="skill-markdown-table"><table>{children}</table></div>; },
+          table({ children }) { return <div className="skill-markdown-table" tabIndex={0} role="region" aria-label="表格，可横向滚动"><table>{children}</table></div>; },
           a({ href, children }) {
             if (!href) return <span>{children}</span>;
             if (href.startsWith("#")) return <a href={href}>{children}</a>;

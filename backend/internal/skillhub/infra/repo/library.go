@@ -49,7 +49,7 @@ const sourceKeySQL = `CASE
 	WHEN TRIM(upstream_url) <> '' THEN 'url:' || trim(upstream_url)
 	ELSE 'none:' END`
 
-func (r *Library) Skills(ctx context.Context, filter port.SkillFilter, size int, token string) ([]domain.SkillSnapshot, string, error) {
+func (r *Library) skillQuery(ctx context.Context, filter port.SkillFilter) *gorm.DB {
 	query := r.session(ctx).Model(&model.Skill{})
 
 	if filter.Keyword != "" {
@@ -73,7 +73,17 @@ func (r *Library) Skills(ctx context.Context, filter port.SkillFilter, size int,
 		}
 	}
 
-	rows, next, err := page[model.Skill](r.cursor, query, "skills", filter, size, token, func(x model.Skill) string { return string(x.ID) })
+	return query
+}
+
+func (r *Library) CountSkills(ctx context.Context, filter port.SkillFilter) (int64, error) {
+	var count int64
+	err := r.skillQuery(ctx, filter).Count(&count).Error
+	return count, err
+}
+
+func (r *Library) Skills(ctx context.Context, filter port.SkillFilter, size int, token string) ([]domain.SkillSnapshot, string, error) {
+	rows, next, err := page[model.Skill](r.cursor, r.skillQuery(ctx, filter), "skills", filter, size, token, func(x model.Skill) string { return string(x.ID) })
 
 	result := make([]domain.SkillSnapshot, 0, len(rows))
 	for _, row := range rows {

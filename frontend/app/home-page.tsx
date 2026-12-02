@@ -130,7 +130,7 @@ export default function HomePage() {
   const request = useRef<AbortController | null>(null);
   const selectAll = useRef<HTMLInputElement>(null);
   const loadMore = useRef<HTMLDivElement>(null);
-  const [results, setResults] = useState<{ scope: string; skills: Skill[]; token: string } | null>(initial.current);
+  const [results, setResults] = useState<{ scope: string; skills: Skill[]; total: number; token: string } | null>(initial.current);
   const [selected, setSelected] = useState<string[]>([]);
   const [facets, setFacets] = useState<Facets>({});
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -193,23 +193,25 @@ export default function HomePage() {
       tags: params.getAll("tag").filter(Boolean).map((value) => value.slice(2)), pageSize: 30,
     };
     if (emptySelection) {
-      setResults({ scope, skills: [], token: "" });
+      setResults({ scope, skills: [], total: 0, token: "" });
       setPending(false);
       return;
     }
     try {
       const items: Skill[] = [];
       let next = pageToken;
+      let total = 0;
       do {
         const result = await listSkills<LibraryPage>({ ...filter, pageToken: next }, { signal: controller.signal });
         items.push(...(result.skills ?? []));
+        total = result.totalCount ?? 0;
         next = result.nextPageToken ?? "";
       } while (next && items.length < restoreCount && !controller.signal.aborted);
       if (controller.signal.aborted) return;
       setResults((previous) => {
         const loaded = pageToken && previous?.scope === scope ? previous.skills : [];
         const ids = new Set(loaded.map(({ id }) => id));
-        return { scope, skills: [...loaded, ...items.filter(({ id }) => !ids.has(id))], token: next };
+        return { scope, skills: [...loaded, ...items.filter(({ id }) => !ids.has(id))], total, token: next };
       });
     } catch (err) {
       if (!controller.signal.aborted) setFailure({ scope, pageToken, message: message(err) });
@@ -277,7 +279,7 @@ export default function HomePage() {
   return <main className="skillhub-shell library-shell">
     <LibraryToolbar params={params} facets={facets} onChange={updateFilters} status={
       <span className="library-result-count" role="status">{!current && loading
-        ? "正在查找技能…" : current && `${token ? "已加载" : "共"} ${skills.length} 项`}</span>
+        ? "正在查找技能…" : current && `共 ${current.total} 项`}</span>
     }>
       <div className="library-actions library-import-actions">
         <button type="button" onClick={() => setPanel({ kind: "file" })}>导入文件</button>
@@ -334,7 +336,7 @@ export default function HomePage() {
             onChange={() => setSelected((ids) => ids.includes(skill.id) ? ids.filter((id) => id !== skill.id) : [...ids, skill.id])} /></td>
           <td>
             <Link id={`skill-link-${skill.id}`} className="library-name" to={`/skills/${skill.id}`} state={{ library }}
-              onClick={() => { libraryNavigation.returning = { scope, skills, token, scroll: window.scrollY, skillId: skill.id, revision: libraryNavigation.revision }; }}>{skill.name}</Link>
+              onClick={() => { libraryNavigation.returning = { scope, skills, total: current?.total ?? 0, token, scroll: window.scrollY, skillId: skill.id, revision: libraryNavigation.revision }; }}>{skill.name}</Link>
             {purpose && <span className="library-purpose" title={purpose}>{purpose}</span>}
             <span className="library-mobile-source">来源：{url ? <a href={url} target="_blank" rel="noreferrer">{source}</a> : source}</span>
             <span className="library-mobile-source" title={skill.category || undefined}>分类：{skill.category || "未分类"}</span>

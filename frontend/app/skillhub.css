@@ -536,9 +536,10 @@
 .skill-markdown blockquote { margin-inline: 0; padding-inline-start: 12px; border-inline-start: 3px solid var(--line); color: var(--muted); }
 .skill-markdown :is(ul, ol) { padding-inline-start: 24px; }
 .skill-markdown pre { overflow: auto; }
-.skill-markdown-table { overflow-x: auto; }
+.skill-markdown-table { max-width: 100%; overflow-x: auto; }
 .skill-markdown table { width: 100%; border-collapse: collapse; }
-.skill-markdown :is(th, td) { padding: 6px 10px; border: 1px solid var(--line); text-align: left; }
+.skill-markdown :is(th, td) { padding: 6px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: normal; }
+.skill-markdown :is(th, td) code { white-space: nowrap; }
 .skill-markdown th { background: var(--surface-muted); }
 .skill-markdown a { color: var(--accent); }
 .skill-markdown th :is(a, .markdown-file-link) { color: var(--accent-strong); }

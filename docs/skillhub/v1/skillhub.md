@@ -57,6 +57,7 @@ GET /skillhub/v1/skills
 | 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
 |---|---|---|---|---|---|
 | `skills` | `Array<skillhub.v1.SkillView>` |  | 否 |  |  |
+| `totalCount` | `integer` | `Int32` | 否 |  |  |
 | `nextPageToken` | `string` |  | 否 |  |  |
 
 

@@ -49,6 +49,11 @@ func (s skillhubServer) ListSkills(ctx context.Context, in *pb.ListSkillsRequest
 		return nil, rpcError(ctx, "ListSkills", err)
 	}
 
+	total, err := s.library.CountSkills(ctx, filter)
+	if err != nil {
+		return nil, rpcError(ctx, "ListSkills", err)
+	}
+
 	var skills []*pb.SkillView
 	for _, row := range rows {
 		skills = append(skills, s.skillView(row))
@@ -58,6 +63,7 @@ func (s skillhubServer) ListSkills(ctx context.Context, in *pb.ListSkillsRequest
 
 	return &pb.ListSkillsResponse{
 		Skills:        skills,
+		TotalCount:    int32(total),
 		NextPageToken: next,
 	}, nil
 }

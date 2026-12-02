@@ -21,7 +21,7 @@ export type Skill = {
 };
 
 export type Facets = { categories?: string[]; sourceOptions?: { key: string; label: string }[]; tags?: string[] };
-export type LibraryPage = { skills?: Skill[]; nextPageToken?: string };
+export type LibraryPage = { skills?: Skill[]; totalCount?: number; nextPageToken?: string };
 export type Candidate = { path?: string; name: string; description?: string; problem?: string; treeId?: string };
 export type ImportResult = { addedCount?: number; existingCount?: number; failures?: { path?: string; message: string }[] };
 
@@ -107,5 +107,5 @@ export function stageZip(file: File) {
   return uploadZip<{ uploadId: string; skills?: Candidate[] }>({ file });
 }
 
-type ListSnapshot = { scope: string; skills: Skill[]; token: string; scroll: number; skillId: string; revision: number };
+type ListSnapshot = { scope: string; skills: Skill[]; total: number; token: string; scroll: number; skillId: string; revision: number };
 export const libraryNavigation: { returning: ListSnapshot | null; revision: number } = { returning: null, revision: 0 };
