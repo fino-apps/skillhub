@@ -805,6 +805,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.ManageWorkspaceSkillResponse'
+  /skillhub/v1/workspaces/trash:
+    get:
+      operationId: ListWorkspaceTrash
+      parameters:
+        - name: directory
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 2048
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ListWorkspaceTrashResponse'
   /skillhub/v1/workspaces/user:
     get:
       operationId: ListUserWorkspaces
@@ -1556,6 +1573,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.VersionView'
+    skillhub.v1.ListWorkspaceTrashRequest:
+      title: skillhub.v1.ListWorkspaceTrashRequest
+      type: object
+      properties:
+        directory:
+          type: string
+          maxLength: 2048
+      required:
+        - directory
+    skillhub.v1.ListWorkspaceTrashResponse:
+      title: skillhub.v1.ListWorkspaceTrashResponse
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.WorkspaceTrashItem'
     skillhub.v1.ManageWorkspaceSkillRequest:
       title: skillhub.v1.ManageWorkspaceSkillRequest
       type: object
@@ -2128,4 +2162,16 @@ components:
         snapshotAvailable:
           type: boolean
         source:
+          type: string
+    skillhub.v1.WorkspaceTrashItem:
+      title: skillhub.v1.WorkspaceTrashItem
+      type: object
+      properties:
+        deletedAt:
+          type: string
+        name:
+          type: string
+        originalPath:
+          type: string
+        path:
           type: string

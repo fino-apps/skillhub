@@ -162,6 +162,19 @@ export const apiRoutes = {
       expectedDigest: "",
     },
   },
+  listWorkspaceTrash: {
+    service: "SkillhubService",
+    rpc: "ListWorkspaceTrash",
+    binding: "ListWorkspaceTrash",
+    method: "GET",
+    path: "/skillhub/v1/workspaces/trash",
+    pathParams: [],
+    queryParams: ["directory"],
+    body: "",
+    defaultPayload: {
+      directory: "",
+    },
+  },
   getWorkspaceSkill: {
     service: "SkillhubService",
     rpc: "GetWorkspaceSkill",

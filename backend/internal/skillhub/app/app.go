@@ -966,3 +966,23 @@ func (s skillhubServer) ManageWorkspaceSkill(ctx context.Context, in *pb.ManageW
 
 	return &pb.ManageWorkspaceSkillResponse{Directory: directory}, nil
 }
+
+// ListWorkspaceTrash implements Interface. fino:req-fields 1=Directory
+func (s skillhubServer) ListWorkspaceTrash(ctx context.Context, in *pb.ListWorkspaceTrashRequest) (*pb.ListWorkspaceTrashResponse, error) {
+	logs.Ctx(ctx).Debugw("ListWorkspaceTrash")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid list_workspace_trash request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	items, err := s.library.ListWorkspaceTrash(in.GetDirectory())
+	if err != nil {
+		return nil, rpcError(ctx, "ListWorkspaceTrash", err)
+	}
+
+	response := &pb.ListWorkspaceTrashResponse{}
+	for _, item := range items {
+		response.Items = append(response.Items, &pb.WorkspaceTrashItem{Path: item.Path, Name: item.Name, OriginalPath: item.OriginalPath, DeletedAt: item.DeletedAt})
+	}
+	return response, nil
+}

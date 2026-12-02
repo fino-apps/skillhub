@@ -2,12 +2,15 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"syscall"
+	"time"
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/google/uuid"
@@ -114,6 +117,9 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 		if err != nil || rel == "." || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 			return "", ErrInvalid
 		}
+		if rel == workspaceTrashDir || strings.HasPrefix(rel, workspaceTrashDir+string(filepath.Separator)) {
+			return "", ErrInvalid
+		}
 		resolved, err := filepath.EvalSymlinks(dir)
 		if err != nil {
 			return "", err
@@ -148,26 +154,55 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 		if err := os.MkdirAll(recovery, 0700); err != nil {
 			return "", err
 		}
-		if err := os.WriteFile(filepath.Join(recovery, uuid.NewString()+".zip"), data, 0600); err != nil {
+		snapshot := uuid.NewString() + ".zip"
+		if err := os.WriteFile(filepath.Join(recovery, snapshot), data, 0600); err != nil {
 			return "", err
 		}
+		keepSnapshot := false
+		defer func() {
+			if !keepSnapshot {
+				_ = os.Remove(filepath.Join(recovery, snapshot))
+			}
+		}()
 		// Keep the original directory on the same filesystem. Open file handles can
 		// still write after a rename, so a ZIP alone cannot preserve concurrent edits.
-		recoveryDir, err := os.MkdirTemp(filepath.Dir(dir), ".skillhub-recovery-")
+		trashDir, err := workspaceTrashRoot(base, true)
 		if err != nil {
+			return "", err
+		}
+		recoveryDir, err := os.MkdirTemp(trashDir, "")
+		if err != nil {
+			return "", err
+		}
+		link, err := s.store.WorkspaceLink(ctx, dir)
+		if err != nil && !errors.Is(err, repo.ErrNotFound) {
+			_ = os.Remove(recoveryDir)
+			return "", err
+		}
+		metadata, err := json.Marshal(workspaceTrashMetadata{OriginalPath: rel, DeletedAt: time.Now().UTC(), Link: link, Snapshot: snapshot})
+		if err == nil {
+			err = os.WriteFile(filepath.Join(recoveryDir, "metadata.json"), metadata, 0600)
+		}
+		if err != nil {
+			_ = os.RemoveAll(recoveryDir)
 			return "", err
 		}
 		recovered := filepath.Join(recoveryDir, filepath.Base(dir))
 		if err := os.Rename(dir, recovered); err != nil {
-			_ = os.Remove(recoveryDir)
+			_ = os.RemoveAll(recoveryDir)
+			if errors.Is(err, syscall.EXDEV) {
+				return "", workspaceInvalid("技能目录与回收站不在同一文件系统，无法安全删除")
+			}
 			return "", err
 		}
+		keepSnapshot = true
 		_, movedDigest, err := Archive(recovered)
 		if err != nil || movedDigest != expected {
 			// Never overwrite a new directory created at the original path.
 			if _, statErr := os.Lstat(dir); errors.Is(statErr, os.ErrNotExist) {
-				if restoreErr := os.Rename(recovered, dir); restoreErr == nil {
-					_ = os.Remove(recoveryDir)
+				if restoreErr := renameNoReplace(recovered, dir); restoreErr == nil {
+					_ = os.RemoveAll(recoveryDir)
+					keepSnapshot = false
 					return "", ErrConflict
 				}
 			}
@@ -177,6 +212,8 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 			return "", &WorkspaceOperationError{Message: fmt.Sprintf("文件已移至 %s，但关联未移除，请检查后重试", recovered), Err: err}
 		}
 		return recovered, nil
+	case "restore", "purge":
+		return s.manageTrash(ctx, base, path, action)
 	default:
 		return "", ErrInvalid
 	}

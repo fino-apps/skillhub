@@ -29,6 +29,7 @@ const (
 	SkillhubService_CreateVersion_FullMethodName            = "/skillhub.v1.SkillhubService/CreateVersion"
 	SkillhubService_ScanProject_FullMethodName              = "/skillhub.v1.SkillhubService/ScanProject"
 	SkillhubService_ManageWorkspaceSkill_FullMethodName     = "/skillhub.v1.SkillhubService/ManageWorkspaceSkill"
+	SkillhubService_ListWorkspaceTrash_FullMethodName       = "/skillhub.v1.SkillhubService/ListWorkspaceTrash"
 	SkillhubService_GetWorkspaceSkill_FullMethodName        = "/skillhub.v1.SkillhubService/GetWorkspaceSkill"
 	SkillhubService_PreviewWorkspaceImport_FullMethodName   = "/skillhub.v1.SkillhubService/PreviewWorkspaceImport"
 	SkillhubService_CommitWorkspaceImport_FullMethodName    = "/skillhub.v1.SkillhubService/CommitWorkspaceImport"
@@ -77,6 +78,7 @@ type SkillhubServiceClient interface {
 	CreateVersion(ctx context.Context, in *CreateVersionRequest, opts ...grpc.CallOption) (*CreateVersionResponse, error)
 	ScanProject(ctx context.Context, in *ScanProjectRequest, opts ...grpc.CallOption) (*ScanProjectResponse, error)
 	ManageWorkspaceSkill(ctx context.Context, in *ManageWorkspaceSkillRequest, opts ...grpc.CallOption) (*ManageWorkspaceSkillResponse, error)
+	ListWorkspaceTrash(ctx context.Context, in *ListWorkspaceTrashRequest, opts ...grpc.CallOption) (*ListWorkspaceTrashResponse, error)
 	GetWorkspaceSkill(ctx context.Context, in *GetWorkspaceSkillRequest, opts ...grpc.CallOption) (*GetWorkspaceSkillResponse, error)
 	PreviewWorkspaceImport(ctx context.Context, in *PreviewWorkspaceImportRequest, opts ...grpc.CallOption) (*PreviewWorkspaceImportResponse, error)
 	CommitWorkspaceImport(ctx context.Context, in *CommitWorkspaceImportRequest, opts ...grpc.CallOption) (*CommitWorkspaceImportResponse, error)
@@ -195,6 +197,15 @@ func (c *skillhubServiceClient) ScanProject(ctx context.Context, in *ScanProject
 func (c *skillhubServiceClient) ManageWorkspaceSkill(ctx context.Context, in *ManageWorkspaceSkillRequest, opts ...grpc.CallOption) (*ManageWorkspaceSkillResponse, error) {
 	out := new(ManageWorkspaceSkillResponse)
 	err := c.cc.Invoke(ctx, SkillhubService_ManageWorkspaceSkill_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) ListWorkspaceTrash(ctx context.Context, in *ListWorkspaceTrashRequest, opts ...grpc.CallOption) (*ListWorkspaceTrashResponse, error) {
+	out := new(ListWorkspaceTrashResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_ListWorkspaceTrash_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -511,6 +522,7 @@ type SkillhubServiceServer interface {
 	CreateVersion(context.Context, *CreateVersionRequest) (*CreateVersionResponse, error)
 	ScanProject(context.Context, *ScanProjectRequest) (*ScanProjectResponse, error)
 	ManageWorkspaceSkill(context.Context, *ManageWorkspaceSkillRequest) (*ManageWorkspaceSkillResponse, error)
+	ListWorkspaceTrash(context.Context, *ListWorkspaceTrashRequest) (*ListWorkspaceTrashResponse, error)
 	GetWorkspaceSkill(context.Context, *GetWorkspaceSkillRequest) (*GetWorkspaceSkillResponse, error)
 	PreviewWorkspaceImport(context.Context, *PreviewWorkspaceImportRequest) (*PreviewWorkspaceImportResponse, error)
 	CommitWorkspaceImport(context.Context, *CommitWorkspaceImportRequest) (*CommitWorkspaceImportResponse, error)
@@ -577,6 +589,9 @@ func (UnimplementedSkillhubServiceServer) ScanProject(context.Context, *ScanProj
 }
 func (UnimplementedSkillhubServiceServer) ManageWorkspaceSkill(context.Context, *ManageWorkspaceSkillRequest) (*ManageWorkspaceSkillResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ManageWorkspaceSkill not implemented")
+}
+func (UnimplementedSkillhubServiceServer) ListWorkspaceTrash(context.Context, *ListWorkspaceTrashRequest) (*ListWorkspaceTrashResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListWorkspaceTrash not implemented")
 }
 func (UnimplementedSkillhubServiceServer) GetWorkspaceSkill(context.Context, *GetWorkspaceSkillRequest) (*GetWorkspaceSkillResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetWorkspaceSkill not implemented")
@@ -848,6 +863,24 @@ func _SkillhubService_ManageWorkspaceSkill_Handler(srv interface{}, ctx context.
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SkillhubServiceServer).ManageWorkspaceSkill(ctx, req.(*ManageWorkspaceSkillRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_ListWorkspaceTrash_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListWorkspaceTrashRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).ListWorkspaceTrash(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_ListWorkspaceTrash_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).ListWorkspaceTrash(ctx, req.(*ListWorkspaceTrashRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1488,6 +1521,10 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ManageWorkspaceSkill",
 			Handler:    _SkillhubService_ManageWorkspaceSkill_Handler,
+		},
+		{
+			MethodName: "ListWorkspaceTrash",
+			Handler:    _SkillhubService_ListWorkspaceTrash_Handler,
 		},
 		{
 			MethodName: "GetWorkspaceSkill",

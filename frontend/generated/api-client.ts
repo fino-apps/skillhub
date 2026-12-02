@@ -245,6 +245,10 @@ export function manageWorkspaceSkill<TResponse = unknown>(payload: ApiRequest = 
   return requestApi<TResponse>(apiRoutes.manageWorkspaceSkill, payload, options);
 }
 
+export function listWorkspaceTrash<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.listWorkspaceTrash, payload, options);
+}
+
 export function getWorkspaceSkill<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.getWorkspaceSkill, payload, options);
 }

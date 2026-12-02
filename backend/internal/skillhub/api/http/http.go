@@ -262,6 +262,26 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "ListWorkspaceTrash",
+			BindingName: "ListWorkspaceTrash",
+			Method:      "GET",
+			Path:        "/skillhub/v1/workspaces/trash",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ListWorkspaceTrashEndpoint,
+					DecodeHTTPListWorkspaceTrashRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "GetWorkspaceSkill",
 			BindingName: "GetWorkspaceSkill",
 			Method:      "GET",
@@ -1313,6 +1333,27 @@ func DecodeHTTPManageWorkspaceSkillRequest(_ context.Context, r *http.Request) (
 
 	queryParams := core.NewUrlQueryFrom(r.URL.Query())
 	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPListWorkspaceTrashRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded listworkspacetrash request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPListWorkspaceTrashRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ListWorkspaceTrashRequest
+	var err error
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalQueryParam(queryParams, &req.Directory, "directory")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the directory query parameter")
+	}
 
 	return &req, nil
 }

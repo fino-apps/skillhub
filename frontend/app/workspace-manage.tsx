@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { getWorkspaceLink, manageWorkspaceSkill } from "@/generated/api-client";
+import { getWorkspaceLink, listWorkspaceTrash, manageWorkspaceSkill } from "@/generated/api-client";
 import { fetchAllSkills, localCandidate, message, type Skill } from "./library-api";
 import { Dialog, Menu } from "./skill-ui";
 import { Link } from "react-router-dom";
@@ -7,10 +7,11 @@ import { Link } from "react-router-dom";
 type Status = { linked?: boolean; state?: string; workspaceDigest?: string };
 const statusLabels: Record<string, string> = { equal: "已保存", workspace_changed: "有修改", target_changed: "与默认版本不同", both_changed: "两边有变化", no_base: "待比较", unavailable: "状态不可用" };
 
-export function WorkspaceSkillActions({ root, path, name, workspaceId, revision, onCollect, onRemoved }: { root: string; path: string; name: string; workspaceId: string; revision: number; onCollect: () => void; onRemoved: (recovery: string) => void }) {
+export function WorkspaceSkillActions({ root, path, name, workspaceId, revision, onCollect, onRemoved }: { root: string; path: string; name: string; workspaceId: string; revision: number; onCollect: () => void; onRemoved: (recovery: string, name: string) => void }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
     setStatus(null); setError("");
@@ -18,9 +19,9 @@ export function WorkspaceSkillActions({ root, path, name, workspaceId, revision,
     return () => controller.abort();
   }, [root, path, revision]);
   async function remove() {
-    if (!status?.workspaceDigest || !window.confirm(`删除工作区中的「${name}」？\n\n${localCandidate(root, path)}\n\n该目录将移出工作区，并保留一份原目录供恢复；技能库中的内容会保留。`)) return;
+    if (!status?.workspaceDigest) return;
     setBusy(true); setError("");
-    try { const result = await manageWorkspaceSkill<{ directory: string }>({ action: "delete", directory: root, path, expectedDigest: status.workspaceDigest }); onRemoved(result.directory); }
+    try { const result = await manageWorkspaceSkill<{ directory: string }>({ action: "delete", directory: root, path, expectedDigest: status.workspaceDigest }); onRemoved(result.directory, name); }
     catch (err) { setError(message(err)); }
     finally { setBusy(false); }
   }
@@ -28,8 +29,61 @@ export function WorkspaceSkillActions({ root, path, name, workspaceId, revision,
     <span className="workspace-row-status" title={error || undefined}>{error || (!status ? "检查中…" : !status.linked ? "未保存" : statusLabels[status.state || ""] || "待查看")}</span>
     {status && !status.linked && <button className="skillhub-text-button" type="button" onClick={onCollect}>保存</button>}
     {status?.linked && status.state !== "equal" && <Link className="skillhub-text-button" to={`/workspace/skill?${new URLSearchParams({ workspace: workspaceId, path, tab: "versions" })}`}>查看差异</Link>}
-    <Menu label={`${name} 更多操作`}><button className="skill-danger" type="button" disabled={busy || !status?.workspaceDigest || path === "."} onClick={() => void remove()}>删除</button></Menu>
+    <Menu label={`${name} 更多操作`}><button className="skill-danger" type="button" disabled={busy || !status?.workspaceDigest || path === "."} onClick={() => { setError(""); setConfirmDelete(true); }}>删除</button></Menu>
+    {confirmDelete && <Dialog title={`删除「${name}」？`} compact disableClose={busy} onClose={() => setConfirmDelete(false)}>
+      <div className="workspace-delete-confirm">
+        <p>将从当前工作区移除，可在回收站恢复；技能库中的版本不受影响。</p>
+        <p className="skillhub-hint"><code>{localCandidate(root, path)}</code></p>
+        {error && <p className="skillhub-alert" role="alert">删除失败：{error}</p>}
+        <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>取消</button><button type="button" disabled={busy} onClick={() => void remove()}>{busy ? "删除中…" : "删除"}</button></div>
+      </div>
+    </Dialog>}
   </div>;
+}
+
+type TrashItem = { path: string; name: string; originalPath: string; deletedAt: string };
+
+export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onClose: () => void; onChanged: () => void }) {
+  const [items, setItems] = useState<TrashItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [purging, setPurging] = useState<TrashItem | null>(null);
+  const [notice, setNotice] = useState("");
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    listWorkspaceTrash<{ items?: TrashItem[] }>({ directory: root }, { signal: controller.signal })
+      .then((result) => { setItems(result.items ?? []); setError(""); })
+      .catch((err) => { if (!controller.signal.aborted) setError(message(err)); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [root, revision]);
+
+  async function act(item: TrashItem, action: "restore" | "purge") {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await manageWorkspaceSkill({ action, directory: root, path: item.path });
+      setPurging(null); setNotice(action === "restore" ? `已恢复 ${item.name}。` : `已永久删除 ${item.name} 的回收站记录。`); setRevision((value) => value + 1); onChanged();
+    } catch (err) { setError(message(err)); }
+    finally { setBusy(false); }
+  }
+
+  return <Dialog title="工作区回收站" compact disableClose={busy} onClose={onClose}>
+    <div className="workspace-trash">
+      <p className="skillhub-hint">删除的 Skill 会保留在这里，直到你恢复或永久删除。</p>
+      {error && <p className="skillhub-alert" role="alert">{error}</p>}
+      {notice && <p role="status">{notice}</p>}
+      {loading ? <p role="status">正在读取回收站…</p> : items.length === 0 ? <p className="skillhub-hint">回收站为空。</p> : <div className="workspace-trash-list">{items.map((item) => <div className="workspace-trash-item" key={item.path}>
+        <div><strong>{item.name}</strong><p className="skillhub-hint">原目录：<code>{item.originalPath}</code></p><p className="skillhub-hint">删除时间：{new Date(item.deletedAt).toLocaleString("zh-CN")}</p></div>
+        <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={() => void act(item, "restore")}>恢复</button><button type="button" className="secondary skill-danger" disabled={busy} onClick={() => setPurging(item)}>永久删除</button></div>
+      </div>)}</div>}
+      {purging && <div className="workspace-trash-confirm" role="alert"><p>永久删除「{purging.name}」？回收站中的原目录将无法恢复；技能库中的版本仍然保留。</p><div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setPurging(null)}>取消</button><button type="button" disabled={busy} onClick={() => void act(purging, "purge")}>确认永久删除</button></div></div>}
+      <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>关闭</button></div>
+    </div>
+  </Dialog>;
 }
 
 export function WorkspaceAdd({ root, initialSkillId, onClose, onChanged }: { root: string; initialSkillId?: string; onClose: () => void; onChanged: () => void }) {

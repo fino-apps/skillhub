@@ -43,6 +43,7 @@ type Endpoints struct {
 	CreateVersionEndpoint            endpoint.Endpoint
 	ScanProjectEndpoint              endpoint.Endpoint
 	ManageWorkspaceSkillEndpoint     endpoint.Endpoint
+	ListWorkspaceTrashEndpoint       endpoint.Endpoint
 	GetWorkspaceSkillEndpoint        endpoint.Endpoint
 	PreviewWorkspaceImportEndpoint   endpoint.Endpoint
 	CommitWorkspaceImportEndpoint    endpoint.Endpoint
@@ -90,6 +91,7 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		CreateVersionEndpoint:            MakeCreateVersionEndpoint(service),
 		ScanProjectEndpoint:              MakeScanProjectEndpoint(service),
 		ManageWorkspaceSkillEndpoint:     MakeManageWorkspaceSkillEndpoint(service),
+		ListWorkspaceTrashEndpoint:       MakeListWorkspaceTrashEndpoint(service),
 		GetWorkspaceSkillEndpoint:        MakeGetWorkspaceSkillEndpoint(service),
 		PreviewWorkspaceImportEndpoint:   MakePreviewWorkspaceImportEndpoint(service),
 		CommitWorkspaceImportEndpoint:    MakeCommitWorkspaceImportEndpoint(service),
@@ -274,6 +276,23 @@ func MakeManageWorkspaceSkillEndpoint(s pb.SkillhubServiceServer) endpoint.Endpo
 			return nil, fmt.Errorf("unexpected ManageWorkspaceSkill request type %T", request)
 		}
 		v, err := s.ManageWorkspaceSkill(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeListWorkspaceTrashEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ListWorkspaceTrash")
+		}
+		req, ok := request.(*pb.ListWorkspaceTrashRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ListWorkspaceTrash request type %T", request)
+		}
+		v, err := s.ListWorkspaceTrash(ctx, req)
 		if err != nil {
 			return nil, err
 		}
@@ -856,6 +875,7 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.CreateVersionEndpoint = middleware(e.CreateVersionEndpoint)
 	e.ScanProjectEndpoint = middleware(e.ScanProjectEndpoint)
 	e.ManageWorkspaceSkillEndpoint = middleware(e.ManageWorkspaceSkillEndpoint)
+	e.ListWorkspaceTrashEndpoint = middleware(e.ListWorkspaceTrashEndpoint)
 	e.GetWorkspaceSkillEndpoint = middleware(e.GetWorkspaceSkillEndpoint)
 	e.PreviewWorkspaceImportEndpoint = middleware(e.PreviewWorkspaceImportEndpoint)
 	e.CommitWorkspaceImportEndpoint = middleware(e.CommitWorkspaceImportEndpoint)
@@ -908,6 +928,7 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.CreateVersionEndpoint = middleware("CreateVersion", e.CreateVersionEndpoint)
 	e.ScanProjectEndpoint = middleware("ScanProject", e.ScanProjectEndpoint)
 	e.ManageWorkspaceSkillEndpoint = middleware("ManageWorkspaceSkill", e.ManageWorkspaceSkillEndpoint)
+	e.ListWorkspaceTrashEndpoint = middleware("ListWorkspaceTrash", e.ListWorkspaceTrashEndpoint)
 	e.GetWorkspaceSkillEndpoint = middleware("GetWorkspaceSkill", e.GetWorkspaceSkillEndpoint)
 	e.PreviewWorkspaceImportEndpoint = middleware("PreviewWorkspaceImport", e.PreviewWorkspaceImportEndpoint)
 	e.CommitWorkspaceImportEndpoint = middleware("CommitWorkspaceImport", e.CommitWorkspaceImportEndpoint)

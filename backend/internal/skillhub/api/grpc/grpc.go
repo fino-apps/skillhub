@@ -104,6 +104,12 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCManageWorkspaceSkillResponse,
 			serverOptions...,
 		),
+		listWorkspaceTrash: grpctransport.NewServer(
+			endpoints.ListWorkspaceTrashEndpoint,
+			DecodeGRPCListWorkspaceTrashRequest,
+			EncodeGRPCListWorkspaceTrashResponse,
+			serverOptions...,
+		),
 		getWorkspaceSkill: grpctransport.NewServer(
 			endpoints.GetWorkspaceSkillEndpoint,
 			DecodeGRPCGetWorkspaceSkillRequest,
@@ -318,6 +324,7 @@ type grpcServer struct {
 	createVersion            grpctransport.Handler
 	scanProject              grpctransport.Handler
 	manageWorkspaceSkill     grpctransport.Handler
+	listWorkspaceTrash       grpctransport.Handler
 	getWorkspaceSkill        grpctransport.Handler
 	previewWorkspaceImport   grpctransport.Handler
 	commitWorkspaceImport    grpctransport.Handler
@@ -425,6 +432,14 @@ func (s *grpcServer) ManageWorkspaceSkill(ctx context.Context, req *pb.ManageWor
 		return nil, err
 	}
 	return rep.(*pb.ManageWorkspaceSkillResponse), nil
+}
+
+func (s *grpcServer) ListWorkspaceTrash(ctx context.Context, req *pb.ListWorkspaceTrashRequest) (*pb.ListWorkspaceTrashResponse, error) {
+	_, rep, err := s.listWorkspaceTrash.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ListWorkspaceTrashResponse), nil
 }
 
 func (s *grpcServer) GetWorkspaceSkill(ctx context.Context, req *pb.GetWorkspaceSkillRequest) (*pb.GetWorkspaceSkillResponse, error) {
@@ -756,6 +771,13 @@ func DecodeGRPCManageWorkspaceSkillRequest(_ context.Context, grpcReq interface{
 	return req, nil
 }
 
+// DecodeGRPCListWorkspaceTrashRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ListWorkspaceTrash request to a user-domain ListWorkspaceTrash request. Primarily useful in a server.
+func DecodeGRPCListWorkspaceTrashRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ListWorkspaceTrashRequest)
+	return req, nil
+}
+
 // DecodeGRPCGetWorkspaceSkillRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC GetWorkspaceSkill request to a user-domain GetWorkspaceSkill request. Primarily useful in a server.
 func DecodeGRPCGetWorkspaceSkillRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -1049,6 +1071,13 @@ func EncodeGRPCScanProjectResponse(_ context.Context, response interface{}) (int
 // user-domain ManageWorkspaceSkill response to a gRPC ManageWorkspaceSkill reply. Primarily useful in a server.
 func EncodeGRPCManageWorkspaceSkillResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.ManageWorkspaceSkillResponse)
+	return resp, nil
+}
+
+// EncodeGRPCListWorkspaceTrashResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ListWorkspaceTrash response to a gRPC ListWorkspaceTrash reply. Primarily useful in a server.
+func EncodeGRPCListWorkspaceTrashResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ListWorkspaceTrashResponse)
 	return resp, nil
 }
 

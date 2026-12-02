@@ -47,6 +47,10 @@ service SkillhubService {
     option (google.api.http) = {post: "/skillhub/v1/workspaces/skill:manage" body: "*"};
   }
 
+  rpc ListWorkspaceTrash(ListWorkspaceTrashRequest) returns (ListWorkspaceTrashResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/workspaces/trash"};
+  }
+
   rpc GetWorkspaceSkill(GetWorkspaceSkillRequest) returns (GetWorkspaceSkillResponse) {
     option (google.api.http) = {get: "/skillhub/v1/workspaces/skill"};
   }
@@ -361,6 +365,21 @@ message ManageWorkspaceSkillRequest {
 
 message ManageWorkspaceSkillResponse {
   string directory = 1;
+}
+
+message ListWorkspaceTrashRequest {
+  string directory = 1 [(fino.validate) = {required: true max: 2048}];
+}
+
+message WorkspaceTrashItem {
+  string path = 1;
+  string name = 2;
+  string original_path = 3;
+  string deleted_at = 4;
+}
+
+message ListWorkspaceTrashResponse {
+  repeated WorkspaceTrashItem items = 1;
 }
 
 message GetWorkspaceSkillRequest {

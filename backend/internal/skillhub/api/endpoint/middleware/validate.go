@@ -100,6 +100,8 @@ func validateRequest(request interface{}) error {
 		return validateScanProjectRequest(request)
 	case *pb.ManageWorkspaceSkillRequest:
 		return validateManageWorkspaceSkillRequest(request)
+	case *pb.ListWorkspaceTrashRequest:
+		return validateListWorkspaceTrashRequest(request)
 	case *pb.GetWorkspaceSkillRequest:
 		return validateGetWorkspaceSkillRequest(request)
 	case *pb.PreviewWorkspaceImportRequest:
@@ -322,6 +324,14 @@ func validateManageWorkspaceSkillRequest(req *pb.ManageWorkspaceSkillRequest) er
 
 	if err := requestValidator.Var(req.GetExpectedDigest(), "omitempty,max=64"); err != nil {
 		return newRequestValidationError("expected_digest", err)
+	}
+
+	return nil
+}
+
+func validateListWorkspaceTrashRequest(req *pb.ListWorkspaceTrashRequest) error {
+	if err := requestValidator.Var(req.GetDirectory(), "required,max=2048"); err != nil {
+		return newRequestValidationError("directory", err)
 	}
 
 	return nil

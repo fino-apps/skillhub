@@ -294,6 +294,31 @@ POST /skillhub/v1/workspaces/skill:manage
 | `directory` | `string` |  | 否 |  |  |
 
 
+## List Workspace Trash
+
+### 请求路径
+
+```http
+GET /skillhub/v1/workspaces/trash
+```
+
+### 请求参数
+
+#### Query 参数
+
+| 参数名 | 参数类型 | 格式类型 | 是否必须 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `directory` | `string` |  | 是 |  | 最大长度为 2048 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `items` | `Array<skillhub.v1.WorkspaceTrashItem>` |  | 否 |  |  |
+
+
 ## Get Workspace Skill
 
 ### 请求路径
@@ -1299,6 +1324,15 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `problem` | `string` |  | 否 |  | 非空表示该目录需要处理后才能收录。 |
 | `treeId` | `string` |  | 否 |  | Git 预览时的目录对象标识，可用于判断同一版本的目录内容是否一致。 |
 | `contentDigest` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.WorkspaceTrashItem`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `path` | `string` |  | 否 |  |  |
+| `name` | `string` |  | 否 |  |  |
+| `originalPath` | `string` |  | 否 |  |  |
+| `deletedAt` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.WorkspaceImportCandidate`
 

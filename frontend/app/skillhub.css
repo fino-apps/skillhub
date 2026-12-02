@@ -787,6 +787,16 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 
 .workspace-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .workspace-row-status { color: var(--muted); font-size: 13px; }
+.workspace-delete-confirm { display: grid; gap: 14px; }
+.workspace-delete-confirm p { margin: 0; overflow-wrap: anywhere; }
+.workspace-trash { display: grid; gap: 14px; }
+.workspace-trash p { margin: 0; overflow-wrap: anywhere; }
+.workspace-trash-list { max-height: 45dvh; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; }
+.workspace-trash-item { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 12px; border-bottom: 1px solid var(--line); }
+.workspace-trash-item:last-child { border-bottom: 0; }
+.workspace-trash-item > div:first-child { min-width: 0; }
+.workspace-trash-confirm { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+@media (max-width: 600px) { .workspace-trash-item { flex-direction: column; } }
 .skillhub-dialog.workspace-add-dialog { width: min(700px, calc(100% - 32px)); max-height: calc(100dvh - 32px); }
 .workspace-add-tabs { display: flex; gap: 8px; margin-bottom: 18px; }
 .workspace-add-tabs button[aria-pressed="false"] { background: transparent; color: var(--muted); }

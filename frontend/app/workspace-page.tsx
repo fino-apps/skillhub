@@ -3,11 +3,11 @@ import { createPortal } from "react-dom";
 import { FolderPlus, SlidersHorizontal } from "lucide-react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { defaults, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
-import { listUserWorkspaces, scanProject } from "@/generated/api-client";
+import { listUserWorkspaces, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
 import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
 import { Dialog } from "./skill-ui";
 import WorkspaceImport from "./workspace-import";
-import { WorkspaceAdd, WorkspaceSkillActions } from "./workspace-manage";
+import { WorkspaceAdd, WorkspaceSkillActions, WorkspaceTrash } from "./workspace-manage";
 import { findUserPreset, userPresets } from "./workspace-presets";
 import { ProjectIcon, projectIconColors, projectIcons } from "./workspace-icons";
 import "./skillhub.css";
@@ -65,6 +65,9 @@ export default function WorkspacePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [editing, setEditing] = useState<Workspace | null>(null);
   const [adding, setAdding] = useState(false);
+  const [trashOpen, setTrashOpen] = useState(false);
+  const [undo, setUndo] = useState<{ path: string; name: string } | null>(null);
+  const [undoBusy, setUndoBusy] = useState(false);
   const [initialSkillId, setInitialSkillId] = useState("");
   const [result, setResult] = useState<{ path: string; skills: Candidate[]; time: Date } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -99,6 +102,8 @@ export default function WorkspacePage() {
     setResult(null);
     setFeedback("");
     setNotice("");
+    setUndo(null);
+    setTrashOpen(false);
     setEditing(null);
   }, [state.selected]);
 
@@ -189,9 +194,19 @@ export default function WorkspacePage() {
     setProjectRevision((value) => value + 1);
   }
 
-  function removed(recovery: string) {
+  function removed(recovery: string, name: string) {
+    const recoveryName = recovery.split("/").at(-2) || "";
     scan();
-    setNotice(`已从工作区移除。原目录保存在 ${recovery}，可手动恢复或清理。`);
+    setUndo({ path: `.skillhub-trash/${recoveryName}`, name });
+    setNotice(`已将 ${name} 移至回收站。`);
+  }
+
+  async function undoRemoval() {
+    if (!undo) return;
+    setUndoBusy(true); setFeedback("");
+    try { await manageWorkspaceSkill({ action: "restore", directory: selectedPath, path: undo.path }); scan(); setNotice(`已恢复 ${undo.name}。`); setUndo(null); }
+    catch (error) { setFeedback(message(error)); }
+    finally { setUndoBusy(false); }
   }
 
   return <main className="skillhub-shell library-shell workspace-shell">
@@ -211,10 +226,10 @@ export default function WorkspacePage() {
       <section className="workspace-detail" aria-label="工作区详情">
         <div className="workspace-detail-heading">
           <p className="workspace-target">目标目录：{selectedPath ? <code>{selectedPath}</code> : defaultWorkspace ? userError ? "无法获取目录" : "正在获取目录" : "尚未设置，请点击设置目录"}</p>
-          <div className="workspace-actions"><button type="button" disabled={!selectedPath} onClick={() => { setInitialSkillId(""); setAdding(true); }}>添加 Skill</button>{!builtIn && <button className="secondary" type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>{selected.path ? "编辑" : "设置目录"}</button>}{!builtIn && <button className="secondary" type="button" onClick={remove}>移除</button>}<button className="workspace-scan-button" type="button" disabled={busy || (defaultWorkspace ? userLoading : !selected.path)} onClick={() => void scan()}>{busy || (defaultWorkspace && userLoading) ? "扫描中…" : defaultWorkspace || result ? "重新扫描" : "扫描"}</button></div>
+          <div className="workspace-actions"><button type="button" disabled={!selectedPath} onClick={() => { setInitialSkillId(""); setAdding(true); }}>添加 Skill</button><button type="button" className="secondary" disabled={!selectedPath} onClick={() => setTrashOpen(true)}>回收站</button>{!builtIn && <button className="secondary" type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>{selected.path ? "编辑" : "设置目录"}</button>}{!builtIn && <button className="secondary" type="button" onClick={remove}>移除</button>}<button className="workspace-scan-button" type="button" disabled={busy || (defaultWorkspace ? userLoading : !selected.path)} onClick={() => void scan()}>{busy || (defaultWorkspace && userLoading) ? "扫描中…" : defaultWorkspace || result ? "重新扫描" : "扫描"}</button></div>
         </div>
         {feedback && !editing && <p className="skillhub-alert" role="alert">{feedback}</p>}
-        {notice && !editing && <p className="workspace-notice" role="status">{notice}</p>}
+        {notice && !editing && <p className="workspace-notice" role="status">{notice} {undo && <button className="skillhub-text-button" type="button" disabled={undoBusy} onClick={() => void undoRemoval()}>{undoBusy ? "恢复中…" : "撤销"}</button>}</p>}
         {defaultWorkspace && userError && <p className="skillhub-alert" role="alert">{userError}</p>}
         {defaultWorkspace && defaultResult?.missing && <div className="skillhub-empty"><strong>目录不存在</strong><p>添加 Skill 时会创建该目录。</p></div>}
         {defaultWorkspace && defaultResult?.error && <p className="skillhub-alert" role="alert">{defaultResult.error}</p>}
@@ -225,6 +240,7 @@ export default function WorkspacePage() {
       </section>
     </div>
     {adding && <WorkspaceAdd root={selectedPath} initialSkillId={initialSkillId} onClose={() => setAdding(false)} onChanged={scan} />}
+    {trashOpen && <WorkspaceTrash root={selectedPath} onClose={() => setTrashOpen(false)} onChanged={() => { setUndo(null); scan(); }} />}
     {editing && <Dialog title={state.items.some((item) => item.id === editing.id) ? "编辑工作区" : editing.scope === "user" ? "添加用户级工作区" : "添加项目"} compact onClose={() => { setEditing(null); setFeedback(""); }}><form onSubmit={save} className="workspace-editor-form">
       {editing.scope === "user" && !state.items.some((item) => item.id === editing.id) && <UserPresetPicker key={editing.id} item={editing} home={home} onChange={setEditing} />}
       <div className="project-name-field"><label htmlFor="project-name">名称</label><div className="project-name-row"><ProjectIconPicker key={editing.id} item={editing} onChange={setEditing} /><input id="project-name" autoFocus placeholder={editing.scope === "project" ? "项目名称" : "工作区名称"} value={editing.name} onChange={(event) => setEditing({ ...editing, name: event.target.value })} required /></div></div>
@@ -235,7 +251,7 @@ export default function WorkspacePage() {
   </main>;
 }
 
-function SkillList({ skills, root, workspaceId, scannedAt, revision, onChanged, onRemoved }: { skills: Candidate[]; root: string; workspaceId: string; scannedAt?: Date; revision: number; onChanged: () => void; onRemoved: (recovery: string) => void }) {
+function SkillList({ skills, root, workspaceId, scannedAt, revision, onChanged, onRemoved }: { skills: Candidate[]; root: string; workspaceId: string; scannedAt?: Date; revision: number; onChanged: () => void; onRemoved: (recovery: string, name: string) => void }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [collecting, setCollecting] = useState<string[] | null>(null);
   const [queryText, setQueryText] = useState("");
