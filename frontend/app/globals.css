@@ -349,7 +349,7 @@ p {
 .workspace-nav-toggle:hover { background: var(--surface-muted); color: var(--text); }
 .workspace-nav-toggle svg { width: 16px; height: 16px; transition: transform 150ms ease; }
 .workspace-nav-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
-.workspace-nav-list { margin: 2px 0 6px; padding: 0 0 2px 16px; }
+.workspace-nav-list { margin: 2px 0 6px; padding: 0 0 2px 14px; }
 .workspace-nav-group { display: flex; align-items: center; }
 .workspace-nav-group-toggle { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; min-height: 28px; padding: 0 10px; border: 0; border-radius: 5px; background: transparent; color: var(--text); font-size: 12px; text-align: left; }
 .workspace-nav-group-toggle:hover { background: var(--sidebar-active); }
@@ -363,7 +363,7 @@ p {
 .workspace-nav-group-project a:hover { background: var(--sidebar-active); color: var(--text); }
 .workspace-nav-item { display: block; min-width: 0; padding: 7px 10px; border-radius: 5px; color: var(--muted); font-size: 13px; line-height: 1.35; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workspace-nav-item-icon { margin-right: 8px; vertical-align: -3px; }
-.workspace-nav-child { margin-left: 16px; }
+.workspace-nav-child { margin-left: 12px; }
 .workspace-item-icon { display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; text-align: center; object-fit: contain; line-height: 16px; overflow: hidden; }
 .project-icon-color-default { color: inherit; }
 .project-icon-color-red { color: #d34242; }
