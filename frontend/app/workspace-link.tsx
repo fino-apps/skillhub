@@ -82,6 +82,7 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
         {!!versions?.length && <ul className="workspace-version-list">{versions.map((version) => <li key={version.id}>
           <div className="workspace-version-info">
             <div className="workspace-version-title"><Link className="version-content-link" to={`/skills/${status.skillId}?${new URLSearchParams({ version: version.id })}`} title={versionDigest(version)}><code>{shortVersion(version, versions)}</code></Link>
+              {versionDigest(version) && <span className="skill-version-type">{version.commitSha ? "Git Commit" : "内容摘要"}</span>}
               {version.id === status.targetVersionId && <span className="workspace-version-default">默认版本</span>}
               {version.available && version.contentDigest && version.contentDigest === status.workspaceDigest && <span className="workspace-version-match">与工作区一致</span>}
               {!version.available && <span>快照不可用</span>}

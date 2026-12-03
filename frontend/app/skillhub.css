@@ -448,9 +448,10 @@
 .skill-facts a, .skill-detail-compact-meta a { color: var(--accent); text-decoration: none; }
 .skill-facts a:hover, .skill-detail-compact-meta a:hover { text-decoration: underline; }
 .skill-info-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 99px; background: var(--surface-muted); color: var(--muted); font-size: 12px; line-height: 1.5; }
-.skill-info-badge.is-accent { background: var(--sidebar-active); color: var(--accent-strong); }
+.skill-info-badge.is-default { color: var(--ok); }
 .skill-current-version { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .skill-version-identity { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.skill-version-type { color: var(--muted); font-size: 12px; }
 .skill-current-version .skill-info-badge { margin-left: 0; }
 .skill-facts dd > .skill-info-badge:first-child { margin-left: 0; }
 .skill-fact-notes { white-space: pre-wrap; }
@@ -769,6 +770,7 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 .skill-content .skill-markdown li + li { margin-top: .45em; }
 
 .workspace-link { margin: 20px 0 24px; display: grid; gap: 16px; }
+.skill-detail-layout.is-versions .workspace-link { margin-top: 0; }
 .workspace-link-heading, .workspace-link-empty { display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
 .workspace-link-heading > div { min-width: 0; }
 .workspace-link-heading h2 { margin: 0; font-size: 16px; line-height: 1.4; }
@@ -802,7 +804,8 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 .workspace-version-title code { color: var(--text); font-size: 13px; font-weight: 600; letter-spacing: .01em; overflow-wrap: anywhere; }
 .workspace-version-title .version-content-link code { color: var(--accent); }
 .workspace-version-title span { padding: 2px 8px; border-radius: 99px; background: var(--surface-muted); color: var(--muted); font-size: 12px; line-height: 1.5; }
-.workspace-version-title .workspace-version-default { color: var(--accent-strong); }
+.workspace-version-title .skill-version-type { padding: 0; background: none; }
+.workspace-version-title .workspace-version-default { color: var(--ok); }
 .workspace-version-title .workspace-version-match { color: var(--ok); }
 .workspace-version-time { grid-column: 2; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .workspace-version-info p { margin: 0; overflow-wrap: anywhere; }
