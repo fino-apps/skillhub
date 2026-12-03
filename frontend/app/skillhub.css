@@ -448,6 +448,10 @@
 .skill-facts a, .skill-detail-compact-meta a { color: var(--accent); text-decoration: none; }
 .skill-facts a:hover, .skill-detail-compact-meta a:hover { text-decoration: underline; }
 .skill-info-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 99px; background: var(--surface-muted); color: var(--muted); font-size: 12px; line-height: 1.5; }
+.skill-info-badge.is-accent { background: var(--sidebar-active); color: var(--accent-strong); }
+.skill-current-version { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.skill-version-identity { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.skill-current-version .skill-info-badge { margin-left: 0; }
 .skill-facts dd > .skill-info-badge:first-child { margin-left: 0; }
 .skill-fact-notes { white-space: pre-wrap; }
 .skill-tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -495,6 +499,7 @@
   .skill-detail-layout.is-versions .skill-facts { grid-template-columns: max-content minmax(0, 1fr); gap: 10px 16px; }
   .skill-detail-layout.is-versions .skill-facts dd { margin: 0; }
   .skill-detail-layout.is-versions .skill-fact-primary { display: revert; }
+  .skill-detail-layout.is-versions .skill-current-version { display: flex; }
   .skill-detail-sidebar { padding: 18px 0 0; border-top: 1px solid var(--line); }
   .skill-detail-sidebar.is-primary-only { display: none; }
   .skill-detail-sidebar h2 { margin-bottom: 12px; }

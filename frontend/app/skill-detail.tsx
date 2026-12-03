@@ -138,8 +138,9 @@ function Detail({ skillId }: { skillId: string }) {
   const skillInfo = skill && <aside className={`skill-detail-sidebar${hasAdditionalFacts ? "" : " is-primary-only"}`} aria-label="技能信息">
           <h2>技能信息</h2>
           <dl className="skill-facts">
-            {view && <><dt className="skill-fact-primary">当前版本</dt><dd className="skill-fact-primary">
-              <span>{view.commitSha ? "Git commit" : "内容摘要"} <code title={versionDigest(view)}>{shortVersion(view, versions)}</code></span>
+            {view && <><dt className="skill-fact-primary">当前版本</dt><dd className="skill-fact-primary skill-current-version">
+              <span className="skill-version-identity"><code title={versionDigest(view)}>{shortVersion(view, versions)}</code>
+              <span className="skill-info-badge is-accent">{view.commitSha ? "Git Commit" : "内容摘要"}</span></span>
               <span className="skill-info-badge">{view.id === skill.defaultVersion?.id ? "默认版本" : "历史版本"}</span>
             </dd></>}
             <dt className="skill-fact-primary">来源</dt><dd className="skill-fact-primary">{url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}</dd>
