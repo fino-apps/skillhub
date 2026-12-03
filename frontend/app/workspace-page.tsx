@@ -73,6 +73,7 @@ export default function WorkspacePage() {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [notice, setNotice] = useState("");
+  const [noticePersistent, setNoticePersistent] = useState(false);
   const [userResults, setUserResults] = useState<UserResult[]>([]);
   const [userLoading, setUserLoading] = useState(true);
   const [userError, setUserError] = useState("");
@@ -86,10 +87,10 @@ export default function WorkspacePage() {
   const home = userResults.find((item) => item.id === "user-agents")?.path.replace(/\/\.agents\/skills\/?$/, "") || "";
 
   useEffect(() => {
-    if (!notice || undo || editing) return;
+    if (!notice || noticePersistent || undo || editing) return;
     const timer = window.setTimeout(() => setNotice(""), 4000);
     return () => window.clearTimeout(timer);
-  }, [notice, undo, editing]);
+  }, [notice, noticePersistent, undo, editing]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -108,6 +109,7 @@ export default function WorkspacePage() {
     setResult(null);
     setFeedback("");
     setNotice("");
+    setNoticePersistent(false);
     setUndo(null);
     setTrashOpen(false);
     setEditing(null);
@@ -183,6 +185,7 @@ export default function WorkspacePage() {
     setFeedback("");
     setEditing(null);
     setUndo(null);
+    setNoticePersistent(false);
     setNotice("工作区已保存。");
   }
 
@@ -192,12 +195,14 @@ export default function WorkspacePage() {
     setResult(null);
     setFeedback("");
     setBusy(false);
+    setNoticePersistent(false);
     setNotice("工作区记录已移除，文件未受影响。");
   }
 
   function scan() {
-    if (defaultWorkspace) { setUserRevision((value) => value + 1); return; }
     setNotice("");
+    setNoticePersistent(false);
+    if (defaultWorkspace) { setUserRevision((value) => value + 1); return; }
     setProjectRevision((value) => value + 1);
   }
 
@@ -211,7 +216,7 @@ export default function WorkspacePage() {
   async function undoRemoval() {
     if (!undo) return;
     setUndoBusy(true); setFeedback("");
-    try { const result = await manageWorkspaceSkill<{ warning?: string }>({ action: "restore", directory: selectedPath, path: undo.path }); scan(); setNotice(result.warning || `已恢复 ${undo.name}。`); setUndo(null); }
+    try { const result = await manageWorkspaceSkill<{ warning?: string }>({ action: "restore", directory: selectedPath, path: undo.path }); scan(); setNoticePersistent(!!result.warning); setNotice(result.warning || `已恢复 ${undo.name}。`); setUndo(null); }
     catch (error) { setFeedback(message(error)); }
     finally { setUndoBusy(false); }
   }
@@ -247,7 +252,7 @@ export default function WorkspacePage() {
     </div>
     {notice && !editing && <div className="library-overlays"><div className="operation-feedback operation-feedback-floating discover-feedback">
       <div className="operation-feedback-content"><span role="status">{notice}</span>{undo && <button className="skillhub-text-button" type="button" disabled={undoBusy} onClick={() => void undoRemoval()}>{undoBusy ? "恢复中…" : "撤销"}</button>}</div>
-      <button type="button" className="dialog-close" aria-label="关闭提示" onClick={() => { setNotice(""); setUndo(null); }}>×</button>
+      <button type="button" className="dialog-close" aria-label="关闭提示" onClick={() => { setNotice(""); setNoticePersistent(false); setUndo(null); }}>×</button>
     </div></div>}
     {adding && <WorkspaceAdd root={selectedPath} initialSkillId={initialSkillId} onClose={() => setAdding(false)} onChanged={scan} />}
     {trashOpen && <WorkspaceTrash root={selectedPath} onClose={() => setTrashOpen(false)} onChanged={() => { setUndo(null); scan(); }} />}
