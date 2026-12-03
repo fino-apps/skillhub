@@ -78,8 +78,13 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
       <div className="workspace-versions">
         {!versions && !error && <p role="status">正在读取版本…</p>}
         {versions?.length === 0 && <p className="skillhub-hint">暂无版本。</p>}
-        {!!versions?.length && <div className="workspace-version-columns" aria-hidden="true"><span>版本</span><span>创建时间</span><span>操作</span></div>}
-        {!!versions?.length && <ul className="workspace-version-list">{versions.map((version) => <li key={version.id}>
+        {(status.workspaceDigest || !!versions?.length) && <div className="workspace-version-columns" aria-hidden="true"><span>版本</span><span>创建时间</span><span>操作</span></div>}
+        {(status.workspaceDigest || !!versions?.length) && <ul className="workspace-version-list">
+          {status.workspaceDigest && <li>
+            <div className="workspace-version-info"><div className="workspace-version-title"><code title={status.workspaceDigest}>{shortVersion({ id: "", contentDigest: status.workspaceDigest }, versions ?? [])}</code><span className="skill-version-type">内容摘要</span><span>当前工作区</span></div></div>
+            <span className="workspace-version-time" aria-label="创建时间未知">—</span>
+          </li>}
+          {versions?.map((version) => <li key={version.id}>
           <div className="workspace-version-info">
             <div className="workspace-version-title"><Link className="version-content-link" to={`/skills/${status.skillId}?${new URLSearchParams({ version: version.id })}`} title={versionDigest(version)}><code>{shortVersion(version, versions)}</code></Link>
               {versionDigest(version) && <span className="skill-version-type">{version.commitSha ? "Git Commit" : "内容摘要"}</span>}
