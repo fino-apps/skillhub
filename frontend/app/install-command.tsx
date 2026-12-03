@@ -45,8 +45,8 @@ export default function InstallCommand({ skillId, versionId }: { skillId: string
       <p className="skillhub-hint">在本机终端运行。项目级安装请先进入目标项目，重装可能替换同名 Skill。</p>
       <pre className="copy-command" tabIndex={0}><code>{command}</code></pre>
       <div className="library-actions">
-        <button type="button" className="secondary" onClick={() => void copy()}>复制命令</button>
-        <span role="status" className="skillhub-hint">{copyStatus}</span>
+        <button type="button" className="secondary" onClick={() => void copy()}>{copyStatus === "已复制" ? "已复制" : "复制命令"}</button>
+        <span role="status" className={copyStatus === "已复制" ? "sr-only" : "skillhub-hint"}>{copyStatus}</span>
       </div>
     </>}
   </>;

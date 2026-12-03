@@ -47,7 +47,7 @@ export default function SkillCode({ text, language = "" }: { text: string; langu
   }
 
   return <div className="skill-code-block">
-    <div className="skill-code-toolbar"><span>{language || "文本"}</span><button type="button" onClick={() => void copy()}>复制</button><span role="status" className="skill-code-status">{status}</span></div>
+    <div className="skill-code-toolbar"><span>{language || "文本"}</span><button type="button" onClick={() => void copy()}>{status === "已复制" ? "已复制" : "复制"}</button><span role="status" className={status === "已复制" ? "sr-only" : "skill-code-status"}>{status}</span></div>
     <pre tabIndex={0}><code>{highlighted(text, language)}</code></pre>
   </div>;
 }

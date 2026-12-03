@@ -50,7 +50,7 @@ function CopyText({ value, label }: { value: string; label: string }) {
     try { await navigator.clipboard.writeText(value); setStatus("已复制"); }
     catch { setStatus("无法复制，请手动选择文字复制"); }
   }
-  return <><button type="button" className="skillhub-text-button" onClick={() => void copy()}>{label}</button>{status && <span className="skillhub-hint" role="status">{status}</span>}</>;
+  return <><button type="button" className="skillhub-text-button" onClick={() => void copy()}>{status === "已复制" ? "已复制" : label}</button><span className={status === "已复制" ? "sr-only" : "skillhub-hint"} role="status">{status}</span></>;
 }
 
 export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onClose: () => void; onChanged: () => void }) {
