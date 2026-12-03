@@ -1,13 +1,24 @@
 import type { Dispatch, SetStateAction } from "react";
 
 export type Workspace = { id: string; name: string; scope: "user" | "project"; path: string; icon?: string; iconColor?: string };
-export type WorkspaceState = { items: Workspace[]; selected: string };
+export type WorkspaceState = { items: Workspace[]; selected: string; presetsScanned?: boolean };
 export type WorkspaceContext = { state: WorkspaceState; setState: Dispatch<SetStateAction<WorkspaceState>>; storageError: boolean; libraryRevision: number };
 export const storageKey = "skillhub-workspaces-v1";
 export const workspaceNavigation: { workspaceId: string; scroll: number } = { workspaceId: "", scroll: 0 };
 export const defaults: Workspace[] = [
   { id: "user-agents", name: "共享技能", scope: "user", path: "" },
 ];
+
+export type UserWorkspaceResult = { id: string; name: string; path: string; missing?: boolean; error?: string };
+
+export function syncUserWorkspaces(state: WorkspaceState, results: UserWorkspaceResult[]): WorkspaceState {
+  if (state.presetsScanned) return state;
+  const paths = new Set(state.items.filter((item) => item.scope === "user").map((item) => item.path.replace(/\/+$/, "")));
+  const ids = new Set(state.items.map((item) => item.id));
+  const discovered: Workspace[] = results.filter((item) => item.id !== "user-agents" && !item.missing && !item.error && !paths.has(item.path.replace(/\/+$/, "")) && !ids.has(`auto-${item.id}`))
+    .map((item) => ({ id: `auto-${item.id}`, name: item.name, scope: "user", path: item.path }));
+  return { ...state, items: [...state.items, ...discovered], presetsScanned: true };
+}
 
 export function readWorkspaces(): WorkspaceState {
   try {
@@ -18,7 +29,7 @@ export function readWorkspaces(): WorkspaceState {
       const preserved = items.filter((item) => !defaults.some((entry) => entry.id === item.id) && item.id !== "user" && (!["user-claude", "user-codex"].includes(item.id) || !!item.path));
       if (legacy?.path) preserved.unshift({ ...legacy, name: "原用户目录" });
       const all = [...defaults, ...preserved];
-      return { items: all, selected: all.some((item) => item.id === saved.selected) ? saved.selected : defaults[0].id };
+      return { items: all, selected: all.some((item) => item.id === saved.selected) ? saved.selected : defaults[0].id, presetsScanned: saved.presetsScanned === true };
     }
     const previous = JSON.parse(localStorage.getItem("skillhub-workspace-directories") || "{}");
     const items: Workspace[] = [...defaults];

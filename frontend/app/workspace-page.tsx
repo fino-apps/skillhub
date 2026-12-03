@@ -81,7 +81,7 @@ export default function WorkspacePage() {
   const selected = state.items.find((item) => item.id === state.selected) || state.items[0];
   const defaultResult = userResults.find((item) => item.id === selected.id);
   const builtIn = defaults.some((item) => item.id === selected.id);
-  const defaultWorkspace = builtIn;
+  const defaultWorkspace = selected.id === "user-agents";
   const selectedPath = defaultWorkspace ? defaultResult?.path || "" : selected.path;
   const home = userResults.find((item) => item.id === "user-agents")?.path.replace(/\/\.agents\/skills\/?$/, "") || "";
 
@@ -89,7 +89,7 @@ export default function WorkspacePage() {
     const controller = new AbortController();
     setUserLoading(true);
     setUserError("");
-    listUserWorkspaces<{ workspaces?: UserResult[] }>({}, { signal: controller.signal }).then((response) => {
+    listUserWorkspaces<{ workspaces?: UserResult[] }>({ sharedOnly: true }, { signal: controller.signal }).then((response) => {
       if (!controller.signal.aborted) setUserResults(response.workspaces ?? []);
     }).catch((error) => {
       if (!controller.signal.aborted) setUserError(`无法扫描默认目录：${message(error)}`);
@@ -172,7 +172,7 @@ export default function WorkspacePage() {
       setFeedback("此目标目录已添加到工作区。");
       return;
     }
-    setState((previous) => ({ items: previous.items.some((other) => other.id === item.id) ? previous.items.map((other) => other.id === item.id ? item : other) : [...previous.items, item], selected: item.id }));
+    setState((previous) => ({ ...previous, items: previous.items.some((other) => other.id === item.id) ? previous.items.map((other) => other.id === item.id ? item : other) : [...previous.items, item], selected: item.id }));
     if (item.id !== selected.id || item.path !== selected.path) setResult(null);
     setFeedback("");
     setEditing(null);
@@ -181,7 +181,7 @@ export default function WorkspacePage() {
 
   function remove() {
     if (builtIn || !window.confirm(`移除“${selected.name}”的工作区记录？目录和技能文件不会被删除。`)) return;
-    setState((previous) => ({ items: previous.items.filter((item) => item.id !== selected.id), selected: defaults[0].id }));
+    setState((previous) => ({ ...previous, items: previous.items.filter((item) => item.id !== selected.id), selected: defaults[0].id }));
     setResult(null);
     setFeedback("");
     setBusy(false);

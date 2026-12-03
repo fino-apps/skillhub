@@ -23,8 +23,12 @@ func TestListUserWorkspaces(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	shared, err := (skillhubServer{}).ListUserWorkspaces(context.Background(), &pb.ListUserWorkspacesRequest{SharedOnly: true})
+	if err != nil || len(shared.GetWorkspaces()) != 1 || shared.GetWorkspaces()[0].GetId() != "user-agents" {
+		t.Fatalf("unexpected shared workspaces: %v, %v", shared, err)
+	}
 	items := response.GetWorkspaces()
-	if len(items) != 3 || !items[0].GetMissing() || !items[1].GetMissing() || items[2].GetPath() != filepath.Join(home, ".claude", "skills") || len(items[2].GetSkills()) != 1 || items[2].GetSkills()[0].GetName() != "sample" {
+	if len(items) != 9 || !items[0].GetMissing() || !items[1].GetMissing() || items[2].GetPath() != filepath.Join(home, ".claude", "skills") || len(items[2].GetSkills()) != 1 || items[2].GetSkills()[0].GetName() != "sample" {
 		t.Fatalf("unexpected workspaces: %v", items)
 	}
 }

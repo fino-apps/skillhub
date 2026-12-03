@@ -825,6 +825,11 @@ paths:
   /skillhub/v1/workspaces/user:
     get:
       operationId: ListUserWorkspaces
+      parameters:
+        - name: sharedOnly
+          in: query
+          schema:
+            type: boolean
       responses:
         "200":
           description: OK
@@ -1537,6 +1542,9 @@ components:
     skillhub.v1.ListUserWorkspacesRequest:
       title: skillhub.v1.ListUserWorkspacesRequest
       type: object
+      properties:
+        sharedOnly:
+          type: boolean
     skillhub.v1.ListUserWorkspacesResponse:
       title: skillhub.v1.ListUserWorkspacesResponse
       type: object

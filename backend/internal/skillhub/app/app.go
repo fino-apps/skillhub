@@ -780,7 +780,7 @@ func (s skillhubServer) FindGitHubSkill(ctx context.Context, in *pb.FindGitHubSk
 	return &pb.FindGitHubSkillResponse{SkillId: id}, nil
 }
 
-// ListUserWorkspaces implements Interface. fino:req-fields
+// ListUserWorkspaces implements Interface. fino:req-fields 1=SharedOnly
 func (s skillhubServer) ListUserWorkspaces(ctx context.Context, in *pb.ListUserWorkspacesRequest) (*pb.ListUserWorkspacesResponse, error) {
 	logs.Ctx(ctx).Debugw("ListUserWorkspaces")
 	if in == nil {
@@ -788,7 +788,7 @@ func (s skillhubServer) ListUserWorkspaces(ctx context.Context, in *pb.ListUserW
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	items, err := service.UserWorkspaces()
+	items, err := service.UserWorkspaces(in.GetSharedOnly())
 	if err != nil {
 		return nil, rpcError(ctx, "ListUserWorkspaces", err)
 	}

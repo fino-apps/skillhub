@@ -17,8 +17,30 @@ func TestUserWorkspacesScanIndependentDirectories(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	items := scanUserWorkspaces(home)
-	if len(items) != 3 || len(items[0].Skills) != 1 || items[0].Skills[0].Name != "shared" || len(items[1].Skills) != 1 || items[1].Skills[0].Name != "codex" || !items[2].Missing {
+	items := scanUserWorkspaces(home, false)
+	if len(items) != 9 || len(items[0].Skills) != 1 || items[0].Skills[0].Name != "shared" || len(items[1].Skills) != 1 || items[1].Skills[0].Name != "codex" || !items[2].Missing {
 		t.Fatalf("unexpected workspaces: %#v", items)
+	}
+}
+
+func TestUserWorkspacesSharedOnly(t *testing.T) {
+	home := t.TempDir()
+	items := scanUserWorkspaces(home, true)
+	if len(items) != 1 || items[0].ID != "user-agents" || !items[0].Missing {
+		t.Fatalf("unexpected shared workspaces: %#v", items)
+	}
+}
+
+func TestUserWorkspaceRejectsFile(t *testing.T) {
+	home := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(home, ".codex"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(home, ".codex", "skills"), []byte("not a directory"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	item := scanUserWorkspaces(home, false)[1]
+	if item.Missing || item.Error == "" {
+		t.Fatalf("expected invalid directory error: %#v", item)
 	}
 }

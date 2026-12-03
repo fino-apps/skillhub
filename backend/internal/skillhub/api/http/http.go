@@ -1584,12 +1584,19 @@ func DecodeHTTPApplyWorkspaceVersionRequest(_ context.Context, r *http.Request) 
 // body. Primarily useful in a server.
 func DecodeHTTPListUserWorkspacesRequest(_ context.Context, r *http.Request) (interface{}, error) {
 	var req pb.ListUserWorkspacesRequest
+	var err error
 
 	pathParams := mux.Vars(r)
 	_ = pathParams
 
 	queryParams := core.NewUrlQueryFrom(r.URL.Query())
 	_ = queryParams
+
+	err = unmarshalQueryParam(queryParams, &req.SharedOnly, "sharedOnly")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the sharedOnly query parameter")
+	}
+
 	return &req, nil
 }
 

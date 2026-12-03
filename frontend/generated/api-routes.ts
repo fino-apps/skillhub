@@ -299,9 +299,11 @@ export const apiRoutes = {
     method: "GET",
     path: "/skillhub/v1/workspaces/user",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["sharedOnly"],
     body: "",
-    defaultPayload: {},
+    defaultPayload: {
+      sharedOnly: false,
+    },
   },
   listDiscovery: {
     service: "SkillhubService",

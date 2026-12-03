@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ThemeToggle } from "@/app/theme-toggle";
 import { isDesktop } from "@/lib/config";
-import { readWorkspaces, storageKey, type Workspace } from "./workspace-state";
+import { readWorkspaces, storageKey, syncUserWorkspaces, type UserWorkspaceResult, type Workspace } from "./workspace-state";
+import { listUserWorkspaces } from "@/generated/api-client";
 import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import SettingsDialog from "./settings-dialog";
 import { findUserPreset } from "./workspace-presets";
@@ -37,7 +38,18 @@ export default function AppLayout() {
   }, [state]);
 
   useEffect(() => {
-    const restore = () => setState(readWorkspaces());
+    if (state.presetsScanned) return;
+    const controller = new AbortController();
+    void listUserWorkspaces<{ workspaces?: UserWorkspaceResult[] }>({}, { signal: controller.signal }).then((response) => {
+      if (!controller.signal.aborted && response.workspaces) setState((current) => syncUserWorkspaces(current, response.workspaces!));
+    }).catch(() => {});
+    const cancel = () => controller.abort();
+    window.addEventListener("skillhub-settings-restored", cancel);
+    return () => { controller.abort(); window.removeEventListener("skillhub-settings-restored", cancel); };
+  }, [state.presetsScanned]);
+
+  useEffect(() => {
+    const restore = () => setState({ ...readWorkspaces(), presetsScanned: true });
     window.addEventListener("skillhub-settings-restored", restore);
     return () => window.removeEventListener("skillhub-settings-restored", restore);
   }, []);

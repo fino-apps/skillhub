@@ -474,7 +474,9 @@ message ApplyWorkspaceVersionRequest {
   string version_id = 4 [(fino.validate) = {required: true uuid: true}];
 }
 
-message ListUserWorkspacesRequest {}
+message ListUserWorkspacesRequest {
+  bool shared_only = 1;
+}
 message UserWorkspace {
   string id = 1;
   string name = 2;
