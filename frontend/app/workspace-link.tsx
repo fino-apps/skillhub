@@ -4,7 +4,7 @@ import { applyWorkspaceVersion, compareSkills, deleteWorkspaceLink, getWorkspace
 import { CompareResults, type Change } from "./compare-panel";
 import { fetchAllVersions, libraryNavigation, message } from "./library-api";
 import { shortVersion, versionLabel, type SkillVersion } from "./skill-version";
-import { Dialog } from "./skill-ui";
+import { Dialog, OperationFeedback } from "./skill-ui";
 
 type Status = { linked?: boolean; skillId?: string; skillName?: string; workspaceDigest?: string; targetVersionId?: string; state?: string; problem?: string };
 type Comparison = { files?: Change[]; leftDigest?: string; rightDigest?: string };
@@ -64,7 +64,7 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
       {status?.linked && <button type="button" className="secondary" disabled={busy} onClick={() => void run(refresh)}>刷新状态</button>}
     </div>
     {error && <p className="skillhub-alert" role="alert">{error}</p>}
-    {notice && <p className="workspace-notice" role="status">{notice}</p>}
+    <OperationFeedback error="" notice={notice} savedPath="" floating dismiss={() => setNotice("")} />
     {!status && !error && <p role="status">正在检查关联…</p>}
     {status && !status.linked && <div className="workspace-link-empty"><span>未保存到技能库</span><button type="button" onClick={onCollect}>保存到技能库</button></div>}
     {status?.linked && <>

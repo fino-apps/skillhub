@@ -162,6 +162,6 @@ export function ExportVersionDialog({ skillId, versionId, operation, onClose }: 
       <label>{backendDirectoryLabel}<input name="directory" disabled={busy} required pattern=".*\S.*" title="请输入目录路径" /></label>
       <button type="submit" disabled={busy}>{busy ? "导出中…" : "导出到此目录"}</button>
     </form>
-    <OperationFeedback {...operation} />
+    <OperationFeedback {...operation} floating />
   </Dialog>;
 }

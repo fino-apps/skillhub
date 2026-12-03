@@ -53,7 +53,7 @@ export default function SettingsDialog({ onClose, onImported }: { onClose: () =>
           <Link to="/issues" onClick={onClose}><ListTodo className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />Issues</Link>
         </div>}
       </div>
-      <OperationFeedback {...operation} />
+      <OperationFeedback {...operation} floating />
     </>}
   </Dialog>;
 }

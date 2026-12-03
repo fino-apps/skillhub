@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { getWorkspaceLink, listWorkspaceTrash, manageWorkspaceSkill } from "@/generated/api-client";
 import { fetchAllSkills, localCandidate, message, type Skill } from "./library-api";
-import { Dialog, Menu } from "./skill-ui";
+import { Dialog, Menu, OperationFeedback } from "./skill-ui";
 import { Link } from "react-router-dom";
 
 type Status = { linked?: boolean; state?: string; workspaceDigest?: string };
@@ -85,7 +85,7 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
     <div className="workspace-trash">
       <p className="skillhub-hint">回收站占用磁盘空间；项目中的回收站文件可能被 Git 跟踪。可将 <code>.skillhub-trash/</code> 加入项目的 .gitignore。 <CopyText value=".skillhub-trash/" label="复制忽略规则" /></p>
       {error && <p className="skillhub-alert" role="alert">{error}</p>}
-      {notice && <p role="status">{notice}</p>}
+      <OperationFeedback error="" notice={notice} savedPath="" floating dismiss={() => setNotice("")} />
       {loading ? <p role="status">正在读取回收站…</p> : items.length === 0 ? <p className="skillhub-hint">回收站为空。</p> : <div className="workspace-trash-list">{items.map((item) => <div className="workspace-trash-item" key={item.path}>
         <div><strong>{item.name}</strong><p className="skillhub-hint">原目录：<code>{item.originalPath}</code></p><p className="skillhub-hint">删除时间：{new Date(item.deletedAt).toLocaleString("zh-CN")}</p>
           {item.state === "purging" && <p className="skillhub-alert">清理未完成，原目录可能不完整。可重试清理或使用删除前快照手动恢复。</p>}
