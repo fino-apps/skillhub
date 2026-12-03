@@ -111,7 +111,7 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
       <div className="workspace-compare-sources">
         <CompareSnapshot label="当前工作区" digest={comparison?.leftDigest} versions={versions ?? []} loading={busy} />
         <label className="workspace-compare-source">技能库版本<select value={selected} disabled={busy} onChange={(event) => void compare(event.target.value)}>
-          {(versions ?? []).filter((version) => version.available).map((version) => <option key={version.id} value={version.id}>{version.id === status?.targetVersionId ? "默认版本 · " : ""}{shortVersion(version, versions ?? [])} · {versionLabel(version)}</option>)}
+          {(versions ?? []).filter((version) => version.available).map((version) => <option key={version.id} value={version.id}>{shortVersion(version, versions ?? [])} · {version.id === status?.targetVersionId ? "默认版本 · " : ""}{versionLabel(version)}</option>)}
         </select></label>
       </div>
       <p className="skillhub-hint">删除：当前工作区 · 新增：技能库版本</p>

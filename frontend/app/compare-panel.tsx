@@ -59,10 +59,10 @@ function VersionSelect({ skill, versions, value, onChange }: {
 }) {
   return <label>版本<select value={value} onChange={(event) => onChange(event.target.value)}>
     <option value="" disabled={!skill.defaultVersion?.available}>
-      {skill.defaultVersion?.available ? `默认版本 · ${shortVersion(skill.defaultVersion, versions)}` : "默认版本不可用"}
+      {skill.defaultVersion?.available ? `${shortVersion(skill.defaultVersion, versions)} · 默认版本` : "默认版本不可用"}
     </option>
     {versions.filter((version) => version.available && version.id !== skill.defaultVersion?.id).map((version) =>
-      <option key={version.id} value={version.id}>{versionLabel(version)} · {shortVersion(version, versions)}</option>,
+      <option key={version.id} value={version.id}>{shortVersion(version, versions)} · {versionLabel(version)}</option>,
     )}
   </select></label>;
 }
@@ -144,7 +144,8 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
     <form onSubmit={submit}>
       <div className="compare-sources">
         <fieldset className="compare-source" disabled={busy}>
-          <legend>基准版本 · {skill.name}</legend>
+          <legend>基准版本</legend>
+          <div className="compare-source-name"><span>来源</span><div title={skill.name}>当前 Skill · {skill.name}</div></div>
           <VersionSelect skill={skill} versions={versions} value={left} onChange={(value) => {
             setLeft(value);
             setChanges(null);

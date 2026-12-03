@@ -130,12 +130,15 @@
 .compare-local { display: grid; gap: 8px; margin-top: 10px; }
 .compare-local button { justify-self: start; }
 
+.compare-source-name { display: grid; gap: 6px; margin-top: 6px; font-size: 13px; font-weight: 700; }
+.compare-source-name > div { min-height: 38px; padding: 9px 10px; overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .compare-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-.compare-source { min-width: 0; margin: 0; padding: 0; border: 0; }
-.compare-source legend { padding: 0; font-size: 13px; font-weight: 600; }
+.compare-source { min-width: 0; margin: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-muted); }
+.compare-source legend { max-width: 100%; padding: 0 4px; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .compare-source label { display: grid; gap: 6px; margin-top: 6px; font-size: 13px; }
-.compare-source label + label { margin-top: 10px; }
+.compare-source label + label, .compare-source-name + label { margin-top: 10px; }
 .compare-source input, .compare-source select { width: 100%; min-width: 0; }
+.compare-panel form > button { display: block; margin-left: auto; }
 .compare-results { display: grid; grid-template-columns: minmax(130px, 200px) minmax(0, 1fr); gap: 14px; margin-top: 22px; border-top: 1px solid var(--line); padding-top: 16px; }
 .compare-files { max-height: 420px; overflow: auto; }
 .compare-files button { display: flex; gap: 8px; align-items: flex-start; width: 100%; min-height: 0; padding: 8px; border: 1px solid transparent; color: var(--text); background: transparent; text-align: left; font-weight: 400; font-size: 12px; overflow-wrap: anywhere; }
