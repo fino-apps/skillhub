@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
+	"time"
 )
 
 func TestLocalDirectoryRejectsRegularFile(t *testing.T) {
@@ -67,5 +69,47 @@ func TestScanWorkspaceFollowsSkillLinks(t *testing.T) {
 	items, err := ScanWorkspace(dir)
 	if err != nil || len(items) != 1 || items[0].Path != "linked" || items[0].Name != "linked" {
 		t.Fatalf("ScanWorkspace() = %#v, %v", items, err)
+	}
+}
+
+func TestScanWorkspaceSortsByDirectoryModificationTime(t *testing.T) {
+	dir, target := t.TempDir(), t.TempDir()
+	old := time.Unix(1_700_000_000, 0)
+	newer := old.Add(time.Hour)
+	for _, name := range []string{"a-old", "b-old", "z-new"} {
+		path := filepath.Join(dir, name)
+		if err := os.Mkdir(path, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(path, "SKILL.md"), []byte("---\nname: example\n---\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		stamp := old
+		if name == "z-new" {
+			stamp = newer
+		}
+		if err := os.Chtimes(path, stamp, stamp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(target, "SKILL.md"), []byte("---\nname: linked\n---\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(target, newer.Add(time.Hour), newer.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, filepath.Join(dir, "linked")); err != nil {
+		t.Fatal(err)
+	}
+	items, err := ScanWorkspace(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var paths []string
+	for _, item := range items {
+		paths = append(paths, item.Path)
+	}
+	if want := []string{"linked", "z-new", "a-old", "b-old"}; !slices.Equal(paths, want) {
+		t.Fatalf("ScanWorkspace() paths = %v, want %v", paths, want)
 	}
 }

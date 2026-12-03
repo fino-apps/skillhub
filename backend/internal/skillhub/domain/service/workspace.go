@@ -15,7 +15,9 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
+	"time"
 
 	"gopkg.in/yaml.v3"
 )
@@ -151,6 +153,18 @@ func ScanWorkspace(dir string) ([]Candidate, error) {
 			items = append(items, item)
 		}
 	}
+	modified := make(map[string]time.Time, len(items))
+	for _, item := range items {
+		if info, err := os.Stat(filepath.Join(dir, filepath.FromSlash(item.Path))); err == nil {
+			modified[item.Path] = info.ModTime()
+		}
+	}
+	slices.SortFunc(items, func(a, b Candidate) int {
+		if order := modified[b.Path].Compare(modified[a.Path]); order != 0 {
+			return order
+		}
+		return strings.Compare(a.Path, b.Path)
+	})
 	return items, nil
 }
 
