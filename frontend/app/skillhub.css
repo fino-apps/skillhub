@@ -648,6 +648,7 @@
 .workspace-skill-table thead th:nth-child(3) { width: 22%; }
 .workspace-skill-table thead th:last-child { width: 170px; }
 .workspace-filter-bar { margin-top: 8px; }
+.workspace-mobile-select-all { display: none; }
 .workspace-scan-time { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .workspace-table-wrap { overflow-x: auto; }
 .workspace-table-wrap:has(.workspace-skill-table) { overflow: visible; }
@@ -713,6 +714,7 @@
   .workspace-layout { margin-top: 24px; }
 }
 @media (max-width: 600px) {
+  .workspace-mobile-select-all { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
   .workspace-scan-time { margin-left: 0; }
   .workspace-preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .workspace-table-wrap thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }

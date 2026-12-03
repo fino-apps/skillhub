@@ -7,7 +7,7 @@ import { Dialog } from "./skill-ui";
 
 type Candidate = { skillId: string; name: string; source?: string; sameSource?: boolean; sameName?: boolean; matchingVersionId?: string; snapshotAvailable?: boolean; defaultVersionId?: string };
 type Preview = { name: string; digest: string; revision: string; candidates?: Candidate[] };
-type Row = { directory: string; preview?: Preview; choice: string; error?: string; done?: string };
+type Row = { directory: string; preview?: Preview; choice: string; linked?: boolean; error?: string; done?: string };
 
 type Props = { directories: string[]; onClose: () => void; onComplete: (completed: string[]) => void };
 
@@ -33,7 +33,10 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
         const directory = directories[next++];
         try {
           const link = await getWorkspaceLink<{ linked?: boolean }>({ directory }, { signal: controller.signal });
-          if (link.linked) throw new Error("此 Skill 已关联，请在工作区详情中管理。");
+          if (link.linked) {
+            if (!controller.signal.aborted) setRows((current) => current.map((row) => row.directory === directory ? { directory, choice: "", linked: true } : row));
+            continue;
+          }
           const preview = await previewWorkspaceImport<Preview>({ directory }, { signal: controller.signal });
           if (!controller.signal.aborted) setRows((current) => current.map((row) => row.directory === directory ? { directory, preview, choice: initialChoice(preview) } : row));
         } catch (error) {
@@ -49,7 +52,10 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
     setBusy(true);
     try {
       const link = await getWorkspaceLink<{ linked?: boolean }>({ directory });
-      if (link.linked) throw new Error("此 Skill 已关联，请在工作区详情中管理。");
+      if (link.linked) {
+        setRows((current) => current.map((row) => row.directory === directory ? { directory, choice: "", linked: true } : row));
+        return;
+      }
       const preview = await previewWorkspaceImport<Preview>({ directory });
       setRows((current) => current.map((row) => row.directory === directory ? { directory, preview, choice: initialChoice(preview) } : row));
     } catch (error) { setRows((current) => current.map((row) => row.directory === directory ? { ...row, error: message(error) } : row)); }
@@ -95,16 +101,20 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
 
   const pending = rows.filter((row) => !row.done);
   const canCommit = pending.some((row) => row.preview && !row.error && row.choice && row.choice !== "other:");
-  const exact = rows.filter((row) => row.preview?.candidates?.some((item) => item.matchingVersionId && item.snapshotAvailable)).length;
-  const fresh = rows.filter((row) => row.preview && !row.preview.candidates?.length).length;
-  const uncertain = rows.filter((row) => row.preview?.candidates?.length && !row.preview.candidates.some((item) => item.matchingVersionId && item.snapshotAvailable)).length;
+  const linkedCount = rows.filter((row) => row.linked).length;
+  const availableCount = rows.filter((row) => row.preview && !row.error && !row.done).length;
+  const allLinked = !loading && linkedCount === rows.length;
+  const ready = pending.filter((row) => row.preview && !row.error);
+  const exact = ready.filter((row) => row.preview?.candidates?.some((item) => item.matchingVersionId && item.snapshotAvailable)).length;
+  const fresh = ready.filter((row) => !row.preview?.candidates?.length).length;
+  const uncertain = ready.filter((row) => row.preview?.candidates?.length && !row.preview.candidates.some((item) => item.matchingVersionId && item.snapshotAvailable)).length;
 
   return <Dialog title="保存到技能库" onClose={onClose} disableClose={busy}>
     <div className="workspace-import">
-      {loading ? <p role="status">正在检查技能库…</p> : <p className="skillhub-hint">新增 {fresh} 项 · 内容已存在 {exact} 项 · 待确认 {uncertain} 项{rows.some((row) => row.error) ? ` · 失败 ${rows.filter((row) => row.error).length} 项` : ""}</p>}
-      <p className="skillhub-hint">未选择或预览失败的条目会保留，可单独处理。</p>
+      {loading ? <p role="status">正在检查技能库…</p> : <p className="skillhub-hint">可处理 {availableCount} 项 · 已保存 {linkedCount} 项{rows.some((row) => row.error) ? ` · 失败 ${rows.filter((row) => row.error).length} 项` : ""}{availableCount > 0 && `（新增 ${fresh} 项 · 内容已存在 ${exact} 项 · 待确认 ${uncertain} 项）`}</p>}
+      <p className="skillhub-hint">{allLinked ? "所选 Skill 均已保存，可在详情中管理版本。" : "已关联的条目将跳过；未选择或预览失败的条目会保留，可单独处理。"}</p>
       <div className="workspace-import-list">{rows.map((row) => <section className="workspace-import-item" key={row.directory}>
-        <div className="workspace-import-heading"><strong>{row.preview?.name || row.directory.split("/").pop()}</strong>{row.done && <span role="status">{row.done}</span>}</div>
+        <div className="workspace-import-heading"><strong>{row.preview?.name || row.directory.split("/").pop()}</strong>{(row.done || row.linked) && <span role="status">{row.done || "已关联，将跳过"}</span>}</div>
         <p className="skillhub-hint"><code>{row.directory}</code></p>
         {row.error && <div className="skillhub-alert" role="alert"><span>{row.error}</span><button type="button" className="skillhub-text-button" disabled={busy} onClick={() => void refresh(row.directory)}>重新预览</button></div>}
         {row.preview && !row.done && <>
@@ -131,7 +141,7 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
           </select>{skillsError && <span role="alert">{skillsError}，请重新选择“关联其他技能库条目”。</span>}</label>}
         </>}
       </section>)}</div>
-      <div className="workspace-import-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>关闭</button><button type="button" disabled={loading || busy || !canCommit} onClick={() => void commit()}>{busy ? "处理中…" : "处理已选择"}</button></div>
+      <div className="workspace-import-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>关闭</button>{!allLinked && <button type="button" disabled={loading || busy || !canCommit} onClick={() => void commit()}>{busy ? "处理中…" : "处理已选择"}</button>}</div>
     </div>
   </Dialog>;
 }
