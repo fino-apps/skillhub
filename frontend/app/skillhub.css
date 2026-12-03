@@ -458,6 +458,9 @@
 .skill-detail-main .skill-content-tools > details[open] { flex-basis: 100%; }
 .skill-reading-layout.has-sidebar { display: grid; grid-template-columns: minmax(0, 1fr) 240px; align-items: start; gap: 36px; }
 .skill-reading-sidebar { position: sticky; top: 16px; min-width: 0; max-height: calc(100vh - 32px); padding-left: 18px; border-left: 1px solid var(--line); overflow: auto; }
+@container (min-width: 1001px) {
+  .skill-reading-sidebar .skill-fact-file-count { display: none; }
+}
 .skill-file-reader { min-width: 0; }
 .skill-file-sidebar { padding: 12px 0 18px; border-bottom: 1px solid var(--line); }
 .skill-file-list-heading { display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px; color: var(--text); font-size: 14px; font-weight: 600; }
@@ -504,7 +507,7 @@
   .skill-detail-main .skill-file-reader > :not(.skill-content-tools) { margin-inline: 16px; }
   .skill-detail-main .skill-file-reader > .skill-markdown { padding-block: 18px; }
 }
-@container (max-width: 850px) {
+@container (max-width: 1000px) {
   .skill-reading-layout.has-sidebar { display: block; }
   .skill-reading-sidebar { position: static; max-height: none; padding-left: 0; border-left: 0; overflow: visible; }
   .skill-file-sidebar { display: none; }

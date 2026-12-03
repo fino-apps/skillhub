@@ -82,7 +82,7 @@ export default function WorkspaceSkillDetail() {
     <dl className="skill-facts">
       <dt className="skill-fact-primary">工作区</dt><dd className="skill-fact-primary">{workspace?.name || "工作区"} <span className="skill-info-badge">{scope}</span></dd>
       <dt>技能目录</dt><dd><code>{directory}</code></dd>
-      {skill?.files && <><dt>文件</dt><dd>{skill.files.length} 个</dd></>}
+      {skill?.files && <><dt className={skill.files.length > 1 ? "skill-fact-file-count" : undefined}>文件</dt><dd className={skill.files.length > 1 ? "skill-fact-file-count" : undefined}>{skill.files.length} 个</dd></>}
     </dl>
   </aside>;
 
