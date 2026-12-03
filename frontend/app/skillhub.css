@@ -437,8 +437,12 @@
 .skill-detail-compact-meta { display: none; }
 .skill-detail-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 .skill-detail-main, .skill-detail-sidebar { min-width: 0; }
-.skill-detail-layout.is-versions { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-.skill-detail-layout.is-versions .skill-detail-sidebar { padding-top: 0; border-top: 0; }
+.skill-detail-layout.is-versions { grid-template-columns: minmax(0, 1fr) 260px; align-items: start; gap: 36px; }
+.skill-detail-layout.is-versions .skill-detail-sidebar { margin-top: 52px; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.skill-detail-layout.is-versions .skill-detail-sidebar h2 { margin-bottom: 16px; }
+.skill-detail-layout.is-versions .skill-facts { gap: 5px; }
+.skill-detail-layout.is-versions .skill-facts dd { margin: 0 0 12px; }
+.skill-detail-layout.is-versions .skill-facts dd:last-child { margin-bottom: 0; }
 .skill-detail-main .skill-tabs { margin-top: 0; margin-bottom: 20px; }
 .skill-detail-sidebar { padding-top: 12px; font-size: 13px; overflow-wrap: anywhere; }
 .skill-detail-sidebar h2 { margin: 0 0 18px; font-size: 14px; }
@@ -447,7 +451,9 @@
 .skill-facts dd { margin: 0 0 14px; line-height: 1.5; }
 .skill-facts a, .skill-detail-compact-meta a { color: var(--accent); text-decoration: none; }
 .skill-facts a:hover, .skill-detail-compact-meta a:hover { text-decoration: underline; }
-.skill-version-status { margin-left: 8px; color: var(--muted); font-size: 12px; }
+.skill-info-badge { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 99px; background: var(--surface-muted); color: var(--muted); font-size: 12px; line-height: 1.5; }
+.skill-facts dd > .skill-info-badge:first-child { margin-left: 0; }
+.skill-fact-notes { white-space: pre-wrap; }
 .skill-tag-list { display: flex; flex-wrap: wrap; gap: 6px; }
 .skill-tag-list span { padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; }
 .skill-detail-main .skill-content { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
@@ -485,6 +491,11 @@
 @container (max-width: 1000px) {
   .skill-detail-compact-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: -10px 0 18px; color: var(--muted); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
   .skill-detail-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .skill-detail-layout.is-versions { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .skill-detail-layout.is-versions .skill-detail-sidebar { display: block; margin-top: 0; }
+  .skill-detail-layout.is-versions .skill-facts { grid-template-columns: max-content minmax(0, 1fr); gap: 10px 16px; }
+  .skill-detail-layout.is-versions .skill-facts dd { margin: 0; }
+  .skill-detail-layout.is-versions .skill-fact-primary { display: revert; }
   .skill-detail-sidebar { padding: 18px 0 0; border-top: 1px solid var(--line); }
   .skill-detail-sidebar.is-primary-only { display: none; }
   .skill-detail-sidebar h2 { margin-bottom: 12px; }
