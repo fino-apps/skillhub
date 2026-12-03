@@ -281,7 +281,7 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
         </fieldset>;
       }} />
       {!skillId && <ImportMetadataFields categories={categories} existingTags={existingTags}
-        defaultSource="本机目录" initialSource="本机目录" disabled={busy} />}
+        defaultSource={directory ? "本机目录" : "ZIP 文件"} initialSource={directory ? "本机目录" : "ZIP 文件"} disabled={busy} />}
       <button type="submit" disabled={busy || !selected.length}>
         {busy ? "收录中…" : skillId ? "确认收录" : `收录 ${selected.length} 项`}
       </button>

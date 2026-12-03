@@ -714,7 +714,7 @@
 .intake-source-label { font-size: 13px; font-weight: 700; }
 .intake-source-value { min-width: 0; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .intake-source-card .project-directory-heading { flex-wrap: wrap; }
-.intake-source-card .project-directory-heading span { min-width: 0; }
+.intake-source-card .project-directory-heading span { min-width: 6em; }
 .library-intake-dialog .skill-fields, .library-intake-dialog .github-form { gap: 14px; }
 .library-intake-dialog .intake-source-card label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
 .library-intake-dialog .intake-results { border-top: 1px solid var(--line); padding-top: 16px; }
