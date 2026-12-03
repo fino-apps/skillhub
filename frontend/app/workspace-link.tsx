@@ -114,8 +114,10 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
       <p className="skillhub-hint">对比当前工作区与所选技能库版本：删除的内容来自工作区，新增的内容来自技能库版本。</p>
       {busy && <p role="status">处理中…</p>}
       {comparison && (comparison.files?.length ? <CompareResults files={comparison.files} /> : <p role="status">当前工作区与所选版本内容一致。</p>)}
-      {comparison && !!comparison.files?.length && <p className="workspace-compare-notice">应用会覆盖或删除差异中列出的工作区文件，原内容会保存为恢复快照。</p>}
-      <div className="workspace-link-actions workspace-compare-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setDialog(null)}>关闭</button><button type="button" disabled={busy || !comparison?.leftDigest || !comparison.files?.length} onClick={() => void apply()}>{busy ? "处理中…" : "应用到工作区"}</button></div>
+      <div className="workspace-link-actions workspace-compare-actions">
+        {comparison && !!comparison.files?.length && <p className="workspace-compare-notice">应用会覆盖或删除差异中列出的工作区文件，原内容会保存为恢复快照。</p>}
+        <button type="button" disabled={busy || !comparison?.leftDigest || !comparison.files?.length} onClick={() => void apply()}>{busy ? "处理中…" : "应用到工作区"}</button>
+      </div>
       </div>
     </Dialog>}
   </section>;
