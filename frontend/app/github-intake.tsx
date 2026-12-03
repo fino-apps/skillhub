@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { GitBranch } from "lucide-react";
 import { findGitHubSkill, importSkill, previewImport } from "@/generated/api-client";
 import { Link } from "react-router-dom";
 import { message, type Candidate, type ImportResult } from "./library-api";
@@ -117,7 +118,10 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
   return <>
     <form className="github-form" onSubmit={inspect} onChange={() => { setPreview(null); setFeedback(null); }}>
       <fieldset className="skill-fields" disabled={busy}>
-        <label>仓库或 Skill 目录链接<input name="link" type="url" defaultValue={initialLink} placeholder="https://github.com/owner/repo" required /></label>
+        <div className="intake-source-field"><span className="intake-source-label">来源仓库</span><div className="project-directory-card intake-source-card">
+          <div className="project-directory-heading"><GitBranch size={19} aria-hidden="true" /><span>GitHub 仓库</span></div>
+          <label>仓库或 Skill 目录链接<input name="link" type="url" defaultValue={initialLink} placeholder="https://github.com/owner/repo" required /></label>
+        </div></div>
         <details className="skill-disclosure">
           <summary>指定版本或仓库路径</summary>
           <div className="skill-fields">
@@ -131,7 +135,7 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
     <Failure error={error} />
     <ImportFeedback result={feedback} />
     {preview && <div className="github-preview">
-      <p>Commit <code>{preview.result.resolvedCommitSha}</code></p>
+      <div className="intake-results-heading"><h3>选择要收录的技能</h3><p>版本 <code>{preview.result.resolvedCommitSha}</code></p></div>
       {(preview.result.skills?.length ?? 0) > 0
         ? <form className="github-form" onSubmit={save}>
           {preview.skillId && preview.matchCount !== 1 && <p role="status">{preview.matchCount ? `找到多个与 ${preview.skillId} 匹配的技能，请确认目录。` : `未找到与 ${preview.skillId} 匹配的技能，请确认要收录的目录。`}</p>}

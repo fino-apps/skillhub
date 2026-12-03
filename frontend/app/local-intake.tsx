@@ -1,4 +1,5 @@
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { FolderPlus, FileArchive } from "lucide-react";
 import { commitUpload } from "@/generated/api-client";
 import { fetchAllSkills, fetchAllVersions, isWebURL, message, sourceLabel, sourceNames, stageZip, tagsFrom, type Candidate, type ImportResult, type Skill } from "./library-api";
 import { Failure } from "./skill-ui";
@@ -143,6 +144,8 @@ async function archiveDirectory(files: FileList) {
 export function UploadIntake({ skillId, directory = false, categories = [], existingTags = [], onComplete, children }: {
   skillId?: string; directory?: boolean; categories?: string[]; existingTags?: string[]; onComplete: (result: ImportResult, pending?: boolean) => void; children?: ReactNode;
 }) {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [sourceName, setSourceName] = useState("");
   const [uploadId, setUploadId] = useState("");
   const [items, setItems] = useState<Candidate[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
@@ -156,6 +159,7 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
   async function read(input: HTMLInputElement) {
     const files = input.files;
     if (!files?.length) return;
+    setSourceName(directory ? files[0].webkitRelativePath.split("/")[0] : files[0].name);
     setBusy(true);
     setError("");
     setResult(null);
@@ -181,6 +185,7 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
     } catch (err) {
       setError(message(err));
       input.value = "";
+      setSourceName("");
     } finally {
       setBusy(false);
     }
@@ -224,14 +229,28 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
   }
 
   return <div className="skill-fields">
-    <label>{directory ? "选择本机 Skill 目录" : "ZIP 文件"}
-      <input type="file" accept={directory ? undefined : ".zip,application/zip"} disabled={busy}
-        ref={directory ? directoryInput : undefined} onChange={(event) => void read(event.currentTarget)} />
-    </label>
+    <div className="intake-source-field">
+      <span className="intake-source-label">来源文件</span>
+      <div className="project-directory-card intake-source-card">
+        <div className="project-directory-heading">
+          {directory ? <FolderPlus size={19} strokeWidth={1.7} aria-hidden="true" /> : <FileArchive size={19} strokeWidth={1.7} aria-hidden="true" />}
+          <span>{directory ? "本机文件夹" : "ZIP 文件"}</span>
+          <button type="button" className="secondary" disabled={busy} onClick={() => fileInput.current?.click()}>
+            {sourceName ? "更换" : directory ? "添加文件夹" : "选择 ZIP 文件"}
+          </button>
+          {!busy && children}
+        </div>
+        <input type="text" readOnly value={sourceName} aria-label={directory ? "已选文件夹" : "已选 ZIP 文件"}
+          placeholder={directory ? "选择包含 SKILL.md 的文件夹" : "选择包含 Skill 的 ZIP 文件"} />
+        <input type="file" className="sr-only" tabIndex={-1} aria-hidden="true" accept={directory ? undefined : ".zip,application/zip"} disabled={busy}
+          ref={(input) => { fileInput.current = input; if (directory) directoryInput(input); }} onChange={(event) => void read(event.currentTarget)} />
+      </div>
+    </div>
     <Failure error={error} />
     <ImportFeedback result={result} />
     {busy && !uploadId && <p role="status">正在读取{directory ? "目录" : "ZIP 文件"}…</p>}
-    {items.length > 0 && <form key={uploadId} className="github-form" onSubmit={commit}>
+    {items.length > 0 && <form key={uploadId} className="github-form intake-results" onSubmit={commit}>
+      <h3>选择要收录的技能</h3>
       <CandidatePicker items={items} selected={selected} disabled={busy} single={!!skillId} onChange={setSelected} detail={skillId ? undefined : (item) => {
         const matches = existingSkills.filter((skill) => skill.name.trim().toLocaleLowerCase() === item.name.trim().toLocaleLowerCase());
         if (!matches.length) return null;
@@ -258,6 +277,5 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
         {busy ? "收录中…" : skillId ? "确认收录" : `收录 ${selected.length} 项`}
       </button>
     </form>}
-    {!busy && children && <div className="file-import-options">{children}</div>}
   </div>;
 }

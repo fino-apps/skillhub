@@ -710,6 +710,21 @@
 .project-directory-heading span { flex: 1; }
 .project-directory-heading button { flex: none; }
 .workspace-editor-actions { justify-content: flex-end; }
+.intake-source-field { display: grid; gap: 6px; min-width: 0; }
+.intake-source-label { font-size: 13px; font-weight: 700; }
+.intake-source-card > input[type="text"] { width: 100%; min-width: 0; }
+.intake-source-card .project-directory-heading { flex-wrap: wrap; }
+.intake-source-card .project-directory-heading span { min-width: 0; }
+.library-intake-dialog .skill-fields, .library-intake-dialog .github-form { gap: 14px; }
+.library-intake-dialog .intake-source-card label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+.library-intake-dialog .intake-results { border-top: 1px solid var(--line); padding-top: 16px; }
+.library-intake-dialog .intake-results h3, .library-intake-dialog .intake-results-heading h3 { margin: 0; font-size: 14px; }
+.library-intake-dialog .intake-results-heading { display: grid; gap: 4px; margin-bottom: 12px; }
+.library-intake-dialog .intake-results-heading p { margin: 0; overflow-wrap: anywhere; }
+.library-intake-dialog .github-candidates { margin: 4px 0 0; }
+.library-intake-dialog .candidate-selection { gap: 8px; }
+.library-intake-dialog .candidate-selection > span { margin-right: auto; }
+.library-intake-dialog .intake-error, .library-intake-dialog .skill-import-feedback p { margin: 0; }
 @media (max-width: 720px) {
   .workspace-mobile-switch { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 20px; }
   .workspace-mobile-switch label { display: grid; flex: 1 1 180px; gap: 6px; min-width: 0; font-size: 13px; font-weight: 600; }
