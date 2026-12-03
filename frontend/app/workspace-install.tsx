@@ -1,9 +1,12 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { Folder, LibraryBig } from "lucide-react";
 import { Link, useOutletContext } from "react-router-dom";
 import { listUserWorkspaces, manageWorkspaceSkill } from "@/generated/api-client";
 import { message } from "./library-api";
 import { Dialog } from "./skill-ui";
 import type { UserWorkspaceResult, WorkspaceContext } from "./workspace-state";
+import { ProjectIcon } from "./workspace-icons";
+import { findUserPreset } from "./workspace-presets";
 
 export function WorkspaceInstall({ skillId, skillName, versionId, onClose, onAdded }: { skillId: string; skillName: string; versionId: string; onClose: () => void; onAdded: (name: string) => void }) {
   const { state, setState } = useOutletContext<WorkspaceContext>();
@@ -38,15 +41,26 @@ export function WorkspaceInstall({ skillId, skillName, versionId, onClose, onAdd
 
   return <Dialog title="添加到工作区" compact disableClose={busy} onClose={onClose}>
     <form className="workspace-install-form" onSubmit={(event) => void submit(event)}>
-      <p>将 <strong>{skillName}</strong> 的默认版本添加到：</p>
-      <label>目标工作区<select value={selected} disabled={busy} onChange={(event) => setSelected(event.target.value)}>
-        {([ ["user", "用户级"], ["project", "项目"] ] as const).map(([scope, label]) => {
+      <p>将 <strong>{skillName}</strong> 的默认版本添加到工作区。</p>
+      <div className="workspace-install-targets">
+        {([ ["user", "用户级工作区"], ["project", "项目工作区"] ] as const).map(([scope, label]) => {
           const items = state.items.filter((item) => item.scope === scope);
-          return items.length > 0 && <optgroup key={scope} label={label}>{items.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>;
+          return items.length > 0 && <div className="workspace-preset-picker" key={scope}>
+            <span className="workspace-preset-label">{label}</span>
+            <div className="workspace-preset-grid" role="group" aria-label={label}>{items.map((item) => {
+              const preset = item.scope === "user" && !item.icon ? findUserPreset(item) : undefined;
+              return <button key={item.id} type="button" title={item.name} disabled={busy} aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>
+                {preset ? <img className={"monochrome" in preset ? "workspace-brand-monochrome" : undefined} src={preset.icon} alt="" /> : item.id === "user-agents" && !item.icon ? <LibraryBig size={18} strokeWidth={1.7} aria-hidden="true" /> : <ProjectIcon icon={item.icon} color={item.iconColor} size={18} />}
+                <span>{item.name}</span>
+              </button>;
+            })}</div>
+          </div>;
         })}
-      </select></label>
-      <p className="skillhub-hint">目标目录：{path ? <code>{path}</code> : loading && target?.id === "user-agents" ? "正在获取…" : "目录不可用，请先设置工作区。"}</p>
-      {!busy && <Link to={`/workspace?add=project&addSkill=${encodeURIComponent(skillId)}`}>添加项目</Link>}
+      </div>
+      <div className="workspace-directory-field"><span className="workspace-preset-label">目标目录</span><div className="project-directory-card workspace-install-directory">
+        <div className="project-directory-heading"><Folder size={19} strokeWidth={1.7} aria-hidden="true" /><span>{target?.name || "工作区"}</span>{!busy && <Link to={`/workspace?add=project&addSkill=${encodeURIComponent(skillId)}`}>添加项目</Link>}</div>
+        <p className="skillhub-hint">{path ? <code>{path}</code> : loading && target?.id === "user-agents" ? "正在获取目录…" : "目录不可用，请先设置工作区。"}</p>
+      </div></div>
       {error && <p className="skillhub-alert" role="alert">{error}</p>}
       <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>取消</button><button type="submit" disabled={busy || !path}>{busy ? "添加中…" : "确认添加"}</button></div>
     </form>

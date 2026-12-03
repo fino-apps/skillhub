@@ -828,9 +828,10 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 .workspace-row-status { min-width: 0; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; }
 .workspace-install-form { display: grid; gap: 14px; }
 .workspace-install-form p { margin: 0; overflow-wrap: anywhere; }
-.workspace-install-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
-.workspace-install-form select { width: 100%; min-width: 0; }
-.workspace-install-form > a { justify-self: start; }
+.workspace-install-targets { display: grid; gap: 14px; max-height: min(36dvh, 300px); overflow-y: auto; }
+.workspace-install-directory { gap: 8px; }
+.workspace-install-directory .project-directory-heading span { min-width: 0; overflow-wrap: anywhere; }
+.workspace-install-directory .project-directory-heading a { flex: none; font-weight: 400; }
 .workspace-install-form .workspace-link-actions { justify-content: flex-end; }
 .workspace-delete-confirm { display: grid; gap: 14px; }
 .workspace-delete-confirm p { margin: 0; overflow-wrap: anywhere; }
