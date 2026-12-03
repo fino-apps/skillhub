@@ -14,13 +14,14 @@ import { fetchAllVersions, isWebURL, libraryNavigation, message, sourceLabel, so
 import { Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, useSkillOperation } from "./skill-ui";
 import { shortVersion, versionDigest, versionLabel, type SkillVersion } from "./skill-version";
 import { useDetailTabScroll } from "./use-detail-tab-scroll";
+import { WorkspaceInstall } from "./workspace-install";
 
 import "./skillhub.css";
 
 const VersionPanel = lazy(() => import("./version-panel"));
 
 type Panel =
-  | { kind: "metadata" | "compare" | "zip" | "merge" }
+  | { kind: "metadata" | "compare" | "zip" | "merge" | "workspace" }
   | { kind: "export" | "install"; version: SkillVersion }
   | { kind: "update"; source: "github" | "folder" };
 
@@ -176,13 +177,10 @@ function Detail({ skillId }: { skillId: string }) {
           </details>}
         </div>
         <div className="library-actions">
-          <Link className="secondary workspace-add-link" to={`/workspace?addSkill=${encodeURIComponent(skillId)}`}>添加到工作区</Link>
-          {view && (view.available
-            ? <button type="button" disabled={busy} onClick={() => { operation.dismiss(); setPanel({ kind: "export", version: view }); }}>
-              导出
-            </button>
-            : <button type="button" disabled={busy} onClick={() => repair(view)}>补齐版本</button>)}
+          <button type="button" disabled={busy || !skill.defaultVersion?.available} onClick={() => { operation.dismiss(); setPanel({ kind: "workspace" }); }}>添加到工作区</button>
+          {view && !view.available && <button type="button" className="secondary" disabled={busy} onClick={() => repair(view)}>补齐版本</button>}
           <Menu label="Skill 更多操作">
+            {view?.available && <button type="button" disabled={busy} onClick={() => { operation.dismiss(); setPanel({ kind: "export", version: view }); }}>导出当前版本</button>}
             <button type="button" onClick={() => setPanel({ kind: "metadata" })}>编辑整理信息</button>
             {!isDesktop && view?.available && <button type="button" onClick={() => setPanel({ kind: "install", version: view })}>Codex 安装命令</button>}
             <button type="button" disabled={busy} onClick={() => setPanel({ kind: "merge" })}>合并到其他 Skill</button>
@@ -261,6 +259,7 @@ function Detail({ skillId }: { skillId: string }) {
         <InstallCommand skillId={skillId} versionId={panel.version.id} />
       </Dialog>}
       {panel?.kind === "export" && <ExportVersionDialog skillId={skillId} versionId={panel.version.id} operation={operation} onClose={() => setPanel(null)} />}
+      {panel?.kind === "workspace" && skill.defaultVersion && <WorkspaceInstall skillId={skillId} skillName={skill.name} versionId={skill.defaultVersion.id} onClose={() => setPanel(null)} onAdded={(name) => { setPanel(null); operation.setNotice(`已添加到「${name}」。`); }} />}
       {panel?.kind === "zip" && <Dialog title="从 ZIP 保存版本" compact onClose={() => setPanel(null)}>
         <UploadIntake skillId={skillId} onComplete={(result, pending) => { if (!pending && !result.failures?.length) saved(); else reload(); }} />
       </Dialog>}

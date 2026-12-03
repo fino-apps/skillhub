@@ -130,11 +130,11 @@ export default function WorkspacePage() {
 
   useEffect(() => {
     const skillId = searchParams.get("addSkill");
-    if (!skillId) return;
+    if (!skillId || searchParams.has("add") || editing) return;
     setInitialSkillId(skillId);
     setAdding(true);
     setSearchParams((previous) => { const next = new URLSearchParams(previous); next.delete("addSkill"); return next; }, { replace: true });
-  }, [searchParams, setSearchParams]);
+  }, [searchParams, setSearchParams, editing]);
 
   useEffect(() => {
     const scope = searchParams.get("add");

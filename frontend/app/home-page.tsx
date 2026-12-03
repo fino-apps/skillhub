@@ -9,6 +9,7 @@ import { BatchMetadata } from "./skill-metadata";
 import { libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
 import { mergeSummaryText } from "./skill-merge";
 import { Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, Popover, useSkillOperation } from "./skill-ui";
+import { WorkspaceInstall } from "./workspace-install";
 
 import "./skillhub.css";
 
@@ -16,6 +17,7 @@ type Panel =
   | { kind: "github" }
   | { kind: "backup" }
   | { kind: "export"; skillId: string; versionId: string }
+  | { kind: "workspace"; skillId: string; skillName: string; versionId: string }
   | { kind: "batch"; skills: Skill[] }
   | { kind: "file"; zip?: boolean };
 
@@ -350,12 +352,13 @@ export default function HomePage() {
           <td className="library-row-actions"><div className="library-row-controls">
             {version && (version.available
               ? <button type="button" className="skillhub-text-button" disabled={!!operation.busy}
-                onClick={() => { operation.dismiss(); setPanel({ kind: "export", skillId: skill.id, versionId: version.id }); }}>导出</button>
+                onClick={() => { operation.dismiss(); setPanel({ kind: "workspace", skillId: skill.id, skillName: skill.name, versionId: version.id }); }}>添加到工作区</button>
               : <button type="button" className="skillhub-text-button" disabled={!!operation.busy} onClick={() => void operation.run(version.id, async () => {
                 await repairVersion({ skillId: skill.id, versionId: version.id });
                 operation.setNotice("版本已补齐，可以导出。");
                 reload();
               })}>补齐版本</button>)}
+            {version?.available && <Menu label={`${skill.name} 更多操作`}><button type="button" onClick={() => { operation.dismiss(); setPanel({ kind: "export", skillId: skill.id, versionId: version.id }); }}>导出</button></Menu>}
           </div></td>
         </tr>;
       })}</tbody>
@@ -374,6 +377,7 @@ export default function HomePage() {
       </UploadIntake>
     </Dialog>}
     {panel?.kind === "export" && <ExportVersionDialog skillId={panel.skillId} versionId={panel.versionId} operation={operation} onClose={() => setPanel(null)} />}
+    {panel?.kind === "workspace" && <WorkspaceInstall {...panel} onClose={() => setPanel(null)} onAdded={(name) => { setPanel(null); operation.setNotice(`已添加到「${name}」。`); }} />}
     {panel?.kind === "github" && <Dialog title="导入 GitHub" compact onClose={() => setPanel(null)}>
       <GitHubIntake categories={facets.categories ?? []} existingTags={facets.tags ?? []} onComplete={imported} />
     </Dialog>}

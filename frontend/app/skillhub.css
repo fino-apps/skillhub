@@ -298,6 +298,7 @@
 .library-table thead .library-category { width: 12%; }
 .library-table thead .library-skill-tags { width: 16%; }
 .library-table thead th:last-child { width: 104px; }
+.library-home-table thead th:last-child { width: 180px; }
 .library-table td:is(.library-source, .library-category, .library-skill-tags) { overflow-wrap: anywhere; }
 .library-source-kind {
   display: block;
@@ -580,6 +581,7 @@
     font-size: 12px;
   }
   .library-table thead th:last-child { width: 96px; }
+  .library-home-table thead th:last-child { width: 160px; }
 }
 @media (max-width: 480px) {
   .library-shell { margin-top: 20px; }
@@ -824,6 +826,12 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 
 .workspace-row-actions { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
 .workspace-row-status { min-width: 0; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; }
+.workspace-install-form { display: grid; gap: 14px; }
+.workspace-install-form p { margin: 0; overflow-wrap: anywhere; }
+.workspace-install-form label { display: grid; gap: 6px; font-size: 13px; font-weight: 600; }
+.workspace-install-form select { width: 100%; min-width: 0; }
+.workspace-install-form > a { justify-self: start; }
+.workspace-install-form .workspace-link-actions { justify-content: flex-end; }
 .workspace-delete-confirm { display: grid; gap: 14px; }
 .workspace-delete-confirm p { margin: 0; overflow-wrap: anywhere; }
 .workspace-trash { display: grid; gap: 14px; }
