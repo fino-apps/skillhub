@@ -788,8 +788,13 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 .workspace-link-actions button { padding-inline: 12px; }
 .workspace-link-checkbox { display: flex; align-items: center; gap: 8px; margin: 16px 0; }
 .workspace-link-compare { display: grid; gap: 12px; }
-.workspace-link-compare > label { display: grid; gap: 6px; max-width: 460px; }
-.workspace-link-compare select { width: 100%; min-width: 0; }
+.workspace-compare-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.workspace-compare-source { display: grid; gap: 6px; min-width: 0; font-size: 13px; font-weight: 600; }
+.workspace-compare-source select, .workspace-compare-current { width: 100%; min-width: 0; min-height: 38px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; }
+.workspace-compare-current { display: flex; align-items: center; background: var(--surface-muted); }
+.workspace-compare-current code { overflow-wrap: anywhere; }
+.workspace-compare-current > span { color: var(--muted); font-weight: 400; }
+@media (max-width: 600px) { .workspace-compare-sources { grid-template-columns: minmax(0, 1fr); } }
 .workspace-link-compare .compare-results { min-width: 0; margin-top: 0; }
 .workspace-link-compare .workspace-compare-notice { flex: 1 1 280px; min-width: 0; margin: 0; padding: 10px 12px; border-left: 3px solid var(--danger); background: var(--surface-muted); color: var(--text); overflow-wrap: anywhere; }
 .workspace-compare-actions { justify-content: flex-end; gap: 12px; }

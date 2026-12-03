@@ -108,10 +108,13 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
     {dialog === "compare" && <Dialog title="查看版本差异" onClose={() => setDialog(null)} disableClose={busy}>
       <div className="workspace-link-compare">
       {error && <p className="skillhub-alert" role="alert">{error}。请刷新状态后重试；如已开始应用，可在后端快照目录的 workspace-recovery 中查找原文件快照。</p>}
-      <label>技能库版本<select value={selected} disabled={busy} onChange={(event) => void compare(event.target.value)}>
-        {(versions ?? []).filter((version) => version.available).map((version) => <option key={version.id} value={version.id}>{version.id === status?.targetVersionId ? "默认版本 · " : ""}{shortVersion(version, versions ?? [])} · {versionLabel(version)}</option>)}
-      </select></label>
-      <p className="skillhub-hint">对比当前工作区与所选技能库版本：删除的内容来自工作区，新增的内容来自技能库版本。</p>
+      <div className="workspace-compare-sources">
+        <div className="workspace-compare-source"><span>当前工作区</span><div className="workspace-compare-current">{comparison?.leftDigest ? <code title={comparison.leftDigest}>{shortVersion({ id: "", contentDigest: comparison.leftDigest }, versions ?? [])}</code> : <span>{busy ? "正在比较…" : "摘要不可用"}</span>}</div></div>
+        <label className="workspace-compare-source">技能库版本<select value={selected} disabled={busy} onChange={(event) => void compare(event.target.value)}>
+          {(versions ?? []).filter((version) => version.available).map((version) => <option key={version.id} value={version.id}>{version.id === status?.targetVersionId ? "默认版本 · " : ""}{shortVersion(version, versions ?? [])} · {versionLabel(version)}</option>)}
+        </select></label>
+      </div>
+      <p className="skillhub-hint">删除：当前工作区 · 新增：技能库版本</p>
       {busy && <p role="status">处理中…</p>}
       {comparison && (comparison.files?.length ? <CompareResults files={comparison.files} /> : <p role="status">当前工作区与所选版本内容一致。</p>)}
       <div className="workspace-link-actions workspace-compare-actions">
