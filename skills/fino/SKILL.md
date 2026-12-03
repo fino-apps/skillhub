@@ -11,7 +11,7 @@ description: 实现、调试和维护 Fino 生成的项目，涵盖 Proto 数据
 
 1. 先读项目 `AGENTS.md` 和工作区 diff。运行方式和接口示例查 `README.md`。根据 `proto/`、Go 模块布局、`package.yaml` 和已有的 `fino.yaml` 判断项目类型，再选择目标。
 2. 按下表读取相关参考，定位责任源后修改。审查先收集证据；只改实现时不重新生成。
-3. 契约或生成行为变化时刷新已有且受影响的目标，检查 diff 并适配项目代码；验证命令和产物见构建参考。
+3. 契约或生成行为变化时刷新已有且受影响的目标，检查 diff 并适配项目代码。本次新增、修改或移动了手写 Go 代码时，完成实现和生成适配后，执行一轮独立的 [Go 排版复查](references/implementation-patterns.md#交付前排版复查)，再按[最小验证](references/build-and-verify.md#最小验证)检查受影响范围。验证后若修了 Go 代码，对再次变动的部分重做排版复查。
 4. 报告改动、验证结果和未验证边界。失败时先定位首个失败层，在授权范围内修复。
 
 | 范围 | 参考 |
@@ -19,7 +19,7 @@ description: 实现、调试和维护 Fino 生成的项目，涵盖 Proto 数据
 | Proto、模型、API、HTTP 绑定、消息 | [契约](references/contracts.md) |
 | RPC、领域、仓储、映射、认证、错误处理、下游调用、Go 排版 | [后端实现](references/implementation-patterns.md) |
 | 页面、路由、状态、API 集成 | [前端实现](references/frontend-implementation.md) |
-| 生成、工具链、启动、发布、兼容性验证、skill 更新 | [构建与验证](references/build-and-verify.md) |
+| 生成、Go 依赖、工具链、启动、发布、兼容性验证、skill 更新 | [构建与验证](references/build-and-verify.md) |
 
 只读本次涉及的参考。需要布局设计时使用可用的 `frontend-design`；浏览器自动化仅在用户明确要求时使用 `playwright`；安全审查按需使用匹配的 skill。
 
@@ -30,14 +30,16 @@ description: 实现、调试和维护 Fino 生成的项目，涵盖 Proto 数据
 | 责任源 | 内容 |
 |---|---|
 | `proto/` | 数据类型、服务契约、模型和生成选项 |
-| `package.yaml`、`fino.yaml` | 包身份、依赖、服务和基础设施 |
+| `package.yaml` | 包身份。`package.dependencies` 的版本约束由用户维护，按明确要求更新 |
+| 各 Go 模块的 `go.mod` | 常规 [Go 依赖](references/build-and-verify.md#go-依赖) |
+| `fino.yaml` | 服务和基础设施 |
 | Fino 生成器/模板、共享运行时 | 生成代码、协议绑定、布局、脚手架及通用运行行为 |
 | 项目代码 | 用例、领域规则、适配器、迁移、运行配置和 UI |
 
 - 不手改 `DO NOT EDIT` 文件或 `.fino/ir/`，也不通过删除标记改变归属。
-- `SkipIfExists` 保留已有文件；`SkipIfUserCodeMixed` 仅跳过未识别为生成文件的已有文件。方法体合并另有规则，修改扩展点时保留签名、合并标记和用户逻辑。
+- 脚手架首次创建后交给项目维护的文件可直接修改，例如 `backend/cmd/<service>-server/bootstrap.go`。`app/app.go` 的 RPC 方法体可扩展，保留生成签名、合并标记和已有用户逻辑。其他路径的编辑方式见[后端实现](references/implementation-patterns.md)和[前端实现](references/frontend-implementation.md)。
 - 项目维护自己的 `README.md`、`AGENTS.md` 和请求示例。运行或调用方式变化时同步 README 和请求示例，项目特有的代码归属和验证要求记录在 `AGENTS.md`。
-- 归属不明时查当前版本生成器，必要时在同契约、配置和目标的临时副本中比较；不覆盖已演进项目。
+- 归属不明时先查项目 `AGENTS.md`、文件头和合并标记。仍无法确认时，用项目所用 Fino 版本在临时副本中按相同契约、配置和目标重建并比较。重建前后内容一致时，文件可能是被保留，也可能是生成内容相同。证据不足时，将归属留待确认。
 - 通用修复放生成器或运行时，验证代表性产物后再移除项目变通；业务策略、服务名、端口及事故记录留项目。
 
 ## 约定与工作项

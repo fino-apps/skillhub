@@ -47,11 +47,15 @@ API 构建按 Proto 源路径生成 Go 类型、Markdown 文档和 `.fino/ir/`�
 
 API 和 Go SDK 共用 `.fino/ir/api-outputs.json`。重建只清理已失效且内容仍匹配记录的文件。选择 `client` 时生成 SDK，其余构建保留仍有对应服务的 SDK。
 
-在 `package.yaml` 的 `package.dependencies` 中声明需要显式约束的 `module@version`。生成器将声明应用到相关 Go 模块，再运行 `go mod tidy`，保留已有 replacement。未声明的版本由已有 `go.mod` 和 Go 模块解析决定。升级显式声明的依赖时同步更新 `package.yaml`，重新生成受影响目标，再测试和编译。
-
 模型 ER 图的展示选项与显式关系在 `.fino/er.yaml` 中维护。`fino create` 提供带注释的配置，`fino build` 读取配置生成 `docs/er.md`，缺少的配置项使用默认值。ER 关系只用于文档。
 
 模型及消息生命周期检查见[契约](contracts.md)。
+
+## Go 依赖
+
+常规 Go 依赖由对应模块的 `go.mod` 和 Go 模块解析管理。`package.yaml` 的 `package.dependencies` 只记录用户自行维护的固定版本（`module@version`）。日常开发保留已有条目，只有用户明确要求修改这里的版本约束时才增删或更新。
+
+Fino 将已有声明写入相关 Go 模块的 `require`，应用这些声明时保留已有 `replace`。后端构建会单独设置本地 API 模块的 `replace`。构建按需运行 `go mod tidy`。按用户要求修改版本约束后，重新生成受影响目标，再测试和编译。
 
 ## 服务配置
 
@@ -66,7 +70,7 @@ Nacos API 地址填写 `host:port`，SDK 的 gRPC 端口为 API 端口加 1000�
 | 改动 | 验证 |
 |---|---|
 | Proto/API | 构建所有已有且受影响目标，检查 diff，验证变化的契约/传输行为 |
-| 后端实现 | `gofmt` 修改的 Go 文件，运行受影响包测试；跨包时在 `backend/` 执行 `go test ./...` |
+| 后端实现 | 完成 [Go 排版复查](implementation-patterns.md#交付前排版复查)后运行受影响包测试。跨包时在 `backend/` 执行 `go test ./...` |
 | 启动装配、生成签名、依赖组合 | 后端测试，并在 `backend/` 执行 `go vet ./...`、`go build ./cmd/<service>-server` |
 | Client 生成 | 构建 `client`，测试生成的 Go 模块或受影响消费者 |
 | 前端实现 | 按项目脚本检查。标准脚手架在 `frontend/` 执行 `npm run build`，首次生成或干净检出时先执行 `npm ci` |
@@ -90,7 +94,7 @@ Nacos API 地址填写 `host:port`，SDK 的 gRPC 端口为 API 端口加 1000�
 
 后续阶段失败时可能留下部分产物，以首个失败命令为依据，不能用“文件存在”代替成功。运行时只启动受影响服务与必要依赖，验证健康检查或相关 RPC；清理遵循项目工作项协议。
 
-Go 服务生成会刷新 `deploy/compose` 和 `deploy/helm`，由 `build/gokit` 调用 `deploy/generator` 写入项目目录。部署资产与版本发布产物 `.fino/release/` 分开管理。
+Go 服务生成由 `build/gokit` 调用 `deploy/generator` 写入项目目录。`deploy/compose/compose.yaml` 和 `backend/build/` 下的构建文件在首次生成后由项目维护，不会被覆盖；其他部署资产按生成规则刷新。部署资产与版本发布产物 `.fino/release/` 分开管理。
 
 发布变化要核对 `.fino/frontend`、`frontend/Dockerfile`、`.goreleaser.yaml` 与 `deploy/compose/compose.yaml` 的一致性；同时存在应用和基础设施 compose 时分别验证。
 

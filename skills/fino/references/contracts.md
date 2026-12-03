@@ -4,7 +4,7 @@
 
 ## 来源、服务与布局
 
-- `proto/` 是契约事实源；包与依赖见 `package.yaml`，服务和基础设施见 `fino.yaml`。生成目标及命令见构建参考。
+- `proto/` 是契约事实源，包身份见 `package.yaml`，服务和基础设施见 `fino.yaml`。常规 Go 依赖由各模块的 `go.mod` 管理，用户维护的版本约束见 [Go 依赖](build-and-verify.md#go-依赖)。生成目标及命令见构建参考。
 - 保持 `package.repository` 稳定，除非有意迁移生成代码 import 路径。
 - 纯类型项目可在 `proto/<package>/types.proto` 定义 `message` 和 `enum`。下面的模型和 RPC 布局适用于对应的服务契约。
 - 一个 service 对应一个业务边界和后端模块；例如 `UserService` 对应 `user-server`。模型的 services、配置键、路径和 receiver 按当前生成命名规则对应，修改规则时同步引用。
@@ -66,7 +66,7 @@ UUID ID 约定：
 - RPC 声明保留多行结构，`option (google.api.http)` 单独占一行。HTTP 绑定使用紧凑写法，花括号内侧不留空格，冒号后和各字段之间留一个空格，先写 HTTP 方法与路径，再写 `body`（如有）。
 - 集合路径用复数；归属关系用嵌套路径，如 `/resources/{parent_id}/children`；状态动作用 `:activate`、`:archive` 等后缀。仅 gRPC 方法不加 HTTP 注解。
 - 整个请求为 body 时用 `body: "*"`；path/query 字段位于嵌套 body 外时用 `body: "<field>"`。
-- 生成模型更新要求非空 `update_mask`：指定字段或 `*`，拒绝空路径和未知路径；授权及字段策略由应用实现。仅不使用生成映射器的自定义全量替换 RPC 可省略 mask。
+- 生成模型更新要求非空 `update_mask`：可指定字段或 `*`，拒绝空路径和未知路径。局部更新中用 proto3 `optional` 区分省略和显式零值。选中的 `optional` 字段必须出现在请求体中，例如传空字符串清空说明。选中的字符串仍须满足声明的最短长度。授权及其他字段策略由应用实现。仅不使用生成映射器的自定义全量替换 RPC 可省略 mask。
 
 ```proto
 import "google/api/annotations.proto";
@@ -147,6 +147,10 @@ message ListResourcesResponse {
 ## Schema 与消息生命周期
 
 模型/字段变化后，检查 migration、seed、upsert、fixture 和 bootstrap。删除列或值的引用必须一起处理；不修补生成 schema/seed 来掩盖契约不一致。明确这些文件的项目归属，验证当前 schema 启动，并在可行时验证全新 schema 启动。
+
+手写种子数据及写入逻辑必须放在 `infra/repo/dao/` 的独立 `*_seed.go` 文件中。少量数据可集中在一个文件，数据量大时按模型或主题拆分。单表种子由对应的 `AutoMigrate<Model>` 在建表成功后调用，迁移入口只保留调用。有跨表依赖时，在所有相关表迁移成功后按依赖顺序调用。
+
+种子写入必须可重复执行。使用稳定 ID 或唯一业务键，并按数据归属显式选择冲突时跳过或更新指定字段。验证空库首次写入及重启后的行为，确认没有重复记录，并保留项目约定由用户维护的字段。
 
 消息订阅在 `fino.yaml` 为目标服务启用提供方，并标记消费 RPC：
 

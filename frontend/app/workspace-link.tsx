@@ -38,7 +38,7 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
   }
   async function compare(versionId: string) {
     if (!versionId) return;
-    setComparison(null); setDialog("compare");
+    setSelected(versionId); setComparison(null); setDialog("compare");
     await run(async () => {
       const result = await compareSkills<Comparison>({ left: { localPath: directory }, right: { versionId } });
       setComparison(result);
@@ -73,8 +73,8 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
       {status.state === "no_base" && <p className="skillhub-hint">当前内容没有共同基准。先查看差异，再选择保存或应用。</p>}
       {status.state === "both_changed" && <p className="skillhub-hint">工作区和默认版本都不同于上次确认一致的内容，请先查看差异。</p>}
       <div className="workspace-link-actions">
-        {status.targetVersionId && status.state !== "unavailable" && <button type="button" className="secondary" disabled={busy} onClick={() => void compare(status.targetVersionId!)}>查看差异</button>}
-        <button type="button" disabled={busy || status.state === "unavailable"} onClick={() => { setMakeDefault(false); setDialog("save"); }}>保存到技能库</button>
+        {status.targetVersionId && status.state !== "unavailable" && <button type="button" className="secondary" disabled={busy} onClick={() => void compare(status.targetVersionId!)}>更新工作区版本</button>}
+        <button type="button" disabled={busy || status.state === "unavailable"} onClick={() => { setMakeDefault(false); setDialog("save"); }}>保存为技能库版本</button>
         <button type="button" className="skillhub-text-button" disabled={busy} onClick={() => { if (window.confirm("解除关联？工作区文件和技能库版本都会保留。")) void run(async () => { await deleteWorkspaceLink({ directory }); await refresh(); setNotice("已解除关联。"); }); }}>解除关联</button>
       </div>
     </>}
@@ -84,8 +84,8 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
       <label className="workspace-link-checkbox"><input type="checkbox" checked={makeDefault} onChange={(event) => setMakeDefault(event.target.checked)} />设为技能库默认版本</label>
       <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setDialog(null)}>取消</button><button type="button" disabled={busy} onClick={() => void save()}>{busy ? "保存中…" : "保存版本"}</button></div>
     </Dialog>}
-    {dialog === "compare" && <Dialog title="查看版本差异" onClose={() => setDialog(null)} disableClose={busy}>
-      <div className="workspace-link-compare">{error && <p className="skillhub-alert" role="alert">{error}。如更新已经开始，请在后端快照目录的 workspace-recovery 中查找原文件快照；刷新状态后再重试。</p>}<label>比较版本<select value={selected} disabled={busy} onChange={(event) => { setSelected(event.target.value); void compare(event.target.value); }}>
+    {dialog === "compare" && <Dialog title="更新工作区版本" onClose={() => setDialog(null)} disableClose={busy}>
+      <div className="workspace-link-compare">{error && <p className="skillhub-alert" role="alert">{error}。如更新已经开始，请在后端快照目录的 workspace-recovery 中查找原文件快照；刷新状态后再重试。</p>}<label>比较版本<select value={selected} disabled={busy} onChange={(event) => void compare(event.target.value)}>
         {versions.filter((version) => version.available).map((version) => <option key={version.id} value={version.id}>{version.id === status?.targetVersionId ? "默认版本 · " : ""}{versionLabel(version)} · {shortVersion(version, versions)}</option>)}
       </select></label><p className="skillhub-hint">左侧是工作区，右侧是所选技能库版本。应用时会保存工作区的恢复快照。</p>
       {busy && <p role="status">处理中…</p>}

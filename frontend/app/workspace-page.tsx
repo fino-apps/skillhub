@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { FolderPlus, SlidersHorizontal } from "lucide-react";
+import { CircleCheck, FolderPlus, SlidersHorizontal, X } from "lucide-react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { defaults, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
 import { listUserWorkspaces, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
@@ -84,6 +84,12 @@ export default function WorkspacePage() {
   const defaultWorkspace = selected.id === "user-agents";
   const selectedPath = defaultWorkspace ? defaultResult?.path || "" : selected.path;
   const home = userResults.find((item) => item.id === "user-agents")?.path.replace(/\/\.agents\/skills\/?$/, "") || "";
+
+  useEffect(() => {
+    if (!notice || undo || editing) return;
+    const timer = window.setTimeout(() => setNotice(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice, undo, editing]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -176,6 +182,7 @@ export default function WorkspacePage() {
     if (item.id !== selected.id || item.path !== selected.path) setResult(null);
     setFeedback("");
     setEditing(null);
+    setUndo(null);
     setNotice("工作区已保存。");
   }
 
@@ -229,7 +236,6 @@ export default function WorkspacePage() {
           <div className="workspace-actions"><button type="button" disabled={!selectedPath} onClick={() => { setInitialSkillId(""); setAdding(true); }}>添加 Skill</button><button type="button" className="secondary" disabled={!selectedPath} onClick={() => setTrashOpen(true)}>回收站</button>{!builtIn && <button className="secondary" type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>{selected.path ? "编辑" : "设置目录"}</button>}{!builtIn && <button className="secondary" type="button" onClick={remove}>移除</button>}<button className="workspace-scan-button" type="button" disabled={busy || (defaultWorkspace ? userLoading : !selected.path)} onClick={() => void scan()}>{busy || (defaultWorkspace && userLoading) ? "扫描中…" : defaultWorkspace || result ? "重新扫描" : "扫描"}</button></div>
         </div>
         {feedback && !editing && <p className="skillhub-alert" role="alert">{feedback}</p>}
-        {notice && !editing && <p className="workspace-notice" role="status">{notice} {undo && <button className="skillhub-text-button" type="button" disabled={undoBusy} onClick={() => void undoRemoval()}>{undoBusy ? "恢复中…" : "撤销"}</button>}</p>}
         {defaultWorkspace && userError && <p className="skillhub-alert" role="alert">{userError}</p>}
         {defaultWorkspace && defaultResult?.missing && <div className="skillhub-empty"><strong>目录不存在</strong><p>添加 Skill 时会创建该目录。</p></div>}
         {defaultWorkspace && defaultResult?.error && <p className="skillhub-alert" role="alert">{defaultResult.error}</p>}
@@ -239,6 +245,11 @@ export default function WorkspacePage() {
         </div> : !defaultWorkspace && !feedback && <div className="skillhub-empty"><strong>{busy ? "正在扫描…" : selected.path ? "准备扫描工作区" : "设置目标目录"}</strong>{!busy && !selected.path && <p>设置技能目录后即可扫描。</p>}</div>}
       </section>
     </div>
+    {notice && !editing && <div className="library-overlays"><div className="operation-feedback operation-feedback-floating discover-feedback workspace-toast">
+      <CircleCheck size={17} strokeWidth={1.8} aria-hidden="true" />
+      <div className="operation-feedback-content"><span role="status">{notice}</span>{undo && <button className="skillhub-text-button" type="button" disabled={undoBusy} onClick={() => void undoRemoval()}>{undoBusy ? "恢复中…" : "撤销"}</button>}</div>
+      <button type="button" className="dialog-close" aria-label="关闭提示" onClick={() => { setNotice(""); setUndo(null); }}><X size={15} strokeWidth={1.8} aria-hidden="true" /></button>
+    </div></div>}
     {adding && <WorkspaceAdd root={selectedPath} initialSkillId={initialSkillId} onClose={() => setAdding(false)} onChanged={scan} />}
     {trashOpen && <WorkspaceTrash root={selectedPath} onClose={() => setTrashOpen(false)} onChanged={() => { setUndo(null); scan(); }} />}
     {editing && <Dialog title={state.items.some((item) => item.id === editing.id) ? "编辑工作区" : editing.scope === "user" ? "添加用户级工作区" : "添加项目"} compact onClose={() => { setEditing(null); setFeedback(""); }}><form onSubmit={save} className="workspace-editor-form">

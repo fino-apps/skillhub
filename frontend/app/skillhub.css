@@ -395,6 +395,10 @@
 .discover-feedback .operation-feedback-content { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; line-height: 1.5; }
 .discover-feedback .operation-feedback-content a { color: var(--accent); white-space: nowrap; }
 .operation-feedback .dialog-close { width: 24px; font-size: 18px; line-height: 1; }
+.library-overlays > .workspace-toast:not([hidden]) { gap: 8px; padding: 8px 10px 8px 12px; }
+.workspace-toast > svg { flex: none; color: var(--ok); }
+.workspace-toast .operation-feedback-content [role="status"] { color: var(--text); }
+.workspace-toast .dialog-close { display: grid; place-items: center; border-radius: 5px; }
 .skill-import-feedback { margin-block: 10px; font-size: 13px; }
 .skill-import-feedback ul { padding-inline-start: 16px; overflow-wrap: anywhere; color: var(--danger); }
 
