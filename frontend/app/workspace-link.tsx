@@ -4,7 +4,7 @@ import { applyWorkspaceVersion, compareSkills, deleteWorkspaceLink, getWorkspace
 import { CompareResults, type Change } from "./compare-panel";
 import { fetchAllVersions, libraryNavigation, message } from "./library-api";
 import { shortVersion, versionDigest, versionLabel, type SkillVersion } from "./skill-version";
-import { Dialog, OperationFeedback } from "./skill-ui";
+import { Dialog, Menu, OperationFeedback } from "./skill-ui";
 
 type Status = { linked?: boolean; skillId?: string; skillName?: string; workspaceDigest?: string; targetVersionId?: string; state?: string; problem?: string };
 type Comparison = { files?: Change[]; leftDigest?: string; rightDigest?: string };
@@ -60,23 +60,22 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
     });
   }
   return <section className="workspace-link" aria-label="技能库版本">
-    <div className="workspace-link-heading"><div><h2>技能库版本{versions && status?.linked && <span className="workspace-version-count">{versions.length}</span>}</h2>
-      {status?.linked ? <p>关联到 <Link to={`/skills/${status.skillId}`}>{status.skillName || "关联条目已失效"}</Link> · 相对默认版本：<strong>{labels[status.state || ""] || "无法判断"}</strong></p> : <p>保存工作区内容，或应用技能库中的版本。</p>}</div>
-      {status?.linked && <button type="button" className="skillhub-text-button" disabled={busy} onClick={() => void run(refresh)}>刷新状态</button>}
+    <div className="workspace-link-heading"><div><h2>技能库版本{versions && status?.linked && <span className="workspace-version-count">{versions.length} 个</span>}</h2>
+      {status?.linked ? <p>关联 Skill：<Link to={`/skills/${status.skillId}`}>{status.skillName || "关联条目已失效"}</Link></p> : <p>保存工作区内容，或应用技能库中的版本。</p>}</div>
+      {status?.linked && <div className="workspace-link-toolbar"><button type="button" className="secondary" disabled={busy || status.state === "unavailable"} onClick={() => { setMakeDefault(false); setDialog("save"); }}>保存工作区版本</button><Menu label="版本更多操作">
+        <button type="button" disabled={busy} onClick={() => void run(refresh)}>刷新状态</button>
+        <button type="button" className="skill-danger" disabled={busy} onClick={() => { if (window.confirm("解除关联？工作区文件和技能库版本都会保留。")) void run(async () => { await deleteWorkspaceLink({ directory }); await refresh(); setNotice("已解除关联。"); }); }}>解除关联</button>
+      </Menu></div>}
     </div>
     {error && <p className="skillhub-alert" role="alert">{error}</p>}
     <OperationFeedback error="" notice={notice} savedPath="" floating dismiss={() => setNotice("")} />
     {!status && !error && <p role="status">正在检查关联…</p>}
     {status && !status.linked && <div className="workspace-link-empty"><span>未保存到技能库</span><button type="button" onClick={onCollect}>保存到技能库</button></div>}
     {status?.linked && <>
+      <div className="workspace-version-status"><span>相对默认版本</span><strong>{labels[status.state || ""] || "无法判断"}</strong></div>
       {status.problem && <p className="skillhub-hint">{status.problem}</p>}
       {status.state === "no_base" && <p className="skillhub-hint">当前内容没有共同基准。先查看差异，再选择保存或应用。</p>}
       {status.state === "both_changed" && <p className="skillhub-hint">工作区和默认版本都不同于上次确认一致的内容，请先查看差异。</p>}
-      <div className="workspace-link-actions">
-        {status.targetVersionId && status.state !== "unavailable" && <button type="button" className="secondary" disabled={busy} onClick={() => void compare(status.targetVersionId!)}>更新工作区版本</button>}
-        <button type="button" disabled={busy || status.state === "unavailable"} onClick={() => { setMakeDefault(false); setDialog("save"); }}>保存为技能库版本</button>
-        <button type="button" className="skillhub-text-button" disabled={busy} onClick={() => { if (window.confirm("解除关联？工作区文件和技能库版本都会保留。")) void run(async () => { await deleteWorkspaceLink({ directory }); await refresh(); setNotice("已解除关联。"); }); }}>解除关联</button>
-      </div>
       <div className="workspace-versions">
         {!versions && !error && <p role="status">正在读取版本…</p>}
         {versions?.length === 0 && <p className="skillhub-hint">暂无版本。</p>}
@@ -90,7 +89,7 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
             <time dateTime={version.createTime}>{versionLabel(version)}</time>
             {version.notes && <p>{version.notes}</p>}
           </div>
-          <button type="button" className="skillhub-text-button" disabled={busy || !version.available} onClick={() => void compare(version.id)}>查看差异</button>
+          {version.available && (!version.contentDigest || version.contentDigest !== status.workspaceDigest) && <button type="button" className="skillhub-text-button workspace-version-apply" aria-label={`将版本 ${shortVersion(version, versions)} 应用到工作区`} disabled={busy} onClick={() => void compare(version.id)}>应用到工作区</button>}
         </li>)}</ul>}
       </div>
     </>}
