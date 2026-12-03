@@ -124,6 +124,14 @@ func validTrashSnapshot(name string) bool {
 	return err == nil && name == id+".zip"
 }
 
+func workspaceCleanupError(stage string, err error) error {
+	hint := "请检查目录及磁盘状态后重试"
+	if errors.Is(err, os.ErrPermission) {
+		hint = "请检查相关目录的访问权限后重试"
+	}
+	return &WorkspaceOperationError{Message: stage + "，" + hint + "。", Err: err}
+}
+
 func (s *Library) manageTrash(ctx context.Context, base, path, action string) (string, error) {
 	items, err := s.ListWorkspaceTrash(base)
 	if err != nil {
@@ -164,23 +172,23 @@ func (s *Library) manageTrash(ctx context.Context, base, path, action string) (s
 			}
 			temp, err := os.CreateTemp(recovery, ".metadata-*")
 			if err != nil {
-				return "", err
+				return "", workspaceCleanupError("无法更新回收站记录", err)
 			}
 			defer os.Remove(temp.Name())
 			_, writeErr := temp.Write(data)
 			closeErr := temp.Close()
 			if writeErr != nil {
-				return "", writeErr
+				return "", workspaceCleanupError("无法更新回收站记录", writeErr)
 			}
 			if closeErr != nil {
-				return "", closeErr
+				return "", workspaceCleanupError("无法更新回收站记录", closeErr)
 			}
 			if err := os.Rename(temp.Name(), filepath.Join(recovery, "metadata.json")); err != nil {
-				return "", err
+				return "", workspaceCleanupError("无法更新回收站记录", err)
 			}
 		}
 		if err := os.RemoveAll(recovered); err != nil {
-			return "", err
+			return "", workspaceCleanupError("原目录清理未完成，可在回收站查看删除前快照", err)
 		}
 	} else {
 		if metadata.Purging {
@@ -212,14 +220,14 @@ func (s *Library) manageTrash(ctx context.Context, base, path, action string) (s
 			if action == "restore" {
 				return original, &WorkspaceRestoredWarning{Message: "文件已恢复，但快照清理失败；可在回收站清理记录。"}
 			}
-			return "", err
+			return "", workspaceCleanupError("原目录已清理，但快照清理未完成", err)
 		}
 	}
 	if err := os.RemoveAll(recovery); err != nil {
 		if action == "restore" {
 			return original, &WorkspaceRestoredWarning{Message: fmt.Sprintf("文件已恢复，但回收站目录清理失败，请检查 %s。", recovery)}
 		}
-		return "", err
+		return "", workspaceCleanupError("回收站记录清理未完成", err)
 	}
 	if action == "purge" {
 		return "", nil

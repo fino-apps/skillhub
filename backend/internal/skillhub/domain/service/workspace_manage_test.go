@@ -17,6 +17,14 @@ func (s failingWorkspaceLinkStore) PutWorkspaceLink(context.Context, repo.Worksp
 	return errors.New("link write failed")
 }
 
+func TestWorkspaceCleanupErrorKeepsCause(t *testing.T) {
+	cause := errors.New("private disk details")
+	err := workspaceCleanupError("回收站记录清理未完成", cause)
+	require.ErrorIs(t, err, cause)
+	require.ErrorContains(t, err, "检查目录及磁盘状态")
+	require.NotContains(t, err.Error(), cause.Error())
+}
+
 func TestManageWorkspaceSkill(t *testing.T) {
 	ctx := context.Background()
 	library := testSQLiteLibrary(t)
@@ -129,7 +137,10 @@ func TestWorkspaceTrashFailedPurgePreservesSnapshot(t *testing.T) {
 	require.NoError(t, os.Chmod(locked, 0500))
 	t.Cleanup(func() { _ = os.Chmod(locked, 0700) })
 	_, err = library.ManageWorkspaceSkill(ctx, "purge", root, "", "", "", "", items[0].Path, "")
-	require.Error(t, err)
+	require.ErrorIs(t, err, os.ErrPermission)
+	require.ErrorContains(t, err, "清理未完成")
+	require.ErrorContains(t, err, "访问权限")
+	require.NotContains(t, err.Error(), locked)
 	backups, err := os.ReadDir(filepath.Join(library.snapshots, "workspace-recovery"))
 	require.NoError(t, err)
 	require.Len(t, backups, 1)
