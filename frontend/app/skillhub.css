@@ -790,6 +790,9 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 .workspace-link-compare { display: grid; gap: 12px; }
 .workspace-link-compare > label { display: grid; gap: 6px; max-width: 460px; }
 .workspace-link-compare select { width: 100%; min-width: 0; }
+.workspace-link-compare .compare-results { min-width: 0; margin-top: 0; }
+.workspace-link-compare .workspace-compare-notice { margin: 0; padding: 10px 12px; border-left: 3px solid var(--danger); background: var(--surface-muted); color: var(--text); overflow-wrap: anywhere; }
+.workspace-compare-actions { justify-content: flex-end; }
 .workspace-versions { border-block: 1px solid var(--line); container-type: inline-size; }
 .workspace-link + .skill-detail-sidebar { border-top: 0; }
 .workspace-versions > p { padding-top: 12px; }

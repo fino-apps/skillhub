@@ -95,7 +95,7 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
             {version.notes && <p>{version.notes}</p>}
           </div>
           <time className="workspace-version-time" dateTime={version.createTime}>{versionLabel(version)}</time>
-          {version.available && (!version.contentDigest || version.contentDigest !== status.workspaceDigest) && <button type="button" className="skillhub-text-button workspace-version-apply" aria-label={`将版本 ${shortVersion(version, versions)} 应用到工作区`} disabled={busy} onClick={() => void compare(version.id)}>应用到工作区</button>}
+          {version.available && (!version.contentDigest || version.contentDigest !== status.workspaceDigest) && <button type="button" className="skillhub-text-button workspace-version-apply" aria-label={`查看工作区与版本 ${shortVersion(version, versions)} 的差异`} disabled={busy} onClick={() => void compare(version.id)}>查看差异</button>}
         </li>)}</ul>}
       </div>
     </>}
@@ -105,13 +105,17 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
       <label className="workspace-link-checkbox"><input type="checkbox" checked={makeDefault} onChange={(event) => setMakeDefault(event.target.checked)} />设为技能库默认版本</label>
       <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setDialog(null)}>取消</button><button type="button" disabled={busy} onClick={() => void save()}>{busy ? "保存中…" : "保存版本"}</button></div>
     </Dialog>}
-    {dialog === "compare" && <Dialog title="更新工作区版本" onClose={() => setDialog(null)} disableClose={busy}>
-      <div className="workspace-link-compare">{error && <p className="skillhub-alert" role="alert">{error}。如更新已经开始，请在后端快照目录的 workspace-recovery 中查找原文件快照；刷新状态后再重试。</p>}<label>比较版本<select value={selected} disabled={busy} onChange={(event) => void compare(event.target.value)}>
-        {(versions ?? []).filter((version) => version.available).map((version) => <option key={version.id} value={version.id}>{version.id === status?.targetVersionId ? "默认版本 · " : ""}{versionLabel(version)} · {shortVersion(version, versions ?? [])}</option>)}
-      </select></label><p className="skillhub-hint">左侧是工作区，右侧是所选技能库版本。应用时会保存工作区的恢复快照。</p>
+    {dialog === "compare" && <Dialog title="查看版本差异" onClose={() => setDialog(null)} disableClose={busy}>
+      <div className="workspace-link-compare">
+      {error && <p className="skillhub-alert" role="alert">{error}。请刷新状态后重试；如已开始应用，可在后端快照目录的 workspace-recovery 中查找原文件快照。</p>}
+      <label>技能库版本<select value={selected} disabled={busy} onChange={(event) => void compare(event.target.value)}>
+        {(versions ?? []).filter((version) => version.available).map((version) => <option key={version.id} value={version.id}>{version.id === status?.targetVersionId ? "默认版本 · " : ""}{shortVersion(version, versions ?? [])} · {versionLabel(version)}</option>)}
+      </select></label>
+      <p className="skillhub-hint">对比当前工作区与所选技能库版本：删除的内容来自工作区，新增的内容来自技能库版本。</p>
       {busy && <p role="status">处理中…</p>}
-      {comparison && (comparison.files?.length ? <CompareResults files={comparison.files} /> : <p>内容一致。</p>)}
-      <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setDialog(null)}>关闭</button><button type="button" disabled={busy || !comparison || !comparison.files?.length} onClick={() => { if (window.confirm("更新版本会覆盖或删除上面列出的工作区文件。继续吗？")) void apply(); }}>更新工作区</button></div>
+      {comparison && (comparison.files?.length ? <CompareResults files={comparison.files} /> : <p role="status">当前工作区与所选版本内容一致。</p>)}
+      {comparison && !!comparison.files?.length && <p className="workspace-compare-notice">应用会覆盖或删除差异中列出的工作区文件，原内容会保存为恢复快照。</p>}
+      <div className="workspace-link-actions workspace-compare-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setDialog(null)}>关闭</button><button type="button" disabled={busy || !comparison?.leftDigest || !comparison.files?.length} onClick={() => void apply()}>{busy ? "处理中…" : "应用到工作区"}</button></div>
       </div>
     </Dialog>}
   </section>;
