@@ -369,12 +369,7 @@ export default function HomePage() {
     </div>}
 
     {panel?.kind === "file" && <Dialog title="导入文件" compact className="library-intake-dialog" onClose={() => setPanel(null)}>
-      <UploadIntake key={panel.zip ? "zip" : "directory"} directory={!panel.zip}
-        categories={facets.categories ?? []} existingTags={facets.tags ?? []} onComplete={imported}>
-        <button type="button" className="secondary" onClick={() => setPanel({ kind: "file", zip: !panel.zip })}>
-          {panel.zip ? "导入本机文件夹" : "导入 ZIP 文件"}
-        </button>
-      </UploadIntake>
+      <UploadIntake directory categories={facets.categories ?? []} existingTags={facets.tags ?? []} onComplete={imported} />
     </Dialog>}
     {panel?.kind === "export" && <ExportVersionDialog skillId={panel.skillId} versionId={panel.versionId} operation={operation} onClose={() => setPanel(null)} />}
     {panel?.kind === "workspace" && <WorkspaceInstall {...panel} onClose={() => setPanel(null)} onAdded={(name) => { setPanel(null); operation.setNotice(`已添加到「${name}」。`); }} />}

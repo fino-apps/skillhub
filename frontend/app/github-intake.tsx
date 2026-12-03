@@ -123,7 +123,7 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
           <label>仓库或 Skill 目录链接<input name="link" type="url" defaultValue={initialLink} placeholder="https://github.com/owner/repo" required /></label>
         </div></div>
         <details className="skill-disclosure">
-          <summary>指定版本或仓库路径</summary>
+          <summary>指定版本或仓库路径（选填）</summary>
           <div className="skill-fields">
             <label>分支、标签或 commit<input name="ref" maxLength={200} /></label>
             <label>仓库内路径<input name="path" placeholder="skills/example" maxLength={1024} /></label>
@@ -135,7 +135,7 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
     <Failure error={error} />
     <ImportFeedback result={feedback} />
     {preview && <div className="github-preview">
-      <div className="intake-results-heading"><h3>选择要收录的技能</h3><p>版本 <code>{preview.result.resolvedCommitSha}</code></p></div>
+      <div className="intake-results-heading"><h3>{preview.result.skills?.length ? "选择要收录的技能" : "扫描结果"}</h3><p>版本 <code title={preview.result.resolvedCommitSha}>{preview.result.resolvedCommitSha.slice(0, 12)}</code></p></div>
       {(preview.result.skills?.length ?? 0) > 0
         ? <form className="github-form" onSubmit={save}>
           {preview.skillId && preview.matchCount !== 1 && <p role="status">{preview.matchCount ? `找到多个与 ${preview.skillId} 匹配的技能，请确认目录。` : `未找到与 ${preview.skillId} 匹配的技能，请确认要收录的目录。`}</p>}
@@ -151,7 +151,7 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
             </button>
           </>}
         </form>
-        : <p role="status">没有找到 Skill</p>}
+        : <p role="status">没有找到 Skill，请检查仓库或指定路径是否包含 SKILL.md。</p>}
     </div>}
   </>;
 }

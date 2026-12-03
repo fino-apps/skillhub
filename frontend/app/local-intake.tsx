@@ -141,10 +141,12 @@ async function archiveDirectory(files: FileList) {
   return new File([archive], `${root}.zip`, { type: "application/zip" });
 }
 
-export function UploadIntake({ skillId, directory = false, categories = [], existingTags = [], onComplete, children }: {
-  skillId?: string; directory?: boolean; categories?: string[]; existingTags?: string[]; onComplete: (result: ImportResult, pending?: boolean) => void; children?: ReactNode;
+export function UploadIntake({ skillId, directory: initialDirectory = false, categories = [], existingTags = [], onComplete }: {
+  skillId?: string; directory?: boolean; categories?: string[]; existingTags?: string[]; onComplete: (result: ImportResult, pending?: boolean) => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
+  const zipInput = useRef<HTMLInputElement>(null);
+  const [directory, setDirectory] = useState(initialDirectory);
   const [sourceName, setSourceName] = useState("");
   const [uploadId, setUploadId] = useState("");
   const [items, setItems] = useState<Candidate[]>([]);
@@ -156,10 +158,11 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
   const [targets, setTargets] = useState<Record<string, string>>({});
   const [digests, setDigests] = useState<Record<string, string[]>>({});
 
-  async function read(input: HTMLInputElement) {
+  async function read(input: HTMLInputElement, isDirectory: boolean) {
     const files = input.files;
     if (!files?.length) return;
-    setSourceName(directory ? files[0].webkitRelativePath.split("/")[0] : files[0].name);
+    setDirectory(isDirectory);
+    setSourceName(isDirectory ? files[0].webkitRelativePath.split("/")[0] : files[0].name);
     setBusy(true);
     setError("");
     setResult(null);
@@ -167,7 +170,7 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
     setUploadId("");
     setTargets({});
     try {
-      const file = directory ? await archiveDirectory(files) : files[0];
+      const file = isDirectory ? await archiveDirectory(files) : files[0];
       const reply = await stageZip(file);
       const skills = skillId ? [] : await fetchAllSkills();
       const candidates = reply.skills ?? [];
@@ -184,9 +187,9 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
       setSelected(checkedCandidates.filter((item) => !item.problem).slice(0, skillId ? 1 : importLimit).map((item) => item.path ?? ""));
     } catch (err) {
       setError(message(err));
-      input.value = "";
       setSourceName("");
     } finally {
+      input.value = "";
       setBusy(false);
     }
   }
@@ -235,20 +238,26 @@ export function UploadIntake({ skillId, directory = false, categories = [], exis
         <div className="project-directory-heading">
           {directory ? <FolderPlus size={19} strokeWidth={1.7} aria-hidden="true" /> : <FileArchive size={19} strokeWidth={1.7} aria-hidden="true" />}
           <span>{directory ? "本机文件夹" : "ZIP 文件"}</span>
-          <button type="button" className="secondary" disabled={busy} onClick={() => fileInput.current?.click()}>
+          <button type="button" className="secondary" disabled={busy} onClick={() => (directory ? fileInput : zipInput).current?.click()}>
             {sourceName ? "更换" : directory ? "添加文件夹" : "选择 ZIP 文件"}
           </button>
-          {!busy && children}
+          {initialDirectory && <button type="button" className="secondary" disabled={busy} onClick={() => directory ? zipInput.current?.click() : fileInput.current?.click()}>
+            {directory ? "导入 ZIP 文件" : "导入本机文件夹"}
+          </button>}
         </div>
-        <input type="text" readOnly value={sourceName} aria-label={directory ? "已选文件夹" : "已选 ZIP 文件"}
-          placeholder={directory ? "选择包含 SKILL.md 的文件夹" : "选择包含 Skill 的 ZIP 文件"} />
-        <input type="file" className="sr-only" tabIndex={-1} aria-hidden="true" accept={directory ? undefined : ".zip,application/zip"} disabled={busy}
-          ref={(input) => { fileInput.current = input; if (directory) directoryInput(input); }} onChange={(event) => void read(event.currentTarget)} />
+        <div className="intake-source-value" title={sourceName || undefined}>
+          {sourceName || (directory ? "选择包含 SKILL.md 的文件夹" : "选择包含 Skill 的 ZIP 文件")}
+        </div>
+        <input type="file" className="sr-only" tabIndex={-1} aria-hidden="true" disabled={busy}
+          ref={(input) => { fileInput.current = input; directoryInput(input); }} onChange={(event) => void read(event.currentTarget, true)} />
+        <input type="file" className="sr-only" tabIndex={-1} aria-hidden="true" accept=".zip,application/zip" disabled={busy}
+          ref={zipInput} onChange={(event) => void read(event.currentTarget, false)} />
       </div>
     </div>
     <Failure error={error} />
     <ImportFeedback result={result} />
     {busy && !uploadId && <p role="status">正在读取{directory ? "目录" : "ZIP 文件"}…</p>}
+    {uploadId && items.length === 0 && !result && <p className="skillhub-hint" role="status">未找到 Skill，请检查目录或 ZIP 中是否包含 SKILL.md。</p>}
     {items.length > 0 && <form key={uploadId} className="github-form intake-results" onSubmit={commit}>
       <h3>选择要收录的技能</h3>
       <CandidatePicker items={items} selected={selected} disabled={busy} single={!!skillId} onChange={setSelected} detail={skillId ? undefined : (item) => {

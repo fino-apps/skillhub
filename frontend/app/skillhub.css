@@ -712,7 +712,7 @@
 .workspace-editor-actions { justify-content: flex-end; }
 .intake-source-field { display: grid; gap: 6px; min-width: 0; }
 .intake-source-label { font-size: 13px; font-weight: 700; }
-.intake-source-card > input[type="text"] { width: 100%; min-width: 0; }
+.intake-source-value { min-width: 0; padding: 9px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .intake-source-card .project-directory-heading { flex-wrap: wrap; }
 .intake-source-card .project-directory-heading span { min-width: 0; }
 .library-intake-dialog .skill-fields, .library-intake-dialog .github-form { gap: 14px; }
