@@ -94,7 +94,7 @@ export default function WorkspaceSkillDetail() {
     {skill && <>
       <div className="skillhub-heading skill-detail-heading"><div className="skill-identity"><h1>{skill.name}</h1>
         {description && <SkillDescription key={description} description={description} />}
-      </div><div className="workspace-detail-status"><span>{linkStatus}</span><button type="button" className="skillhub-text-button" onClick={() => switchTab(true)}>查看版本</button></div></div>
+      </div>{!linkTab && <div className="workspace-detail-status"><span>{linkStatus}</span><button type="button" className="skillhub-text-button" onClick={() => switchTab(true)}>查看版本</button></div>}</div>
       {!linkTab && <div className="skill-detail-compact-meta" aria-label="当前技能信息"><span>{workspace?.name || "工作区"} · {scope}</span></div>}
       <nav className="skill-tabs" aria-label="Skill 详情">
           <button type="button" aria-pressed={!linkTab} onClick={() => switchTab(false)}>内容</button>

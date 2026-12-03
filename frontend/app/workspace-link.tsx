@@ -8,7 +8,7 @@ import { Dialog, Menu, OperationFeedback } from "./skill-ui";
 
 type Status = { linked?: boolean; skillId?: string; skillName?: string; workspaceDigest?: string; targetVersionId?: string; state?: string; problem?: string };
 type Comparison = { files?: Change[]; leftDigest?: string; rightDigest?: string };
-const labels: Record<string, string> = { equal: "内容一致", workspace_changed: "工作区有改动", target_changed: "与默认版本不同", both_changed: "两边均有改动", no_base: "尚未建立基准", unavailable: "暂时无法比较" };
+const labels: Record<string, string> = { equal: "内容一致", workspace_changed: "工作区有改动", target_changed: "与默认版本不同", both_changed: "两边均有改动", no_base: "待比较", unavailable: "暂时无法比较" };
 
 export default function WorkspaceLink({ directory, revision, onCollect, onUpdated, onStatus }: { directory: string; revision: number; onCollect: () => void; onUpdated: () => void; onStatus: (text: string) => void }) {
   const [status, setStatus] = useState<Status | null>(null);
@@ -64,7 +64,7 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
   }
   return <section className="workspace-link" aria-label="技能库版本">
     <div className="workspace-link-heading"><div className={`workspace-link-heading-info${status?.linked ? " is-linked" : ""}`}><div className="workspace-link-heading-title"><h2>技能库版本</h2>{versions && status?.linked && <span className="workspace-version-count">{versions.length} 个</span>}</div>
-      {status?.linked ? <p className="workspace-link-meta"><span className="workspace-linked-skill">关联 Skill：<Link to={`/skills/${status.skillId}`}>{status.skillName || "关联条目已失效"}</Link></span>{status.state !== "equal" && <><span aria-hidden="true">·</span><span>相对默认版本：{labels[status.state || ""] || "无法判断"}</span></>}</p> : <p>保存工作区内容，或应用技能库中的版本。</p>}</div>
+      {status?.linked ? <p className="workspace-link-meta"><span className="workspace-linked-skill">关联 Skill：<Link to={`/skills/${status.skillId}`}>{status.skillName || "关联条目已失效"}</Link></span>{status.state !== "equal" && status.state !== "no_base" && <><span aria-hidden="true">·</span><span>相对默认版本：{labels[status.state || ""] || "无法判断"}</span></>}</p> : <p>保存工作区内容，或应用技能库中的版本。</p>}</div>
       {status?.linked && <div className="workspace-link-toolbar"><button type="button" className="secondary" disabled={busy || status.state === "unavailable"} onClick={() => { setMakeDefault(false); setDialog("save"); }}>保存工作区版本</button><Menu label="版本更多操作">
         <button type="button" disabled={busy} onClick={() => void run(refresh)}>刷新状态</button>
         <button type="button" className="skill-danger" disabled={busy} onClick={() => { if (window.confirm("解除关联？工作区文件和技能库版本都会保留。")) void run(async () => { await deleteWorkspaceLink({ directory }); await refresh(); setNotice("已解除关联。"); }); }}>解除关联</button>
@@ -76,7 +76,7 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
     {status && !status.linked && <div className="workspace-link-empty"><span>未保存到技能库</span><button type="button" onClick={onCollect}>保存到技能库</button></div>}
     {status?.linked && <>
       {status.problem && <p className="skillhub-hint">{status.problem}</p>}
-      {status.state === "no_base" && <p className="skillhub-hint">当前内容没有共同基准。先查看差异，再选择保存或应用。</p>}
+      {status.state === "no_base" && <p className="skillhub-hint">工作区与默认版本的关系尚不明确，请查看差异后再保存或应用。</p>}
       {status.state === "both_changed" && <p className="skillhub-hint">工作区和默认版本都不同于上次确认一致的内容，请先查看差异。</p>}
       <div className="workspace-versions">
         {!versions && !error && <p role="status">正在读取版本…</p>}
