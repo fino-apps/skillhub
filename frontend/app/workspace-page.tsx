@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { FolderPlus, SlidersHorizontal } from "lucide-react";
+import { FolderPlus, Search, SlidersHorizontal } from "lucide-react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { defaults, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
 import { listUserWorkspaces, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
@@ -279,8 +279,12 @@ function SkillList({ skills, root, workspaceId, scannedAt, revision, onChanged, 
     });
   }, [skills]);
   return <>
-    <div className="workspace-summary"><strong>技能 · {skills.length}</strong>{skills.length > 0 && <div className="workspace-collect-bar"><span role="status">已选 {selected.length} 项</span><button type="button" className="secondary" disabled={!selected.length} onClick={() => setCollecting(selected.map((path) => localCandidate(root, path)))}>保存所选到技能库</button></div>}{scannedAt && <span className="workspace-scan-time">扫描于 {scannedAt.toLocaleString("zh-CN")}</span>}</div>
-    {skills.length > 0 && <input className="workspace-skill-search" type="search" aria-label="搜索工作区 Skill" placeholder="搜索 Skill" value={queryText} onChange={(event) => setQueryText(event.target.value)} />}
+    <div className="library-filter-bar workspace-filter-bar">
+      {skills.length > 0 && <label className="skillhub-search"><Search size={17} strokeWidth={1.7} aria-hidden="true" /><span className="sr-only">搜索工作区 Skill</span><input type="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} placeholder="搜索名称或用途…" value={queryText} onChange={(event) => setQueryText(event.target.value)} /></label>}
+      <span className="library-result-count" role="status">共 {matches.length} 项</span>
+      {scannedAt && <span className="workspace-scan-time">扫描于 {scannedAt.toLocaleString("zh-CN")}</span>}
+    </div>
+    {selected.length > 0 && <div className="library-overlays"><div className="library-actions library-selection" role="group" aria-label="批量操作"><span role="status">已选 {selected.length} 项</span><button type="button" className="secondary" onClick={() => setCollecting(selected.map((path) => localCandidate(root, path)))}>保存所选到技能库</button><button type="button" className="skillhub-text-button" onClick={() => setSelected([])}>清除选择</button></div></div>}
     {!skills.length ? <div className="skillhub-empty"><strong>暂无 Skill</strong><p>添加或新建 Skill 时会按需创建目标目录。</p></div> : !matches.length ? <div className="skillhub-empty"><strong>没有匹配的 Skill</strong></div> : <div className="workspace-table-wrap" tabIndex={0} aria-label="技能列表"><table className="skillhub-table library-table workspace-skill-table"><thead><tr><th scope="col"><span className="sr-only">选择</span></th><th scope="col">Skill / 用途</th><th scope="col">目录</th><th scope="col">操作</th></tr></thead><tbody>{matches.map((skill) => {
       const path = skill.path || ".";
       const query = new URLSearchParams({ workspace: workspaceId, path });
