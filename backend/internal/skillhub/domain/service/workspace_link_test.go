@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/stretchr/testify/require"
 )
 
@@ -32,9 +33,9 @@ func TestWorkspaceLinkLifecycle(t *testing.T) {
 	local, err := library.WorkspaceLink(ctx, workspace)
 	require.NoError(t, err)
 	require.Equal(t, "workspace_changed", local.State)
-	_, err = library.SaveWorkspaceVersion(ctx, workspace, original.SkillId, linked.WorkspaceDigest, false)
+	_, err = library.SaveWorkspaceVersion(ctx, workspace, original.SkillId, linked.WorkspaceDigest, false, ContributionProject{})
 	require.ErrorIs(t, err, ErrConflict)
-	saved, err := library.SaveWorkspaceVersion(ctx, workspace, original.SkillId, local.WorkspaceDigest, false)
+	saved, err := library.SaveWorkspaceVersion(ctx, workspace, original.SkillId, local.WorkspaceDigest, false, ContributionProject{})
 	require.NoError(t, err)
 	require.Equal(t, "target_changed", saved.State)
 	write(source, "remote")
@@ -119,6 +120,13 @@ func TestApplicationBackupRestoresLinksWithImportedSkills(t *testing.T) {
 	require.NoError(t, err)
 	_, err = source.SetWorkspaceLink(ctx, directory, version.SkillId, status.WorkspaceDigest)
 	require.NoError(t, err)
+	require.NoError(t, source.store.Transaction(ctx, func(tx repo.LibraryTx) error {
+		skill, err := tx.Skill(version.SkillId)
+		if err != nil {
+			return err
+		}
+		return addContribution(tx, skill, ContributionProject{Name: "project", Path: directory})
+	}))
 	ordinary, err := source.ExportBackup(ctx, false)
 	require.NoError(t, err)
 	ordinaryArchive, err := parseBackup(ordinary)
@@ -135,6 +143,9 @@ func TestApplicationBackupRestoresLinksWithImportedSkills(t *testing.T) {
 	require.NoError(t, err)
 	_, err = target.CommitBackupImport(ctx, preview.UploadID, nil)
 	require.NoError(t, err)
+	restoredSkill, err := target.store.Skill(ctx, version.SkillId)
+	require.NoError(t, err)
+	require.Equal(t, "project", ContributionProjects(restoredSkill.ContributionProjects)[0].Name)
 	link, err := target.store.WorkspaceLink(ctx, directory)
 	require.NoError(t, err)
 	require.Equal(t, version.SkillId, link.SkillID)

@@ -134,7 +134,7 @@ function Detail({ skillId }: { skillId: string }) {
   const versionPath = view?.upstreamRepository ? view.upstreamPath : view?.commitSha ? skill?.repositoryPath : "";
   const showRepository = repository && repository !== url;
   const showVersionSource = versionRepository && (versionRepository !== repository || (versionPath || "") !== (skill?.repositoryPath || ""));
-  const hasAdditionalFacts = showRepository || skill?.repositoryPath || skill?.localPath ||
+  const hasAdditionalFacts = skill?.contributionProjects?.length || showRepository || skill?.repositoryPath || skill?.localPath ||
     showVersionSource || view?.upstreamCommit || view?.commitSha || skill?.category || skill?.tags?.length || skill?.importKind || skill?.notes || view?.createTime;
   const skillInfo = skill && <aside className={`skill-detail-sidebar${hasAdditionalFacts ? "" : " is-primary-only"}`} aria-label="技能信息">
           <h2>技能信息</h2>
@@ -145,6 +145,7 @@ function Detail({ skillId }: { skillId: string }) {
               <span className={`skill-info-badge${view.id === skill.defaultVersion?.id ? " is-default" : ""}`}>{view.id === skill.defaultVersion?.id ? "默认版本" : "历史版本"}</span>
             </dd></>}
             <dt className="skill-fact-primary">来源</dt><dd className="skill-fact-primary">{url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}</dd>
+            {!!skill.contributionProjects?.length && <><dt>贡献项目</dt><dd><details><summary>{skill.contributionProjects.map((project) => project.name).join("、")}</summary>{skill.contributionProjects.map((project) => <p key={project.path}>{project.name} · <code>{project.path}</code></p>)}</details></dd></>}
             {skill.importKind && sourceNames[skill.importKind] && <><dt>导入方式</dt><dd><span className="skill-info-badge">{sourceNames[skill.importKind]}</span></dd></>}
             {view?.createTime && <><dt>版本创建</dt><dd><time dateTime={view.createTime}>{versionLabel(view)}</time></dd></>}
             {showRepository && <><dt>绑定仓库</dt><dd>{isWebURL(repository)

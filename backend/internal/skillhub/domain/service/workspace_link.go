@@ -128,9 +128,13 @@ func (s *Library) DeleteWorkspaceLink(ctx context.Context, path string) error {
 	return s.store.DeleteWorkspaceLink(ctx, dir)
 }
 
-func (s *Library) SaveWorkspaceVersion(ctx context.Context, path, skillID, expected string, makeDefault bool) (WorkspaceLinkStatus, error) {
+func (s *Library) SaveWorkspaceVersion(ctx context.Context, path, skillID, expected string, makeDefault bool, project ContributionProject) (WorkspaceLinkStatus, error) {
 	s.writes.Lock()
 	defer s.writes.Unlock()
+	project, err := validateContribution(project, path)
+	if err != nil {
+		return WorkspaceLinkStatus{}, err
+	}
 	dir, err := LocalDirectory(path)
 	if err != nil {
 		return WorkspaceLinkStatus{}, err
@@ -171,19 +175,24 @@ func (s *Library) SaveWorkspaceVersion(ctx context.Context, path, skillID, expec
 		if err = s.restoreSnapshot(version, data, actual); err != nil {
 			return WorkspaceLinkStatus{}, err
 		}
-		if makeDefault {
-			if err = s.store.Transaction(ctx, func(tx repo.LibraryTx) error {
-				skill, err := tx.Skill(skillID)
-				if err != nil {
-					return err
-				}
-				return setDefault(tx, skill, version)
-			}); err != nil {
-				return WorkspaceLinkStatus{}, err
+		if err = s.store.Transaction(ctx, func(tx repo.LibraryTx) error {
+			skill, err := tx.Skill(skillID)
+			if err != nil {
+				return err
 			}
+			if err = addContribution(tx, skill, project); err != nil {
+				return err
+			}
+			if makeDefault {
+				return setDefault(tx, skill, version)
+			}
+			return nil
+		}); err != nil {
+			return WorkspaceLinkStatus{}, err
 		}
+
 	} else {
-		_, _, err = s.saveDirectoryLocked(ctx, dir, skillID, Source{Kind: "folder"}, VersionInput{ExpectedDigest: expected, MakeDefault: makeDefault})
+		_, _, err = s.saveDirectoryLocked(ctx, dir, skillID, Source{Kind: "folder"}, VersionInput{ExpectedDigest: expected, MakeDefault: makeDefault, Project: project})
 		if err != nil {
 			return WorkspaceLinkStatus{}, err
 		}

@@ -17,6 +17,7 @@ export type Skill = {
   repositoryUrl?: string;
   repositoryPath?: string;
   localPath?: string;
+  contributionProjects?: { name: string; path: string }[];
   defaultVersion?: SkillVersion;
 };
 

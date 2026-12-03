@@ -27,6 +27,7 @@ message Skill {
   string upstream_name = 14 [(fino.db) = {len: 120 default: "''" comment: "展示的上游名称"}];
   string upstream_url = 15 [(fino.db) = {len: 2048 default: "''" comment: "展示的上游链接"}];
   string default_version_id = 16 [(fino.db) = {len: 36 default: "''" comment: "默认导出版本"}];
+  string contribution_projects = 17 [(fino.db) = {len: 65535 default: "''" comment: "贡献项目 JSON"}];
 
   fino.core.Timestamp create_time = 98 [(fino.db) = {comment: "创建时间"}];
   fino.core.Timestamp update_time = 99 [(fino.db) = {comment: "最后更新时间"}];

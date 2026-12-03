@@ -213,6 +213,11 @@ message ListSkillsResponse {
   string next_page_token = 93;
 }
 
+message ContributionProject {
+  string name = 1 [(fino.validate) = {omitempty: true max: 128}];
+  string path = 2 [(fino.validate) = {omitempty: true max: 2048}];
+}
+
 message SkillView {
   string id = 1;
   string name = 2;
@@ -228,6 +233,7 @@ message SkillView {
   string upstream_name = 13;
   string upstream_url = 14;
   VersionView default_version = 15;
+  repeated ContributionProject contribution_projects = 16;
 
   fino.core.Timestamp create_time = 98;
   fino.core.Timestamp update_time = 99;
@@ -431,6 +437,7 @@ message CommitWorkspaceImportRequest {
   // new、version 或 skip。
   string action = 4 [(fino.validate) = {required: true max: 16}];
   string target_skill_id = 5 [(fino.validate) = {omitempty: true uuid: true}];
+  ContributionProject project = 6;
 }
 
 message CommitWorkspaceImportResponse {
@@ -466,6 +473,7 @@ message SaveWorkspaceVersionRequest {
   string expected_digest = 2 [(fino.validate) = {required: true min: 64 max: 64}];
   string skill_id = 3 [(fino.validate) = {required: true uuid: true}];
   bool make_default = 4;
+  ContributionProject project = 5;
 }
 message ApplyWorkspaceVersionRequest {
   string directory = 1 [(fino.validate) = {required: true max: 2048}];

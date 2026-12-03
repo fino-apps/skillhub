@@ -401,6 +401,7 @@ POST /skillhub/v1/workspaces/import:commit
 | `revision` | `string` |  | 是 |  | 最小长度为 64；最大长度为 64 |
 | `action` | `string` |  | 是 |  | new、version 或 skip。；最大长度为 16 |
 | `targetSkillId` | `string` |  | 否 |  | UUID |
+| `project` | `skillhub.v1.ContributionProject` |  | 否 |  |  |
 
 ### 返回值
 
@@ -522,6 +523,7 @@ POST /skillhub/v1/workspaces/link:save
 | `expectedDigest` | `string` |  | 是 |  | 最小长度为 64；最大长度为 64 |
 | `skillId` | `string` |  | 是 |  | UUID |
 | `makeDefault` | `boolean` |  | 否 |  |  |
+| `project` | `skillhub.v1.ContributionProject` |  | 否 |  |  |
 
 ### 返回值
 
@@ -1301,6 +1303,7 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `upstreamName` | `string` |  | 否 |  |  |
 | `upstreamUrl` | `string` |  | 否 |  |  |
 | `defaultVersion` | `skillhub.v1.VersionView` |  | 否 |  |  |
+| `contributionProjects` | `Array<skillhub.v1.ContributionProject>` |  | 否 |  |  |
 | `createTime` | `string` | `Timestamp` | 否 |  |  |
 | `updateTime` | `string` | `Timestamp` | 否 |  |  |
 
@@ -1320,6 +1323,13 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `upstreamRepository` | `string` |  | 否 |  |  |
 | `upstreamPath` | `string` |  | 否 |  |  |
 | `createTime` | `string` | `Timestamp` | 否 |  |  |
+
+### `skillhub.v1.ContributionProject`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `name` | `string` |  | 否 |  | 最大长度为 128 |
+| `path` | `string` |  | 否 |  | 最大长度为 2048 |
 
 ### `skillhub.v1.SkillCandidate`
 

@@ -998,6 +998,8 @@ components:
         directory:
           type: string
           maxLength: 2048
+        project:
+          $ref: '#/components/schemas/skillhub.v1.ContributionProject'
         revision:
           type: string
           minLength: 64
@@ -1047,6 +1049,16 @@ components:
           type: string
         rightDigest:
           type: string
+    skillhub.v1.ContributionProject:
+      title: skillhub.v1.ContributionProject
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 128
+        path:
+          type: string
+          maxLength: 2048
     skillhub.v1.CreateVersionRequest:
       title: skillhub.v1.CreateVersionRequest
       type: object
@@ -1763,6 +1775,8 @@ components:
           maxLength: 64
         makeDefault:
           type: boolean
+        project:
+          $ref: '#/components/schemas/skillhub.v1.ContributionProject'
         skillId:
           type: string
           format: uuid
@@ -1940,6 +1954,10 @@ components:
       properties:
         category:
           type: string
+        contributionProjects:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.ContributionProject'
         createTime:
           type: string
           format: date-time

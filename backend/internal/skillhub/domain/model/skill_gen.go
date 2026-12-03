@@ -16,40 +16,42 @@ import (
 type SkillID string
 
 type CreateSkillInput struct {
-	Name             string
-	Description      string
-	Category         string
-	Notes            string
-	RepositoryUrl    string
-	RepositoryPath   string
-	LocalPath        string
-	SourceKey        string
-	ImportKind       string
-	Purpose          string
-	UpstreamName     string
-	UpstreamUrl      string
-	DefaultVersionId string
-	CreateTime       *core.Timestamp
-	UpdateTime       *core.Timestamp
+	Name                 string
+	Description          string
+	Category             string
+	Notes                string
+	RepositoryUrl        string
+	RepositoryPath       string
+	LocalPath            string
+	SourceKey            string
+	ImportKind           string
+	Purpose              string
+	UpstreamName         string
+	UpstreamUrl          string
+	ContributionProjects string
+	DefaultVersionId     string
+	CreateTime           *core.Timestamp
+	UpdateTime           *core.Timestamp
 }
 
 type UpdateSkillInput struct {
-	Name             string
-	Description      string
-	Category         string
-	Notes            string
-	RepositoryUrl    string
-	RepositoryPath   string
-	LocalPath        string
-	SourceKey        string
-	ImportKind       string
-	Purpose          string
-	UpstreamName     string
-	UpstreamUrl      string
-	DefaultVersionId string
-	CreateTime       *core.Timestamp
-	UpdateTime       *core.Timestamp
-	UpdateMask       []string
+	Name                 string
+	Description          string
+	Category             string
+	Notes                string
+	RepositoryUrl        string
+	RepositoryPath       string
+	LocalPath            string
+	SourceKey            string
+	ImportKind           string
+	Purpose              string
+	UpstreamName         string
+	UpstreamUrl          string
+	ContributionProjects string
+	DefaultVersionId     string
+	CreateTime           *core.Timestamp
+	UpdateTime           *core.Timestamp
+	UpdateMask           []string
 }
 
 type ListSkillQuery struct {
@@ -62,41 +64,43 @@ type ListSkillQuery struct {
 type ListSkillResult = pagination.Page[*Skill]
 
 type SkillSnapshot struct {
-	ID               SkillID
-	Name             string
-	Description      string
-	Category         string
-	Notes            string
-	RepositoryUrl    string
-	RepositoryPath   string
-	LocalPath        string
-	SourceKey        string
-	ImportKind       string
-	Purpose          string
-	UpstreamName     string
-	UpstreamUrl      string
-	DefaultVersionId string
-	CreateTime       *core.Timestamp
-	UpdateTime       *core.Timestamp
+	ID                   SkillID
+	Name                 string
+	Description          string
+	Category             string
+	Notes                string
+	RepositoryUrl        string
+	RepositoryPath       string
+	LocalPath            string
+	SourceKey            string
+	ImportKind           string
+	Purpose              string
+	UpstreamName         string
+	UpstreamUrl          string
+	ContributionProjects string
+	DefaultVersionId     string
+	CreateTime           *core.Timestamp
+	UpdateTime           *core.Timestamp
 }
 
 type Skill struct {
-	id               SkillID
-	name             string
-	description      string
-	category         string
-	notes            string
-	repositoryUrl    string
-	repositoryPath   string
-	localPath        string
-	sourceKey        string
-	importKind       string
-	purpose          string
-	upstreamName     string
-	upstreamUrl      string
-	defaultVersionId string
-	createTime       *core.Timestamp
-	updateTime       *core.Timestamp
+	id                   SkillID
+	name                 string
+	description          string
+	category             string
+	notes                string
+	repositoryUrl        string
+	repositoryPath       string
+	localPath            string
+	sourceKey            string
+	importKind           string
+	purpose              string
+	upstreamName         string
+	upstreamUrl          string
+	contributionProjects string
+	defaultVersionId     string
+	createTime           *core.Timestamp
+	updateTime           *core.Timestamp
 }
 
 func NewSkill(input CreateSkillInput) (*Skill, error) {
@@ -114,43 +118,45 @@ func NewSkill(input CreateSkillInput) (*Skill, error) {
 	}
 
 	return &Skill{
-		id:               SkillID(id.String()),
-		name:             input.Name,
-		description:      input.Description,
-		category:         input.Category,
-		notes:            input.Notes,
-		repositoryUrl:    input.RepositoryUrl,
-		repositoryPath:   input.RepositoryPath,
-		localPath:        input.LocalPath,
-		sourceKey:        input.SourceKey,
-		importKind:       input.ImportKind,
-		purpose:          input.Purpose,
-		upstreamName:     input.UpstreamName,
-		upstreamUrl:      input.UpstreamUrl,
-		defaultVersionId: input.DefaultVersionId,
-		createTime:       input.CreateTime,
-		updateTime:       input.UpdateTime,
+		id:                   SkillID(id.String()),
+		name:                 input.Name,
+		description:          input.Description,
+		category:             input.Category,
+		notes:                input.Notes,
+		repositoryUrl:        input.RepositoryUrl,
+		repositoryPath:       input.RepositoryPath,
+		localPath:            input.LocalPath,
+		sourceKey:            input.SourceKey,
+		importKind:           input.ImportKind,
+		purpose:              input.Purpose,
+		upstreamName:         input.UpstreamName,
+		upstreamUrl:          input.UpstreamUrl,
+		contributionProjects: input.ContributionProjects,
+		defaultVersionId:     input.DefaultVersionId,
+		createTime:           input.CreateTime,
+		updateTime:           input.UpdateTime,
 	}, nil
 }
 
 func RebuildSkill(snapshot SkillSnapshot) *Skill {
 	return &Skill{
-		id:               snapshot.ID,
-		name:             snapshot.Name,
-		description:      snapshot.Description,
-		category:         snapshot.Category,
-		notes:            snapshot.Notes,
-		repositoryUrl:    snapshot.RepositoryUrl,
-		repositoryPath:   snapshot.RepositoryPath,
-		localPath:        snapshot.LocalPath,
-		sourceKey:        snapshot.SourceKey,
-		importKind:       snapshot.ImportKind,
-		purpose:          snapshot.Purpose,
-		upstreamName:     snapshot.UpstreamName,
-		upstreamUrl:      snapshot.UpstreamUrl,
-		defaultVersionId: snapshot.DefaultVersionId,
-		createTime:       snapshot.CreateTime,
-		updateTime:       snapshot.UpdateTime,
+		id:                   snapshot.ID,
+		name:                 snapshot.Name,
+		description:          snapshot.Description,
+		category:             snapshot.Category,
+		notes:                snapshot.Notes,
+		repositoryUrl:        snapshot.RepositoryUrl,
+		repositoryPath:       snapshot.RepositoryPath,
+		localPath:            snapshot.LocalPath,
+		sourceKey:            snapshot.SourceKey,
+		importKind:           snapshot.ImportKind,
+		purpose:              snapshot.Purpose,
+		upstreamName:         snapshot.UpstreamName,
+		upstreamUrl:          snapshot.UpstreamUrl,
+		contributionProjects: snapshot.ContributionProjects,
+		defaultVersionId:     snapshot.DefaultVersionId,
+		createTime:           snapshot.CreateTime,
+		updateTime:           snapshot.UpdateTime,
 	}
 }
 
@@ -190,6 +196,8 @@ func (e *Skill) ApplyUpdate(input UpdateSkillInput) error {
 			updated.upstreamName = input.UpstreamName
 		case "upstreamUrl":
 			updated.upstreamUrl = input.UpstreamUrl
+		case "contributionProjects":
+			updated.contributionProjects = input.ContributionProjects
 		case "defaultVersionId":
 			updated.defaultVersionId = input.DefaultVersionId
 		case "createTime":
@@ -211,22 +219,23 @@ func (e *Skill) Snapshot() SkillSnapshot {
 	}
 
 	return SkillSnapshot{
-		ID:               e.id,
-		Name:             e.name,
-		Description:      e.description,
-		Category:         e.category,
-		Notes:            e.notes,
-		RepositoryUrl:    e.repositoryUrl,
-		RepositoryPath:   e.repositoryPath,
-		LocalPath:        e.localPath,
-		SourceKey:        e.sourceKey,
-		ImportKind:       e.importKind,
-		Purpose:          e.purpose,
-		UpstreamName:     e.upstreamName,
-		UpstreamUrl:      e.upstreamUrl,
-		DefaultVersionId: e.defaultVersionId,
-		CreateTime:       e.createTime,
-		UpdateTime:       e.updateTime,
+		ID:                   e.id,
+		Name:                 e.name,
+		Description:          e.description,
+		Category:             e.category,
+		Notes:                e.notes,
+		RepositoryUrl:        e.repositoryUrl,
+		RepositoryPath:       e.repositoryPath,
+		LocalPath:            e.localPath,
+		SourceKey:            e.sourceKey,
+		ImportKind:           e.importKind,
+		Purpose:              e.purpose,
+		UpstreamName:         e.upstreamName,
+		UpstreamUrl:          e.upstreamUrl,
+		ContributionProjects: e.contributionProjects,
+		DefaultVersionId:     e.defaultVersionId,
+		CreateTime:           e.createTime,
+		UpdateTime:           e.updateTime,
 	}
 }
 
@@ -332,6 +341,14 @@ func (e *Skill) UpstreamUrl() string {
 		return zero
 	}
 	return e.upstreamUrl
+}
+
+func (e *Skill) ContributionProjects() string {
+	if e == nil {
+		var zero string
+		return zero
+	}
+	return e.contributionProjects
 }
 
 func (e *Skill) DefaultVersionId() string {

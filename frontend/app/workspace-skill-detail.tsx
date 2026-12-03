@@ -75,6 +75,7 @@ export default function WorkspaceSkillDetail() {
   }
 
   const description = skill?.description?.trim() ?? "";
+  const project = workspace?.scope === "project" ? { name: workspace.name, path: workspace.path } : undefined;
   const scope = workspace?.scope === "user" ? "用户级" : "项目级";
   const skillInfo = <aside className="skill-detail-sidebar" aria-label="技能信息">
     <h2>技能信息</h2>
@@ -101,9 +102,9 @@ export default function WorkspaceSkillDetail() {
       </nav>
       <div className={`skill-detail-layout${linkTab ? " is-versions" : ""}`}><div className="skill-detail-main">
         <div hidden={linkTab}><SkillContent key={`${directory}:${contentRevision}`} skillId="" versionId="" available description={description} workspaceDirectory={directory} sidebar={skillInfo} /></div>
-        <div hidden={!linkTab}><WorkspaceLink directory={directory} revision={revision + libraryRevision} onCollect={() => setCollecting(true)} onUpdated={() => { setRevision((value) => value + 1); setContentRevision((value) => value + 1); }} /></div>
+        <div hidden={!linkTab}><WorkspaceLink project={project} directory={directory} revision={revision + libraryRevision} onCollect={() => setCollecting(true)} onUpdated={() => { setRevision((value) => value + 1); setContentRevision((value) => value + 1); }} /></div>
       </div>{linkTab && skillInfo}</div>
-      {collecting && <WorkspaceImport directories={importDirectories} onClose={() => setCollecting(false)} onComplete={() => setRevision((value) => value + 1)} />}
+      {collecting && <WorkspaceImport project={project} directories={importDirectories} onClose={() => setCollecting(false)} onComplete={() => setRevision((value) => value + 1)} />}
     </>}
   </main>;
 }

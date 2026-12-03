@@ -267,6 +267,9 @@ func (s *Library) MergeSkills(ctx context.Context, sourceID, targetID, revision 
 			}); err != nil {
 			return err
 		}
+		if err := addContributions(tx, target, source.ContributionProjects); err != nil {
+			return err
+		}
 		if err := tx.MoveSourceAliases(sourceID, targetID); err != nil {
 			return err
 		}

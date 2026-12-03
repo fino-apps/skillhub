@@ -10,7 +10,7 @@ type Status = { linked?: boolean; skillId?: string; skillName?: string; workspac
 type Comparison = { files?: Change[]; leftDigest?: string; rightDigest?: string };
 const labels: Record<string, string> = { equal: "内容一致", workspace_changed: "工作区有改动", target_changed: "与默认版本不同", both_changed: "两边均有改动", unavailable: "暂时无法比较" };
 
-export default function WorkspaceLink({ directory, revision, onCollect, onUpdated }: { directory: string; revision: number; onCollect: () => void; onUpdated: () => void }) {
+export default function WorkspaceLink({ directory, project, revision, onCollect, onUpdated }: { directory: string; project?: { name: string; path: string }; revision: number; onCollect: () => void; onUpdated: () => void }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -46,7 +46,7 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
   async function save() {
     if (!status?.skillId || !status.workspaceDigest) return;
     await run(async () => {
-      await saveWorkspaceVersion({ directory, skillId: status.skillId, expectedDigest: status.workspaceDigest, makeDefault });
+      await saveWorkspaceVersion({ directory, skillId: status.skillId, expectedDigest: status.workspaceDigest, makeDefault, project });
       libraryNavigation.revision += 1; await refresh(); setDialog(null);
       setNotice(makeDefault ? "已保存为技能库默认版本。" : "已保存到技能库；默认版本保持不变。");
     });
@@ -102,6 +102,7 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
     {dialog === "save" && <Dialog title="保存到技能库" compact onClose={() => setDialog(null)} disableClose={busy}>
       {error && <p className="skillhub-alert" role="alert">{error}。请关闭后刷新状态，再重试。</p>}
       <p>将工作区当前内容保存为「{status?.skillName}」的版本。相同内容会复用已有版本。</p>
+      {project && <p className="skillhub-hint">贡献项目：{project.name} · <code>{project.path}</code></p>}
       <label className="workspace-link-checkbox"><input type="checkbox" checked={makeDefault} onChange={(event) => setMakeDefault(event.target.checked)} />设为技能库默认版本</label>
       <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setDialog(null)}>取消</button><button type="button" disabled={busy} onClick={() => void save()}>{busy ? "保存中…" : "保存版本"}</button></div>
     </Dialog>}

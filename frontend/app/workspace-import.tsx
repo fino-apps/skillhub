@@ -9,15 +9,15 @@ type Candidate = { skillId: string; name: string; source?: string; sameSource?: 
 type Preview = { name: string; digest: string; revision: string; candidates?: Candidate[] };
 type Row = { directory: string; preview?: Preview; choice: string; linked?: boolean; error?: string; done?: string };
 
-type Props = { directories: string[]; onClose: () => void; onComplete: (completed: string[]) => void };
+type Props = { project?: { name: string; path: string }; directories: string[]; onClose: () => void; onComplete: (completed: string[]) => void };
 
 function initialChoice(preview: Preview) {
   const candidates = preview.candidates ?? [];
-  if (candidates.length === 1 && candidates[0].matchingVersionId && candidates[0].snapshotAvailable) return `link:${candidates[0].skillId}`;
+  if (candidates.length === 1 && candidates[0].matchingVersionId && candidates[0].snapshotAvailable) return `version:${candidates[0].skillId}`;
   return candidates.length ? "" : "new";
 }
 
-export default function WorkspaceImport({ directories, onClose, onComplete }: Props) {
+export default function WorkspaceImport({ project, directories, onClose, onComplete }: Props) {
   const [rows, setRows] = useState<Row[]>(() => directories.map((directory) => ({ directory, choice: "" })));
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -86,7 +86,7 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
       try {
         const result = action === "link" || action === "other"
           ? { created: false, skillId: targetSkillId }
-          : await commitWorkspaceImport<{ created?: boolean; skillId?: string }>({ directory: row.directory, digest: row.preview.digest, revision: row.preview.revision, action, targetSkillId });
+          : await commitWorkspaceImport<{ created?: boolean; skillId?: string }>({ directory: row.directory, digest: row.preview.digest, revision: row.preview.revision, action, targetSkillId, project });
         if (result.skillId) await setWorkspaceLink({ directory: row.directory, skillId: result.skillId, expectedDigest: row.preview.digest });
         completed.push(row.directory);
         libraryNavigation.revision += 1;
@@ -112,7 +112,8 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
   return <Dialog title="保存到技能库" onClose={onClose} disableClose={busy}>
     <div className="workspace-import">
       {loading ? <p role="status">正在检查技能库…</p> : <p className="skillhub-hint">可处理 {availableCount} 项 · 已保存 {linkedCount} 项{rows.some((row) => row.error) ? ` · 失败 ${rows.filter((row) => row.error).length} 项` : ""}{availableCount > 0 && `（新增 ${fresh} 项 · 内容已存在 ${exact} 项 · 待确认 ${uncertain} 项）`}</p>}
-      <p className="skillhub-hint">{allLinked ? "所选 Skill 均已保存，可在详情中管理版本。" : "已关联的条目将跳过；未选择或预览失败的条目会保留，可单独处理。"}</p>
+      <p className="skillhub-hint">{allLinked ? "所选 Skill 均已保存，可在详情中管理版本。" : "保存或复用版本时会记录贡献项目；仅关联不计入。已关联的条目将跳过；未选择或预览失败的条目会保留。"}</p>
+      {project && <p className="skillhub-hint">贡献项目：{project.name} · <code>{project.path}</code></p>}
       <div className="workspace-import-list">{rows.map((row) => <section className="workspace-import-item" key={row.directory}>
         <div className="workspace-import-heading"><strong>{row.preview?.name || row.directory.split("/").pop()}</strong>{(row.done || row.linked) && <span role="status">{row.done || "已关联，将跳过"}</span>}</div>
         <p className="skillhub-hint"><code>{row.directory}</code></p>

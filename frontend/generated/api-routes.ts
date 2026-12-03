@@ -217,6 +217,10 @@ export const apiRoutes = {
       revision: "",
       action: "",
       targetSkillId: "",
+      project: {
+        name: "",
+        path: "",
+      },
     },
   },
   getWorkspaceLink: {
@@ -274,6 +278,10 @@ export const apiRoutes = {
       expectedDigest: "",
       skillId: "",
       makeDefault: false,
+      project: {
+        name: "",
+        path: "",
+      },
     },
   },
   applyWorkspaceVersion: {

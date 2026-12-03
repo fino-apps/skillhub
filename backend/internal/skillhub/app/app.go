@@ -855,7 +855,7 @@ func (s skillhubServer) PreviewWorkspaceImport(ctx context.Context, in *pb.Previ
 	}, nil
 }
 
-// CommitWorkspaceImport implements Interface. fino:req-fields 1=Directory,2=Digest,3=Revision,4=Action,5=TargetSkillId
+// CommitWorkspaceImport implements Interface. fino:req-fields 1=Directory,2=Digest,3=Revision,4=Action,5=TargetSkillId,6=Project
 func (s skillhubServer) CommitWorkspaceImport(ctx context.Context, in *pb.CommitWorkspaceImportRequest) (*pb.CommitWorkspaceImportResponse, error) {
 	logs.Ctx(ctx).Debugw("CommitWorkspaceImport")
 	if in == nil {
@@ -863,12 +863,15 @@ func (s skillhubServer) CommitWorkspaceImport(ctx context.Context, in *pb.Commit
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	version, created, err := s.library.CommitWorkspaceImport(ctx, in.GetDirectory(), in.GetDigest(), in.GetRevision(), in.GetAction(), in.GetTargetSkillId())
+	version, created, err := s.library.CommitWorkspaceImport(ctx, in.GetDirectory(), in.GetDigest(), in.GetRevision(), in.GetAction(), in.GetTargetSkillId(), contributionProject(in.GetProject()))
 	if err != nil {
 		return nil, rpcError(ctx, "CommitWorkspaceImport", err)
 	}
+
 	return &pb.CommitWorkspaceImportResponse{
-		SkillId: version.SkillId, VersionId: string(version.ID), Created: created,
+		SkillId:   version.SkillId,
+		VersionId: string(version.ID),
+		Created:   created,
 	}, nil
 }
 
@@ -916,7 +919,7 @@ func (s skillhubServer) DeleteWorkspaceLink(ctx context.Context, in *pb.DeleteWo
 	return &core.Null{}, nil
 }
 
-// SaveWorkspaceVersion implements Interface. fino:req-fields 1=Directory,2=ExpectedDigest,3=SkillId,4=MakeDefault
+// SaveWorkspaceVersion implements Interface. fino:req-fields 1=Directory,2=ExpectedDigest,3=SkillId,4=MakeDefault,5=Project
 func (s skillhubServer) SaveWorkspaceVersion(ctx context.Context, in *pb.SaveWorkspaceVersionRequest) (*pb.GetWorkspaceLinkResponse, error) {
 	logs.Ctx(ctx).Debugw("SaveWorkspaceVersion")
 	if in == nil {
@@ -924,7 +927,7 @@ func (s skillhubServer) SaveWorkspaceVersion(ctx context.Context, in *pb.SaveWor
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	result, err := s.library.SaveWorkspaceVersion(ctx, in.GetDirectory(), in.GetSkillId(), in.GetExpectedDigest(), in.GetMakeDefault())
+	result, err := s.library.SaveWorkspaceVersion(ctx, in.GetDirectory(), in.GetSkillId(), in.GetExpectedDigest(), in.GetMakeDefault(), contributionProject(in.GetProject()))
 	if err != nil {
 		return nil, rpcError(ctx, "SaveWorkspaceVersion", err)
 	}

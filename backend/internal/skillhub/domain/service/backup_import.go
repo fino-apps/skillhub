@@ -349,6 +349,9 @@ func (s *Library) applyBackup(ctx context.Context, backup backupArchive, choices
 					}, restore); err != nil {
 					return err
 				}
+				if err := addContributions(tx, target, skill.ContributionProjects); err != nil {
+					return err
+				}
 				for _, key := range append(aliases[id], skill.SourceKey) {
 					if err := rememberSource(tx, decision.TargetID, key, true); err != nil {
 						return err

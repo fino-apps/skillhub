@@ -6,6 +6,9 @@
     "category": {
       "type": "string"
     },
+    "contributionProjects": {
+      "type": "string"
+    },
     "createTime": {
       "type": "string",
       "format": "date-time"

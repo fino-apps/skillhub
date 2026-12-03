@@ -378,6 +378,14 @@ func validateCommitWorkspaceImportRequest(req *pb.CommitWorkspaceImportRequest) 
 		return newRequestValidationError("target_skill_id", err)
 	}
 
+	if err := requestValidator.Var(req.GetProject().GetName(), "omitempty,max=128"); err != nil {
+		return newRequestValidationError("project.name", err)
+	}
+
+	if err := requestValidator.Var(req.GetProject().GetPath(), "omitempty,max=2048"); err != nil {
+		return newRequestValidationError("project.path", err)
+	}
+
 	return nil
 }
 
@@ -424,6 +432,14 @@ func validateSaveWorkspaceVersionRequest(req *pb.SaveWorkspaceVersionRequest) er
 
 	if err := requestValidator.Var(req.GetSkillId(), "required,uuid"); err != nil {
 		return newRequestValidationError("skill_id", err)
+	}
+
+	if err := requestValidator.Var(req.GetProject().GetName(), "omitempty,max=128"); err != nil {
+		return newRequestValidationError("project.name", err)
+	}
+
+	if err := requestValidator.Var(req.GetProject().GetPath(), "omitempty,max=2048"); err != nil {
+		return newRequestValidationError("project.path", err)
 	}
 
 	return nil

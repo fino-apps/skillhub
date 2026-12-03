@@ -92,9 +92,13 @@ func (s *Library) previewWorkspaceImport(ctx context.Context, path string) (Work
 	return preview, nil
 }
 
-func (s *Library) CommitWorkspaceImport(ctx context.Context, path, digest, revision, action, target string) (model.SkillVersionSnapshot, bool, error) {
+func (s *Library) CommitWorkspaceImport(ctx context.Context, path, digest, revision, action, target string, project ContributionProject) (model.SkillVersionSnapshot, bool, error) {
 	s.writes.Lock()
 	defer s.writes.Unlock()
+	project, err := validateContribution(project, path)
+	if err != nil {
+		return model.SkillVersionSnapshot{}, false, err
+	}
 	preview, err := s.previewWorkspaceImport(ctx, path)
 	if err != nil {
 		return model.SkillVersionSnapshot{}, false, err
@@ -140,10 +144,19 @@ func (s *Library) CommitWorkspaceImport(ctx context.Context, path, digest, revis
 					return model.SkillVersionSnapshot{}, false, err
 				}
 			}
+			if err := s.store.Transaction(ctx, func(tx repo.LibraryTx) error {
+				skill, err := tx.Skill(target)
+				if err != nil {
+					return err
+				}
+				return addContribution(tx, skill, project)
+			}); err != nil {
+				return version, false, err
+			}
 			return version, false, nil
 		}
 	default:
 		return model.SkillVersionSnapshot{}, false, ErrInvalid
 	}
-	return s.saveDirectoryLocked(ctx, preview.Directory, target, Source{Kind: "folder"}, VersionInput{ExpectedDigest: digest})
+	return s.saveDirectoryLocked(ctx, preview.Directory, target, Source{Kind: "folder"}, VersionInput{ExpectedDigest: digest, Project: project})
 }

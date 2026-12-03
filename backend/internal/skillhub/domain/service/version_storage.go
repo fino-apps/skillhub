@@ -27,6 +27,7 @@ func sourceKey(kind, value string) string {
 type VersionInput struct {
 	Notes, ExpectedDigest string
 	MakeDefault           bool
+	Project               ContributionProject
 }
 
 func (s *Library) saveDirectory(ctx context.Context, dir, target string, source Source, input VersionInput) (model.SkillVersionSnapshot, bool, error) {
@@ -87,9 +88,11 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 					return err
 				}
 				if !s.Available(version) {
-					return s.restoreSnapshot(version, data, digest)
+					if err := s.restoreSnapshot(version, data, digest); err != nil {
+						return err
+					}
 				}
-				return nil
+				return addContribution(tx, existing, input.Project)
 			} else if !errors.Is(err, repo.ErrNotFound) {
 				return err
 			}
@@ -146,6 +149,9 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 			return err
 		}
 
+		if err := addContribution(tx, skill, input.Project); err != nil {
+			return err
+		}
 		if skill.DefaultVersionId == "" || input.MakeDefault {
 			return setDefault(tx, skill, version)
 		}

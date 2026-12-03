@@ -244,9 +244,9 @@ export default function WorkspacePage() {
         {defaultWorkspace && userError && <p className="skillhub-alert" role="alert">{userError}</p>}
         {defaultWorkspace && defaultResult?.missing && <div className="skillhub-empty"><strong>目录不存在</strong><p>添加 Skill 时会创建该目录。</p></div>}
         {defaultWorkspace && defaultResult?.error && <p className="skillhub-alert" role="alert">{defaultResult.error}</p>}
-        {defaultWorkspace && defaultResult && !defaultResult.missing && !defaultResult.error && <div className="workspace-results"><SkillList key={selected.id} skills={defaultResult.skills ?? []} root={defaultResult.path} workspaceId={selected.id} revision={userRevision} onChanged={scan} onRemoved={removed} /></div>}
+        {defaultWorkspace && defaultResult && !defaultResult.missing && !defaultResult.error && <div className="workspace-results"><SkillList key={selected.id} skills={defaultResult.skills ?? []} root={defaultResult.path} workspace={selected} revision={userRevision} onChanged={scan} onRemoved={removed} /></div>}
         {!defaultWorkspace && result?.path === selected.path ? <div className="workspace-results">
-          <SkillList key={selected.id} skills={result.skills} root={result.path} workspaceId={selected.id} scannedAt={result.time} revision={projectRevision} onChanged={scan} onRemoved={removed} />
+          <SkillList key={selected.id} skills={result.skills} root={result.path} workspace={selected} scannedAt={result.time} revision={projectRevision} onChanged={scan} onRemoved={removed} />
         </div> : !defaultWorkspace && !feedback && <div className="skillhub-empty"><strong>{busy ? "正在扫描…" : selected.path ? "准备扫描工作区" : "设置目标目录"}</strong>{!busy && !selected.path && <p>设置技能目录后即可扫描。</p>}</div>}
       </section>
     </div>
@@ -266,7 +266,9 @@ export default function WorkspacePage() {
   </main>;
 }
 
-function SkillList({ skills, root, workspaceId, scannedAt, revision, onChanged, onRemoved }: { skills: Candidate[]; root: string; workspaceId: string; scannedAt?: Date; revision: number; onChanged: () => void; onRemoved: (recovery: string, name: string) => void }) {
+function SkillList({ skills, root, workspace, scannedAt, revision, onChanged, onRemoved }: { skills: Candidate[]; root: string; workspace: Workspace; scannedAt?: Date; revision: number; onChanged: () => void; onRemoved: (recovery: string, name: string) => void }) {
+  const workspaceId = workspace.id;
+  const project = workspace.scope === "project" ? { name: workspace.name, path: workspace.path } : undefined;
   const [selected, setSelected] = useState<string[]>([]);
   const [collecting, setCollecting] = useState<string[] | null>(null);
   const [queryText, setQueryText] = useState("");
@@ -299,6 +301,6 @@ function SkillList({ skills, root, workspaceId, scannedAt, revision, onChanged, 
       if (skill.problem) return <tr className="skillhub-entry" key={path}><td><input type="checkbox" aria-label={`选择 ${skill.name}`} disabled /></td><td><strong>{skill.name}</strong><span className="library-purpose">{skill.problem}</span></td><td><code>{path}</code></td><td>需要处理</td></tr>;
       return <tr className="skillhub-entry" key={path} data-selected={selected.includes(path) || undefined}><td><input type="checkbox" aria-label={`选择 ${skill.name}`} title={selected.length >= 100 && !selected.includes(path) ? "每次最多选择 100 项" : undefined} checked={selected.includes(path)} disabled={selected.length >= 100 && !selected.includes(path)} onChange={(event) => { const checked = event.target.checked; setSelected((previous) => checked ? [...previous, path] : previous.filter((item) => item !== path)); }} /></td><td><Link className="library-name" to={`/workspace/skill?${query}`} onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.scroll = window.scrollY; }}>{skill.name}</Link>{skill.description && <span className="library-purpose" title={skill.description}>{skill.description}</span>}</td><td><code>{path}</code></td><td><WorkspaceSkillActions root={root} path={path} name={skill.name} workspaceId={workspaceId} revision={revision} onRemoved={onRemoved} onCollect={() => setCollecting([localCandidate(root, path)])} /></td></tr>;
     })}</tbody></table></div>}
-    {collecting && <WorkspaceImport directories={collecting} onClose={() => setCollecting(null)} onComplete={(completed) => { setSelected((previous) => previous.filter((path) => !completed.includes(localCandidate(root, path)))); if (completed.length) onChanged(); }} />}
+    {collecting && <WorkspaceImport project={project} directories={collecting} onClose={() => setCollecting(null)} onComplete={(completed) => { setSelected((previous) => previous.filter((path) => !completed.includes(localCandidate(root, path)))); if (completed.length) onChanged(); }} />}
   </>;
 }

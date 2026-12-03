@@ -187,6 +187,9 @@ func (m backupManifest) validate(files map[string]*zip.File) error {
 		if !canonicalBackupID(id) || skills[id] || (skill.SourceKey != "" && sources[skill.SourceKey]) {
 			return errors.New("技能库备份包含无效或重复的 Skill")
 		}
+		if err := validateContributions(skill.ContributionProjects); err != nil {
+			return err
+		}
 		skills[id] = true
 		sources[skill.SourceKey] = true
 	}

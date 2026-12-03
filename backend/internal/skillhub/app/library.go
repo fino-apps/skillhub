@@ -48,6 +48,9 @@ func (s skillhubServer) skillView(details service.SkillDetails) *pb.SkillView {
 		LocalPath: row.LocalPath, ImportKind: row.ImportKind, Purpose: row.Purpose,
 		UpstreamName: row.UpstreamName, UpstreamUrl: row.UpstreamUrl, CreateTime: row.CreateTime, UpdateTime: row.UpdateTime,
 	}
+	for _, project := range service.ContributionProjects(row.ContributionProjects) {
+		view.ContributionProjects = append(view.ContributionProjects, &pb.ContributionProject{Name: project.Name, Path: project.Path})
+	}
 	if details.Default != nil {
 		view.DefaultVersion = s.versionView(*details.Default)
 	}
@@ -71,4 +74,11 @@ func rpcError(ctx context.Context, operation string, err error) error {
 		logs.Ctx(ctx).Warnw(operation+" rejected", "reason", reason)
 	}
 	return mapped
+}
+
+func contributionProject(project *pb.ContributionProject) service.ContributionProject {
+	if project == nil {
+		return service.ContributionProject{}
+	}
+	return service.ContributionProject{Name: project.GetName(), Path: project.GetPath()}
 }

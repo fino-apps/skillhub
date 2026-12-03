@@ -17,6 +17,7 @@ Skill 保存来源和整理信息。
 | `purpose` | `string` |  | 否 | '' | 用户整理的一行用途 |
 | `upstreamName` | `string` |  | 否 | '' | 展示的上游名称 |
 | `upstreamUrl` | `string` |  | 否 | '' | 展示的上游链接 |
+| `contributionProjects` | `string` |  | 否 | '' | 贡献项目 JSON |
 | `defaultVersionId` | `string` |  | 否 | '' | 默认导出版本 |
 | `createTime` | `string` | `Timestamp` | 否 |  | 创建时间 |
 | `updateTime` | `string` | `Timestamp` | 否 |  | 最后更新时间 |

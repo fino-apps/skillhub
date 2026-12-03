@@ -70,6 +70,7 @@ erDiagram
 | `purpose` | `string` | 长度 240；默认值 `''` | 用户整理的一行用途 |
 | `upstream_name` | `string` | 长度 120；默认值 `''` | 展示的上游名称 |
 | `upstream_url` | `string` | 长度 2048；默认值 `''` | 展示的上游链接 |
+| `contribution_projects` | `string` | 长度 65535；默认值 `''` | 贡献项目 JSON |
 | `default_version_id` | `string` | 长度 36；默认值 `''` | 默认导出版本 |
 | `create_time` | `timestamp` |  | 创建时间 |
 | `update_time` | `timestamp` |  | 最后更新时间 |
