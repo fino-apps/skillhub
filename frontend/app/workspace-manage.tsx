@@ -41,7 +41,17 @@ export function WorkspaceSkillActions({ root, path, name, workspaceId, revision,
   </div>;
 }
 
-type TrashItem = { path: string; name: string; originalPath: string; deletedAt: string };
+type TrashItem = { path: string; name: string; originalPath: string; deletedAt: string; state: "ready" | "purging" | "missing"; snapshotPath?: string };
+type ManageResult = { directory?: string; warning?: string };
+
+function CopyText({ value, label }: { value: string; label: string }) {
+  const [status, setStatus] = useState("");
+  async function copy() {
+    try { await navigator.clipboard.writeText(value); setStatus("已复制"); }
+    catch { setStatus("无法复制，请手动选择文字复制"); }
+  }
+  return <><button type="button" className="skillhub-text-button" onClick={() => void copy()}>{label}</button>{status && <span className="skillhub-hint" role="status">{status}</span>}</>;
+}
 
 export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onClose: () => void; onChanged: () => void }) {
   const [items, setItems] = useState<TrashItem[]>([]);
@@ -56,7 +66,7 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
     const controller = new AbortController();
     setLoading(true);
     listWorkspaceTrash<{ items?: TrashItem[] }>({ directory: root }, { signal: controller.signal })
-      .then((result) => { setItems(result.items ?? []); setError(""); })
+      .then((result) => { if (!controller.signal.aborted) setItems(result.items ?? []); })
       .catch((err) => { if (!controller.signal.aborted) setError(message(err)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -65,22 +75,26 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
   async function act(item: TrashItem, action: "restore" | "purge") {
     setBusy(true); setError(""); setNotice("");
     try {
-      await manageWorkspaceSkill({ action, directory: root, path: item.path });
-      setPurging(null); setNotice(action === "restore" ? `已恢复 ${item.name}。` : `已永久删除 ${item.name} 的回收站记录。`); setRevision((value) => value + 1); onChanged();
-    } catch (err) { setError(message(err)); }
+      const result = await manageWorkspaceSkill<ManageResult>({ action, directory: root, path: item.path });
+      setPurging(null); setNotice(result.warning || (action === "restore" ? `已恢复 ${item.name}。` : `已清理 ${item.name} 的回收站记录。`)); setRevision((value) => value + 1); onChanged();
+    } catch (err) { setError(message(err)); setPurging(null); setRevision((value) => value + 1); onChanged(); }
     finally { setBusy(false); }
   }
 
   return <Dialog title="工作区回收站" compact disableClose={busy} onClose={onClose}>
     <div className="workspace-trash">
-      <p className="skillhub-hint">删除的 Skill 会保留在这里，直到你恢复或永久删除。</p>
+      <p className="skillhub-hint">回收站占用磁盘空间；项目中的回收站文件可能被 Git 跟踪。可将 <code>.skillhub-trash/</code> 加入项目的 .gitignore。 <CopyText value=".skillhub-trash/" label="复制忽略规则" /></p>
       {error && <p className="skillhub-alert" role="alert">{error}</p>}
       {notice && <p role="status">{notice}</p>}
       {loading ? <p role="status">正在读取回收站…</p> : items.length === 0 ? <p className="skillhub-hint">回收站为空。</p> : <div className="workspace-trash-list">{items.map((item) => <div className="workspace-trash-item" key={item.path}>
-        <div><strong>{item.name}</strong><p className="skillhub-hint">原目录：<code>{item.originalPath}</code></p><p className="skillhub-hint">删除时间：{new Date(item.deletedAt).toLocaleString("zh-CN")}</p></div>
-        <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={() => void act(item, "restore")}>恢复</button><button type="button" className="secondary skill-danger" disabled={busy} onClick={() => setPurging(item)}>永久删除</button></div>
+        <div><strong>{item.name}</strong><p className="skillhub-hint">原目录：<code>{item.originalPath}</code></p><p className="skillhub-hint">删除时间：{new Date(item.deletedAt).toLocaleString("zh-CN")}</p>
+          {item.state === "purging" && <p className="skillhub-alert">清理未完成，原目录可能不完整。可重试清理或使用删除前快照手动恢复。</p>}
+          {item.state === "missing" && <p className="skillhub-alert">原目录不在回收站，请检查工作区；确认后可清理记录。</p>}
+          {item.state !== "ready" && (item.snapshotPath ? <><p className="skillhub-hint">删除前快照（后端路径）：<code>{item.snapshotPath}</code> <CopyText value={item.snapshotPath} label="复制路径" /></p><p className="skillhub-hint">快照可能不包含空目录或删除后的修改。</p></> : <p className="skillhub-hint">删除前快照不可用。</p>)}
+        </div>
+        <div className="workspace-link-actions">{item.state === "ready" && <button type="button" className="secondary" disabled={busy} onClick={() => void act(item, "restore")}>恢复</button>}<button type="button" className="secondary skill-danger" disabled={busy} onClick={() => setPurging(item)}>{item.state === "purging" ? "重试清理" : item.state === "missing" ? "清理记录" : "永久删除"}</button></div>
       </div>)}</div>}
-      {purging && <div className="workspace-trash-confirm" role="alert"><p>永久删除「{purging.name}」？回收站中的原目录将无法恢复；技能库中的版本仍然保留。</p><div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setPurging(null)}>取消</button><button type="button" disabled={busy} onClick={() => void act(purging, "purge")}>确认永久删除</button></div></div>}
+      {purging && <div className="workspace-trash-confirm" role="alert"><p>清理「{purging.name}」的回收站记录和删除前快照？清理后将无法从回收站恢复；技能库中的版本仍然保留。</p><div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setPurging(null)}>取消</button><button type="button" disabled={busy} onClick={() => void act(purging, "purge")}>确认清理</button></div></div>}
       <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>关闭</button></div>
     </div>
   </Dialog>;

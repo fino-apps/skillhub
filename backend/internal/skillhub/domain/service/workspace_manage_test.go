@@ -2,12 +2,20 @@ package service
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/stretchr/testify/require"
 )
+
+type failingWorkspaceLinkStore struct{ repo.Library }
+
+func (s failingWorkspaceLinkStore) PutWorkspaceLink(context.Context, repo.WorkspaceLink) error {
+	return errors.New("link write failed")
+}
 
 func TestManageWorkspaceSkill(t *testing.T) {
 	ctx := context.Background()
@@ -128,6 +136,8 @@ func TestWorkspaceTrashFailedPurgePreservesSnapshot(t *testing.T) {
 	items, err = library.ListWorkspaceTrash(root)
 	require.NoError(t, err)
 	require.Len(t, items, 1)
+	require.Equal(t, "purging", items[0].State)
+	require.FileExists(t, items[0].SnapshotPath)
 	_, err = library.ManageWorkspaceSkill(ctx, "restore", root, "", "", "", "", items[0].Path, "")
 	require.ErrorContains(t, err, "永久删除未完成")
 	require.NoError(t, os.Chmod(locked, 0700))
@@ -136,6 +146,71 @@ func TestWorkspaceTrashFailedPurgePreservesSnapshot(t *testing.T) {
 	backups, err = os.ReadDir(filepath.Join(library.snapshots, "workspace-recovery"))
 	require.NoError(t, err)
 	require.Empty(t, backups)
+}
+
+func TestWorkspaceRestoreReportsPartialSuccess(t *testing.T) {
+	ctx := context.Background()
+	library := testSQLiteLibrary(t)
+	source := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(source, "SKILL.md"), []byte("---\nname: linked-skill\ndescription: test\n---\n"), 0600))
+	version, _, err := library.saveDirectory(ctx, source, "", Source{Kind: "folder"}, VersionInput{})
+	require.NoError(t, err)
+	root := t.TempDir()
+	dir, err := library.ManageWorkspaceSkill(ctx, "install", root, "", "", version.SkillId, string(version.ID), "", "")
+	require.NoError(t, err)
+	status, err := library.WorkspaceLink(ctx, dir)
+	require.NoError(t, err)
+	_, err = library.ManageWorkspaceSkill(ctx, "delete", root, "", "", "", "", filepath.Base(dir), status.WorkspaceDigest)
+	require.NoError(t, err)
+	items, err := library.ListWorkspaceTrash(root)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	library.store = failingWorkspaceLinkStore{Library: library.store}
+	result, err := library.ManageWorkspaceSkill(ctx, "restore", root, "", "", "", "", items[0].Path, "")
+	var warning *WorkspaceRestoredWarning
+	require.ErrorAs(t, err, &warning)
+	require.Contains(t, warning.Message, "文件已恢复")
+	require.DirExists(t, result)
+	items, err = library.ListWorkspaceTrash(root)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	require.Equal(t, "missing", items[0].State)
+	require.FileExists(t, items[0].SnapshotPath)
+	_, err = library.ManageWorkspaceSkill(ctx, "purge", root, "", "", "", "", items[0].Path, "")
+	require.NoError(t, err)
+	require.DirExists(t, result)
+}
+
+func TestWorkspaceRestoreSnapshotCleanupFailure(t *testing.T) {
+	ctx := context.Background()
+	library := testSQLiteLibrary(t)
+	root := t.TempDir()
+	dir, err := library.ManageWorkspaceSkill(ctx, "create", root, "test-skill", "test", "", "", "", "")
+	require.NoError(t, err)
+	status, err := library.WorkspaceLink(ctx, dir)
+	require.NoError(t, err)
+	_, err = library.ManageWorkspaceSkill(ctx, "delete", root, "", "", "", "", "test-skill", status.WorkspaceDigest)
+	require.NoError(t, err)
+	items, err := library.ListWorkspaceTrash(root)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	snapshotDir := filepath.Join(library.snapshots, "workspace-recovery")
+	require.NoError(t, os.Chmod(snapshotDir, 0500))
+	t.Cleanup(func() { _ = os.Chmod(snapshotDir, 0700) })
+	restored, err := library.ManageWorkspaceSkill(ctx, "restore", root, "", "", "", "", items[0].Path, "")
+	var warning *WorkspaceRestoredWarning
+	require.ErrorAs(t, err, &warning)
+	require.Contains(t, warning.Message, "快照清理失败")
+	require.DirExists(t, restored)
+	items, err = library.ListWorkspaceTrash(root)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	require.Equal(t, "missing", items[0].State)
+	require.FileExists(t, items[0].SnapshotPath)
+	require.NoError(t, os.Chmod(snapshotDir, 0700))
+	_, err = library.ManageWorkspaceSkill(ctx, "purge", root, "", "", "", "", items[0].Path, "")
+	require.NoError(t, err)
+	require.DirExists(t, restored)
 }
 
 func TestWorkspaceTrashMultipleAndNested(t *testing.T) {

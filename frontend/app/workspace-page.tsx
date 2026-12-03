@@ -204,7 +204,7 @@ export default function WorkspacePage() {
   async function undoRemoval() {
     if (!undo) return;
     setUndoBusy(true); setFeedback("");
-    try { await manageWorkspaceSkill({ action: "restore", directory: selectedPath, path: undo.path }); scan(); setNotice(`已恢复 ${undo.name}。`); setUndo(null); }
+    try { const result = await manageWorkspaceSkill<{ warning?: string }>({ action: "restore", directory: selectedPath, path: undo.path }); scan(); setNotice(result.warning || `已恢复 ${undo.name}。`); setUndo(null); }
     catch (error) { setFeedback(message(error)); }
     finally { setUndoBusy(false); }
   }

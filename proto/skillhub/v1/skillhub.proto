@@ -365,6 +365,7 @@ message ManageWorkspaceSkillRequest {
 
 message ManageWorkspaceSkillResponse {
   string directory = 1;
+  string warning = 2;
 }
 
 message ListWorkspaceTrashRequest {
@@ -376,6 +377,8 @@ message WorkspaceTrashItem {
   string name = 2;
   string original_path = 3;
   string deleted_at = 4;
+  string state = 5;
+  string snapshot_path = 6;
 }
 
 message ListWorkspaceTrashResponse {

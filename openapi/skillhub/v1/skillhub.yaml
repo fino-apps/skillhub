@@ -1627,6 +1627,8 @@ components:
       properties:
         directory:
           type: string
+        warning:
+          type: string
     skillhub.v1.MergeSkillEntry:
       title: skillhub.v1.MergeSkillEntry
       type: object
@@ -2174,4 +2176,8 @@ components:
         originalPath:
           type: string
         path:
+          type: string
+        snapshotPath:
+          type: string
+        state:
           type: string

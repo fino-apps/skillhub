@@ -292,6 +292,7 @@ POST /skillhub/v1/workspaces/skill:manage
 | 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
 |---|---|---|---|---|---|
 | `directory` | `string` |  | 否 |  |  |
+| `warning` | `string` |  | 否 |  |  |
 
 
 ## List Workspace Trash
@@ -1333,6 +1334,8 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `name` | `string` |  | 否 |  |  |
 | `originalPath` | `string` |  | 否 |  |  |
 | `deletedAt` | `string` |  | 否 |  |  |
+| `state` | `string` |  | 否 |  |  |
+| `snapshotPath` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.WorkspaceImportCandidate`
 

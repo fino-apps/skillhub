@@ -18,8 +18,13 @@ import (
 const workspaceTrashDir = ".skillhub-trash"
 
 type WorkspaceTrashItem struct {
-	Path, Name, OriginalPath, DeletedAt string
+	Path, Name, OriginalPath, DeletedAt, State, SnapshotPath string
 }
+
+// WorkspaceRestoredWarning reports a completed file move with follow-up work.
+type WorkspaceRestoredWarning struct{ Message string }
+
+func (e *WorkspaceRestoredWarning) Error() string { return e.Message }
 
 type workspaceTrashMetadata struct {
 	Name         string
@@ -94,10 +99,29 @@ func (s *Library) ListWorkspaceTrash(root string) ([]WorkspaceTrashItem, error) 
 		if name == "" {
 			name = filepath.Base(metadata.OriginalPath)
 		}
-		items = append(items, WorkspaceTrashItem{Path: filepath.Join(workspaceTrashDir, entry.Name()), Name: name, OriginalPath: metadata.OriginalPath, DeletedAt: metadata.DeletedAt.UTC().Format(time.RFC3339Nano)})
+		state := "ready"
+		if metadata.Purging {
+			state = "purging"
+		} else if errors.Is(err, os.ErrNotExist) {
+			state = "missing"
+		}
+		snapshotPath := ""
+		if state != "ready" && validTrashSnapshot(metadata.Snapshot) {
+			candidate := filepath.Join(s.snapshots, "workspace-recovery", metadata.Snapshot)
+			if info, err := os.Stat(candidate); err == nil && info.Mode().IsRegular() {
+				snapshotPath = candidate
+			}
+		}
+		items = append(items, WorkspaceTrashItem{Path: filepath.Join(workspaceTrashDir, entry.Name()), Name: name, OriginalPath: metadata.OriginalPath, DeletedAt: metadata.DeletedAt.UTC().Format(time.RFC3339Nano), State: state, SnapshotPath: snapshotPath})
 	}
 	sort.Slice(items, func(i, j int) bool { return items[i].DeletedAt > items[j].DeletedAt })
 	return items, nil
+}
+
+func validTrashSnapshot(name string) bool {
+	id := strings.TrimSuffix(name, ".zip")
+	_, err := uuid.Parse(id)
+	return err == nil && name == id+".zip"
 }
 
 func (s *Library) manageTrash(ctx context.Context, base, path, action string) (string, error) {
@@ -127,8 +151,7 @@ func (s *Library) manageTrash(ctx context.Context, base, path, action string) (s
 		return "", workspaceInvalid("回收站记录无效，请检查原目录")
 	}
 	if metadata.Snapshot != "" {
-		id := strings.TrimSuffix(metadata.Snapshot, ".zip")
-		if _, err := uuid.Parse(id); err != nil || metadata.Snapshot != id+".zip" {
+		if !validTrashSnapshot(metadata.Snapshot) {
 			return "", workspaceInvalid("回收站快照记录无效")
 		}
 	}
@@ -180,21 +203,21 @@ func (s *Library) manageTrash(ctx context.Context, base, path, action string) (s
 		if metadata.Link.SkillID != "" {
 			metadata.Link.Directory = original
 			if err := s.store.PutWorkspaceLink(ctx, metadata.Link); err != nil {
-				return "", workspaceInvalid("文件已恢复，但关联恢复失败，请重新关联")
+				return original, &WorkspaceRestoredWarning{Message: "文件已恢复，但技能库关联恢复失败，请重新关联；回收站记录保留。"}
 			}
 		}
 	}
 	if metadata.Snapshot != "" {
 		if err := os.Remove(filepath.Join(s.snapshots, "workspace-recovery", metadata.Snapshot)); err != nil && !errors.Is(err, os.ErrNotExist) {
 			if action == "restore" {
-				return "", workspaceInvalid("文件已恢复，但快照清理失败；可在回收站重试清理")
+				return original, &WorkspaceRestoredWarning{Message: "文件已恢复，但快照清理失败；可在回收站清理记录。"}
 			}
 			return "", err
 		}
 	}
 	if err := os.RemoveAll(recovery); err != nil {
 		if action == "restore" {
-			return "", workspaceInvalid("文件已恢复，但回收站记录清理失败")
+			return original, &WorkspaceRestoredWarning{Message: fmt.Sprintf("文件已恢复，但回收站目录清理失败，请检查 %s。", recovery)}
 		}
 		return "", err
 	}

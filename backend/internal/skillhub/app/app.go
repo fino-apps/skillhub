@@ -961,6 +961,10 @@ func (s skillhubServer) ManageWorkspaceSkill(ctx context.Context, in *pb.ManageW
 
 	directory, err := s.library.ManageWorkspaceSkill(ctx, in.GetAction(), in.GetDirectory(), in.GetName(), in.GetDescription(), in.GetSkillId(), in.GetVersionId(), in.GetPath(), in.GetExpectedDigest())
 	if err != nil {
+		var warning *service.WorkspaceRestoredWarning
+		if errors.As(err, &warning) {
+			return &pb.ManageWorkspaceSkillResponse{Directory: directory, Warning: warning.Message}, nil
+		}
 		return nil, rpcError(ctx, "ManageWorkspaceSkill", err)
 	}
 
@@ -982,7 +986,7 @@ func (s skillhubServer) ListWorkspaceTrash(ctx context.Context, in *pb.ListWorks
 
 	response := &pb.ListWorkspaceTrashResponse{}
 	for _, item := range items {
-		response.Items = append(response.Items, &pb.WorkspaceTrashItem{Path: item.Path, Name: item.Name, OriginalPath: item.OriginalPath, DeletedAt: item.DeletedAt})
+		response.Items = append(response.Items, &pb.WorkspaceTrashItem{Path: item.Path, Name: item.Name, OriginalPath: item.OriginalPath, DeletedAt: item.DeletedAt, State: item.State, SnapshotPath: item.SnapshotPath})
 	}
 	return response, nil
 }
