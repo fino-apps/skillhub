@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { commitWorkspaceImport, compareSkills, getWorkspaceLink, previewWorkspaceImport, setWorkspaceLink } from "@/generated/api-client";
-import { CompareResults, type Change } from "./compare-panel";
+import { CompareResults, CompareSnapshot, type Change } from "./compare-panel";
 import { fetchAllSkills, libraryNavigation, message, type Skill } from "./library-api";
 import { Dialog } from "./skill-ui";
 
@@ -23,7 +23,7 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
   const [busy, setBusy] = useState(false);
   const [allSkills, setAllSkills] = useState<Skill[] | null>(null);
   const [skillsError, setSkillsError] = useState("");
-  const [comparison, setComparison] = useState<{ key: string; changes?: Change[]; error?: string } | null>(null);
+  const [comparison, setComparison] = useState<{ key: string; changes?: Change[]; leftDigest?: string; rightDigest?: string; error?: string } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -67,8 +67,8 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
     const key = `${row.directory}\n${candidate.skillId}`;
     setComparison({ key });
     try {
-      const result = await compareSkills<{ files?: Change[] }>({ left: { versionId: candidate.defaultVersionId }, right: { localPath: row.directory } });
-      setComparison((current) => current?.key === key ? { key, changes: result.files ?? [] } : current);
+      const result = await compareSkills<{ files?: Change[]; leftDigest?: string; rightDigest?: string }>({ left: { versionId: candidate.defaultVersionId }, right: { localPath: row.directory } });
+      setComparison((current) => current?.key === key ? { key, changes: result.files ?? [], leftDigest: result.leftDigest, rightDigest: result.rightDigest } : current);
     } catch (error) { setComparison((current) => current?.key === key ? { key, error: message(error) } : current); }
   }
 
@@ -120,8 +120,14 @@ export default function WorkspaceImport({ directories, onClose, onComplete }: Pr
         {row.preview && !row.done && <>
           {(row.preview.candidates ?? []).map((candidate) => <div className="workspace-import-candidate" key={candidate.skillId}>
             <div><Link to={`/skills/${candidate.skillId}`} target="_blank" rel="noreferrer">{candidate.name}</Link><span> · {candidate.matchingVersionId ? candidate.snapshotAvailable ? "内容相同" : "内容相同，快照缺失或损坏" : candidate.sameSource ? "来源相同，内容有差异" : "名称相同，待确认"}</span>{candidate.source && <small>{candidate.source}</small>}</div>
-            {candidate.defaultVersionId && !candidate.matchingVersionId && <button type="button" className="skillhub-text-button" disabled={busy} onClick={() => void compare(row, candidate)}>比对</button>}
-            {comparison?.key === `${row.directory}\n${candidate.skillId}` && <div className="workspace-import-comparison">{comparison.error ? <p role="alert">{comparison.error}</p> : comparison.changes ? comparison.changes.length ? <CompareResults files={comparison.changes} /> : <p>内容相同。</p> : <p role="status">正在比对…</p>}</div>}
+            {candidate.defaultVersionId && !candidate.matchingVersionId && <button type="button" className="skillhub-text-button" disabled={busy} onClick={() => void compare(row, candidate)}>查看差异</button>}
+            {comparison?.key === `${row.directory}\n${candidate.skillId}` && <div className="workspace-import-comparison">{comparison.error ? <p role="alert">{comparison.error}</p> : comparison.changes ? comparison.changes.length ? <>
+              <div className="workspace-compare-sources">
+                <CompareSnapshot label="技能库默认版本" digest={comparison.leftDigest} />
+                <CompareSnapshot label="当前工作区" digest={comparison.rightDigest} />
+              </div>
+              <p className="skillhub-hint">删除：技能库默认版本 · 新增：当前工作区</p><CompareResults files={comparison.changes} />
+            </> : <p>内容相同。</p> : <p role="status">正在比较…</p>}</div>}
           </div>)}
           <label>处理方式<select value={row.choice.startsWith("other:") ? "other" : row.choice} disabled={busy || !!row.error} onChange={(event) => {
             const choice = event.target.value === "other" ? "other:" : event.target.value;

@@ -24,11 +24,13 @@ export default function DiscoveryCompare({ source, commit, candidates, onClose }
   }
 
   const options = candidates.map((candidate, index) => <option value={index} key={`${candidate.path}:${index}`}>{candidate.path || "仓库根目录"}</option>);
-  return <Dialog title="比较候选目录" onClose={onClose} disableClose={busy}>
+  return <Dialog title="查看候选目录差异" onClose={onClose} disableClose={busy}>
     <div className="workspace-import">
-      <p className="skillhub-hint">比较固定 commit 的两个目录；该操作会读取仓库文件，不会收录技能。</p>
-      <label>左侧目录<select value={left} disabled={busy} onChange={(event) => { setLeft(event.target.value); setFiles(null); }}>{options}</select></label>
-      <label>右侧目录<select value={right} disabled={busy} onChange={(event) => { setRight(event.target.value); setFiles(null); }}>{options}</select></label>
+      <div className="workspace-compare-sources">
+        <label className="workspace-compare-source">基准目录<select value={left} disabled={busy} onChange={(event) => { setLeft(event.target.value); setFiles(null); setError(""); }}>{options}</select></label>
+        <label className="workspace-compare-source">对比目录<select value={right} disabled={busy} onChange={(event) => { setRight(event.target.value); setFiles(null); setError(""); }}>{options}</select></label>
+      </div>
+      <p className="skillhub-hint">固定 commit：<code title={commit}>{commit.slice(0, 8)}</code> · 删除：基准目录 · 新增：对比目录</p>
       <button type="button" disabled={busy || left === right} onClick={() => void compare()}>{busy ? "正在比较…" : "比较文件差异"}</button>
       {error && <p className="skillhub-alert" role="alert">{error}</p>}
       {files && <CompareResults files={files} />}

@@ -208,7 +208,7 @@ function Detail({ skillId }: { skillId: string }) {
               <button type="button" className="secondary" onClick={() => setPanel({ kind: "update", source: updateSource })}>
                 {updateSource === "github" ? "检查更新" : "保存新版本"}
               </button>
-              {canCompare && <button type="button" className="secondary" disabled={busy} onClick={() => setPanel({ kind: "compare" })}>比对</button>}
+              {canCompare && <button type="button" className="secondary" disabled={busy} onClick={() => setPanel({ kind: "compare" })}>查看差异</button>}
               <Menu label="版本更多操作">
                 {updateSource === "github" && <button type="button" onClick={() => setPanel({ kind: "update", source: "folder" })}>从文件夹保存版本</button>}
                 <button type="button" onClick={() => setPanel({ kind: "zip" })}>从 ZIP 保存版本</button>
@@ -270,7 +270,7 @@ function Detail({ skillId }: { skillId: string }) {
           saved();
         }} /></Suspense>
       </Dialog>}
-      {panel?.kind === "compare" && <Dialog title="比对 Skill" onClose={() => setPanel(null)}>
+      {panel?.kind === "compare" && <Dialog title="查看版本差异" onClose={() => setPanel(null)}>
         <ComparePanel skill={skill} versions={versions} candidate={view?.available ? view.id : undefined} />
       </Dialog>}
     </>}

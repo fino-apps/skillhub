@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { compareSkills, createVersion, previewImport } from "@/generated/api-client";
-import { CompareResults, type Change } from "./compare-panel";
+import { CompareResults, CompareSnapshot, type Change } from "./compare-panel";
 import { backendDirectoryLabel, canPickDirectory, message, pickDirectory, type Skill } from "./library-api";
 import { Failure } from "./skill-ui";
-import type { SkillVersion } from "./skill-version";
+import { versionDigest, type SkillVersion } from "./skill-version";
 
 type Preview = { commit?: string; digest?: string; changes?: Change[] };
 
@@ -98,7 +98,14 @@ export default function VersionPanel({ skill, from, onSaved }: {
           setError("");
         }}>{from === "folder" ? "更换目录" : "更换版本来源"}</button>
       </div>
-      {preview.changes && <CompareResults files={preview.changes} widePreview />}
+      {preview.changes && <>
+        <div className="workspace-compare-sources">
+          <CompareSnapshot label="技能库默认版本" digest={skill.defaultVersion && versionDigest(skill.defaultVersion)} />
+          <CompareSnapshot label={from === "folder" ? backendDirectoryLabel : "GitHub 版本"} digest={from === "folder" ? preview.digest : preview.commit} />
+        </div>
+        <p className="skillhub-hint">删除：技能库默认版本 · 新增：{from === "folder" ? backendDirectoryLabel : "GitHub 版本"}</p>
+        <CompareResults files={preview.changes} />
+      </>}
       {preview.commit && preview.commit === skill.defaultVersion?.commitSha && <p>此 commit 已收录。</p>}
       <fieldset className="skill-fields" disabled={!!busy}>
         <label>版本备注<input value={notes} maxLength={4096} onChange={(event) => setNotes(event.target.value)} /></label>

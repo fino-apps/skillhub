@@ -6,6 +6,12 @@ import { backendDirectoryLabel, canPickDirectory, fetchAllSkills, fetchAllVersio
 type Source = { skillId: string; versionId: string; path: string };
 export type Change = { path: string; kind: string; binary?: boolean; leftText?: string; rightText?: string; detail?: string };
 
+export function CompareSnapshot({ label, digest, versions = [], loading = false }: { label: string; digest?: string; versions?: SkillVersion[]; loading?: boolean }) {
+  return <div className="workspace-compare-source"><span>{label}</span><div className="workspace-compare-current">{digest
+    ? <code title={digest}>{shortVersion({ id: "", contentDigest: digest }, versions)}</code>
+    : <span>{loading ? "正在比较…" : "摘要不可用"}</span>}</div></div>;
+}
+
 function LocalSource({ path, onChange }: { path: string; onChange: (path: string) => void }) {
   const [found, setFound] = useState<Candidate[]>([]);
   const [base, setBase] = useState("");
@@ -53,7 +59,7 @@ function VersionSelect({ skill, versions, value, onChange }: {
 }) {
   return <label>版本<select value={value} onChange={(event) => onChange(event.target.value)}>
     <option value="" disabled={!skill.defaultVersion?.available}>
-      {skill.defaultVersion?.available ? "默认版本" : "默认版本不可用"}
+      {skill.defaultVersion?.available ? `默认版本 · ${shortVersion(skill.defaultVersion, versions)}` : "默认版本不可用"}
     </option>
     {versions.filter((version) => version.available && version.id !== skill.defaultVersion?.id).map((version) =>
       <option key={version.id} value={version.id}>{versionLabel(version)} · {shortVersion(version, versions)}</option>,
@@ -138,7 +144,7 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
     <form onSubmit={submit}>
       <div className="compare-sources">
         <fieldset className="compare-source" disabled={busy}>
-          <legend>基准 · {skill.name}</legend>
+          <legend>基准版本 · {skill.name}</legend>
           <VersionSelect skill={skill} versions={versions} value={left} onChange={(value) => {
             setLeft(value);
             setChanges(null);
@@ -170,11 +176,11 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
       <button type="submit" disabled={busy || !canSubmit}>{busy ? "比对中…" : "开始比对"}</button>
     </form>
     {error && <p className="intake-error" role="alert">{error}</p>}
-    {changes && <CompareResults files={changes} />}
+    {changes && <><p className="skillhub-hint">删除：基准版本 · 新增：对比对象</p><CompareResults files={changes} /></>}
   </div>;
 }
 
-export function CompareResults({ files, widePreview = false, allowLineWrap = false }: { files: Change[]; widePreview?: boolean; allowLineWrap?: boolean }) {
+export function CompareResults({ files }: { files: Change[] }) {
   const [selectedPath, setSelectedPath] = useState(files[0]?.path ?? "");
   const [dark, setDark] = useState(document.documentElement.dataset.theme === "dark");
   const [showFullFile, setShowFullFile] = useState(false);
@@ -186,24 +192,16 @@ export function CompareResults({ files, widePreview = false, allowLineWrap = fal
     return () => observer.disconnect();
   }, []);
 
-  if (!files.length) return <p className="skillhub-empty">两个 Skill 内容一致。</p>;
+  if (!files.length) return <p className="skillhub-empty">内容一致。</p>;
   const selected = files.find((file) => file.path === selectedPath) ?? files[0];
   const hasTextDiff = !selected.binary && (selected.leftText !== undefined || selected.rightText !== undefined || !selected.detail);
-  return <div className={widePreview ? "compare-results compare-results-wide" : "compare-results"}>
-    {widePreview ? <div className="compare-preview-toolbar">
-      {files.length === 1
-        ? <code title={selected.path}>{selected.path}</code>
-        : <select aria-label="差异文件" value={selected.path} onChange={(event) => setSelectedPath(event.target.value)}>
-          {files.map((file) => <option key={file.path} value={file.path}>{file.path}</option>)}
-        </select>}
-      {hasTextDiff && <button type="button" className="skillhub-text-button" aria-pressed={showFullFile}
-        onClick={() => setShowFullFile((value) => !value)}>显示完整文件</button>}
-    </div> : <div className="compare-files">
+  return <div className="compare-results">
+    <div className="compare-files">
       {files.map((file) => <button type="button" key={file.path} className={selected.path === file.path ? "is-selected" : ""} aria-pressed={selected.path === file.path}
         onClick={() => setSelectedPath(file.path)}><span>{file.kind.endsWith("ADDED") ? "+" : file.kind.endsWith("DELETED") ? "−" : "~"}</span>{file.path}</button>)}
-    </div>}
+    </div>
     <div className="compare-content" key={selected.path} tabIndex={0} role="region" aria-label={`${selected.path} 的差异`}>
-      {allowLineWrap && hasTextDiff && <div className="compare-content-toolbar"><button type="button" className="skillhub-text-button" aria-pressed={wrapLines} onClick={() => setWrapLines((value) => !value)}>自动换行</button></div>}
+      {hasTextDiff && <div className="compare-content-toolbar"><button type="button" className="skillhub-text-button" aria-pressed={showFullFile} onClick={() => setShowFullFile((value) => !value)}>显示完整文件</button><button type="button" className="skillhub-text-button" aria-pressed={wrapLines} onClick={() => setWrapLines((value) => !value)}>自动换行</button></div>}
       {selected.detail && <p>{selected.detail}</p>}
       {selected.binary && <p>二进制文件已变化。</p>}
       {hasTextDiff && <ReactDiffViewer oldValue={selected.leftText ?? ""} newValue={selected.rightText ?? ""}

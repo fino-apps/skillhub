@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { applyWorkspaceVersion, compareSkills, deleteWorkspaceLink, getWorkspaceLink, saveWorkspaceVersion } from "@/generated/api-client";
-import { CompareResults, type Change } from "./compare-panel";
+import { CompareResults, CompareSnapshot, type Change } from "./compare-panel";
 import { fetchAllVersions, libraryNavigation, message } from "./library-api";
 import { shortVersion, versionDigest, versionLabel, type SkillVersion } from "./skill-version";
 import { Dialog, Menu, OperationFeedback } from "./skill-ui";
@@ -112,14 +112,14 @@ export default function WorkspaceLink({ directory, revision, onCollect, onUpdate
       <div className="workspace-link-compare">
       {error && <p className="skillhub-alert" role="alert"><span>{error}。{comparePhase === "compare" ? "请重试或选择其他版本。" : "请刷新状态后重试；如已开始应用，可在后端快照目录的 workspace-recovery 中查找原文件快照。"}</span>{comparePhase === "compare" && <button type="button" className="skillhub-text-button" onClick={() => void compare(selected)}>重试</button>}</p>}
       <div className="workspace-compare-sources">
-        <div className="workspace-compare-source"><span>当前工作区</span><div className="workspace-compare-current">{comparison?.leftDigest ? <code title={comparison.leftDigest}>{shortVersion({ id: "", contentDigest: comparison.leftDigest }, versions ?? [])}</code> : <span>{busy ? "正在比较…" : "摘要不可用"}</span>}</div></div>
+        <CompareSnapshot label="当前工作区" digest={comparison?.leftDigest} versions={versions ?? []} loading={busy} />
         <label className="workspace-compare-source">技能库版本<select value={selected} disabled={busy} onChange={(event) => void compare(event.target.value)}>
           {(versions ?? []).filter((version) => version.available).map((version) => <option key={version.id} value={version.id}>{version.id === status?.targetVersionId ? "默认版本 · " : ""}{shortVersion(version, versions ?? [])} · {versionLabel(version)}</option>)}
         </select></label>
       </div>
       <p className="skillhub-hint">删除：当前工作区 · 新增：技能库版本</p>
       {busy && <p role="status">{comparePhase === "compare" ? "正在比较…" : "正在应用…"}</p>}
-      {comparison && (comparison.files?.length ? <CompareResults files={comparison.files} allowLineWrap /> : <p role="status">当前工作区与所选版本内容一致。</p>)}
+      {comparison && (comparison.files?.length ? <CompareResults files={comparison.files} /> : <p role="status">当前工作区与所选版本内容一致。</p>)}
       <div className="workspace-link-actions workspace-compare-actions">
         {comparison && !!comparison.files?.length && <p className="workspace-compare-notice">应用会覆盖或删除差异中列出的工作区文件，原内容会保存为恢复快照。</p>}
         <button type="button" disabled={busy || !comparison?.leftDigest || !comparison.files?.length} onClick={() => void apply()}>应用到工作区</button>
