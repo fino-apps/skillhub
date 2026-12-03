@@ -80,7 +80,7 @@ export default function WorkspaceSkillDetail() {
   const skillInfo = <aside className="skill-detail-sidebar" aria-label="技能信息">
     <h2>技能信息</h2>
     <dl className="skill-facts">
-      <dt>工作区</dt><dd>{workspace?.name || "工作区"} <span className="skill-info-badge">{scope}</span></dd>
+      <dt className="skill-fact-primary">工作区</dt><dd className="skill-fact-primary">{workspace?.name || "工作区"} <span className="skill-info-badge">{scope}</span></dd>
       <dt>技能目录</dt><dd><code>{directory}</code></dd>
       {skill?.files && <><dt>文件</dt><dd>{skill.files.length} 个</dd></>}
     </dl>
@@ -95,12 +95,12 @@ export default function WorkspaceSkillDetail() {
       <div className="skillhub-heading skill-detail-heading"><div className="skill-identity"><h1>{skill.name}</h1>
         {description && <SkillDescription key={description} description={description} />}
       </div><div className="workspace-detail-status"><span>{linkStatus}</span><button type="button" className="skillhub-text-button" onClick={() => switchTab(true)}>查看版本</button></div></div>
-      <div className="skill-detail-compact-meta" aria-label="当前技能信息"><span>{workspace?.name || "工作区"} · {scope}</span></div>
-      <div className={`skill-detail-layout${linkTab ? " is-versions" : ""}`}><div className="skill-detail-main">
-        <nav className="skill-tabs" aria-label="Skill 详情">
+      {!linkTab && <div className="skill-detail-compact-meta" aria-label="当前技能信息"><span>{workspace?.name || "工作区"} · {scope}</span></div>}
+      <nav className="skill-tabs" aria-label="Skill 详情">
           <button type="button" aria-pressed={!linkTab} onClick={() => switchTab(false)}>内容</button>
           <button type="button" aria-pressed={linkTab} onClick={() => switchTab(true)}>版本</button>
-        </nav>
+      </nav>
+      <div className={`skill-detail-layout${linkTab ? " is-versions" : ""}`}><div className="skill-detail-main">
         <div hidden={linkTab}><SkillContent key={`${directory}:${contentRevision}`} skillId="" versionId="" available description={description} workspaceDirectory={directory} sidebar={skillInfo} /></div>
         <div hidden={!linkTab}><WorkspaceLink directory={directory} revision={revision + libraryRevision} onCollect={() => setCollecting(true)} onUpdated={() => { setRevision((value) => value + 1); setContentRevision((value) => value + 1); }} onStatus={setLinkStatus} /></div>
       </div>{linkTab && skillInfo}</div>

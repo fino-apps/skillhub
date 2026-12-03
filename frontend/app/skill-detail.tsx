@@ -131,8 +131,10 @@ function Detail({ skillId }: { skillId: string }) {
   const repository = skill?.repositoryUrl?.trim() ?? "";
   const versionRepository = view?.upstreamRepository || (view?.commitSha ? repository : "");
   const versionPath = view?.upstreamRepository ? view.upstreamPath : view?.commitSha ? skill?.repositoryPath : "";
-  const hasAdditionalFacts = (repository && repository !== url) || skill?.repositoryPath || skill?.localPath ||
-    versionRepository || view?.upstreamCommit || view?.commitSha || skill?.category || skill?.tags?.length || skill?.importKind || skill?.notes;
+  const showRepository = repository && repository !== url;
+  const showVersionSource = versionRepository && (versionRepository !== repository || (versionPath || "") !== (skill?.repositoryPath || ""));
+  const hasAdditionalFacts = showRepository || skill?.repositoryPath || skill?.localPath ||
+    showVersionSource || view?.upstreamCommit || view?.commitSha || skill?.category || skill?.tags?.length || skill?.importKind || skill?.notes || view?.createTime;
   const skillInfo = skill && <aside className={`skill-detail-sidebar${hasAdditionalFacts ? "" : " is-primary-only"}`} aria-label="技能信息">
           <h2>技能信息</h2>
           <dl className="skill-facts">
@@ -143,12 +145,12 @@ function Detail({ skillId }: { skillId: string }) {
             <dt className="skill-fact-primary">来源</dt><dd className="skill-fact-primary">{url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}</dd>
             {skill.importKind && sourceNames[skill.importKind] && <><dt>导入方式</dt><dd><span className="skill-info-badge">{sourceNames[skill.importKind]}</span></dd></>}
             {view?.createTime && <><dt>版本创建</dt><dd><time dateTime={view.createTime}>{versionLabel(view)}</time></dd></>}
-            {repository && <><dt>绑定仓库</dt><dd>{isWebURL(repository)
+            {showRepository && <><dt>绑定仓库</dt><dd>{isWebURL(repository)
               ? <a href={repository} target="_blank" rel="noreferrer">{repository.replace(/^https?:\/\//i, "")}</a>
               : repository}</dd></>}
             {skill.repositoryPath && <><dt>仓库内目录</dt><dd><code>{skill.repositoryPath}</code></dd></>}
             {skill.localPath && <><dt>绑定目录</dt><dd><code>{skill.localPath}</code></dd></>}
-            {versionRepository && <><dt>版本来源</dt><dd>{isWebURL(versionRepository)
+            {showVersionSource && <><dt>版本来源</dt><dd>{isWebURL(versionRepository)
               ? <a href={versionRepository} target="_blank" rel="noreferrer">{versionRepository.replace(/^https?:\/\//i, "")}</a>
               : versionRepository}{versionPath && <code> · {versionPath}</code>}</dd></>}
             {(view?.upstreamCommit || view?.commitSha) && <><dt>版本 Commit</dt><dd><code>{view.upstreamCommit || view.commitSha}</code></dd></>}
@@ -188,16 +190,16 @@ function Detail({ skillId }: { skillId: string }) {
         </div>
       </div>
       {panel?.kind !== "export" && <OperationFeedback {...operation} floating />}
-      <div className="skill-detail-compact-meta" aria-label="当前技能信息">
+      {!versionsTab && <div className="skill-detail-compact-meta" aria-label="当前技能信息">
         {view && <span>{view.id === skill.defaultVersion?.id ? "默认版本" : "历史版本"} <code title={versionDigest(view)}>{shortVersion(view, versions)}</code></span>}
         <span>{url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}</span>
-      </div>
-      <div className={`skill-detail-layout${versionsTab ? " is-versions" : ""}`}>
-        <div className="skill-detail-main">
-          <nav className="skill-tabs" aria-label="Skill 详情">
+      </div>}
+      <nav className="skill-tabs" aria-label="Skill 详情">
             <button type="button" aria-pressed={!versionsTab} onClick={() => { if (versionsTab) { saveTabScroll(); routeValue("tab", ""); } }}>内容</button>
             <button type="button" aria-pressed={versionsTab} onClick={() => { if (!versionsTab) { saveTabScroll(); routeValue("tab", "versions"); } }}>版本</button>
-          </nav>
+      </nav>
+      <div className={`skill-detail-layout${versionsTab ? " is-versions" : ""}`}>
+        <div className="skill-detail-main">
           <div hidden={versionsTab}>{view
             ? <SkillContent key={view.id} skillId={skillId} versionId={view.id} available={!!view.available} description={description} sidebar={skillInfo} />
             : <><p className="skillhub-empty">暂无版本</p>{skillInfo}</>}</div>
