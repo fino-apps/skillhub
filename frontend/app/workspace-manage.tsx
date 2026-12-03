@@ -5,7 +5,7 @@ import { Dialog, Menu, OperationFeedback } from "./skill-ui";
 import { Link } from "react-router-dom";
 
 type Status = { linked?: boolean; state?: string; workspaceDigest?: string };
-const statusLabels: Record<string, string> = { equal: "已保存", workspace_changed: "有修改", target_changed: "与默认版本不同", both_changed: "两边有变化", no_base: "待比较", unavailable: "状态不可用" };
+const statusLabels: Record<string, string> = { workspace_changed: "有修改", target_changed: "有修改", both_changed: "有修改", no_base: "待比较", unavailable: "状态不可用" };
 
 export function WorkspaceSkillActions({ root, path, name, workspaceId, revision, onCollect, onRemoved }: { root: string; path: string; name: string; workspaceId: string; revision: number; onCollect: () => void; onRemoved: (recovery: string, name: string) => void }) {
   const [status, setStatus] = useState<Status | null>(null);
@@ -26,8 +26,8 @@ export function WorkspaceSkillActions({ root, path, name, workspaceId, revision,
     finally { setBusy(false); }
   }
   return <div className="workspace-row-actions">
-    <span className="workspace-row-status" title={error || undefined}>{error || (!status ? "检查中…" : !status.linked ? "未保存" : statusLabels[status.state || ""] || "待查看")}</span>
-    {status && !status.linked && <button className="skillhub-text-button" type="button" onClick={onCollect}>保存</button>}
+    {(error || !status || status.linked) && <span className="workspace-row-status" title={error || undefined}>{error || (!status ? "检查中…" : status.state === "equal" ? <><span aria-hidden="true">✓ </span>已保存</> : statusLabels[status.state || ""] || "待查看")}</span>}
+    {status && !status.linked && <button className="skillhub-text-button" type="button" onClick={onCollect}>保存到技能库</button>}
     {status?.linked && status.state !== "equal" && <Link className="skillhub-text-button" to={`/workspace/skill?${new URLSearchParams({ workspace: workspaceId, path, tab: "versions" })}`}>查看差异</Link>}
     <Menu label={`${name} 更多操作`}><button className="skill-danger" type="button" disabled={busy || !status?.workspaceDigest || path === "."} onClick={() => { setError(""); setConfirmDelete(true); }}>删除</button></Menu>
     {confirmDelete && <Dialog title={`删除「${name}」？`} compact disableClose={busy} onClose={() => setConfirmDelete(false)}>

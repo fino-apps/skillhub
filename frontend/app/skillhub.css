@@ -646,7 +646,7 @@
 .workspace-import-actions button { padding-inline: 14px; }
 .workspace-skill-table thead th:first-child { width: 42px; }
 .workspace-skill-table thead th:nth-child(3) { width: 22%; }
-.workspace-skill-table thead th:last-child { width: 170px; }
+.workspace-skill-table thead th:last-child { width: 220px; }
 .workspace-filter-bar { margin-top: 8px; }
 .workspace-mobile-select-all { display: none; }
 .workspace-scan-time { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -726,6 +726,7 @@
   .workspace-table-wrap .workspace-skill-table td:nth-child(2)::before { content: none; }
   .workspace-table-wrap .workspace-skill-table td:nth-child(3) { grid-column: 2 / 4; grid-row: 2; }
   .workspace-table-wrap .workspace-skill-table td:nth-child(3)::before { content: "目录："; }
+  .workspace-table-wrap .workspace-skill-table td:nth-child(4) { grid-column: 2 / 4; grid-row: 3; }
 }
 
 /* File and Markdown code previews */
@@ -821,8 +822,8 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
   .workspace-version-apply { grid-column: 2; grid-row: 1 / 3; }
 }
 
-.workspace-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.workspace-row-status { color: var(--muted); font-size: 13px; }
+.workspace-row-actions { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.workspace-row-status { min-width: 0; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; }
 .workspace-delete-confirm { display: grid; gap: 14px; }
 .workspace-delete-confirm p { margin: 0; overflow-wrap: anywhere; }
 .workspace-trash { display: grid; gap: 14px; }
