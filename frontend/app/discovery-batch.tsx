@@ -177,7 +177,6 @@ export default function DiscoveryBatch({ skills, saved, onClose, onComplete }: {
       </section>)}</div>
       <div className="workspace-import-actions">
         {busy ? <button type="button" className="secondary" onClick={() => controller.current?.abort()}>停止</button> : <>
-          <button type="button" className="secondary" onClick={onClose}>关闭</button>
           {pendingScans > 0 && <button type="button" className="secondary" disabled={reconcileState !== "ready"} onClick={() => void scan()}>扫描或重试 {pendingScans} 个仓库</button>}
           <button type="button" disabled={!actionable || reconcileState !== "ready"} onClick={() => void commit()}>收录或重试已选择的 {actionable} 项</button>
         </>}

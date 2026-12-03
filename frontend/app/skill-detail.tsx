@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import { deleteSkill, deleteVersion, getSkill, listFacets, repairVersion, setDefaultVersion } from "@/generated/api-client";
 import { isDesktop } from "@/lib/config";
-import ComparePanel from "./compare-panel";
+import ComparePanel, { VersionCompare } from "./compare-panel";
 import InstallCommand from "./install-command";
 import { UploadIntake } from "./local-intake";
 import SkillContent from "./skill-content";
@@ -22,7 +22,7 @@ const VersionPanel = lazy(() => import("./version-panel"));
 
 type Panel =
   | { kind: "metadata" | "compare" | "zip" | "merge" | "workspace" }
-  | { kind: "export" | "install"; version: SkillVersion }
+  | { kind: "export" | "install" | "version-compare"; version: SkillVersion }
   | { kind: "update"; source: "github" | "folder" };
 
 export default function SkillDetail() {
@@ -207,12 +207,12 @@ function Detail({ skillId }: { skillId: string }) {
             <div className="workspace-link-heading"><div><h2>技能库版本<span className="workspace-version-count">{versions.length} 个</span></h2></div>
             <div className="library-actions workspace-link-toolbar">
               <button type="button" className="secondary" onClick={() => setPanel({ kind: "update", source: updateSource })}>
-                {updateSource === "github" ? "检查更新" : "保存新版本"}
+                {updateSource === "github" ? "检查更新" : "导入版本"}
               </button>
-              {canCompare && <button type="button" className="secondary" disabled={busy} onClick={() => setPanel({ kind: "compare" })}>查看差异</button>}
               <Menu label="版本更多操作">
-                {updateSource === "github" && <button type="button" onClick={() => setPanel({ kind: "update", source: "folder" })}>从文件夹保存版本</button>}
-                <button type="button" onClick={() => setPanel({ kind: "zip" })}>从 ZIP 保存版本</button>
+                {canCompare && <button type="button" disabled={busy} onClick={() => setPanel({ kind: "compare" })}>比较版本</button>}
+                {updateSource === "github" && <button type="button" onClick={() => setPanel({ kind: "update", source: "folder" })}>从文件夹导入</button>}
+                <button type="button" onClick={() => setPanel({ kind: "zip" })}>从 ZIP 导入</button>
               </Menu>
             </div></div>
             <div className="workspace-versions">
@@ -236,8 +236,11 @@ function Detail({ skillId }: { skillId: string }) {
                   {version.notes && <p>{version.notes}</p>}</div>
                   <time className="workspace-version-time" dateTime={version.createTime}>{versionLabel(version)}</time>
                   {!isDefault && <div className="workspace-version-apply version-row-actions">
-                    {version.available && <button type="button" className="skillhub-text-button" aria-label={`将版本 ${shortVersion(version, versions)} 设为默认`} disabled={busy} onClick={() => makeDefault(version)}>设为默认</button>}
-                    <button type="button" className="skillhub-text-button skill-danger" aria-label={`删除版本 ${shortVersion(version, versions)}`} disabled={busy} onClick={() => removeVersion(version)}>删除</button>
+                    {version.available && skill.defaultVersion?.available && <button type="button" className="skillhub-text-button" aria-label={`查看默认版本与版本 ${shortVersion(version, versions)} 的差异`} disabled={busy} onClick={() => setPanel({ kind: "version-compare", version })}>查看差异</button>}
+                    <Menu label={`版本 ${shortVersion(version, versions)} 更多操作`}>
+                      {version.available && <button type="button" disabled={busy} onClick={() => makeDefault(version)}>设为默认</button>}
+                      <button type="button" className="skill-danger" disabled={busy} onClick={() => removeVersion(version)}>删除</button>
+                    </Menu>
                   </div>}
                 </li>;
               })}
@@ -261,10 +264,10 @@ function Detail({ skillId }: { skillId: string }) {
       </Dialog>}
       {panel?.kind === "export" && <ExportVersionDialog skillId={skillId} versionId={panel.version.id} operation={operation} onClose={() => setPanel(null)} />}
       {panel?.kind === "workspace" && skill.defaultVersion && <WorkspaceInstall skillId={skillId} skillName={skill.name} versionId={skill.defaultVersion.id} onClose={() => setPanel(null)} onAdded={(name) => { setPanel(null); operation.setNotice(`已添加到「${name}」。`); }} />}
-      {panel?.kind === "zip" && <Dialog title="从 ZIP 保存版本" compact onClose={() => setPanel(null)}>
+      {panel?.kind === "zip" && <Dialog title="从 ZIP 导入" compact onClose={() => setPanel(null)}>
         <UploadIntake skillId={skillId} onComplete={(result, pending) => { if (!pending && !result.failures?.length) saved(); else reload(); }} />
       </Dialog>}
-      {panel?.kind === "update" && <Dialog title={panel.source === "github" ? "检查更新" : "保存新版本"}
+      {panel?.kind === "update" && <Dialog title={panel.source === "github" ? "检查更新" : "导入版本"}
         className="skill-workflow-dialog" onClose={() => setPanel(null)}>
         <Suspense fallback={<p>加载中…</p>}><VersionPanel skill={skill} from={panel.source} onSaved={(version) => {
           routeValue("version", version.id);
@@ -273,6 +276,9 @@ function Detail({ skillId }: { skillId: string }) {
       </Dialog>}
       {panel?.kind === "compare" && <Dialog title="查看版本差异" onClose={() => setPanel(null)}>
         <ComparePanel skill={skill} versions={versions} candidate={view?.available ? view.id : undefined} />
+      </Dialog>}
+      {panel?.kind === "version-compare" && skill.defaultVersion && <Dialog title="查看版本差异" onClose={() => setPanel(null)}>
+        <VersionCompare defaultVersion={skill.defaultVersion} versions={versions} initialVersion={panel.version} />
       </Dialog>}
     </>}
   </main>;

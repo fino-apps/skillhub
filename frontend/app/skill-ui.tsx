@@ -18,7 +18,7 @@ export function Dialog({ title, children, onClose, compact, className = "", disa
     };
   }, []);
   return <dialog ref={ref} style={style} className={`skillhub-dialog${compact ? " skillhub-dialog-compact" : ""} ${className}`} onClose={(event) => { event.stopPropagation(); onClose(); }} onClick={(event) => {
-    if (!dismissOnBackdrop || event.target !== event.currentTarget) return;
+    if (disableClose || !dismissOnBackdrop || event.target !== event.currentTarget) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close();
   }} onCancel={(event) => { event.stopPropagation(); if (disableClose) event.preventDefault(); }} aria-labelledby={titleId}>

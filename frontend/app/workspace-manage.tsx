@@ -35,7 +35,7 @@ export function WorkspaceSkillActions({ root, path, name, workspaceId, revision,
         <p>将从当前工作区移除，可在回收站恢复；技能库中的版本不受影响。</p>
         <p className="skillhub-hint"><code>{localCandidate(root, path)}</code></p>
         {error && <p className="skillhub-alert" role="alert">删除失败：{error}</p>}
-        <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>取消</button><button type="button" disabled={busy} onClick={() => void remove()}>{busy ? "删除中…" : "删除"}</button></div>
+        <div className="workspace-link-actions dialog-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>取消</button><button type="button" disabled={busy} onClick={() => void remove()}>{busy ? "删除中…" : "删除"}</button></div>
       </div>
     </Dialog>}
   </div>;
@@ -95,7 +95,6 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
         <div className="workspace-link-actions">{item.state === "ready" && <button type="button" className="secondary" disabled={busy} onClick={() => void act(item, "restore")}>恢复</button>}<button type="button" className="secondary skill-danger" disabled={busy} onClick={() => setPurging(item)}>{item.state === "purging" ? "重试清理" : item.state === "missing" ? "清理记录" : "永久删除"}</button></div>
       </div>)}</div>}
       {purging && <div className="workspace-trash-confirm" role="alert"><p>清理「{purging.name}」的回收站记录和删除前快照？清理后将无法从回收站恢复；技能库中的版本仍然保留。</p><div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setPurging(null)}>取消</button><button type="button" disabled={busy} onClick={() => void act(purging, "purge")}>确认清理</button></div></div>}
-      <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>关闭</button></div>
     </div>
   </Dialog>;
 }
@@ -147,7 +146,7 @@ export function WorkspaceAdd({ root, initialSkillId, onClose, onChanged }: { roo
       {error && <p className="skillhub-alert" role="alert">{error}</p>}
       {mode === "library" && !loading && chosen.length > 0 && !selectionReady && <p className="skillhub-alert" role="alert">所选 Skill 不存在或默认版本不可用，请关闭后重试或选择其他 Skill。</p>}
       <p className="skillhub-hint">目标目录：<code>{root}</code></p>
-      <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>取消</button><button type="submit" disabled={busy || !root || (mode === "library" && !selectionReady)}>{busy ? "处理中…" : mode === "library" ? `添加${chosen.length ? ` (${chosen.length})` : ""}` : "创建"}</button></div>
+      <div className="workspace-link-actions dialog-actions"><button type="submit" disabled={busy || !root || (mode === "library" && !selectionReady)}>{busy ? "处理中…" : mode === "library" ? `添加${chosen.length ? ` (${chosen.length})` : ""}` : "创建"}</button></div>
     </form>
   </Dialog>;
 }

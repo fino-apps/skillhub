@@ -104,7 +104,7 @@ export default function WorkspaceLink({ directory, project, revision, onCollect,
       <p>将工作区当前内容保存为「{status?.skillName}」的版本。相同内容会复用已有版本。</p>
       {project && <p className="skillhub-hint">贡献项目：{project.name} · <code>{project.path}</code></p>}
       <label className="workspace-link-checkbox"><input type="checkbox" checked={makeDefault} onChange={(event) => setMakeDefault(event.target.checked)} />设为技能库默认版本</label>
-      <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setDialog(null)}>取消</button><button type="button" disabled={busy} onClick={() => void save()}>{busy ? "保存中…" : "保存版本"}</button></div>
+      <div className="workspace-link-actions dialog-actions"><button type="button" disabled={busy} onClick={() => void save()}>{busy ? "保存中…" : "保存版本"}</button></div>
     </Dialog>}
     {dialog === "compare" && <Dialog title="查看版本差异" onClose={() => setDialog(null)} disableClose={busy}>
       <div className="workspace-link-compare">

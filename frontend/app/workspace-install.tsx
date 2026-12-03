@@ -62,7 +62,7 @@ export function WorkspaceInstall({ skillId, skillName, versionId, onClose, onAdd
         <p className="skillhub-hint">{path ? <code>{path}</code> : loading && target?.id === "user-agents" ? "正在获取目录…" : "目录不可用，请先设置工作区。"}</p>
       </div></div>
       {error && <p className="skillhub-alert" role="alert">{error}</p>}
-      <div className="workspace-link-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>取消</button><button type="submit" disabled={busy || !path}>{busy ? "添加中…" : "确认添加"}</button></div>
+      <div className="workspace-link-actions"><button type="submit" disabled={busy || !path}>{busy ? "添加中…" : "确认添加"}</button></div>
     </form>
   </Dialog>;
 }

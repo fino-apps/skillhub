@@ -148,7 +148,7 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
           </select>{skillsError && <span role="alert">{skillsError}，请重新选择“关联其他技能库条目”。</span>}</label>}
         </>}
       </section>)}</div>
-      <div className="workspace-import-actions"><button type="button" className="secondary" disabled={busy} onClick={onClose}>关闭</button>{!allLinked && <button type="button" disabled={loading || busy || !canCommit} onClick={() => void commit()}>{busy ? "处理中…" : "处理已选择"}</button>}</div>
+      {!allLinked && <div className="workspace-import-actions"><button type="button" disabled={loading || busy || !canCommit} onClick={() => void commit()}>{busy ? "处理中…" : "处理已选择"}</button></div>}
     </div>
   </Dialog>;
 }

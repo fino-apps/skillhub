@@ -9,8 +9,8 @@
 .skillhub-dialog.settings-dialog { position: fixed; inset: auto auto 16px 216px; margin: 0; width: min(260px, calc(100% - 224px)); max-height: calc(100dvh - 32px); border-radius: 12px; }
 .skillhub-dialog.settings-dialog-import { width: min(400px, calc(100% - 224px)); }
 .skillhub-dialog.settings-dialog::backdrop { background: transparent; }
-.settings-dialog-menu .dialog-header { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
-.settings-dialog-menu .dialog-header .dialog-close { display: none; }
+.settings-dialog-menu .dialog-header { padding: 8px 12px; }
+.settings-dialog-menu .dialog-header h2 { font-size: 15px; }
 .settings-dialog-menu .dialog-body { padding: 6px; }
 .settings-dialog-import .dialog-header { padding: 10px 16px; }
 .settings-dialog-import .dialog-header h2 { font-size: 15px; }
@@ -67,6 +67,7 @@
 .github-form > .skillhub-hint { display: block; min-width: 0; overflow-wrap: anywhere; }
 .github-form input:not([type="checkbox"]):not([type="radio"]), .github-form textarea, .version-notes input { min-width: 0; width: 100%; }
 .github-form > button { justify-self: start; }
+.skillhub-dialog .github-form > button, .skillhub-dialog .compare-panel form > button, .skillhub-dialog .version-intake > .file-import-pick { justify-self: end; max-width: 100%; }
 .github-preview { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
 .github-preview code { overflow-wrap: anywhere; }
 .github-form label, .version-notes, .compare-source label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; min-width: 0; }
@@ -787,6 +788,7 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 .workspace-link-heading-title .workspace-version-count { margin-left: 0; }
 .workspace-link-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .workspace-link-actions button { padding-inline: 12px; }
+.dialog-actions { justify-content: flex-end; }
 .workspace-link-checkbox { display: flex; align-items: center; gap: 8px; margin: 16px 0; }
 .workspace-link-compare { display: grid; gap: 12px; }
 .workspace-compare-sources { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -820,16 +822,16 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 .workspace-version-time { grid-column: 2; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .workspace-version-info p { margin: 0; overflow-wrap: anywhere; }
 .workspace-version-apply { grid-column: 3; justify-self: start; padding: 6px 0; white-space: nowrap; }
-.version-row-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; white-space: normal; }
+.version-row-actions { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .version-row-actions .skill-danger { color: var(--danger); }
 @media (max-width: 480px) {
   .workspace-link-toolbar { margin-left: auto; }
   .workspace-link-actions button { max-width: 100%; }
 }
 @container (max-width: 520px) {
-  .workspace-version-columns { grid-template-columns: minmax(0, 1fr) 96px; gap: 8px; padding-inline: 6px; }
+  .workspace-version-columns { grid-template-columns: minmax(0, 1fr) 104px; gap: 8px; padding-inline: 6px; }
   .workspace-version-columns span:nth-child(2) { display: none; }
-  .workspace-version-list > li { grid-template-columns: minmax(0, 1fr) 96px; gap: 5px 8px; padding-inline: 6px; }
+  .workspace-version-list > li { grid-template-columns: minmax(0, 1fr) 104px; gap: 5px 8px; padding-inline: 6px; }
   .workspace-version-time { grid-column: 1; grid-row: 2; }
   .workspace-version-apply { grid-column: 2; grid-row: 1 / 3; }
 }

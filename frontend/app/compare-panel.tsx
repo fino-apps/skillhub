@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import ReactDiffViewer from "react-diff-viewer-continued";
 import { compareSkills, scanProject } from "@/generated/api-client";
-import { shortVersion, versionLabel, type SkillVersion } from "./skill-version";
+import { shortVersion, versionDigest, versionLabel, type SkillVersion } from "./skill-version";
 import { backendDirectoryLabel, canPickDirectory, fetchAllSkills, fetchAllVersions, localCandidate, pickDirectory, type Candidate, type Skill } from "./library-api";
 type Source = { skillId: string; versionId: string; path: string };
 export type Change = { path: string; kind: string; binary?: boolean; leftText?: string; rightText?: string; detail?: string };
@@ -10,6 +10,37 @@ export function CompareSnapshot({ label, digest, versions = [], loading = false 
   return <div className="workspace-compare-source"><span>{label}</span><div className="workspace-compare-current">{digest
     ? <code title={digest}>{shortVersion({ id: "", contentDigest: digest }, versions)}</code>
     : <span>{loading ? "正在比较…" : "摘要不可用"}</span>}</div></div>;
+}
+
+export function VersionCompare({ defaultVersion, versions, initialVersion }: { defaultVersion: SkillVersion; versions: SkillVersion[]; initialVersion: SkillVersion }) {
+  const [selected, setSelected] = useState(initialVersion.id);
+  const [changes, setChanges] = useState<Change[] | null>(null);
+  const [error, setError] = useState("");
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setChanges(null);
+    setError("");
+    void compareSkills<{ files?: Change[] }>({ left: { versionId: defaultVersion.id }, right: { versionId: selected } }, { signal: controller.signal })
+      .then((result) => { if (!controller.signal.aborted) setChanges(result.files ?? []); }, () => {
+        if (!controller.signal.aborted) setError("无法比较版本，请重试。");
+      });
+    return () => controller.abort();
+  }, [defaultVersion.id, selected, retry]);
+
+  return <div className="workspace-link-compare">
+    <div className="workspace-compare-sources">
+      <CompareSnapshot label="默认版本" digest={versionDigest(defaultVersion)} versions={versions} />
+      <label className="workspace-compare-source">技能库版本<select value={selected} onChange={(event) => setSelected(event.target.value)}>
+        {versions.filter((version) => version.available && version.id !== defaultVersion.id).map((version) =>
+          <option key={version.id} value={version.id}>{shortVersion(version, versions)} · {versionLabel(version)}</option>)}
+      </select></label>
+    </div>
+    <p className="skillhub-hint">删除：默认版本 · 新增：技能库版本</p>
+    {error ? <p className="skillhub-alert" role="alert">{error} <button type="button" className="skillhub-text-button" onClick={() => setRetry((value) => value + 1)}>重试</button></p>
+      : changes ? (changes.length ? <CompareResults files={changes} /> : <p role="status">默认版本与所选版本内容一致。</p>) : <p role="status">正在比较…</p>}
+  </div>;
 }
 
 function LocalSource({ path, onChange }: { path: string; onChange: (path: string) => void }) {
