@@ -29,7 +29,6 @@ export default function WorkspaceSkillDetail() {
   const [contentRevision, setContentRevision] = useState(0);
   const [retry, setRetry] = useState(0);
   const [linkTab, setLinkTab] = useState(false);
-  const [linkStatus, setLinkStatus] = useState("正在检查关联…");
   const saveTabScroll = useDetailTabScroll(linkTab);
 
   useEffect(() => {
@@ -94,7 +93,7 @@ export default function WorkspaceSkillDetail() {
     {skill && <>
       <div className="skillhub-heading skill-detail-heading"><div className="skill-identity"><h1>{skill.name}</h1>
         {description && <SkillDescription key={description} description={description} />}
-      </div>{!linkTab && <div className="workspace-detail-status"><span>{linkStatus}</span><button type="button" className="skillhub-text-button" onClick={() => switchTab(true)}>查看版本</button></div>}</div>
+      </div></div>
       {!linkTab && <div className="skill-detail-compact-meta" aria-label="当前技能信息"><span>{workspace?.name || "工作区"} · {scope}</span></div>}
       <nav className="skill-tabs" aria-label="Skill 详情">
           <button type="button" aria-pressed={!linkTab} onClick={() => switchTab(false)}>内容</button>
@@ -102,7 +101,7 @@ export default function WorkspaceSkillDetail() {
       </nav>
       <div className={`skill-detail-layout${linkTab ? " is-versions" : ""}`}><div className="skill-detail-main">
         <div hidden={linkTab}><SkillContent key={`${directory}:${contentRevision}`} skillId="" versionId="" available description={description} workspaceDirectory={directory} sidebar={skillInfo} /></div>
-        <div hidden={!linkTab}><WorkspaceLink directory={directory} revision={revision + libraryRevision} onCollect={() => setCollecting(true)} onUpdated={() => { setRevision((value) => value + 1); setContentRevision((value) => value + 1); }} onStatus={setLinkStatus} /></div>
+        <div hidden={!linkTab}><WorkspaceLink directory={directory} revision={revision + libraryRevision} onCollect={() => setCollecting(true)} onUpdated={() => { setRevision((value) => value + 1); setContentRevision((value) => value + 1); }} /></div>
       </div>{linkTab && skillInfo}</div>
       {collecting && <WorkspaceImport directories={importDirectories} onClose={() => setCollecting(false)} onComplete={() => setRevision((value) => value + 1)} />}
     </>}
