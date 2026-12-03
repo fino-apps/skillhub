@@ -825,6 +825,7 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 }
 
 .workspace-row-actions { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.workspace-row-actions > .skill-menu { flex: none; margin-left: auto; }
 .workspace-row-status { min-width: 0; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; }
 .workspace-install-form { display: grid; gap: 14px; }
 .workspace-install-form p { margin: 0; overflow-wrap: anywhere; }
