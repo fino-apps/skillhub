@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { CircleCheck, FolderPlus, SlidersHorizontal, X } from "lucide-react";
+import { FolderPlus, SlidersHorizontal } from "lucide-react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { defaults, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
 import { listUserWorkspaces, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
@@ -245,10 +245,9 @@ export default function WorkspacePage() {
         </div> : !defaultWorkspace && !feedback && <div className="skillhub-empty"><strong>{busy ? "正在扫描…" : selected.path ? "准备扫描工作区" : "设置目标目录"}</strong>{!busy && !selected.path && <p>设置技能目录后即可扫描。</p>}</div>}
       </section>
     </div>
-    {notice && !editing && <div className="library-overlays"><div className="operation-feedback operation-feedback-floating discover-feedback workspace-toast">
-      <CircleCheck size={17} strokeWidth={1.8} aria-hidden="true" />
+    {notice && !editing && <div className="library-overlays"><div className="operation-feedback operation-feedback-floating discover-feedback">
       <div className="operation-feedback-content"><span role="status">{notice}</span>{undo && <button className="skillhub-text-button" type="button" disabled={undoBusy} onClick={() => void undoRemoval()}>{undoBusy ? "恢复中…" : "撤销"}</button>}</div>
-      <button type="button" className="dialog-close" aria-label="关闭提示" onClick={() => { setNotice(""); setUndo(null); }}><X size={15} strokeWidth={1.8} aria-hidden="true" /></button>
+      <button type="button" className="dialog-close" aria-label="关闭提示" onClick={() => { setNotice(""); setUndo(null); }}>×</button>
     </div></div>}
     {adding && <WorkspaceAdd root={selectedPath} initialSkillId={initialSkillId} onClose={() => setAdding(false)} onChanged={scan} />}
     {trashOpen && <WorkspaceTrash root={selectedPath} onClose={() => setTrashOpen(false)} onChanged={() => { setUndo(null); scan(); }} />}
