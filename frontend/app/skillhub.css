@@ -144,6 +144,8 @@
 .compare-files button { display: flex; gap: 8px; align-items: flex-start; width: 100%; min-height: 0; padding: 8px; border: 1px solid transparent; color: var(--text); background: transparent; text-align: left; font-weight: 400; font-size: 12px; overflow-wrap: anywhere; }
 .compare-files button.is-selected, .compare-files button:hover { background: var(--surface-muted); border-color: var(--line); }
 .compare-content { overflow: auto; min-width: 0; max-height: 500px; font-size: 12px; }
+.compare-content-toolbar { display: flex; justify-content: flex-end; padding: 0 0 8px; }
+.compare-content-toolbar button[aria-pressed="true"] { text-decoration: underline; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 @media (max-width: 600px) {
   .skillhub-shell { margin-top: 28px; }

@@ -174,10 +174,11 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
   </div>;
 }
 
-export function CompareResults({ files, widePreview = false }: { files: Change[]; widePreview?: boolean }) {
+export function CompareResults({ files, widePreview = false, allowLineWrap = false }: { files: Change[]; widePreview?: boolean; allowLineWrap?: boolean }) {
   const [selectedPath, setSelectedPath] = useState(files[0]?.path ?? "");
   const [dark, setDark] = useState(document.documentElement.dataset.theme === "dark");
   const [showFullFile, setShowFullFile] = useState(false);
+  const [wrapLines, setWrapLines] = useState(false);
 
   useEffect(() => {
     const observer = new MutationObserver(() => setDark(document.documentElement.dataset.theme === "dark"));
@@ -198,15 +199,15 @@ export function CompareResults({ files, widePreview = false }: { files: Change[]
       {hasTextDiff && <button type="button" className="skillhub-text-button" aria-pressed={showFullFile}
         onClick={() => setShowFullFile((value) => !value)}>显示完整文件</button>}
     </div> : <div className="compare-files">
-      {files.map((file) => <button type="button" key={file.path} className={selected.path === file.path ? "is-selected" : ""}
+      {files.map((file) => <button type="button" key={file.path} className={selected.path === file.path ? "is-selected" : ""} aria-pressed={selected.path === file.path}
         onClick={() => setSelectedPath(file.path)}><span>{file.kind.endsWith("ADDED") ? "+" : file.kind.endsWith("DELETED") ? "−" : "~"}</span>{file.path}</button>)}
     </div>}
-    <div className="compare-content" key={selected.path} tabIndex={widePreview ? 0 : undefined}
-      role={widePreview ? "region" : undefined} aria-label={widePreview ? `${selected.path} 的差异` : undefined}>
+    <div className="compare-content" key={selected.path} tabIndex={0} role="region" aria-label={`${selected.path} 的差异`}>
+      {allowLineWrap && hasTextDiff && <div className="compare-content-toolbar"><button type="button" className="skillhub-text-button" aria-pressed={wrapLines} onClick={() => setWrapLines((value) => !value)}>自动换行</button></div>}
       {selected.detail && <p>{selected.detail}</p>}
       {selected.binary && <p>二进制文件已变化。</p>}
       {hasTextDiff && <ReactDiffViewer oldValue={selected.leftText ?? ""} newValue={selected.rightText ?? ""}
-        splitView={false} showDiffOnly={!showFullFile} useDarkTheme={dark} />}
+        splitView={false} showDiffOnly={!showFullFile} useDarkTheme={dark} styles={wrapLines ? { diffContainer: { minWidth: 0, pre: { width: "100%" } } } : undefined} />}
     </div>
   </div>;
 }
