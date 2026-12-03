@@ -198,8 +198,9 @@ function Detail({ skillId }: { skillId: string }) {
           <div hidden={versionsTab}>{view
             ? <SkillContent key={view.id} skillId={skillId} versionId={view.id} available={!!view.available} description={description} sidebar={skillInfo} />
             : <><p className="skillhub-empty">暂无版本</p>{skillInfo}</>}</div>
-          {versionsTab && <section className="skill-versions">
-            <div className="library-actions">
+          {versionsTab && <section className="workspace-link skill-versions" aria-label="技能库版本">
+            <div className="workspace-link-heading"><div><h2>技能库版本<span className="workspace-version-count">{versions.length} 个</span></h2></div>
+            <div className="library-actions workspace-link-toolbar">
               <button type="button" className="secondary" onClick={() => setPanel({ kind: "update", source: updateSource })}>
                 {updateSource === "github" ? "检查更新" : "保存新版本"}
               </button>
@@ -208,29 +209,34 @@ function Detail({ skillId }: { skillId: string }) {
                 {updateSource === "github" && <button type="button" onClick={() => setPanel({ kind: "update", source: "folder" })}>从文件夹保存版本</button>}
                 <button type="button" onClick={() => setPanel({ kind: "zip" })}>从 ZIP 保存版本</button>
               </Menu>
-            </div>
-            {versions.length === 0 && <p className="skillhub-empty">暂无版本</p>}
-            <ul className="version-history">
+            </div></div>
+            <div className="workspace-versions">
+            {versions.length === 0 && <p className="skillhub-hint">暂无版本。</p>}
+            {versions.length > 0 && <div className="workspace-version-columns" aria-hidden="true"><span>版本</span><span>创建时间</span><span>操作</span></div>}
+            <ul className="workspace-version-list">
               {versions.map((version) => {
                 const isDefault = skill.defaultVersion?.id === version.id;
                 const contentParams = new URLSearchParams(params);
                 contentParams.delete("tab");
                 contentParams.set("version", version.id);
                 return <li key={version.id}>
-                  <Link className="version-content-link" to={{ search: contentParams.toString() }} state={location.state}
+                  <div className="workspace-version-info"><div className="workspace-version-title"><Link className="version-content-link" to={{ search: contentParams.toString() }} state={location.state}
                     title={versionDigest(version)} aria-current={view?.id === version.id ? "true" : undefined}>
                     <code>{shortVersion(version, versions)}</code>
                   </Link>
-                  <span>{isDefault ? "默认" : ""}{view?.id === version.id && !isDefault ? "正在查看" : ""}</span>
-                  <time dateTime={version.createTime}>{versionLabel(version)}</time>
-                  <span className="version-notes-text">{version.available ? version.notes : "待补齐"}</span>
-                  {!isDefault && <Menu label={`版本 ${shortVersion(version, versions)} 管理`}>
-                    {version.available && <button type="button" disabled={busy} onClick={() => makeDefault(version)}>设为默认</button>}
-                    <button type="button" disabled={busy} className="skill-danger" onClick={() => removeVersion(version)}>删除版本</button>
-                  </Menu>}
+                  {isDefault && <span className="workspace-version-default">默认版本</span>}
+                  {view?.id === version.id && !isDefault && <span>正在查看</span>}
+                  {!version.available && <span>快照不可用</span>}</div>
+                  {version.notes && <p>{version.notes}</p>}</div>
+                  <time className="workspace-version-time" dateTime={version.createTime}>{versionLabel(version)}</time>
+                  {!isDefault && <div className="workspace-version-apply version-row-actions">
+                    {version.available && <button type="button" className="skillhub-text-button" aria-label={`将版本 ${shortVersion(version, versions)} 设为默认`} disabled={busy} onClick={() => makeDefault(version)}>设为默认</button>}
+                    <button type="button" className="skillhub-text-button skill-danger" aria-label={`删除版本 ${shortVersion(version, versions)}`} disabled={busy} onClick={() => removeVersion(version)}>删除</button>
+                  </div>}
                 </li>;
               })}
             </ul>
+            </div>
           </section>}
         </div>
         {versionsTab && skillInfo}
