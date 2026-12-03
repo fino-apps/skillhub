@@ -345,7 +345,7 @@ p {
 .workspace-nav-heading:hover, .workspace-nav-heading:has(.desktop-nav-link[aria-current]) { background: var(--sidebar-active); }
 .workspace-nav-heading > .desktop-nav-link { flex: 1; min-width: 0; background: transparent; }
 .workspace-nav-heading > .desktop-nav-link:hover, .workspace-nav-heading > .desktop-nav-link[aria-current] { background: transparent; }
-.workspace-nav-toggle { display: grid; flex: none; place-items: center; width: 32px; height: 32px; min-height: 32px; margin-right: 3px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted); }
+.workspace-nav-toggle { display: grid; flex: none; place-items: center; width: 28px; height: 32px; min-height: 32px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--muted); }
 .workspace-nav-toggle:hover { background: var(--surface-muted); color: var(--text); }
 .workspace-nav-toggle svg { width: 16px; height: 16px; transition: transform 150ms ease; }
 .workspace-nav-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
