@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
-import { deleteSkill, deleteVersion, getSkill, listFacets, repairVersion, setDefaultVersion } from "@/generated/api-client";
+import { deleteSkill, deleteVersion, getSkill, listFacets, previewImport, repairVersion, setDefaultVersion } from "@/generated/api-client";
 import { isDesktop } from "@/lib/config";
 import ComparePanel, { VersionCompare } from "./compare-panel";
 import InstallCommand from "./install-command";
@@ -19,6 +19,31 @@ import { WorkspaceInstall } from "./workspace-install";
 import "./skillhub.css";
 
 const VersionPanel = lazy(() => import("./version-panel"));
+
+function GitHubUpdateAction({ skill, onOpen }: { skill: Skill; onOpen: () => void }) {
+  const [status, setStatus] = useState<"checking" | "available" | "current" | "unknown" | "error">("checking");
+  const [retry, setRetry] = useState(0);
+  const repositoryUrl = skill.repositoryUrl;
+  const skillPath = skill.repositoryPath || "";
+  const ref = skill.defaultVersion?.sourceRef || "";
+  const currentCommit = skill.defaultVersion?.commitSha;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setStatus("checking");
+    void previewImport<{ resolvedCommitSha: string }>({ source: { repositoryUrl, skillPath, ref } }, { signal: controller.signal })
+      .then(({ resolvedCommitSha }) => {
+        if (!controller.signal.aborted) setStatus(!resolvedCommitSha || !currentCommit ? "unknown" : resolvedCommitSha === currentCommit ? "current" : "available");
+      }, () => { if (!controller.signal.aborted) setStatus("error"); });
+    return () => controller.abort();
+  }, [repositoryUrl, skillPath, ref, currentCommit, retry]);
+
+  return <>
+    <span className="skillhub-hint" role="status">{status === "checking" ? "正在检查更新…" : status === "available" ? "发现新 commit" : status === "current" ? "与默认版本一致" : status === "error" ? "检查更新失败" : "无法与默认版本比较"}</span>
+    {status === "error" && <button type="button" className="skillhub-text-button" onClick={() => setRetry((value) => value + 1)}>重试</button>}
+    <button type="button" className="secondary" onClick={onOpen}>{status === "available" ? "预览更新" : "检查更新"}</button>
+  </>;
+}
 
 type Panel =
   | { kind: "metadata" | "compare" | "zip" | "merge" | "workspace" }
@@ -206,9 +231,9 @@ function Detail({ skillId }: { skillId: string }) {
           {versionsTab && <section className="workspace-link skill-versions" aria-label="技能库版本">
             <div className="workspace-link-heading"><div><h2>技能库版本<span className="workspace-version-count">{versions.length} 个</span></h2></div>
             <div className="library-actions workspace-link-toolbar">
-              <button type="button" className="secondary" onClick={() => setPanel({ kind: "update", source: updateSource })}>
-                {updateSource === "github" ? "检查更新" : "导入版本"}
-              </button>
+              {updateSource === "github"
+                ? <GitHubUpdateAction skill={skill} onOpen={() => setPanel({ kind: "update", source: "github" })} />
+                : <button type="button" className="secondary" onClick={() => setPanel({ kind: "update", source: "folder" })}>导入版本</button>}
               <Menu label="版本更多操作">
                 {canCompare && <button type="button" disabled={busy} onClick={() => setPanel({ kind: "compare" })}>比较版本</button>}
                 {updateSource === "github" && <button type="button" onClick={() => setPanel({ kind: "update", source: "folder" })}>从文件夹导入</button>}
