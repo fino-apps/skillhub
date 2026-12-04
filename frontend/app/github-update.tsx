@@ -15,6 +15,36 @@ function normalizeGitHubUpdate(update: GitHubUpdate): GitHubUpdate {
   return { ...update, sourceRef: update.sourceRef || "" };
 }
 
+function watchGitHubUpdates(load: () => void) {
+  let timer: number;
+  let fastUntil = 0;
+  const schedule = () => {
+    window.clearTimeout(timer);
+    if (document.hidden) return;
+    timer = window.setTimeout(() => {
+      load();
+      schedule();
+    }, Date.now() < fastUntil ? 30_000 : 300_000);
+  };
+  const onChecked = () => {
+    fastUntil = Date.now() + 120_000;
+    if (!document.hidden) load();
+    schedule();
+  };
+  const onVisibilityChange = () => {
+    if (!document.hidden) load();
+    schedule();
+  };
+  schedule();
+  window.addEventListener("skillhub-update-checked", onChecked);
+  document.addEventListener("visibilitychange", onVisibilityChange);
+  return () => {
+    window.clearTimeout(timer);
+    window.removeEventListener("skillhub-update-checked", onChecked);
+    document.removeEventListener("visibilitychange", onVisibilityChange);
+  };
+}
+
 export function useGitHubUpdate(skillId: string, revision = 0) {
   const [update, setUpdate] = useState<GitHubUpdate | null>(null);
   const [error, setError] = useState("");
@@ -29,9 +59,8 @@ export function useGitHubUpdate(skillId: string, revision = 0) {
       }, (err) => { if (!controller.signal.aborted && current === sequence) setError(message(err)); });
     };
     load();
-    const timer = window.setInterval(load, 30000);
-    window.addEventListener("skillhub-update-checked", load);
-    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener("skillhub-update-checked", load); };
+    const stopWatching = watchGitHubUpdates(load);
+    return () => { controller.abort(); stopWatching(); };
   }, [skillId, revision, refresh]);
   return { update, error, reload: () => setRefresh((value) => value + 1) };
 }
@@ -54,10 +83,8 @@ export function useGitHubUpdates(ids: string[]) {
       } catch { /* Keep the last known statuses until the next refresh. */ }
     }
     void load();
-    const timer = window.setInterval(() => void load(), 30000);
-    const refresh = () => void load();
-    window.addEventListener("skillhub-update-checked", refresh);
-    return () => { controller.abort(); window.clearInterval(timer); window.removeEventListener("skillhub-update-checked", refresh); };
+    const stopWatching = watchGitHubUpdates(() => void load());
+    return () => { controller.abort(); stopWatching(); };
   }, [key]);
   return updates;
 }
