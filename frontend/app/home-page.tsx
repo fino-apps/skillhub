@@ -360,9 +360,8 @@ export default function HomePage() {
                 operation.setNotice("版本已补齐，可以导出。");
                 reload();
               })}>补齐版本</button>)}
-            {skill.repositoryUrl && <GitHubUpdateBadge skillId={skill.id} library={library} update={githubUpdates[skill.id]} />}
             {version?.available && <Menu label={`${skill.name} 更多操作`}><button type="button" onClick={() => { operation.dismiss(); setPanel({ kind: "export", skillId: skill.id, versionId: version.id }); }}>导出</button></Menu>}
-          </div></td>
+          </div>{skill.repositoryUrl && <div className="library-update-status"><GitHubUpdateBadge skillId={skill.id} library={library} update={githubUpdates[skill.id]} /></div>}</td>
         </tr>;
       })}</tbody>
     </table>}

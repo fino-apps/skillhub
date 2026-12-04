@@ -98,14 +98,17 @@ export function useGitHubUpdates(ids: string[]) {
 
 export function GitHubUpdateBadge({ skillId, library, update }: { skillId: string; library: string; update?: GitHubUpdate }) {
   if (!update || (update.state !== "available" && update.state !== "saved" && !update.checkError && !update.saveError)) return null;
-  const label = update.state === "available" ? "有新版本" : update.state === "saved" ? "上游版本已保存" : "检查失败";
-  const destination = update.state === "available" ? "&update=1" : update.state === "saved" && update.matchingVersionId ? `&version=${encodeURIComponent(update.matchingVersionId)}` : "";
-  return <Link className="skillhub-text-button" to={`/skills/${encodeURIComponent(skillId)}?tab=versions${destination}`}
-    state={{ library, updateCommit: update.commitSha, updateRef: update.sourceRef }}>{label}{update.checkError ? "（上次结果）" : ""}</Link>;
+  const failed = !!(update.checkError || update.saveError);
+  const label = update.checkError ? "查看检查失败原因" : update.saveError ? "查看保存失败原因" : update.state === "available" ? "查看新版本" : "上游已保存";
+  const status = failed ? "error" : update.state === "available" ? "available" : "saved";
+  const destination = failed ? "&githubUpdate=1" : update.state === "available" ? "&update=1" : update.state === "saved" && update.matchingVersionId ? `&version=${encodeURIComponent(update.matchingVersionId)}` : "";
+  return <Link className={`library-update-badge is-${status}`} to={`/skills/${encodeURIComponent(skillId)}?tab=versions${destination}`}
+    aria-label={status === "saved" ? "上游版本已保存，查看版本" : undefined}
+    state={{ library, updateCommit: update.commitSha, updateRef: update.sourceRef }}>{status === "saved" && <span aria-hidden="true">✓ </span>}{label}</Link>;
 }
 
-export function GitHubUpdateAction({ skillId, revision, onOpen }: {
-  skillId: string; revision: number; onOpen: (update: GitHubUpdate) => void;
+export function GitHubUpdateAction({ skillId, revision, onOpen, openOnLoad, onOpened }: {
+  skillId: string; revision: number; onOpen: (update: GitHubUpdate) => void; openOnLoad?: boolean; onOpened?: () => void;
 }) {
   const { update, error, reload, refreshNow } = useGitHubUpdate(skillId, revision);
   const [open, setOpen] = useState(false);
@@ -115,6 +118,11 @@ export function GitHubUpdateAction({ skillId, revision, onOpen }: {
   const [busy, setBusy] = useState("");
   const [actionError, setActionError] = useState("");
   const [checkNotice, setCheckNotice] = useState("");
+  useEffect(() => {
+    if (!openOnLoad) return;
+    setOpen(true);
+    onOpened?.();
+  }, [openOnLoad, onOpened]);
   useEffect(() => {
     if (!checkNotice) return;
     const timer = window.setTimeout(() => setCheckNotice(""), 3000);
@@ -156,16 +164,16 @@ export function GitHubUpdateAction({ skillId, revision, onOpen }: {
       await refreshNow();
     } finally { setBusy(""); window.dispatchEvent(new Event("skillhub-update-checked")); }
   }
-  const labels: Record<string, string> = { unchecked: "尚未检查", current: "与默认版本一致", available: "有新版本", saved: "上游版本已保存", unknown: "无法比较版本" };
+  const labels: Record<string, string> = { unchecked: "尚未检查", current: "与默认版本一致", available: "发现新版本", saved: "上游版本已保存", unknown: "无法比较版本" };
   return <>
     <button type="button" className="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>GitHub 更新</button>
     {open && <Dialog title="GitHub 更新" className="skill-workflow-dialog skill-github-update-dialog" disableClose={!!busy} onClose={close}>
     <div className="skill-github-update">
     <dl className="skill-github-update-summary">
-      <div><dt>更新状态</dt><dd role="status">{busy === "check" ? "检查中…" : update ? labels[update.state] || "尚未检查" : error ? "读取失败" : "读取中…"}{busy !== "check" && update?.checkError ? update.checkedAt ? "（上次结果可能过期）" : "（首次检查失败）" : ""}</dd></div>
+      <div><dt>更新状态</dt><dd className="skill-github-update-status"><span role="status">{busy === "check" ? "检查中…" : update ? labels[update.state] || "尚未检查" : error ? "读取失败" : "读取中…"}{busy !== "check" && update?.checkError ? update.checkedAt ? "（上次结果可能过期）" : "（首次检查失败）" : ""}</span>
+          </dd></div>
       {update?.checkedAt && <div><dt>上次检查</dt><dd>{new Date(Number(update.checkedAt) * 1000).toLocaleString("zh-CN")}</dd></div>}
     </dl>
-    {update && (update.state === "available" || (update.state === "saved" && update.matchingVersionId)) && <button type="button" className="skillhub-text-button skill-github-update-preview" disabled={!!busy} onClick={() => { close(); onOpen(update); }}>{update.state === "available" ? "预览更新" : "查看已保存版本"}</button>}
     {(error || actionError) && <Failure error={actionError || error} />}
     {busy !== "check" && !actionError && update?.checkError && <Failure error={`检查失败：${update.checkError}`} />}
     {update?.saveError && <Failure error={`自动保存失败：${update.saveError}`} />}

@@ -25,6 +25,7 @@ const VersionPanel = lazy(() => import("./version-panel"));
 type Panel =
   | { kind: "metadata" | "compare" | "merge" | "workspace" }
   | { kind: "export" | "install" | "version-compare"; version: SkillVersion }
+  | { kind: "update-saved"; version: SkillVersion }
   | { kind: "update"; source: "github" | "folder"; candidate?: GitHubUpdate };
 
 export default function SkillDetail() {
@@ -218,7 +219,7 @@ function Detail({ skillId }: { skillId: string }) {
             <div className="workspace-link-heading"><div><h2>技能库版本<span className="workspace-version-count">{versions.length} 个</span></h2></div>
             <div className="library-actions workspace-link-toolbar">
               <button type="button" className="secondary" onClick={() => setPanel({ kind: "update", source: updateSource })}>导入版本</button>
-              {updateSource === "github" && <GitHubUpdateAction skillId={skillId} revision={refresh} onOpen={(candidate) => {
+              {updateSource === "github" && <GitHubUpdateAction skillId={skillId} revision={refresh} openOnLoad={params.get("githubUpdate") === "1"} onOpened={() => routeValue("githubUpdate", "")} onOpen={(candidate) => {
                 if (candidate.state === "saved" && candidate.matchingVersionId) routeValue("version", candidate.matchingVersionId);
                 else setPanel({ kind: "update", source: "github", candidate });
               }} />}
@@ -277,10 +278,24 @@ function Detail({ skillId }: { skillId: string }) {
       {panel?.kind === "workspace" && skill.defaultVersion && <WorkspaceInstall skillId={skillId} skillName={skill.name} versionId={skill.defaultVersion.id} onClose={() => setPanel(null)} onAdded={(name) => { setPanel(null); operation.setNotice(`已添加到「${name}」。`); }} />}
       {panel?.kind === "update" && <Dialog title="导入版本" className="skill-workflow-dialog library-intake-dialog" onClose={() => setPanel(null)}>
         <VersionImport skill={skill} source={panel.source} candidate={panel.candidate} onSaved={(version) => {
-          if (version) routeValue("version", version.id);
-          saved();
-          operation.setNotice("版本已导入。");
+          if (version && panel.candidate) {
+            reload();
+            setPanel({ kind: "update-saved", version });
+          } else {
+            if (version) routeValue("version", version.id);
+            saved();
+            operation.setNotice("版本已导入。");
+          }
         }} onChanged={reload} />
+      </Dialog>}
+      {panel?.kind === "update-saved" && <Dialog title="版本已保存" compact onClose={() => setPanel(null)}>
+        <div className="skill-fields"><p role="status">新版本已保存。</p><div className="workspace-actions workspace-editor-actions"><button type="button" onClick={() => {
+          const next = new URLSearchParams(params);
+          next.delete("tab");
+          next.set("version", panel.version.id);
+          setParams(next, { replace: true, state: location.state });
+          setPanel(null);
+        }}>查看新版本</button></div></div>
       </Dialog>}
       {panel?.kind === "compare" && <Dialog title="查看版本差异" onClose={() => setPanel(null)}>
         <ComparePanel skill={skill} versions={versions} candidate={view?.available ? view.id : undefined} />
@@ -305,7 +320,7 @@ function VersionImport({ skill, source, candidate, onSaved, onChanged }: {
       <button type="button" disabled={busy} aria-pressed={selected === "folder"} onClick={() => setSelected("folder")}>目录路径</button>
     </div>
     <div hidden={selected !== "github"}>
-      {skill.repositoryUrl && <Suspense fallback={<p>加载中…</p>}><VersionPanel skill={skill} from="github" initialCommit={candidate?.commitSha} initialRef={candidate?.sourceRef} onSaved={onSaved} onBusyChange={setBusy} /></Suspense>}
+      {skill.repositoryUrl && <Suspense fallback={<p>加载中…</p>}><VersionPanel skill={skill} from="github" initialCommit={candidate?.commitSha} initialRef={candidate?.sourceRef} autoPreview={!!candidate} onSaved={onSaved} onBusyChange={setBusy} /></Suspense>}
     </div>
     <div hidden={selected !== "file"}>
       <UploadIntake skillId={skill.id} directory onBusyChange={setBusy} onComplete={(result) => {

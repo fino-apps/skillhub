@@ -312,7 +312,7 @@
 .library-table thead .library-category { width: 12%; }
 .library-table thead .library-skill-tags { width: 16%; }
 .library-table thead th:last-child { width: 104px; }
-.library-home-table thead th:last-child { width: 180px; }
+.library-home-table thead th:last-child { width: 144px; }
 .library-table td:is(.library-source, .library-category, .library-skill-tags) { overflow-wrap: anywhere; }
 .library-source-kind {
   display: block;
@@ -345,7 +345,7 @@
 .library-table .skillhub-entry[data-selected] td { background: var(--surface-muted); }
 .library-table .library-name { display: inline-block; color: var(--text); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
 .library-table .library-name:hover { color: var(--accent-strong); text-decoration: underline; }
-.library-table .skillhub-entry:is(:hover, :focus-within, [data-selected]) :is(a:not(.library-name), .skillhub-text-button) { color: var(--accent-strong); }
+.library-table .skillhub-entry:is(:hover, :focus-within, [data-selected]) :is(a:not(.library-name):not(.library-update-badge), .skillhub-text-button) { color: var(--accent-strong); }
 .library-purpose { color: var(--muted); overflow-wrap: anywhere; }
 .library-table .library-purpose {
   display: -webkit-box;
@@ -357,7 +357,15 @@
 .library-mobile-source { display: none; }
 .library-table .library-row-actions { padding-inline-end: 3px; }
 .library-row-controls { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.library-home-table .library-row-controls { justify-content: space-between; }
 .library-row-controls > button { min-height: 24px; }
+.library-update-status:empty { display: none; }
+.library-update-status:not(:empty) { margin-top: 2px; }
+.library-table .skillhub-entry .library-update-badge { display: inline-block; max-width: 100%; color: var(--accent); font-size: 13px; font-weight: 400; line-height: 1.5; text-decoration: none; overflow-wrap: anywhere; }
+.library-table .skillhub-entry .library-update-badge.is-saved { color: var(--muted); }
+.library-table .skillhub-entry .library-update-badge.is-error { color: var(--danger); }
+.library-table .skillhub-entry .library-update-badge:is(:hover, :focus-visible) { color: var(--accent-strong); text-decoration: underline; text-decoration-color: currentColor; text-underline-offset: 2px; }
+.library-table .skillhub-entry .library-update-badge.is-error:is(:hover, :focus-visible) { color: var(--danger); }
 .library-overlays {
   position: fixed;
   z-index: 5;
@@ -594,7 +602,7 @@
     font-size: 12px;
   }
   .library-table thead th:last-child { width: 96px; }
-  .library-home-table thead th:last-child { width: 160px; }
+  .library-home-table thead th:last-child { width: 140px; }
 }
 @media (max-width: 480px) {
   .library-shell { margin-top: 20px; }
@@ -826,7 +834,9 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 .skill-github-update-summary > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; border-bottom: 1px solid var(--line); line-height: 1.5; }
 .skill-github-update-summary dt { color: var(--muted); }
 .skill-github-update-summary dd { min-width: 0; margin: 0; text-align: right; overflow-wrap: anywhere; }
-.skill-github-update-preview { justify-self: end; }
+.skill-github-update-summary .skill-github-update-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; }
+.skill-github-update-status > span { min-width: 0; overflow-wrap: anywhere; }
+.skill-github-update-preview { flex: none; white-space: nowrap; }
 .skill-github-check-button { flex: 0 0 104px; width: 104px; }
 .skill-github-update-ref { display: grid; gap: 6px; padding-top: 12px; font-size: 13px; }
 .skill-github-update-ref span { margin: 0; }

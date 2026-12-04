@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FolderPlus, GitBranch } from "lucide-react";
 import { compareSkills, createVersion, previewImport } from "@/generated/api-client";
 import { CompareResults, CompareSnapshot, type Change } from "./compare-panel";
@@ -8,8 +8,8 @@ import { versionDigest, type SkillVersion } from "./skill-version";
 
 type Preview = { commit?: string; digest?: string; changes?: Change[] };
 
-export default function VersionPanel({ skill, from, initialCommit, initialRef, onSaved, onBusyChange }: {
-  skill: Skill; from: "github" | "folder"; initialCommit?: string; initialRef?: string; onSaved: (version: SkillVersion) => void; onBusyChange?: (busy: boolean) => void;
+export default function VersionPanel({ skill, from, initialCommit, initialRef, autoPreview = false, onSaved, onBusyChange }: {
+  skill: Skill; from: "github" | "folder"; initialCommit?: string; initialRef?: string; autoPreview?: boolean; onSaved: (version: SkillVersion) => void; onBusyChange?: (busy: boolean) => void;
 }) {
   const [ref, setRef] = useState(initialRef ?? skill.defaultVersion?.sourceRef ?? "");
   const [candidate, setCandidate] = useState(initialCommit || "");
@@ -19,6 +19,7 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, o
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const started = useRef(false);
 
   async function run(key: string, action: () => Promise<void>) {
     setBusy(key);
@@ -34,8 +35,7 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, o
     }
   }
 
-  function inspect(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function inspect() {
     setPreview(null);
     const version = skill.defaultVersion;
     void run("preview", async () => {
@@ -63,6 +63,12 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, o
     });
   }
 
+  useEffect(() => {
+    if (!autoPreview || started.current) return;
+    started.current = true;
+    inspect();
+  }, [autoPreview]);
+
   function save() {
     void run("save", async () => {
       const result = await createVersion<{ version: SkillVersion }>({
@@ -80,7 +86,7 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, o
   const source = from === "folder" ? path : preview?.commit || ref || "仓库默认分支";
 
   return <div className="skill-fields version-intake">
-    {!preview && <form className="github-form" onSubmit={inspect}>
+    {!preview && autoPreview && busy === "preview" ? <p role="status">正在加载更新差异…</p> : !preview && <form className="github-form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); inspect(); }}>
       <fieldset className="skill-fields" disabled={!!busy}>
         {from === "github"
           ? <div className="intake-source-field"><span className="intake-source-label">来源仓库</span><div className="project-directory-card intake-source-card">
@@ -124,7 +130,7 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, o
         <label className="github-checkbox"><input type="checkbox" checked={makeDefault}
           onChange={(event) => setDefault(event.target.checked)} />同时设为默认</label>
       </fieldset>
-      <button type="button" className="file-import-pick" disabled={!!busy} onClick={save}>{busy === "save" ? "保存中…" : "保存版本"}</button>
+      <button type="button" className="file-import-pick" disabled={!!busy} onClick={save}>{busy === "save" ? "保存中…" : "保存新版本"}</button>
     </>}
   </div>;
 }
