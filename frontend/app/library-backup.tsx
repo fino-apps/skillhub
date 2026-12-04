@@ -4,6 +4,7 @@ import { commitLibraryImport, exportLibrary, previewLibraryImport, previewSkillM
 import { sourceNames } from "./library-api";
 import { MergeVersionDetails, mergeSummaryText, type VersionMergeSummary } from "./skill-merge";
 import { Failure, useSkillOperation } from "./skill-ui";
+import { shortVersion } from "./skill-version";
 
 type MergeEntry = { id: string; name: string; source?: string; versionCount?: number; defaultVersion?: string };
 type Candidate = { targetSkillId: string; summary?: VersionMergeSummary };
@@ -26,7 +27,7 @@ function entryDetails(entry: MergeEntry) {
   return [
     sourceNames[entry.source ?? ""] || entry.source || "来源未记录",
     `${entry.versionCount ?? 0} 个版本`,
-    entry.defaultVersion ? `默认 ${entry.defaultVersion.slice(0, 8)}` : "未设默认版本",
+    entry.defaultVersion ? `默认 ${shortVersion({ id: entry.id, contentDigest: entry.defaultVersion })}` : "默认版本摘要不可用",
   ].join(" · ");
 }
 

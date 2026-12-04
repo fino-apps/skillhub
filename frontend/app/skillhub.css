@@ -63,6 +63,7 @@
 .skillhub-text-button:hover { background: transparent; text-decoration: underline; }
 .skillhub-more { margin-top: 16px; }
 .skillhub-hint, .github-preview p { color: var(--muted); font-size: 12px; line-height: 1.5; }
+.git-commit { overflow-wrap: anywhere; }
 .skillhub-alert { display: flex; justify-content: space-between; gap: 12px; color: var(--danger); font-size: 13px; margin-top: 14px; }
 .skillhub-dialog { width: min(960px, calc(100% - 32px)); max-height: min(85vh, 850px); padding: 0; border: 1px solid var(--line); border-radius: 12px; color: var(--text); background: var(--surface); box-shadow: 0 20px 70px #0004; overscroll-behavior: contain; }
 .skillhub-dialog-compact { width: min(620px, calc(100% - 32px)); }
@@ -133,6 +134,7 @@
 .file-import-options { flex-wrap: wrap; }
 .file-import-source { justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 8px; font-size: 13px; }
 .file-import-source > span, .file-import-metadata summary > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-import-source > .version-source-commit { min-width: 0; overflow: visible; white-space: normal; }
 .file-import-source > button { flex: none; }
 .file-import-metadata { min-width: 0; border-top: 1px solid var(--line); padding-top: 10px; }
 .file-import-metadata summary { font-size: 13px; }

@@ -108,13 +108,13 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, a
             <label>目录路径<input value={path} onChange={(event) => { setPath(event.target.value); setPreview(null); }} required /></label>
           </div></div>}
       </fieldset>
-      {candidate && <p className="skillhub-hint">将预览检查到的 commit：<code>{candidate.slice(0, 12)}</code></p>}
+      {candidate && <p className="skillhub-hint">将预览检查到的 Git Commit：<code className="git-commit">{candidate}</code></p>}
       <button type="submit" disabled={!!busy}>{busy === "preview" ? <Loading>读取中…</Loading> : autoPreview && error ? "重试加载" : "预览差异"}</button>
     </form>}
     <Failure error={error} />
     {preview && <>
       <div className="file-import-source">
-        <span title={source}>{from === "folder" ? source : <code>{source}</code>}</span>
+        <span className={from === "github" ? "version-source-commit" : undefined} title={source}>{from === "folder" ? source : <code className="git-commit">{source}</code>}</span>
         <button type="button" className="skillhub-text-button" disabled={!!busy} onClick={() => {
           setPreview(null);
           setError("");

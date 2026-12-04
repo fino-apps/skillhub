@@ -31,7 +31,7 @@ export default function DiscoveryCompare({ source, commit, candidates, onClose }
         <label className="workspace-compare-source">基准目录<select value={left} disabled={busy} onChange={(event) => { setLeft(event.target.value); setFiles(null); setError(""); }}>{options}</select></label>
         <label className="workspace-compare-source">对比目录<select value={right} disabled={busy} onChange={(event) => { setRight(event.target.value); setFiles(null); setError(""); }}>{options}</select></label>
       </div>
-      <p className="skillhub-hint">固定 commit：<code title={commit}>{commit.slice(0, 8)}</code> · 删除：基准目录 · 新增：对比目录</p>
+      <p className="skillhub-hint">固定 Git Commit：<code className="git-commit">{commit}</code> · 删除：基准目录 · 新增：对比目录</p>
       <button type="button" disabled={busy || left === right} onClick={() => void compare()}>{busy ? <Loading>正在比较…</Loading> : "比较文件差异"}</button>
       {error && <p className="skillhub-alert" role="alert">{error}</p>}
       {files && <CompareResults files={files} />}

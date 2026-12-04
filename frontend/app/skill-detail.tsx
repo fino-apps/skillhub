@@ -170,7 +170,7 @@ function Detail({ skillId }: { skillId: string }) {
             {showVersionSource && <><dt>版本来源</dt><dd>{isWebURL(versionRepository)
               ? <a href={versionRepository} target="_blank" rel="noreferrer">{versionRepository.replace(/^https?:\/\//i, "")}</a>
               : versionRepository}{versionPath && <code> · {versionPath}</code>}</dd></>}
-            {(view?.upstreamCommit || view?.commitSha) && <><dt>Git Commit</dt><dd><code>{view.upstreamCommit || view.commitSha}</code></dd></>}
+            {(view?.upstreamCommit || view?.commitSha) && <><dt>Git Commit</dt><dd><code className="git-commit">{view.upstreamCommit || view.commitSha}</code></dd></>}
             {skill.category && <><dt>分类</dt><dd>{skill.category}</dd></>}
             {skill.tags && skill.tags.length > 0 && <><dt>标签</dt><dd className="skill-tag-list">{skill.tags.map((tag) => <span key={tag}>{tag}</span>)}</dd></>}
             {skill.notes && <><dt>备注</dt><dd className="skill-fact-notes">{skill.notes}</dd></>}

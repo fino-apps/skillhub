@@ -72,13 +72,7 @@ func mergeEntry(skill model.SkillSnapshot, versions []model.SkillVersionSnapshot
 	}
 	for _, version := range versions {
 		if skill.DefaultVersionId == string(version.ID) {
-			entry.DefaultVersion = version.CommitSha
-			if entry.DefaultVersion == "" {
-				entry.DefaultVersion = version.ContentDigest
-			}
-			if entry.DefaultVersion == "" {
-				entry.DefaultVersion = string(version.ID)
-			}
+			entry.DefaultVersion = version.ContentDigest
 			break
 		}
 	}
