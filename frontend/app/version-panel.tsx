@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { GitBranch } from "lucide-react";
 import { compareSkills, createVersion, previewImport } from "@/generated/api-client";
 import { CompareResults, CompareSnapshot, type Change } from "./compare-panel";
 import { backendDirectoryLabel, canPickDirectory, message, pickDirectory, type Skill } from "./library-api";
@@ -7,8 +8,8 @@ import { versionDigest, type SkillVersion } from "./skill-version";
 
 type Preview = { commit?: string; digest?: string; changes?: Change[] };
 
-export default function VersionPanel({ skill, from, initialCommit, initialRef, onSaved }: {
-  skill: Skill; from: "github" | "folder"; initialCommit?: string; initialRef?: string; onSaved: (version: SkillVersion) => void;
+export default function VersionPanel({ skill, from, initialCommit, initialRef, onSaved, onBusyChange }: {
+  skill: Skill; from: "github" | "folder"; initialCommit?: string; initialRef?: string; onSaved: (version: SkillVersion) => void; onBusyChange?: (busy: boolean) => void;
 }) {
   const [ref, setRef] = useState(initialRef ?? skill.defaultVersion?.sourceRef ?? "");
   const [candidate, setCandidate] = useState(initialCommit || "");
@@ -21,6 +22,7 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, o
 
   async function run(key: string, action: () => Promise<void>) {
     setBusy(key);
+    onBusyChange?.(true);
     setError("");
     try {
       await action();
@@ -28,6 +30,7 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, o
       setError(message(err));
     } finally {
       setBusy("");
+      onBusyChange?.(false);
     }
   }
 
@@ -80,8 +83,12 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, o
     {!preview && <form className="github-form" onSubmit={inspect}>
       <fieldset className="skill-fields" disabled={!!busy}>
         {from === "github"
-          ? <label>分支、标签或 commit<input value={ref} maxLength={200} placeholder="仓库默认分支"
-            onChange={(event) => { setRef(event.target.value); setCandidate(""); setPreview(null); }} /></label>
+          ? <div className="intake-source-field"><span className="intake-source-label">来源仓库</span><div className="project-directory-card intake-source-card">
+            <div className="project-directory-heading"><GitBranch size={19} aria-hidden="true" /><span>GitHub 仓库</span></div>
+            <div className="intake-source-value">{skill.repositoryUrl}{skill.repositoryPath ? ` / ${skill.repositoryPath}` : ""}</div>
+            <label>分支、标签或 commit<input value={ref} maxLength={200} placeholder="仓库默认分支"
+              onChange={(event) => { setRef(event.target.value); setCandidate(""); setPreview(null); }} /></label>
+          </div></div>
           : <><label>{backendDirectoryLabel}<input value={path} onChange={(event) => { setPath(event.target.value); setPreview(null); }} required /></label>
             {canPickDirectory && <button type="button" className="secondary" onClick={() => void run("choose", async () => {
               const selected = await pickDirectory();

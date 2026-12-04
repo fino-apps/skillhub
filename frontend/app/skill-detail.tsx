@@ -23,7 +23,7 @@ const VersionPanel = lazy(() => import("./version-panel"));
 
 
 type Panel =
-  | { kind: "metadata" | "compare" | "zip" | "merge" | "workspace" }
+  | { kind: "metadata" | "compare" | "merge" | "workspace" }
   | { kind: "export" | "install" | "version-compare"; version: SkillVersion }
   | { kind: "update"; source: "github" | "folder"; candidate?: GitHubUpdate };
 
@@ -222,11 +222,9 @@ function Detail({ skillId }: { skillId: string }) {
                 if (candidate.state === "saved" && candidate.matchingVersionId) routeValue("version", candidate.matchingVersionId);
                 else setPanel({ kind: "update", source: "github", candidate });
               }} />}
-              <Menu label="版本更多操作">
-                {canCompare && <button type="button" disabled={busy} onClick={() => setPanel({ kind: "compare" })}>比较版本</button>}
-                {updateSource === "github" && <button type="button" onClick={() => setPanel({ kind: "update", source: "folder" })}>从文件夹导入</button>}
-                <button type="button" onClick={() => setPanel({ kind: "zip" })}>从 ZIP 导入</button>
-              </Menu>
+              {canCompare && <Menu label="版本更多操作">
+                <button type="button" disabled={busy} onClick={() => setPanel({ kind: "compare" })}>比较版本</button>
+              </Menu>}
             </div></div>
             <div className="workspace-versions">
             {versions.length === 0 && <p className="skillhub-hint">暂无版本。</p>}
@@ -277,15 +275,12 @@ function Detail({ skillId }: { skillId: string }) {
       </Dialog>}
       {panel?.kind === "export" && <ExportVersionDialog skillId={skillId} versionId={panel.version.id} operation={operation} onClose={() => setPanel(null)} />}
       {panel?.kind === "workspace" && skill.defaultVersion && <WorkspaceInstall skillId={skillId} skillName={skill.name} versionId={skill.defaultVersion.id} onClose={() => setPanel(null)} onAdded={(name) => { setPanel(null); operation.setNotice(`已添加到「${name}」。`); }} />}
-      {panel?.kind === "zip" && <Dialog title="从 ZIP 导入" compact onClose={() => setPanel(null)}>
-        <UploadIntake skillId={skillId} onComplete={(result, pending) => { if (!pending && !result.failures?.length) saved(); else reload(); }} />
-      </Dialog>}
-      {panel?.kind === "update" && <Dialog title={panel.source === "github" ? "检查更新" : "导入版本"}
-        className="skill-workflow-dialog" onClose={() => setPanel(null)}>
-        <Suspense fallback={<p>加载中…</p>}><VersionPanel skill={skill} from={panel.source} initialCommit={panel.candidate?.commitSha} initialRef={panel.candidate?.sourceRef} onSaved={(version) => {
-          routeValue("version", version.id);
+      {panel?.kind === "update" && <Dialog title="导入版本" className="skill-workflow-dialog library-intake-dialog" onClose={() => setPanel(null)}>
+        <VersionImport skill={skill} source={panel.source} candidate={panel.candidate} onSaved={(version) => {
+          if (version) routeValue("version", version.id);
           saved();
-        }} /></Suspense>
+          operation.setNotice("版本已导入。");
+        }} onChanged={reload} />
       </Dialog>}
       {panel?.kind === "compare" && <Dialog title="查看版本差异" onClose={() => setPanel(null)}>
         <ComparePanel skill={skill} versions={versions} candidate={view?.available ? view.id : undefined} />
@@ -295,4 +290,31 @@ function Detail({ skillId }: { skillId: string }) {
       </Dialog>}
     </>}
   </main>;
+}
+
+function VersionImport({ skill, source, candidate, onSaved, onChanged }: {
+  skill: Skill; source: "github" | "folder"; candidate?: GitHubUpdate; onSaved: (version?: SkillVersion) => void; onChanged: () => void;
+}) {
+  const [selected, setSelected] = useState<"github" | "file" | "folder">(source === "github" ? "github" : "file");
+  const [busy, setBusy] = useState(false);
+
+  return <div className="version-import">
+    <div className="version-import-sources" role="group" aria-label="版本来源">
+      {skill.repositoryUrl && <button type="button" disabled={busy} aria-pressed={selected === "github"} onClick={() => setSelected("github")}>GitHub</button>}
+      <button type="button" disabled={busy} aria-pressed={selected === "file"} onClick={() => setSelected("file")}>本机文件</button>
+      <button type="button" disabled={busy} aria-pressed={selected === "folder"} onClick={() => setSelected("folder")}>目录路径</button>
+    </div>
+    <div hidden={selected !== "github"}>
+      {skill.repositoryUrl && <Suspense fallback={<p>加载中…</p>}><VersionPanel skill={skill} from="github" initialCommit={candidate?.commitSha} initialRef={candidate?.sourceRef} onSaved={onSaved} onBusyChange={setBusy} /></Suspense>}
+    </div>
+    <div hidden={selected !== "file"}>
+      <UploadIntake skillId={skill.id} directory onBusyChange={setBusy} onComplete={(result) => {
+        if ((result.addedCount ?? 0) > 0 && !result.failures?.length) onSaved();
+        else onChanged();
+      }} />
+    </div>
+    <div hidden={selected !== "folder"}>
+      <Suspense fallback={<p>加载中…</p>}><VersionPanel skill={skill} from="folder" onSaved={onSaved} onBusyChange={setBusy} /></Suspense>
+    </div>
+  </div>;
 }

@@ -141,8 +141,8 @@ async function archiveDirectory(files: FileList) {
   return new File([archive], `${root}.zip`, { type: "application/zip" });
 }
 
-export function UploadIntake({ skillId, directory: initialDirectory = false, categories = [], existingTags = [], onComplete }: {
-  skillId?: string; directory?: boolean; categories?: string[]; existingTags?: string[]; onComplete: (result: ImportResult, pending?: boolean) => void;
+export function UploadIntake({ skillId, directory: initialDirectory = false, categories = [], existingTags = [], onComplete, onBusyChange }: {
+  skillId?: string; directory?: boolean; categories?: string[]; existingTags?: string[]; onComplete: (result: ImportResult, pending?: boolean) => void; onBusyChange?: (busy: boolean) => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const zipInput = useRef<HTMLInputElement>(null);
@@ -157,6 +157,7 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
   const [existingSkills, setExistingSkills] = useState<Skill[]>([]);
   const [targets, setTargets] = useState<Record<string, string>>({});
   const [digests, setDigests] = useState<Record<string, string[]>>({});
+  const [makeDefault, setMakeDefault] = useState(false);
 
   async function read(input: HTMLInputElement, isDirectory: boolean) {
     const files = input.files;
@@ -164,6 +165,7 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
     setDirectory(isDirectory);
     setSourceName(isDirectory ? files[0].webkitRelativePath.split("/")[0] : files[0].name);
     setBusy(true);
+    onBusyChange?.(true);
     setError("");
     setResult(null);
     setItems([]);
@@ -191,6 +193,7 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
     } finally {
       input.value = "";
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -199,13 +202,14 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
     if (busy || !uploadId || !selected.length) return;
     const form = event.currentTarget;
     setBusy(true);
+    onBusyChange?.(true);
     setError("");
     try {
       const metadata = skillId ? {} : readImportMetadata(form);
       const reply = { addedCount: 0, existingCount: 0, failures: [] as NonNullable<ImportResult["failures"]> };
       for (const path of selected) {
         try {
-          const part = await commitUpload<ImportResult>({ uploadId, skillPaths: [path], targetSkillId: skillId || targets[path] || undefined, createSeparate: !skillId && !targets[path], directoryUpload: directory, metadata });
+          const part = await commitUpload<ImportResult>({ uploadId, skillPaths: [path], targetSkillId: skillId || targets[path] || undefined, makeDefault: !!skillId && makeDefault, createSeparate: !skillId && !targets[path], directoryUpload: directory, metadata });
           reply.addedCount += part.addedCount ?? 0;
           reply.existingCount += part.existingCount ?? 0;
           reply.failures.push(...(part.failures ?? []));
@@ -228,6 +232,7 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
       setError(message(err));
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -282,6 +287,7 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
       }} />
       {!skillId && <ImportMetadataFields categories={categories} existingTags={existingTags}
         defaultSource={directory ? "本机目录" : "ZIP 文件"} initialSource={directory ? "本机目录" : "ZIP 文件"} disabled={busy} />}
+      {skillId && <label className="github-checkbox"><input type="checkbox" checked={makeDefault} disabled={busy} onChange={(event) => setMakeDefault(event.target.checked)} />同时设为默认</label>}
       <button type="submit" disabled={busy || !selected.length}>
         {busy ? "收录中…" : skillId ? "确认收录" : `收录 ${selected.length} 项`}
       </button>
