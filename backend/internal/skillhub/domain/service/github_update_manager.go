@@ -196,6 +196,29 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 	candidate, checkErr := s.CheckGitHubUpdate(checkCtx, skillID, entry.SourceRef)
 	cancel()
 
+	// Fetch the fixed candidate outside updateMu so a slow remote never blocks
+	// status reads or policy changes for every Skill.
+	var candidateDir string
+	var cleanup func()
+	var prepareErr error
+	shouldPrepare := automatic && checkErr == nil && candidate.State == "available" &&
+		(entry.Policy == "save" || (entry.Policy == "follow" && settings.Enabled && settings.AutoSave))
+	if shouldPrepare {
+		saveCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		var root, commit string
+		root, commit, cleanup, prepareErr = Checkout(saveCtx, skill.RepositoryUrl, candidate.Commit, []string{skill.RepositoryPath}, false)
+		if prepareErr == nil && commit != candidate.Commit {
+			prepareErr = ErrConflict
+		}
+		if prepareErr == nil {
+			candidateDir, prepareErr = Within(root, skill.RepositoryPath)
+		}
+		cancel()
+		if cleanup != nil {
+			defer cleanup()
+		}
+	}
+
 	s.updateMu.Lock()
 	defer s.updateMu.Unlock()
 	currentSkill, err := s.Skill(ctx, skillID)
@@ -220,17 +243,26 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 		}
 		return checkErr
 	}
+	if current.ContentDigest != candidate.Digest || current.RepositoryUrl != skill.RepositoryUrl || current.RepositoryPath != skill.RepositoryPath || current.CheckedRef != entry.SourceRef || candidate.State == "current" || candidate.State == "saved" {
+		current.SaveError = ""
+	}
 	current.RepositoryUrl, current.RepositoryPath, current.CheckedRef = skill.RepositoryUrl, skill.RepositoryPath, entry.SourceRef
 	current.CommitSha, current.ContentDigest, current.CheckedAt = candidate.Commit, candidate.Digest, current.AttemptedAt
-	current.CheckError, current.SaveError = "", ""
+	current.CheckError = ""
 	settings, err = s.UpdateSettings(ctx)
 	if err != nil {
 		return err
 	}
-	if automatic && candidate.State == "available" && (current.Policy == "save" || (current.Policy == "follow" && settings.Enabled && settings.AutoSave)) {
-		saveCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-		_, saveErr := s.CreateVersion(saveCtx, skillID, "", entry.SourceRef, candidate.Commit, VersionInput{ExpectedDigest: candidate.Digest})
-		cancel()
+	if shouldPrepare && (current.Policy == "save" || (current.Policy == "follow" && settings.Enabled && settings.AutoSave)) {
+		saveErr := prepareErr
+		if saveErr == nil {
+			source := Source{
+				Kind: "github", Repository: skill.RepositoryUrl, Path: skill.RepositoryPath,
+				Ref: entry.SourceRef, Commit: candidate.Commit, DeduplicateContent: true,
+			}
+			_, _, saveErr = s.saveDirectory(ctx, candidateDir, skillID, source, VersionInput{ExpectedDigest: candidate.Digest})
+		}
+		current.SaveError = ""
 		if saveErr != nil {
 			current.SaveError = saveErr.Error()
 			if len(current.SaveError) > 1024 {

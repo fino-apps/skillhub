@@ -90,7 +90,10 @@ export function GitHubUpdateAction({ skillId, revision, onOpen }: {
     return () => { controller.abort(); window.removeEventListener("skillhub-update-settings-changed", load); };
   }, [skillId, revision]);
 
-  function edit() { setPolicy(update?.policy || "follow"); setRef(update?.sourceRef || ""); setEditing(true); }
+  function edit() {
+    if (!update || error) return;
+    setPolicy(update.policy || "follow"); setRef(update.sourceRef || ""); setEditing(true);
+  }
   async function save(event: FormEvent) {
     event.preventDefault(); setBusy("save"); setActionError("");
     try { await setGitHubUpdate({ skillId, policy, sourceRef: ref }); setEditing(false); reload(); }
@@ -110,7 +113,7 @@ export function GitHubUpdateAction({ skillId, revision, onOpen }: {
     <span className="skillhub-hint" role="status">{update ? labels[update.state] || "尚未检查" : error || "读取更新状态…"}{update?.checkError ? update.checkedAt ? "（检查失败，上次结果可能过期）" : "（首次检查失败）" : ""}</span>
     <button type="button" className="secondary" onClick={() => onOpen(update)}>{update?.state === "available" ? "预览更新" : update?.state === "saved" ? "查看已保存版本" : "导入版本"}</button>
     <button type="button" className="skillhub-text-button" disabled={!!busy} onClick={() => void check()}>{busy === "check" ? "检查中…" : "立即检查"}</button>
-    <button type="button" className="skillhub-text-button" onClick={edit}>更新设置</button>
+    <button type="button" className="skillhub-text-button" disabled={!update || !!error || !!busy} onClick={edit}>更新设置</button>
     {effectiveLabel && <span className="skillhub-hint">{effectiveLabel}</span>}
     {(error || actionError) && <Failure error={actionError || error} />}
     {update?.checkError && <Failure error={`检查失败：${update.checkError}`} />}

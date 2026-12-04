@@ -181,12 +181,73 @@ func TestPartialCheckout(t *testing.T) {
 	<-done
 	stored, err := library.store.GitHubUpdateEntry(context.Background(), skillID)
 	require.NoError(t, err)
+	stored.SaveError = "snapshot write failed"
+	require.NoError(t, library.store.PutGitHubUpdateEntry(context.Background(), stored))
+	require.NoError(t, library.CheckUpdates(context.Background(), skillID))
+	status, err = library.UpdateStatus(context.Background(), skillID)
+	require.NoError(t, err)
+	require.Equal(t, "snapshot write failed", status.Entry.SaveError, "a manual check must not hide an unresolved save error")
+
+	// Pause the second fetch, which prepares an automatic save. Reads and policy
+	// changes must still complete, and a changed policy must cancel that save.
+	realGit, err := exec.LookPath("git")
+	require.NoError(t, err)
+	wrapperDir := t.TempDir()
+	marker := filepath.Join(wrapperDir, "first-fetch")
+	ready := filepath.Join(wrapperDir, "ready")
+	release := filepath.Join(wrapperDir, "release")
+	wrapper := `#!/bin/sh
+case " $* " in
+  *" fetch "*)
+    if [ -f "$SKILLHUB_TEST_MARKER" ]; then
+      touch "$SKILLHUB_TEST_READY"
+      while [ ! -f "$SKILLHUB_TEST_RELEASE" ]; do sleep 0.02; done
+    else
+      touch "$SKILLHUB_TEST_MARKER"
+    fi ;;
+esac
+exec "$SKILLHUB_TEST_GIT" "$@"
+`
+	require.NoError(t, os.WriteFile(filepath.Join(wrapperDir, "git"), []byte(wrapper), 0700))
+	t.Cleanup(func() { _ = os.WriteFile(release, nil, 0600) })
+	oldPath := os.Getenv("PATH")
+	t.Setenv("PATH", wrapperDir+string(os.PathListSeparator)+oldPath)
+	t.Setenv("SKILLHUB_TEST_GIT", realGit)
+	t.Setenv("SKILLHUB_TEST_MARKER", marker)
+	t.Setenv("SKILLHUB_TEST_READY", ready)
+	t.Setenv("SKILLHUB_TEST_RELEASE", release)
+	stored, err = library.store.GitHubUpdateEntry(context.Background(), skillID)
+	require.NoError(t, err)
+	stored.AttemptedAt = 0
+	require.NoError(t, library.store.PutGitHubUpdateEntry(context.Background(), stored))
+	checkDone := make(chan error, 1)
+	go func() { checkDone <- library.checkUpdate(context.Background(), skillID, true) }()
+	require.Eventually(t, func() bool { _, err := os.Stat(ready); return err == nil }, 5*time.Second, 20*time.Millisecond)
+	readDone := make(chan error, 1)
+	go func() { _, err := library.UpdateStatus(context.Background(), skillID); readDone <- err }()
+	select {
+	case err := <-readDone:
+		require.NoError(t, err)
+	case <-time.After(time.Second):
+		t.Fatal("status read blocked while the candidate was fetched")
+	}
+	require.NoError(t, library.SetUpdateEntry(context.Background(), skillID, "notify", ""))
+	require.NoError(t, os.WriteFile(release, nil, 0600))
+	require.ErrorIs(t, <-checkDone, ErrConflict)
+	t.Setenv("PATH", oldPath)
+	status, err = library.UpdateStatus(context.Background(), skillID)
+	require.NoError(t, err)
+	require.Equal(t, "available", status.State)
+	require.NoError(t, library.SetUpdateEntry(context.Background(), skillID, "save", ""))
+	stored, err = library.store.GitHubUpdateEntry(context.Background(), skillID)
+	require.NoError(t, err)
 	stored.AttemptedAt = 0
 	require.NoError(t, library.store.PutGitHubUpdateEntry(context.Background(), stored))
 	require.NoError(t, library.checkUpdate(context.Background(), skillID, true))
 	status, err = library.UpdateStatus(context.Background(), skillID)
 	require.NoError(t, err)
 	require.Equal(t, "saved", status.State)
+	require.Empty(t, status.Entry.SaveError, "a successful automatic save clears the previous failure")
 	detail, err = library.Detail(context.Background(), skillID)
 	require.NoError(t, err)
 	require.Equal(t, firstVersion, string(detail.Default.ID), "automatic saving must retain the default")
