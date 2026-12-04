@@ -370,7 +370,7 @@ func (s *Library) CreateVersion(ctx context.Context, skillID, path, ref, commitS
 		if err != nil {
 			return model.SkillVersionSnapshot{}, invalid(err)
 		}
-		source = Source{Kind: "github", Repository: skill.RepositoryUrl, Path: skill.RepositoryPath, Ref: ref, Commit: commit}
+		source = Source{Kind: "github", Repository: skill.RepositoryUrl, Path: skill.RepositoryPath, Ref: ref, Commit: commit, DeduplicateContent: true}
 	} else {
 		path, err = LocalDirectory(strings.TrimSpace(cmp.Or(path, skill.LocalPath)))
 		if err != nil {

@@ -209,6 +209,30 @@ function queryValue(value: unknown): string {
   return String(value);
 }
 
+export function getGitHubUpdateSettings<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.getGitHubUpdateSettings, payload, options);
+}
+
+export function setGitHubUpdateSettings<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.setGitHubUpdateSettings, payload, options);
+}
+
+export function getGitHubUpdate<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.getGitHubUpdate, payload, options);
+}
+
+export function setGitHubUpdate<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.setGitHubUpdate, payload, options);
+}
+
+export function listGitHubUpdates<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.listGitHubUpdates, payload, options);
+}
+
+export function checkGitHubUpdates<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.checkGitHubUpdates, payload, options);
+}
+
 export function listSkills<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.listSkills, payload, options);
 }

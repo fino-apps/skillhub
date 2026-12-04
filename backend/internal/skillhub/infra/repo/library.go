@@ -307,6 +307,7 @@ func (tx libraryTx) BackupData() (port.LibraryData, error) {
 	var tags []model.SkillTag
 	var versions []model.SkillVersion
 	var aliases []model.SkillSourceAlias
+	var updateEntries []model.GitHubUpdateEntry
 	if err := tx.db.Order("id").Find(&skills).Error; err != nil {
 		return data, err
 	}
@@ -319,6 +320,12 @@ func (tx libraryTx) BackupData() (port.LibraryData, error) {
 	if err := tx.db.Order("source_key").Find(&aliases).Error; err != nil {
 		return data, err
 	}
+	if err := tx.db.Order("id").Find(&updateEntries).Error; err != nil {
+		return data, err
+	}
+	for _, entry := range updateEntries {
+		data.GitHubUpdatePolicies = append(data.GitHubUpdatePolicies, port.GitHubUpdatePolicy{SkillID: string(entry.ID), Policy: entry.Policy, SourceRef: entry.SourceRef})
+	}
 	for _, skill := range skills {
 		data.Skills = append(data.Skills, domain.SkillSnapshot(skill))
 	}
@@ -330,6 +337,11 @@ func (tx libraryTx) BackupData() (port.LibraryData, error) {
 		data.Aliases = append(data.Aliases, port.SourceAlias{SkillID: alias.SkillId, SourceKey: alias.SourceKey})
 	}
 	return data, nil
+}
+
+func (tx libraryTx) CreateGitHubUpdatePolicy(policy port.GitHubUpdatePolicy) error {
+	entry := model.GitHubUpdateEntry{ID: domain.GitHubUpdateEntryID(policy.SkillID), Policy: policy.Policy, SourceRef: policy.SourceRef}
+	return tx.db.Create(&entry).Error
 }
 
 func (tx libraryTx) CreateTag(tag domain.SkillTagSnapshot) error {
@@ -397,6 +409,9 @@ func (tx libraryTx) DeleteSkill(skill domain.SkillSnapshot) ([]string, error) {
 		return nil, err
 	}
 
+	if err := tx.db.Where("id = ?", id).Delete(&model.GitHubUpdateEntry{}).Error; err != nil {
+		return nil, err
+	}
 	row := model.Skill(skill)
 	return versions, tx.db.Delete(&row).Error
 }

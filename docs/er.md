@@ -13,6 +13,12 @@
 ```mermaid
 erDiagram
     direction TB
+    "skillhub.GitHubUpdateEntry"["GitHubUpdateEntry"] {
+        id string PK "Skill ID"
+    }
+    "skillhub.GitHubUpdateSettings"["GitHubUpdateSettings"] {
+        id string PK "固定设置标识"
+    }
     "skillhub.Skill"["Skill"] {
         id string PK "主键"
     }
@@ -51,6 +57,36 @@ erDiagram
 
 ## 模型详情
 
+### `skillhub.GitHubUpdateEntry`
+
+来源：[skillhub/skill.proto](../proto/skillhub/skill.proto)
+
+| 字段 | 模型类型 | DB 标注 | 说明 |
+|---|---|---|---|
+| `id` | `string` | PK（默认约定）；长度 36 | Skill ID |
+| `policy` | `string` | 长度 16；默认值 `''` | follow、off、notify 或 save |
+| `source_ref` | `string` | 长度 200；默认值 `''` | 跟踪引用，空为默认分支 |
+| `repository_url` | `string` | 长度 2048；默认值 `''` | 检查时的仓库地址 |
+| `repository_path` | `string` | 长度 1024；默认值 `''` | 检查时的 Skill 目录 |
+| `checked_ref` | `string` | 长度 200；默认值 `''` | 检查时的引用 |
+| `commit_sha` | `string` | 长度 40；默认值 `''` | 最近成功检查的 commit |
+| `content_digest` | `string` | 长度 64；默认值 `''` | 候选内容摘要 |
+| `checked_at` | `int64` |  | 最近成功检查的 Unix 秒 |
+| `attempted_at` | `int64` |  | 最近检查尝试的 Unix 秒 |
+| `check_error` | `string` | 长度 1024；默认值 `''` | 最近检查错误 |
+| `save_error` | `string` | 长度 1024；默认值 `''` | 最近自动保存错误 |
+
+### `skillhub.GitHubUpdateSettings`
+
+来源：[skillhub/skill.proto](../proto/skillhub/skill.proto)
+
+| 字段 | 模型类型 | DB 标注 | 说明 |
+|---|---|---|---|
+| `id` | `string` | PK（默认约定）；长度 36 | 固定设置标识 |
+| `enabled` | `bool` |  | 是否自动检查 |
+| `interval_hours` | `int32` |  | 检查间隔小时数 |
+| `auto_save` | `bool` |  | 是否自动保存新版本 |
+
 ### `skillhub.Skill`
 
 来源：[skillhub/skill.proto](../proto/skillhub/skill.proto)
@@ -70,8 +106,8 @@ erDiagram
 | `purpose` | `string` | 长度 240；默认值 `''` | 用户整理的一行用途 |
 | `upstream_name` | `string` | 长度 120；默认值 `''` | 展示的上游名称 |
 | `upstream_url` | `string` | 长度 2048；默认值 `''` | 展示的上游链接 |
-| `contribution_projects` | `string` | 长度 65535；默认值 `''` | 贡献项目 JSON |
 | `default_version_id` | `string` | 长度 36；默认值 `''` | 默认导出版本 |
+| `contribution_projects` | `string` | 长度 65535；默认值 `''` | 贡献项目 JSON |
 | `create_time` | `timestamp` |  | 创建时间 |
 | `update_time` | `timestamp` |  | 最后更新时间 |
 

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, listFacets, listSkills, repairVersion } from "@/generated/api-client";
 import GitHubIntake from "./github-intake";
+import { GitHubUpdateBadge, useGitHubUpdates } from "./github-update";
 import LibraryBackup, { downloadLibraryBackup } from "./library-backup";
 import { UploadIntake } from "./local-intake";
 import { BatchMetadata } from "./skill-metadata";
@@ -142,6 +143,7 @@ export default function HomePage() {
   const operation = useSkillOperation();
   const current = results?.scope === scope ? results : null;
   const skills = current?.skills ?? [];
+  const githubUpdates = useGitHubUpdates(skills.filter((skill) => !!skill.repositoryUrl).map((skill) => skill.id));
   const token = current?.token ?? "";
   const error = failure?.scope === scope ? failure : null;
   const loading = !error && (pending || !current);
@@ -358,6 +360,7 @@ export default function HomePage() {
                 operation.setNotice("版本已补齐，可以导出。");
                 reload();
               })}>补齐版本</button>)}
+            {skill.repositoryUrl && <GitHubUpdateBadge skillId={skill.id} library={library} update={githubUpdates[skill.id]} />}
             {version?.available && <Menu label={`${skill.name} 更多操作`}><button type="button" onClick={() => { operation.dismiss(); setPanel({ kind: "export", skillId: skill.id, versionId: version.id }); }}>导出</button></Menu>}
           </div></td>
         </tr>;

@@ -17,8 +17,8 @@ Skill 保存来源和整理信息。
 | `purpose` | `string` |  | 否 | '' | 用户整理的一行用途 |
 | `upstreamName` | `string` |  | 否 | '' | 展示的上游名称 |
 | `upstreamUrl` | `string` |  | 否 | '' | 展示的上游链接 |
-| `contributionProjects` | `string` |  | 否 | '' | 贡献项目 JSON |
 | `defaultVersionId` | `string` |  | 否 | '' | 默认导出版本 |
+| `contributionProjects` | `string` |  | 否 | '' | 贡献项目 JSON |
 | `createTime` | `string` | `Timestamp` | 否 |  | 创建时间 |
 | `updateTime` | `string` | `Timestamp` | 否 |  | 最后更新时间 |
 
@@ -78,3 +78,35 @@ WorkspaceLink 记录本机工作区目录与技能库的关联，应用备份保
 | `directory` | `string` |  | 否 |  | 解析后的本机目录 |
 | `skillId` | `string` |  | 否 |  | 关联的技能 ID |
 | `baseDigest` | `string` |  | 否 | '' | 双方最后确认一致的内容摘要 |
+
+
+## `skillhub.GitHubUpdateSettings`
+
+GitHubUpdateSettings 保存技能库共用的更新检查设置。
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  | 固定设置标识 |
+| `enabled` | `boolean` |  | 否 |  | 是否自动检查 |
+| `intervalHours` | `integer` | `Int32` | 否 |  | 检查间隔小时数 |
+| `autoSave` | `boolean` |  | 否 |  | 是否自动保存新版本 |
+
+
+## `skillhub.GitHubUpdateEntry`
+
+GitHubUpdateEntry 保存单项策略和可重建的最新检查结果。
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  | Skill ID |
+| `policy` | `string` |  | 否 | '' | follow、off、notify 或 save |
+| `sourceRef` | `string` |  | 否 | '' | 跟踪引用，空为默认分支 |
+| `repositoryUrl` | `string` |  | 否 | '' | 检查时的仓库地址 |
+| `repositoryPath` | `string` |  | 否 | '' | 检查时的 Skill 目录 |
+| `checkedRef` | `string` |  | 否 | '' | 检查时的引用 |
+| `commitSha` | `string` |  | 否 | '' | 最近成功检查的 commit |
+| `contentDigest` | `string` |  | 否 | '' | 候选内容摘要 |
+| `checkedAt` | `integer` | `Int64` | 否 |  | 最近成功检查的 Unix 秒 |
+| `attemptedAt` | `integer` | `Int64` | 否 |  | 最近检查尝试的 Unix 秒 |
+| `checkError` | `string` |  | 否 | '' | 最近检查错误 |
+| `saveError` | `string` |  | 否 | '' | 最近自动保存错误 |

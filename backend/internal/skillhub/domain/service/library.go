@@ -27,6 +27,9 @@ type Library struct {
 	pickDirectory               func(context.Context) (string, error)
 	writes                      sync.Mutex
 	commits                     sync.Mutex
+	updateMu                    sync.Mutex
+	updateChecks                sync.Mutex
+	updateRequests              chan struct{}
 	gitCache                    gitCache
 }
 
@@ -42,11 +45,12 @@ type LibraryDeps struct {
 
 func NewLibrary(deps LibraryDeps) *Library {
 	return &Library{
-		store:         deps.Store,
-		snapshots:     deps.SnapshotDir,
-		uploads:       deps.UploadDir,
-		exports:       deps.ExportDir,
-		pickDirectory: deps.PickDirectory,
+		store:          deps.Store,
+		snapshots:      deps.SnapshotDir,
+		uploads:        deps.UploadDir,
+		exports:        deps.ExportDir,
+		pickDirectory:  deps.PickDirectory,
+		updateRequests: make(chan struct{}, 1),
 	}
 }
 

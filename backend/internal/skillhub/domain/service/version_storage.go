@@ -18,6 +18,7 @@ type Source struct {
 	Kind, Repository, Path, Ref, Commit string
 	InitialMetadata                     Metadata
 	CreateSeparate                      bool
+	DeduplicateContent                  bool
 }
 
 func sourceKey(kind, value string) string {
@@ -119,11 +120,33 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 			}
 		}
 
-		existing, err := tx.MatchingVersion(string(skill.ID), source.Commit, digest)
+		var existing model.SkillVersionSnapshot
+		var err error
+		if source.DeduplicateContent {
+			var versions []model.SkillVersionSnapshot
+			versions, err = tx.SkillVersions(string(skill.ID))
+			if err != nil {
+				return err
+			}
+			for _, candidate := range versions {
+				if candidate.ContentDigest == digest {
+					usable := s.usableSnapshot(candidate)
+					if existing.ID == "" || usable {
+						existing = candidate
+					}
+					if usable {
+						break
+					}
+				}
+			}
+		}
+		if existing.ID == "" {
+			existing, err = tx.MatchingVersion(string(skill.ID), source.Commit, digest)
+		}
 		switch {
 		case err == nil:
 			version = existing
-			if !s.Available(version) {
+			if !s.Available(version) || (source.DeduplicateContent && !s.usableSnapshot(version)) {
 				if err := s.restoreSnapshot(version, data, digest); err != nil {
 					return err
 				}

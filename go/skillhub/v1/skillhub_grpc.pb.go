@@ -20,6 +20,12 @@ import (
 const _ = grpc.SupportPackageIsVersion7
 
 const (
+	SkillhubService_GetGitHubUpdateSettings_FullMethodName  = "/skillhub.v1.SkillhubService/GetGitHubUpdateSettings"
+	SkillhubService_SetGitHubUpdateSettings_FullMethodName  = "/skillhub.v1.SkillhubService/SetGitHubUpdateSettings"
+	SkillhubService_GetGitHubUpdate_FullMethodName          = "/skillhub.v1.SkillhubService/GetGitHubUpdate"
+	SkillhubService_SetGitHubUpdate_FullMethodName          = "/skillhub.v1.SkillhubService/SetGitHubUpdate"
+	SkillhubService_ListGitHubUpdates_FullMethodName        = "/skillhub.v1.SkillhubService/ListGitHubUpdates"
+	SkillhubService_CheckGitHubUpdates_FullMethodName       = "/skillhub.v1.SkillhubService/CheckGitHubUpdates"
 	SkillhubService_ListSkills_FullMethodName               = "/skillhub.v1.SkillhubService/ListSkills"
 	SkillhubService_GetSkill_FullMethodName                 = "/skillhub.v1.SkillhubService/GetSkill"
 	SkillhubService_UpdateSkill_FullMethodName              = "/skillhub.v1.SkillhubService/UpdateSkill"
@@ -69,6 +75,12 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type SkillhubServiceClient interface {
+	GetGitHubUpdateSettings(ctx context.Context, in *GetGitHubUpdateSettingsRequest, opts ...grpc.CallOption) (*GetGitHubUpdateSettingsResponse, error)
+	SetGitHubUpdateSettings(ctx context.Context, in *SetGitHubUpdateSettingsRequest, opts ...grpc.CallOption) (*GetGitHubUpdateSettingsResponse, error)
+	GetGitHubUpdate(ctx context.Context, in *GetGitHubUpdateRequest, opts ...grpc.CallOption) (*GetGitHubUpdateResponse, error)
+	SetGitHubUpdate(ctx context.Context, in *SetGitHubUpdateRequest, opts ...grpc.CallOption) (*GetGitHubUpdateResponse, error)
+	ListGitHubUpdates(ctx context.Context, in *ListGitHubUpdatesRequest, opts ...grpc.CallOption) (*ListGitHubUpdatesResponse, error)
+	CheckGitHubUpdates(ctx context.Context, in *CheckGitHubUpdatesRequest, opts ...grpc.CallOption) (*core.Null, error)
 	ListSkills(ctx context.Context, in *ListSkillsRequest, opts ...grpc.CallOption) (*ListSkillsResponse, error)
 	GetSkill(ctx context.Context, in *GetSkillRequest, opts ...grpc.CallOption) (*GetSkillResponse, error)
 	UpdateSkill(ctx context.Context, in *UpdateSkillRequest, opts ...grpc.CallOption) (*UpdateSkillResponse, error)
@@ -120,6 +132,60 @@ type skillhubServiceClient struct {
 
 func NewSkillhubServiceClient(cc grpc.ClientConnInterface) SkillhubServiceClient {
 	return &skillhubServiceClient{cc}
+}
+
+func (c *skillhubServiceClient) GetGitHubUpdateSettings(ctx context.Context, in *GetGitHubUpdateSettingsRequest, opts ...grpc.CallOption) (*GetGitHubUpdateSettingsResponse, error) {
+	out := new(GetGitHubUpdateSettingsResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_GetGitHubUpdateSettings_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) SetGitHubUpdateSettings(ctx context.Context, in *SetGitHubUpdateSettingsRequest, opts ...grpc.CallOption) (*GetGitHubUpdateSettingsResponse, error) {
+	out := new(GetGitHubUpdateSettingsResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_SetGitHubUpdateSettings_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) GetGitHubUpdate(ctx context.Context, in *GetGitHubUpdateRequest, opts ...grpc.CallOption) (*GetGitHubUpdateResponse, error) {
+	out := new(GetGitHubUpdateResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_GetGitHubUpdate_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) SetGitHubUpdate(ctx context.Context, in *SetGitHubUpdateRequest, opts ...grpc.CallOption) (*GetGitHubUpdateResponse, error) {
+	out := new(GetGitHubUpdateResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_SetGitHubUpdate_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) ListGitHubUpdates(ctx context.Context, in *ListGitHubUpdatesRequest, opts ...grpc.CallOption) (*ListGitHubUpdatesResponse, error) {
+	out := new(ListGitHubUpdatesResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_ListGitHubUpdates_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) CheckGitHubUpdates(ctx context.Context, in *CheckGitHubUpdatesRequest, opts ...grpc.CallOption) (*core.Null, error) {
+	out := new(core.Null)
+	err := c.cc.Invoke(ctx, SkillhubService_CheckGitHubUpdates_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *skillhubServiceClient) ListSkills(ctx context.Context, in *ListSkillsRequest, opts ...grpc.CallOption) (*ListSkillsResponse, error) {
@@ -513,6 +579,12 @@ func (c *skillhubServiceClient) MergeSkill(ctx context.Context, in *SkillMergeRe
 // All implementations must embed UnimplementedSkillhubServiceServer
 // for forward compatibility
 type SkillhubServiceServer interface {
+	GetGitHubUpdateSettings(context.Context, *GetGitHubUpdateSettingsRequest) (*GetGitHubUpdateSettingsResponse, error)
+	SetGitHubUpdateSettings(context.Context, *SetGitHubUpdateSettingsRequest) (*GetGitHubUpdateSettingsResponse, error)
+	GetGitHubUpdate(context.Context, *GetGitHubUpdateRequest) (*GetGitHubUpdateResponse, error)
+	SetGitHubUpdate(context.Context, *SetGitHubUpdateRequest) (*GetGitHubUpdateResponse, error)
+	ListGitHubUpdates(context.Context, *ListGitHubUpdatesRequest) (*ListGitHubUpdatesResponse, error)
+	CheckGitHubUpdates(context.Context, *CheckGitHubUpdatesRequest) (*core.Null, error)
 	ListSkills(context.Context, *ListSkillsRequest) (*ListSkillsResponse, error)
 	GetSkill(context.Context, *GetSkillRequest) (*GetSkillResponse, error)
 	UpdateSkill(context.Context, *UpdateSkillRequest) (*UpdateSkillResponse, error)
@@ -563,6 +635,24 @@ type SkillhubServiceServer interface {
 type UnimplementedSkillhubServiceServer struct {
 }
 
+func (UnimplementedSkillhubServiceServer) GetGitHubUpdateSettings(context.Context, *GetGitHubUpdateSettingsRequest) (*GetGitHubUpdateSettingsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetGitHubUpdateSettings not implemented")
+}
+func (UnimplementedSkillhubServiceServer) SetGitHubUpdateSettings(context.Context, *SetGitHubUpdateSettingsRequest) (*GetGitHubUpdateSettingsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetGitHubUpdateSettings not implemented")
+}
+func (UnimplementedSkillhubServiceServer) GetGitHubUpdate(context.Context, *GetGitHubUpdateRequest) (*GetGitHubUpdateResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetGitHubUpdate not implemented")
+}
+func (UnimplementedSkillhubServiceServer) SetGitHubUpdate(context.Context, *SetGitHubUpdateRequest) (*GetGitHubUpdateResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetGitHubUpdate not implemented")
+}
+func (UnimplementedSkillhubServiceServer) ListGitHubUpdates(context.Context, *ListGitHubUpdatesRequest) (*ListGitHubUpdatesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListGitHubUpdates not implemented")
+}
+func (UnimplementedSkillhubServiceServer) CheckGitHubUpdates(context.Context, *CheckGitHubUpdatesRequest) (*core.Null, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CheckGitHubUpdates not implemented")
+}
 func (UnimplementedSkillhubServiceServer) ListSkills(context.Context, *ListSkillsRequest) (*ListSkillsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListSkills not implemented")
 }
@@ -703,6 +793,114 @@ type UnsafeSkillhubServiceServer interface {
 
 func RegisterSkillhubServiceServer(s grpc.ServiceRegistrar, srv SkillhubServiceServer) {
 	s.RegisterService(&SkillhubService_ServiceDesc, srv)
+}
+
+func _SkillhubService_GetGitHubUpdateSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetGitHubUpdateSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).GetGitHubUpdateSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_GetGitHubUpdateSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).GetGitHubUpdateSettings(ctx, req.(*GetGitHubUpdateSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_SetGitHubUpdateSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetGitHubUpdateSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).SetGitHubUpdateSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_SetGitHubUpdateSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).SetGitHubUpdateSettings(ctx, req.(*SetGitHubUpdateSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_GetGitHubUpdate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetGitHubUpdateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).GetGitHubUpdate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_GetGitHubUpdate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).GetGitHubUpdate(ctx, req.(*GetGitHubUpdateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_SetGitHubUpdate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetGitHubUpdateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).SetGitHubUpdate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_SetGitHubUpdate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).SetGitHubUpdate(ctx, req.(*SetGitHubUpdateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_ListGitHubUpdates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListGitHubUpdatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).ListGitHubUpdates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_ListGitHubUpdates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).ListGitHubUpdates(ctx, req.(*ListGitHubUpdatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_CheckGitHubUpdates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CheckGitHubUpdatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).CheckGitHubUpdates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_CheckGitHubUpdates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).CheckGitHubUpdates(ctx, req.(*CheckGitHubUpdatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _SkillhubService_ListSkills_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -1486,6 +1684,30 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "skillhub.v1.SkillhubService",
 	HandlerType: (*SkillhubServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetGitHubUpdateSettings",
+			Handler:    _SkillhubService_GetGitHubUpdateSettings_Handler,
+		},
+		{
+			MethodName: "SetGitHubUpdateSettings",
+			Handler:    _SkillhubService_SetGitHubUpdateSettings_Handler,
+		},
+		{
+			MethodName: "GetGitHubUpdate",
+			Handler:    _SkillhubService_GetGitHubUpdate_Handler,
+		},
+		{
+			MethodName: "SetGitHubUpdate",
+			Handler:    _SkillhubService_SetGitHubUpdate_Handler,
+		},
+		{
+			MethodName: "ListGitHubUpdates",
+			Handler:    _SkillhubService_ListGitHubUpdates_Handler,
+		},
+		{
+			MethodName: "CheckGitHubUpdates",
+			Handler:    _SkillhubService_CheckGitHubUpdates_Handler,
+		},
 		{
 			MethodName: "ListSkills",
 			Handler:    _SkillhubService_ListSkills_Handler,

@@ -9,7 +9,7 @@ import (
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 )
 
-func buildServer(deps infra, paths libraryPaths, pickDirectory func(context.Context) (string, error)) (pb.SkillhubServiceServer, func(), error) {
+func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirectory func(context.Context) (string, error)) (pb.SkillhubServiceServer, func(), error) {
 	if err := migrateSchema(deps.DB); err != nil {
 		return nil, nil, err
 	}
@@ -27,7 +27,13 @@ func buildServer(deps infra, paths libraryPaths, pickDirectory func(context.Cont
 		PickDirectory: pickDirectory,
 	})
 
+	workerCtx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		libraryService.RunGitHubUpdateChecks(workerCtx)
+	}()
 	return app.NewService(app.ServiceDeps{
 		Library: libraryService,
-	}), libraryService.Close, nil
+	}), func() { cancel(); <-done; libraryService.Close() }, nil
 }

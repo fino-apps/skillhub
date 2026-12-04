@@ -34,6 +34,12 @@ import (
 // single type that implements the Service interface. For example, you might
 // construct individual endpoints using transport/http.NewClient, combine them into an Endpoints, and return it to the caller as a Service.
 type Endpoints struct {
+	GetGitHubUpdateSettingsEndpoint  endpoint.Endpoint
+	SetGitHubUpdateSettingsEndpoint  endpoint.Endpoint
+	GetGitHubUpdateEndpoint          endpoint.Endpoint
+	SetGitHubUpdateEndpoint          endpoint.Endpoint
+	ListGitHubUpdatesEndpoint        endpoint.Endpoint
+	CheckGitHubUpdatesEndpoint       endpoint.Endpoint
 	ListSkillsEndpoint               endpoint.Endpoint
 	GetSkillEndpoint                 endpoint.Endpoint
 	UpdateSkillEndpoint              endpoint.Endpoint
@@ -82,6 +88,12 @@ type Endpoints struct {
 // NewEndpoints adapts each service method to an endpoint.
 func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 	return Endpoints{
+		GetGitHubUpdateSettingsEndpoint:  MakeGetGitHubUpdateSettingsEndpoint(service),
+		SetGitHubUpdateSettingsEndpoint:  MakeSetGitHubUpdateSettingsEndpoint(service),
+		GetGitHubUpdateEndpoint:          MakeGetGitHubUpdateEndpoint(service),
+		SetGitHubUpdateEndpoint:          MakeSetGitHubUpdateEndpoint(service),
+		ListGitHubUpdatesEndpoint:        MakeListGitHubUpdatesEndpoint(service),
+		CheckGitHubUpdatesEndpoint:       MakeCheckGitHubUpdatesEndpoint(service),
 		ListSkillsEndpoint:               MakeListSkillsEndpoint(service),
 		GetSkillEndpoint:                 MakeGetSkillEndpoint(service),
 		UpdateSkillEndpoint:              MakeUpdateSkillEndpoint(service),
@@ -129,6 +141,108 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 }
 
 // Make Endpoints
+
+func MakeGetGitHubUpdateSettingsEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint GetGitHubUpdateSettings")
+		}
+		req, ok := request.(*pb.GetGitHubUpdateSettingsRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected GetGitHubUpdateSettings request type %T", request)
+		}
+		v, err := s.GetGitHubUpdateSettings(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeSetGitHubUpdateSettingsEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint SetGitHubUpdateSettings")
+		}
+		req, ok := request.(*pb.SetGitHubUpdateSettingsRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected SetGitHubUpdateSettings request type %T", request)
+		}
+		v, err := s.SetGitHubUpdateSettings(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeGetGitHubUpdateEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint GetGitHubUpdate")
+		}
+		req, ok := request.(*pb.GetGitHubUpdateRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected GetGitHubUpdate request type %T", request)
+		}
+		v, err := s.GetGitHubUpdate(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeSetGitHubUpdateEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint SetGitHubUpdate")
+		}
+		req, ok := request.(*pb.SetGitHubUpdateRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected SetGitHubUpdate request type %T", request)
+		}
+		v, err := s.SetGitHubUpdate(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeListGitHubUpdatesEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ListGitHubUpdates")
+		}
+		req, ok := request.(*pb.ListGitHubUpdatesRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ListGitHubUpdates request type %T", request)
+		}
+		v, err := s.ListGitHubUpdates(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeCheckGitHubUpdatesEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint CheckGitHubUpdates")
+		}
+		req, ok := request.(*pb.CheckGitHubUpdatesRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected CheckGitHubUpdates request type %T", request)
+		}
+		v, err := s.CheckGitHubUpdates(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
 
 func MakeListSkillsEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
@@ -866,6 +980,12 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	if e == nil || middleware == nil {
 		return
 	}
+	e.GetGitHubUpdateSettingsEndpoint = middleware(e.GetGitHubUpdateSettingsEndpoint)
+	e.SetGitHubUpdateSettingsEndpoint = middleware(e.SetGitHubUpdateSettingsEndpoint)
+	e.GetGitHubUpdateEndpoint = middleware(e.GetGitHubUpdateEndpoint)
+	e.SetGitHubUpdateEndpoint = middleware(e.SetGitHubUpdateEndpoint)
+	e.ListGitHubUpdatesEndpoint = middleware(e.ListGitHubUpdatesEndpoint)
+	e.CheckGitHubUpdatesEndpoint = middleware(e.CheckGitHubUpdatesEndpoint)
 	e.ListSkillsEndpoint = middleware(e.ListSkillsEndpoint)
 	e.GetSkillEndpoint = middleware(e.GetSkillEndpoint)
 	e.UpdateSkillEndpoint = middleware(e.UpdateSkillEndpoint)
@@ -919,6 +1039,12 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	if e == nil || middleware == nil {
 		return
 	}
+	e.GetGitHubUpdateSettingsEndpoint = middleware("GetGitHubUpdateSettings", e.GetGitHubUpdateSettingsEndpoint)
+	e.SetGitHubUpdateSettingsEndpoint = middleware("SetGitHubUpdateSettings", e.SetGitHubUpdateSettingsEndpoint)
+	e.GetGitHubUpdateEndpoint = middleware("GetGitHubUpdate", e.GetGitHubUpdateEndpoint)
+	e.SetGitHubUpdateEndpoint = middleware("SetGitHubUpdate", e.SetGitHubUpdateEndpoint)
+	e.ListGitHubUpdatesEndpoint = middleware("ListGitHubUpdates", e.ListGitHubUpdatesEndpoint)
+	e.CheckGitHubUpdatesEndpoint = middleware("CheckGitHubUpdates", e.CheckGitHubUpdatesEndpoint)
 	e.ListSkillsEndpoint = middleware("ListSkills", e.ListSkillsEndpoint)
 	e.GetSkillEndpoint = middleware("GetSkill", e.GetSkillEndpoint)
 	e.UpdateSkillEndpoint = middleware("UpdateSkill", e.UpdateSkillEndpoint)

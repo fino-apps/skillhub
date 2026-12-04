@@ -301,6 +301,10 @@ func (s *Library) applyBackup(ctx context.Context, backup backupArchive, choices
 	defer s.writes.Unlock()
 	bySkill := versionsBySkill(backup.Versions)
 	aliases := sourceAliasesBySkill(backup.Aliases)
+	policies := make(map[string]repo.GitHubUpdatePolicy)
+	for _, policy := range backup.GitHubUpdatePolicies {
+		policies[policy.SkillID] = policy
+	}
 	tags := make(map[string][]model.SkillTagSnapshot)
 	for _, tag := range backup.Tags {
 		tags[tag.SkillId] = append(tags[tag.SkillId], tag)
@@ -364,6 +368,12 @@ func (s *Library) applyBackup(ctx context.Context, backup backupArchive, choices
 				targetID, err := importIndependentSkill(tx, skill, versions, tags[id], aliases[id], decision.Action == "add", restore)
 				if err != nil {
 					return err
+				}
+				if policy, ok := policies[id]; ok {
+					policy.SkillID = targetID
+					if err := tx.CreateGitHubUpdatePolicy(policy); err != nil {
+						return err
+					}
 				}
 				targets[id] = targetID
 				result.Added++

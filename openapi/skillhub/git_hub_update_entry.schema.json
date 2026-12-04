@@ -1,0 +1,45 @@
+{
+  "title": "skillhub.GitHubUpdateEntry",
+  "description": "GitHubUpdateEntry 保存单项策略和可重建的最新检查结果。",
+  "type": "object",
+  "properties": {
+    "attemptedAt": {
+      "type": "string",
+      "format": "int64"
+    },
+    "checkError": {
+      "type": "string"
+    },
+    "checkedAt": {
+      "type": "string",
+      "format": "int64"
+    },
+    "checkedRef": {
+      "type": "string"
+    },
+    "commitSha": {
+      "type": "string"
+    },
+    "contentDigest": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "policy": {
+      "type": "string"
+    },
+    "repositoryPath": {
+      "type": "string"
+    },
+    "repositoryUrl": {
+      "type": "string"
+    },
+    "saveError": {
+      "type": "string"
+    },
+    "sourceRef": {
+      "type": "string"
+    }
+  }
+}

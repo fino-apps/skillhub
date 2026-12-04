@@ -29,6 +29,161 @@
 
 HTTP 状态码与业务错误码分别表达传输状态和业务错误。
 
+## Get Git Hub Update Settings
+
+### 请求路径
+
+```http
+GET /skillhub/v1/github-updates/settings
+```
+
+### 请求参数
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `enabled` | `boolean` |  | 否 |  |  |
+| `intervalHours` | `integer` | `Int32` | 否 |  |  |
+| `autoSave` | `boolean` |  | 否 |  |  |
+
+
+## Set Git Hub Update Settings
+
+### 请求路径
+
+```http
+PUT /skillhub/v1/github-updates/settings
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `enabled` | `boolean` |  | 否 |  |  |
+| `intervalHours` | `integer` | `Int32` | 否 |  |  |
+| `autoSave` | `boolean` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `enabled` | `boolean` |  | 否 |  |  |
+| `intervalHours` | `integer` | `Int32` | 否 |  |  |
+| `autoSave` | `boolean` |  | 否 |  |  |
+
+
+## Get Git Hub Update
+
+### 请求路径
+
+```http
+GET /skillhub/v1/skills/{skill_id}/github-update
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `skill_id` | `string` |  | 最大长度为 36；UUID |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `update` | `skillhub.v1.GitHubUpdateView` |  | 否 |  |  |
+
+
+## Set Git Hub Update
+
+### 请求路径
+
+```http
+PUT /skillhub/v1/skills/{skill_id}/github-update
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `skill_id` | `string` |  | 最大长度为 36；UUID |
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `policy` | `string` |  | 否 |  | 最大长度为 16 |
+| `sourceRef` | `string` |  | 否 |  | 最大长度为 200 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `update` | `skillhub.v1.GitHubUpdateView` |  | 否 |  |  |
+
+
+## List Git Hub Updates
+
+### 请求路径
+
+```http
+POST /skillhub/v1/github-updates:statuses
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `skillIds` | `Array<string>` |  | 否 |  | 最大长度为 100 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `updates` | `Array<skillhub.v1.GitHubUpdateView>` |  | 否 |  |  |
+
+
+## Check Git Hub Updates
+
+### 请求路径
+
+```http
+POST /skillhub/v1/github-updates:check
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `skillId` | `string` |  | 否 |  | 空表示全部 GitHub 来源；非空只检查指定 Skill。；最大长度为 36；UUID |
+
+### 返回值
+
+#### 返回对象
+
+对象为空
+
+
 ## List Skills
 
 ### 请求路径
@@ -1284,6 +1439,21 @@ POST /skillhub/v1/skills/{skill_id}:merge
 
 
 ## 数据模型
+
+### `skillhub.v1.GitHubUpdateView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `skillId` | `string` |  | 否 |  |  |
+| `policy` | `string` |  | 否 |  |  |
+| `sourceRef` | `string` |  | 否 |  |  |
+| `state` | `string` |  | 否 |  |  |
+| `commitSha` | `string` |  | 否 |  |  |
+| `matchingVersionId` | `string` |  | 否 |  |  |
+| `checkedAt` | `integer` | `Int64` | 否 |  |  |
+| `attemptedAt` | `integer` | `Int64` | 否 |  |  |
+| `checkError` | `string` |  | 否 |  |  |
+| `saveError` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.SkillView`
 

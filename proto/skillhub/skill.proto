@@ -83,3 +83,31 @@ message WorkspaceLink {
   string skill_id = 3 [(fino.db) = {len: 36 index: "" comment: "关联的技能 ID"}];
   string base_digest = 4 [(fino.db) = {len: 64 default: "''" comment: "双方最后确认一致的内容摘要"}];
 }
+
+// GitHubUpdateSettings 保存技能库共用的更新检查设置。
+message GitHubUpdateSettings {
+  option (fino.model) = {generate: true services: "SkillhubService"};
+
+  string id = 1 [(fino.db) = {len: 36 comment: "固定设置标识"}];
+  bool enabled = 2 [(fino.db) = {comment: "是否自动检查"}];
+  int32 interval_hours = 3 [(fino.db) = {comment: "检查间隔小时数"}];
+  bool auto_save = 4 [(fino.db) = {comment: "是否自动保存新版本"}];
+}
+
+// GitHubUpdateEntry 保存单项策略和可重建的最新检查结果。
+message GitHubUpdateEntry {
+  option (fino.model) = {generate: true services: "SkillhubService"};
+
+  string id = 1 [(fino.db) = {len: 36 comment: "Skill ID"}];
+  string policy = 2 [(fino.db) = {len: 16 default: "''" comment: "follow、off、notify 或 save"}];
+  string source_ref = 3 [(fino.db) = {len: 200 default: "''" comment: "跟踪引用，空为默认分支"}];
+  string repository_url = 4 [(fino.db) = {len: 2048 default: "''" comment: "检查时的仓库地址"}];
+  string repository_path = 5 [(fino.db) = {len: 1024 default: "''" comment: "检查时的 Skill 目录"}];
+  string checked_ref = 6 [(fino.db) = {len: 200 default: "''" comment: "检查时的引用"}];
+  string commit_sha = 7 [(fino.db) = {len: 40 default: "''" comment: "最近成功检查的 commit"}];
+  string content_digest = 8 [(fino.db) = {len: 64 default: "''" comment: "候选内容摘要"}];
+  int64 checked_at = 9 [(fino.db) = {comment: "最近成功检查的 Unix 秒"}];
+  int64 attempted_at = 10 [(fino.db) = {comment: "最近检查尝试的 Unix 秒"}];
+  string check_error = 11 [(fino.db) = {len: 1024 default: "''" comment: "最近检查错误"}];
+  string save_error = 12 [(fino.db) = {len: 1024 default: "''" comment: "最近自动保存错误"}];
+}

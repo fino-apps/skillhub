@@ -1,0 +1,55 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { checkGitHubUpdates, getGitHubUpdateSettings, setGitHubUpdateSettings } from "@/generated/api-client";
+import { message } from "./library-api";
+import { Failure } from "./skill-ui";
+import { normalizeGitHubSettings, type GitHubSettings } from "./github-update-types";
+
+export function GitHubUpdateSettings() {
+  const [settings, setSettings] = useState<GitHubSettings | null>(null);
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    const controller = new AbortController();
+    void getGitHubUpdateSettings<GitHubSettings>({}, { signal: controller.signal }).then((result) => setSettings(normalizeGitHubSettings(result)), (err) => {
+      if (!controller.signal.aborted) setError(message(err));
+    });
+    return () => controller.abort();
+  }, []);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    if (!settings) return;
+    setBusy("save"); setError(""); setNotice("");
+    try {
+      setSettings(normalizeGitHubSettings(await setGitHubUpdateSettings<GitHubSettings>(settings)));
+      setNotice("更新设置已保存。");
+      window.dispatchEvent(new Event("skillhub-update-settings-changed"));
+    } catch (err) { setError(message(err)); } finally { setBusy(""); }
+  }
+
+  async function check() {
+    setBusy("check"); setError(""); setNotice("");
+    try {
+      await checkGitHubUpdates({});
+      setNotice("检查已开始，可稍后在各 Skill 版本页查看结果。");
+      window.dispatchEvent(new Event("skillhub-update-checked"));
+    } catch (err) { setError(message(err)); } finally { setBusy(""); }
+  }
+
+  return <div className="skill-fields">
+    <p className="skillhub-hint">服务运行时定期检查 GitHub Skill；更新只保存到技能库，不改变默认版本和工作区。</p>
+    {!settings && !error && <p role="status">读取中…</p>}
+    <Failure error={error} />
+    {settings && <form className="skill-fields" onSubmit={save}>
+      <label><input type="checkbox" checked={settings.enabled} disabled={!!busy} onChange={(event) => setSettings({ ...settings, enabled: event.target.checked })} /> 自动检查</label>
+      <label>检查间隔<select value={settings.intervalHours} disabled={!!busy || !settings.enabled} onChange={(event) => setSettings({ ...settings, intervalHours: Number(event.target.value) })}>
+        <option value={1}>每小时</option><option value={24}>每天</option><option value={168}>每周</option>
+      </select></label>
+      <label><input type="checkbox" checked={settings.autoSave} disabled={!!busy || !settings.enabled} onChange={(event) => setSettings({ ...settings, autoSave: event.target.checked })} /> 自动保存新版本</label>
+      <div className="library-actions"><button type="submit" disabled={!!busy}>{busy === "save" ? "保存中…" : "保存设置"}</button>
+        <button type="button" className="secondary" disabled={!!busy} onClick={() => void check()}>{busy === "check" ? "检查中…" : "立即检查"}</button></div>
+    </form>}
+    {notice && <p role="status">{notice}</p>}
+  </div>;
+}

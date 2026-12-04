@@ -16,6 +16,12 @@ func migrateSchema(provider db.Provider) error {
 	if provider == nil {
 		return fmt.Errorf("db provider is nil")
 	}
+	if err := dao.AutoMigrateGitHubUpdateEntry(provider); err != nil {
+		return fmt.Errorf("migrate git_hub_update_entry schema: %w", err)
+	}
+	if err := dao.AutoMigrateGitHubUpdateSettings(provider); err != nil {
+		return fmt.Errorf("migrate git_hub_update_settings schema: %w", err)
+	}
 	if err := dao.AutoMigrateSkill(provider); err != nil {
 		return fmt.Errorf("migrate skill schema: %w", err)
 	}

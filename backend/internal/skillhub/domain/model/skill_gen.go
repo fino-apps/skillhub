@@ -28,8 +28,8 @@ type CreateSkillInput struct {
 	Purpose              string
 	UpstreamName         string
 	UpstreamUrl          string
-	ContributionProjects string
 	DefaultVersionId     string
+	ContributionProjects string
 	CreateTime           *core.Timestamp
 	UpdateTime           *core.Timestamp
 }
@@ -47,8 +47,8 @@ type UpdateSkillInput struct {
 	Purpose              string
 	UpstreamName         string
 	UpstreamUrl          string
-	ContributionProjects string
 	DefaultVersionId     string
+	ContributionProjects string
 	CreateTime           *core.Timestamp
 	UpdateTime           *core.Timestamp
 	UpdateMask           []string
@@ -77,8 +77,8 @@ type SkillSnapshot struct {
 	Purpose              string
 	UpstreamName         string
 	UpstreamUrl          string
-	ContributionProjects string
 	DefaultVersionId     string
+	ContributionProjects string
 	CreateTime           *core.Timestamp
 	UpdateTime           *core.Timestamp
 }
@@ -97,8 +97,8 @@ type Skill struct {
 	purpose              string
 	upstreamName         string
 	upstreamUrl          string
-	contributionProjects string
 	defaultVersionId     string
+	contributionProjects string
 	createTime           *core.Timestamp
 	updateTime           *core.Timestamp
 }
@@ -131,8 +131,8 @@ func NewSkill(input CreateSkillInput) (*Skill, error) {
 		purpose:              input.Purpose,
 		upstreamName:         input.UpstreamName,
 		upstreamUrl:          input.UpstreamUrl,
-		contributionProjects: input.ContributionProjects,
 		defaultVersionId:     input.DefaultVersionId,
+		contributionProjects: input.ContributionProjects,
 		createTime:           input.CreateTime,
 		updateTime:           input.UpdateTime,
 	}, nil
@@ -153,8 +153,8 @@ func RebuildSkill(snapshot SkillSnapshot) *Skill {
 		purpose:              snapshot.Purpose,
 		upstreamName:         snapshot.UpstreamName,
 		upstreamUrl:          snapshot.UpstreamUrl,
-		contributionProjects: snapshot.ContributionProjects,
 		defaultVersionId:     snapshot.DefaultVersionId,
+		contributionProjects: snapshot.ContributionProjects,
 		createTime:           snapshot.CreateTime,
 		updateTime:           snapshot.UpdateTime,
 	}
@@ -196,10 +196,10 @@ func (e *Skill) ApplyUpdate(input UpdateSkillInput) error {
 			updated.upstreamName = input.UpstreamName
 		case "upstreamUrl":
 			updated.upstreamUrl = input.UpstreamUrl
-		case "contributionProjects":
-			updated.contributionProjects = input.ContributionProjects
 		case "defaultVersionId":
 			updated.defaultVersionId = input.DefaultVersionId
+		case "contributionProjects":
+			updated.contributionProjects = input.ContributionProjects
 		case "createTime":
 			updated.createTime = input.CreateTime
 		case "updateTime":
@@ -232,8 +232,8 @@ func (e *Skill) Snapshot() SkillSnapshot {
 		Purpose:              e.purpose,
 		UpstreamName:         e.upstreamName,
 		UpstreamUrl:          e.upstreamUrl,
-		ContributionProjects: e.contributionProjects,
 		DefaultVersionId:     e.defaultVersionId,
+		ContributionProjects: e.contributionProjects,
 		CreateTime:           e.createTime,
 		UpdateTime:           e.updateTime,
 	}
@@ -343,20 +343,20 @@ func (e *Skill) UpstreamUrl() string {
 	return e.upstreamUrl
 }
 
-func (e *Skill) ContributionProjects() string {
-	if e == nil {
-		var zero string
-		return zero
-	}
-	return e.contributionProjects
-}
-
 func (e *Skill) DefaultVersionId() string {
 	if e == nil {
 		var zero string
 		return zero
 	}
 	return e.defaultVersionId
+}
+
+func (e *Skill) ContributionProjects() string {
+	if e == nil {
+		var zero string
+		return zero
+	}
+	return e.contributionProjects
 }
 
 func (e *Skill) CreateTime() *core.Timestamp {

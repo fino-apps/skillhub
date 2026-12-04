@@ -62,6 +62,59 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.ListFacetsResponse'
+  /skillhub/v1/github-updates/settings:
+    get:
+      operationId: GetGitHubUpdateSettings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetGitHubUpdateSettingsResponse'
+    put:
+      operationId: SetGitHubUpdateSettings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.SetGitHubUpdateSettingsRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetGitHubUpdateSettingsResponse'
+  /skillhub/v1/github-updates:check:
+    post:
+      operationId: CheckGitHubUpdates
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.CheckGitHubUpdatesRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+  /skillhub/v1/github-updates:statuses:
+    post:
+      operationId: ListGitHubUpdates
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.ListGitHubUpdatesRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ListGitHubUpdatesResponse'
   /skillhub/v1/imports:
     post:
       operationId: ImportSkill
@@ -264,6 +317,47 @@ paths:
       responses:
         "200":
           description: OK
+  /skillhub/v1/skills/{skill_id}/github-update:
+    get:
+      operationId: GetGitHubUpdate
+      parameters:
+        - name: skill_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            maxLength: 36
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetGitHubUpdateResponse'
+    put:
+      operationId: SetGitHubUpdate
+      parameters:
+        - name: skill_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            maxLength: 36
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.SetGitHubUpdateRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetGitHubUpdateResponse'
   /skillhub/v1/skills/{skill_id}/metadata:
     put:
       operationId: UpdateSkill
@@ -928,6 +1022,15 @@ components:
           maxItems: 100
       required:
         - changes
+    skillhub.v1.CheckGitHubUpdatesRequest:
+      title: skillhub.v1.CheckGitHubUpdatesRequest
+      type: object
+      properties:
+        skillId:
+          description: 空表示全部 GitHub 来源；非空只检查指定 Skill。
+          type: string
+          format: uuid
+          maxLength: 36
     skillhub.v1.CommitLibraryImportRequest:
       title: skillhub.v1.CommitLibraryImportRequest
       type: object
@@ -1228,6 +1331,37 @@ components:
         skillId:
           description: 未找到时为空。
           type: string
+    skillhub.v1.GetGitHubUpdateRequest:
+      title: skillhub.v1.GetGitHubUpdateRequest
+      type: object
+      properties:
+        skillId:
+          type: string
+          format: uuid
+          maxLength: 36
+      required:
+        - skillId
+    skillhub.v1.GetGitHubUpdateResponse:
+      title: skillhub.v1.GetGitHubUpdateResponse
+      type: object
+      properties:
+        update:
+          $ref: '#/components/schemas/skillhub.v1.GitHubUpdateView'
+    skillhub.v1.GetGitHubUpdateSettingsRequest:
+      title: skillhub.v1.GetGitHubUpdateSettingsRequest
+      description: 更新设置仅控制后台检查；手动检查不会自动保存。
+      type: object
+    skillhub.v1.GetGitHubUpdateSettingsResponse:
+      title: skillhub.v1.GetGitHubUpdateSettingsResponse
+      type: object
+      properties:
+        autoSave:
+          type: boolean
+        enabled:
+          type: boolean
+        intervalHours:
+          type: integer
+          format: int32
     skillhub.v1.GetInstallCommandRequest:
       title: skillhub.v1.GetInstallCommandRequest
       type: object
@@ -1406,6 +1540,32 @@ components:
         skillPath:
           description: 空路径表示 Skill 位于仓库根目录。
           type: string
+    skillhub.v1.GitHubUpdateView:
+      title: skillhub.v1.GitHubUpdateView
+      type: object
+      properties:
+        attemptedAt:
+          type: string
+          format: int64
+        checkError:
+          type: string
+        checkedAt:
+          type: string
+          format: int64
+        commitSha:
+          type: string
+        matchingVersionId:
+          type: string
+        policy:
+          type: string
+        saveError:
+          type: string
+        skillId:
+          type: string
+        sourceRef:
+          type: string
+        state:
+          type: string
     skillhub.v1.ImportFailure:
       title: skillhub.v1.ImportFailure
       type: object
@@ -1510,6 +1670,23 @@ components:
           type: array
           items:
             type: string
+    skillhub.v1.ListGitHubUpdatesRequest:
+      title: skillhub.v1.ListGitHubUpdatesRequest
+      type: object
+      properties:
+        skillIds:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+    skillhub.v1.ListGitHubUpdatesResponse:
+      title: skillhub.v1.ListGitHubUpdatesResponse
+      type: object
+      properties:
+        updates:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.GitHubUpdateView'
     skillhub.v1.ListSkillsRequest:
       title: skillhub.v1.ListSkillsRequest
       type: object
@@ -1841,6 +2018,33 @@ components:
       required:
         - skillId
         - versionId
+    skillhub.v1.SetGitHubUpdateRequest:
+      title: skillhub.v1.SetGitHubUpdateRequest
+      type: object
+      properties:
+        policy:
+          type: string
+          maxLength: 16
+        skillId:
+          type: string
+          format: uuid
+          maxLength: 36
+        sourceRef:
+          type: string
+          maxLength: 200
+      required:
+        - skillId
+    skillhub.v1.SetGitHubUpdateSettingsRequest:
+      title: skillhub.v1.SetGitHubUpdateSettingsRequest
+      type: object
+      properties:
+        autoSave:
+          type: boolean
+        enabled:
+          type: boolean
+        intervalHours:
+          type: integer
+          format: int32
     skillhub.v1.SetWorkspaceLinkRequest:
       title: skillhub.v1.SetWorkspaceLinkRequest
       type: object

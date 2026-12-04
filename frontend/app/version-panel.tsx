@@ -7,10 +7,11 @@ import { versionDigest, type SkillVersion } from "./skill-version";
 
 type Preview = { commit?: string; digest?: string; changes?: Change[] };
 
-export default function VersionPanel({ skill, from, onSaved }: {
-  skill: Skill; from: "github" | "folder"; onSaved: (version: SkillVersion) => void;
+export default function VersionPanel({ skill, from, initialCommit, initialRef, onSaved }: {
+  skill: Skill; from: "github" | "folder"; initialCommit?: string; initialRef?: string; onSaved: (version: SkillVersion) => void;
 }) {
-  const [ref, setRef] = useState(skill.defaultVersion?.sourceRef ?? "");
+  const [ref, setRef] = useState(initialRef ?? skill.defaultVersion?.sourceRef ?? "");
+  const [candidate, setCandidate] = useState(initialCommit || "");
   const [path, setPath] = useState(skill.localPath || "");
   const [notes, setNotes] = useState("");
   const [makeDefault, setDefault] = useState(false);
@@ -47,7 +48,7 @@ export default function VersionPanel({ skill, from, onSaved }: {
         return;
       }
       const source = { repositoryUrl: skill.repositoryUrl, skillPath: skill.repositoryPath ?? "", ref };
-      const { resolvedCommitSha: commit } = await previewImport<{ resolvedCommitSha: string }>({ source });
+      const { resolvedCommitSha: commit } = await previewImport<{ resolvedCommitSha: string }>({ source: { ...source, ref: candidate || ref } });
       if (!version?.available || version.commitSha === commit) {
         setPreview({ commit });
         return;
@@ -80,13 +81,14 @@ export default function VersionPanel({ skill, from, onSaved }: {
       <fieldset className="skill-fields" disabled={!!busy}>
         {from === "github"
           ? <label>分支、标签或 commit<input value={ref} maxLength={200} placeholder="仓库默认分支"
-            onChange={(event) => { setRef(event.target.value); setPreview(null); }} /></label>
+            onChange={(event) => { setRef(event.target.value); setCandidate(""); setPreview(null); }} /></label>
           : <><label>{backendDirectoryLabel}<input value={path} onChange={(event) => { setPath(event.target.value); setPreview(null); }} required /></label>
             {canPickDirectory && <button type="button" className="secondary" onClick={() => void run("choose", async () => {
               const selected = await pickDirectory();
               if (selected) { setPath(selected); setPreview(null); }
             })}>选择文件夹</button>}</>}
       </fieldset>
+      {candidate && <p className="skillhub-hint">将预览检查到的 commit：<code>{candidate.slice(0, 12)}</code></p>}
       <button type="submit" disabled={!!busy}>{busy === "preview" ? "读取中…" : "预览差异"}</button>
     </form>}
     <Failure error={error} />

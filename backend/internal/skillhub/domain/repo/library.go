@@ -29,6 +29,10 @@ type WorkspaceLink struct {
 }
 
 type Library interface {
+	GitHubUpdateSettings(context.Context) (model.GitHubUpdateSettingsSnapshot, error)
+	PutGitHubUpdateSettings(context.Context, model.GitHubUpdateSettingsSnapshot) error
+	GitHubUpdateEntry(context.Context, string) (model.GitHubUpdateEntrySnapshot, error)
+	PutGitHubUpdateEntry(context.Context, model.GitHubUpdateEntrySnapshot) error
 	WorkspaceLink(context.Context, string) (WorkspaceLink, error)
 	PutWorkspaceLink(context.Context, WorkspaceLink) error
 	DeleteWorkspaceLink(context.Context, string) error
@@ -47,15 +51,21 @@ type SourceAlias struct {
 	SkillID, SourceKey string
 }
 
+type GitHubUpdatePolicy struct {
+	SkillID, Policy, SourceRef string
+}
+
 type LibraryData struct {
-	Skills   []model.SkillSnapshot
-	Tags     []model.SkillTagSnapshot
-	Versions []model.SkillVersionSnapshot
-	Aliases  []SourceAlias `json:",omitempty"`
+	Skills               []model.SkillSnapshot
+	Tags                 []model.SkillTagSnapshot
+	Versions             []model.SkillVersionSnapshot
+	Aliases              []SourceAlias        `json:",omitempty"`
+	GitHubUpdatePolicies []GitHubUpdatePolicy `json:",omitempty"`
 }
 
 type LibraryTx interface {
 	BackupData() (LibraryData, error)
+	CreateGitHubUpdatePolicy(GitHubUpdatePolicy) error
 	WorkspaceLinks() ([]WorkspaceLink, error)
 	CreateWorkspaceLinkIfAbsent(WorkspaceLink) error
 	SkillVersions(skill string) ([]model.SkillVersionSnapshot, error)

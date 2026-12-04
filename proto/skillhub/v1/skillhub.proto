@@ -11,6 +11,30 @@ import "google/api/httpbody.proto";
 option go_package = "github.com/fino-apps/skillhub/go/skillhub/v1;skillhub";
 
 service SkillhubService {
+  rpc GetGitHubUpdateSettings(GetGitHubUpdateSettingsRequest) returns (GetGitHubUpdateSettingsResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/github-updates/settings"};
+  }
+
+  rpc SetGitHubUpdateSettings(SetGitHubUpdateSettingsRequest) returns (GetGitHubUpdateSettingsResponse) {
+    option (google.api.http) = {put: "/skillhub/v1/github-updates/settings" body: "*"};
+  }
+
+  rpc GetGitHubUpdate(GetGitHubUpdateRequest) returns (GetGitHubUpdateResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/skills/{skill_id}/github-update"};
+  }
+
+  rpc SetGitHubUpdate(SetGitHubUpdateRequest) returns (GetGitHubUpdateResponse) {
+    option (google.api.http) = {put: "/skillhub/v1/skills/{skill_id}/github-update" body: "*"};
+  }
+
+  rpc ListGitHubUpdates(ListGitHubUpdatesRequest) returns (ListGitHubUpdatesResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/github-updates:statuses" body: "*"};
+  }
+
+  rpc CheckGitHubUpdates(CheckGitHubUpdatesRequest) returns (fino.core.Null) {
+    option (google.api.http) = {post: "/skillhub/v1/github-updates:check" body: "*"};
+  }
+
   rpc ListSkills(ListSkillsRequest) returns (ListSkillsResponse) {
     option (google.api.http) = {get: "/skillhub/v1/skills"};
   }
@@ -820,4 +844,51 @@ message FindGitHubSkillRequest {
 message FindGitHubSkillResponse {
   // 未找到时为空。
   string skill_id = 1;
+}
+
+// 更新设置仅控制后台检查；手动检查不会自动保存。
+message GetGitHubUpdateSettingsRequest {}
+message GetGitHubUpdateSettingsResponse {
+  bool enabled = 1;
+  int32 interval_hours = 2;
+  bool auto_save = 3;
+}
+message SetGitHubUpdateSettingsRequest {
+  bool enabled = 1;
+  int32 interval_hours = 2;
+  bool auto_save = 3;
+}
+message GetGitHubUpdateRequest {
+  string skill_id = 1 [(fino.validate) = {required: true max: 36 uuid: true}];
+}
+message SetGitHubUpdateRequest {
+  string skill_id = 1 [(fino.validate) = {required: true max: 36 uuid: true}];
+  string policy = 2 [(fino.validate) = {omitempty: true max: 16}];
+  string source_ref = 3 [(fino.validate) = {omitempty: true max: 200}];
+}
+message GitHubUpdateView {
+  string skill_id = 1;
+  string policy = 2;
+  string source_ref = 3;
+  string state = 4;
+  string commit_sha = 5;
+  string matching_version_id = 6;
+  int64 checked_at = 7;
+  int64 attempted_at = 8;
+  string check_error = 9;
+  string save_error = 10;
+}
+message GetGitHubUpdateResponse {
+  GitHubUpdateView update = 1;
+}
+message CheckGitHubUpdatesRequest {
+  // 空表示全部 GitHub 来源；非空只检查指定 Skill。
+  string skill_id = 1 [(fino.validate) = {omitempty: true max: 36 uuid: true}];
+}
+
+message ListGitHubUpdatesRequest {
+  repeated string skill_ids = 1 [(fino.validate) = {max: 100}];
+}
+message ListGitHubUpdatesResponse {
+  repeated GitHubUpdateView updates = 1;
 }

@@ -2,7 +2,9 @@ import { ArrowLeft, ChevronRight, Download, ListTodo, TerminalSquare, Upload } f
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { isDesktop } from "@/lib/config";
+import { setGitHubUpdateSettings } from "@/generated/api-client";
 import LibraryBackup from "./library-backup";
+import { GitHubUpdateSettings } from "./github-update-settings";
 import { downloadAppBackup, readAppBackup, type AppSettings } from "./app-backup";
 import { libraryNavigation } from "./library-api";
 import { mergeSummaryText } from "./skill-merge";
@@ -11,17 +13,23 @@ import "./skillhub.css";
 
 export default function SettingsDialog({ onClose, onImported }: { onClose: () => void; onImported: () => void }) {
   const [importing, setImporting] = useState(false);
+  const [updates, setUpdates] = useState(false);
   const [returned, setReturned] = useState(false);
   const [backupSettings, setBackupSettings] = useState<AppSettings>();
   const [restoreSettings, setRestoreSettings] = useState(true);
+  const [restoreUpdates, setRestoreUpdates] = useState(false);
   const operation = useSkillOperation();
 
-  return <Dialog title={importing ? "恢复应用备份" : "设置"} className={`settings-dialog${importing ? " settings-dialog-import" : " settings-dialog-menu"}`} dismissOnBackdrop focusDialog onClose={onClose}>
-    {importing ? <>
+  return <Dialog title={importing ? "恢复应用备份" : updates ? "GitHub 更新" : "设置"} className={`settings-dialog${importing || updates ? " settings-dialog-import" : " settings-dialog-menu"}`} dismissOnBackdrop focusDialog onClose={onClose}>
+    {updates ? <><button type="button" className="skillhub-text-button settings-back" onClick={() => setUpdates(false)}>返回设置</button><GitHubUpdateSettings /></> : importing ? <>
       <button type="button" className="skillhub-text-button settings-back" autoFocus onClick={() => { setImporting(false); setReturned(true); }}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回设置</button>
       <label><input type="checkbox" checked={restoreSettings} onChange={(event) => setRestoreSettings(event.target.checked)} /> 恢复工作区列表和主题（替换当前浏览器设置）</label>
-      <LibraryBackup appBackup prepareFile={async (file) => { const backup = await readAppBackup(file); setBackupSettings(backup.settings); return backup.library; }} onImported={(result) => {
+      <label><input type="checkbox" checked={restoreUpdates} onChange={(event) => setRestoreUpdates(event.target.checked)} /> 恢复 GitHub 更新全局设置</label>
+      <LibraryBackup appBackup prepareFile={async (file) => { const backup = await readAppBackup(file); setBackupSettings(backup.settings); return backup.library; }} onImported={async (result) => {
         let settingsFailed = false;
+        if (restoreUpdates && backupSettings?.githubUpdate) {
+          try { await setGitHubUpdateSettings(backupSettings.githubUpdate); window.dispatchEvent(new Event("skillhub-update-settings-changed")); } catch { settingsFailed = true; }
+        }
         if (restoreSettings && backupSettings) {
           try {
             localStorage.setItem("skillhub-workspaces-v1", JSON.stringify(backupSettings.workspaces));
@@ -35,10 +43,11 @@ export default function SettingsDialog({ onClose, onImported }: { onClose: () =>
         libraryNavigation.revision += 1;
         onImported();
         const stats = `新增 ${result.addedCount ?? 0} 项，合并 ${result.mergedCount ?? 0} 项，跳过 ${result.skippedCount ?? 0} 项。`;
-        operation.setNotice(`${stats}${(result.mergedCount ?? 0) > 0 && result.versions ? mergeSummaryText(result.versions) : ""}${settingsFailed ? " 浏览器设置保存失败，请检查存储权限。" : ""}`);
+        operation.setNotice(`${stats}${(result.mergedCount ?? 0) > 0 && result.versions ? mergeSummaryText(result.versions) : ""}${settingsFailed ? " 部分设置恢复失败，请在设置中检查。" : ""}`);
       }} />
     </> : <>
       <div className="settings-menu">
+        <button type="button" onClick={() => setUpdates(true)}>GitHub 更新<ChevronRight className="settings-menu-chevron" size={16} aria-hidden="true" /></button>
         <button type="button" disabled={!!operation.busy} onClick={() => void operation.run("export", async () => {
           await downloadAppBackup();
           operation.setNotice("已发起备份下载。");

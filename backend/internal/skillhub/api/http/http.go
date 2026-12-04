@@ -82,6 +82,126 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "GetGitHubUpdateSettings",
+			BindingName: "GetGitHubUpdateSettings",
+			Method:      "GET",
+			Path:        "/skillhub/v1/github-updates/settings",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.GetGitHubUpdateSettingsEndpoint,
+					DecodeHTTPGetGitHubUpdateSettingsRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "SetGitHubUpdateSettings",
+			BindingName: "SetGitHubUpdateSettings",
+			Method:      "PUT",
+			Path:        "/skillhub/v1/github-updates/settings",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.SetGitHubUpdateSettingsEndpoint,
+					DecodeHTTPSetGitHubUpdateSettingsRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "GetGitHubUpdate",
+			BindingName: "GetGitHubUpdate",
+			Method:      "GET",
+			Path:        "/skillhub/v1/skills/{skill_id}/github-update",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.GetGitHubUpdateEndpoint,
+					DecodeHTTPGetGitHubUpdateRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "SetGitHubUpdate",
+			BindingName: "SetGitHubUpdate",
+			Method:      "PUT",
+			Path:        "/skillhub/v1/skills/{skill_id}/github-update",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.SetGitHubUpdateEndpoint,
+					DecodeHTTPSetGitHubUpdateRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "ListGitHubUpdates",
+			BindingName: "ListGitHubUpdates",
+			Method:      "POST",
+			Path:        "/skillhub/v1/github-updates:statuses",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ListGitHubUpdatesEndpoint,
+					DecodeHTTPListGitHubUpdatesRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "CheckGitHubUpdates",
+			BindingName: "CheckGitHubUpdates",
+			Method:      "POST",
+			Path:        "/skillhub/v1/github-updates:check",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.CheckGitHubUpdatesEndpoint,
+					DecodeHTTPCheckGitHubUpdatesRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "ListSkills",
 			BindingName: "ListSkills",
 			Method:      "GET",
@@ -1057,6 +1177,162 @@ func wrapHTTPBodyReadError(err error) error {
 	}
 
 	return nhttp.WrapError(err, status, message)
+}
+
+// DecodeHTTPGetGitHubUpdateSettingsRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded getgithubupdatesettings request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPGetGitHubUpdateSettingsRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.GetGitHubUpdateSettingsRequest
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPSetGitHubUpdateSettingsRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded setgithubupdatesettings request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPSetGitHubUpdateSettingsRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.SetGitHubUpdateSettingsRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPGetGitHubUpdateRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded getgithubupdate request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPGetGitHubUpdateRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.GetGitHubUpdateRequest
+	var err error
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.SkillId, "skill_id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the skill_id path parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPSetGitHubUpdateRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded setgithubupdate request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPSetGitHubUpdateRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.SetGitHubUpdateRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.SkillId, "skill_id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the skill_id path parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPListGitHubUpdatesRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded listgithubupdates request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPListGitHubUpdatesRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ListGitHubUpdatesRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPCheckGitHubUpdatesRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded checkgithubupdates request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPCheckGitHubUpdatesRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.CheckGitHubUpdatesRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
 }
 
 // DecodeHTTPListSkillsRequest is a transport/http.DecodeRequestFunc that

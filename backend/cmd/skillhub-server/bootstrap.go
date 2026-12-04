@@ -65,7 +65,7 @@ func serve(ctx context.Context, cfg nserver.Config) error {
 		}
 	}()
 
-	server, closeLibrary, err := buildServer(infra, paths, nil)
+	server, closeLibrary, err := buildServer(ctx, infra, paths, nil)
 	if err != nil {
 		return err
 	}

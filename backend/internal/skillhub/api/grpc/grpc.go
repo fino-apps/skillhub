@@ -50,6 +50,42 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 	}
 	// SkillhubService
 	return &grpcServer{
+		getGitHubUpdateSettings: grpctransport.NewServer(
+			endpoints.GetGitHubUpdateSettingsEndpoint,
+			DecodeGRPCGetGitHubUpdateSettingsRequest,
+			EncodeGRPCGetGitHubUpdateSettingsResponse,
+			serverOptions...,
+		),
+		setGitHubUpdateSettings: grpctransport.NewServer(
+			endpoints.SetGitHubUpdateSettingsEndpoint,
+			DecodeGRPCSetGitHubUpdateSettingsRequest,
+			EncodeGRPCSetGitHubUpdateSettingsResponse,
+			serverOptions...,
+		),
+		getGitHubUpdate: grpctransport.NewServer(
+			endpoints.GetGitHubUpdateEndpoint,
+			DecodeGRPCGetGitHubUpdateRequest,
+			EncodeGRPCGetGitHubUpdateResponse,
+			serverOptions...,
+		),
+		setGitHubUpdate: grpctransport.NewServer(
+			endpoints.SetGitHubUpdateEndpoint,
+			DecodeGRPCSetGitHubUpdateRequest,
+			EncodeGRPCSetGitHubUpdateResponse,
+			serverOptions...,
+		),
+		listGitHubUpdates: grpctransport.NewServer(
+			endpoints.ListGitHubUpdatesEndpoint,
+			DecodeGRPCListGitHubUpdatesRequest,
+			EncodeGRPCListGitHubUpdatesResponse,
+			serverOptions...,
+		),
+		checkGitHubUpdates: grpctransport.NewServer(
+			endpoints.CheckGitHubUpdatesEndpoint,
+			DecodeGRPCCheckGitHubUpdatesRequest,
+			EncodeGRPCCheckGitHubUpdatesResponse,
+			serverOptions...,
+		),
 		listSkills: grpctransport.NewServer(
 			endpoints.ListSkillsEndpoint,
 			DecodeGRPCListSkillsRequest,
@@ -315,6 +351,12 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 type grpcServer struct {
 	pb.UnimplementedSkillhubServiceServer
 
+	getGitHubUpdateSettings  grpctransport.Handler
+	setGitHubUpdateSettings  grpctransport.Handler
+	getGitHubUpdate          grpctransport.Handler
+	setGitHubUpdate          grpctransport.Handler
+	listGitHubUpdates        grpctransport.Handler
+	checkGitHubUpdates       grpctransport.Handler
 	listSkills               grpctransport.Handler
 	getSkill                 grpctransport.Handler
 	updateSkill              grpctransport.Handler
@@ -361,6 +403,54 @@ type grpcServer struct {
 }
 
 // Methods for grpcServer to implement SkillhubServiceServer interface
+
+func (s *grpcServer) GetGitHubUpdateSettings(ctx context.Context, req *pb.GetGitHubUpdateSettingsRequest) (*pb.GetGitHubUpdateSettingsResponse, error) {
+	_, rep, err := s.getGitHubUpdateSettings.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetGitHubUpdateSettingsResponse), nil
+}
+
+func (s *grpcServer) SetGitHubUpdateSettings(ctx context.Context, req *pb.SetGitHubUpdateSettingsRequest) (*pb.GetGitHubUpdateSettingsResponse, error) {
+	_, rep, err := s.setGitHubUpdateSettings.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetGitHubUpdateSettingsResponse), nil
+}
+
+func (s *grpcServer) GetGitHubUpdate(ctx context.Context, req *pb.GetGitHubUpdateRequest) (*pb.GetGitHubUpdateResponse, error) {
+	_, rep, err := s.getGitHubUpdate.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetGitHubUpdateResponse), nil
+}
+
+func (s *grpcServer) SetGitHubUpdate(ctx context.Context, req *pb.SetGitHubUpdateRequest) (*pb.GetGitHubUpdateResponse, error) {
+	_, rep, err := s.setGitHubUpdate.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetGitHubUpdateResponse), nil
+}
+
+func (s *grpcServer) ListGitHubUpdates(ctx context.Context, req *pb.ListGitHubUpdatesRequest) (*pb.ListGitHubUpdatesResponse, error) {
+	_, rep, err := s.listGitHubUpdates.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ListGitHubUpdatesResponse), nil
+}
+
+func (s *grpcServer) CheckGitHubUpdates(ctx context.Context, req *pb.CheckGitHubUpdatesRequest) (*core.Null, error) {
+	_, rep, err := s.checkGitHubUpdates.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*core.Null), nil
+}
 
 func (s *grpcServer) ListSkills(ctx context.Context, req *pb.ListSkillsRequest) (*pb.ListSkillsResponse, error) {
 	_, rep, err := s.listSkills.ServeGRPC(ctx, req)
@@ -708,6 +798,48 @@ func (s *grpcServer) MergeSkill(ctx context.Context, req *pb.SkillMergeRequest) 
 
 // Server Decode
 
+// DecodeGRPCGetGitHubUpdateSettingsRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC GetGitHubUpdateSettings request to a user-domain GetGitHubUpdateSettings request. Primarily useful in a server.
+func DecodeGRPCGetGitHubUpdateSettingsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.GetGitHubUpdateSettingsRequest)
+	return req, nil
+}
+
+// DecodeGRPCSetGitHubUpdateSettingsRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC SetGitHubUpdateSettings request to a user-domain SetGitHubUpdateSettings request. Primarily useful in a server.
+func DecodeGRPCSetGitHubUpdateSettingsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.SetGitHubUpdateSettingsRequest)
+	return req, nil
+}
+
+// DecodeGRPCGetGitHubUpdateRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC GetGitHubUpdate request to a user-domain GetGitHubUpdate request. Primarily useful in a server.
+func DecodeGRPCGetGitHubUpdateRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.GetGitHubUpdateRequest)
+	return req, nil
+}
+
+// DecodeGRPCSetGitHubUpdateRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC SetGitHubUpdate request to a user-domain SetGitHubUpdate request. Primarily useful in a server.
+func DecodeGRPCSetGitHubUpdateRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.SetGitHubUpdateRequest)
+	return req, nil
+}
+
+// DecodeGRPCListGitHubUpdatesRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ListGitHubUpdates request to a user-domain ListGitHubUpdates request. Primarily useful in a server.
+func DecodeGRPCListGitHubUpdatesRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ListGitHubUpdatesRequest)
+	return req, nil
+}
+
+// DecodeGRPCCheckGitHubUpdatesRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC CheckGitHubUpdates request to a user-domain CheckGitHubUpdates request. Primarily useful in a server.
+func DecodeGRPCCheckGitHubUpdatesRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.CheckGitHubUpdatesRequest)
+	return req, nil
+}
+
 // DecodeGRPCListSkillsRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC ListSkills request to a user-domain ListSkills request. Primarily useful in a server.
 func DecodeGRPCListSkillsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -1010,6 +1142,48 @@ func DecodeGRPCMergeSkillRequest(_ context.Context, grpcReq interface{}) (interf
 }
 
 // Server Encode
+
+// EncodeGRPCGetGitHubUpdateSettingsResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain GetGitHubUpdateSettings response to a gRPC GetGitHubUpdateSettings reply. Primarily useful in a server.
+func EncodeGRPCGetGitHubUpdateSettingsResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetGitHubUpdateSettingsResponse)
+	return resp, nil
+}
+
+// EncodeGRPCSetGitHubUpdateSettingsResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain SetGitHubUpdateSettings response to a gRPC SetGitHubUpdateSettings reply. Primarily useful in a server.
+func EncodeGRPCSetGitHubUpdateSettingsResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetGitHubUpdateSettingsResponse)
+	return resp, nil
+}
+
+// EncodeGRPCGetGitHubUpdateResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain GetGitHubUpdate response to a gRPC GetGitHubUpdate reply. Primarily useful in a server.
+func EncodeGRPCGetGitHubUpdateResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetGitHubUpdateResponse)
+	return resp, nil
+}
+
+// EncodeGRPCSetGitHubUpdateResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain SetGitHubUpdate response to a gRPC SetGitHubUpdate reply. Primarily useful in a server.
+func EncodeGRPCSetGitHubUpdateResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetGitHubUpdateResponse)
+	return resp, nil
+}
+
+// EncodeGRPCListGitHubUpdatesResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ListGitHubUpdates response to a gRPC ListGitHubUpdates reply. Primarily useful in a server.
+func EncodeGRPCListGitHubUpdatesResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ListGitHubUpdatesResponse)
+	return resp, nil
+}
+
+// EncodeGRPCCheckGitHubUpdatesResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain CheckGitHubUpdates response to a gRPC CheckGitHubUpdates reply. Primarily useful in a server.
+func EncodeGRPCCheckGitHubUpdatesResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*core.Null)
+	return resp, nil
+}
 
 // EncodeGRPCListSkillsResponse is a transport/grpc.EncodeResponseFunc that converts a
 // user-domain ListSkills response to a gRPC ListSkills reply. Primarily useful in a server.

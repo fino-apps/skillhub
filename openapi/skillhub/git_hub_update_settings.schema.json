@@ -1,0 +1,20 @@
+{
+  "title": "skillhub.GitHubUpdateSettings",
+  "description": "GitHubUpdateSettings 保存技能库共用的更新检查设置。",
+  "type": "object",
+  "properties": {
+    "autoSave": {
+      "type": "boolean"
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "id": {
+      "type": "string"
+    },
+    "intervalHours": {
+      "type": "integer",
+      "format": "int32"
+    }
+  }
+}

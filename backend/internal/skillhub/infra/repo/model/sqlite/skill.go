@@ -25,8 +25,8 @@ type Skill struct {
 	Purpose              string              `gorm:"type:text;not null;default:'';comment:用户整理的一行用途"`
 	UpstreamName         string              `gorm:"type:text;not null;default:'';comment:展示的上游名称"`
 	UpstreamUrl          string              `gorm:"type:text;not null;default:'';comment:展示的上游链接"`
-	ContributionProjects string              `gorm:"type:text;not null;default:'';comment:贡献项目 JSON"`
 	DefaultVersionId     string              `gorm:"type:text;not null;default:'';comment:默认导出版本"`
+	ContributionProjects string              `gorm:"type:text;not null;default:'';comment:贡献项目 JSON"`
 	CreateTime           *core.Timestamp     `gorm:"type:datetime;not null;comment:创建时间"`
 	UpdateTime           *core.Timestamp     `gorm:"type:datetime;not null;comment:最后更新时间"`
 }

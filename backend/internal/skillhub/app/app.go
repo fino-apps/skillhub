@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/safecount"
@@ -990,6 +991,127 @@ func (s skillhubServer) ListWorkspaceTrash(ctx context.Context, in *pb.ListWorks
 	response := &pb.ListWorkspaceTrashResponse{}
 	for _, item := range items {
 		response.Items = append(response.Items, &pb.WorkspaceTrashItem{Path: item.Path, Name: item.Name, OriginalPath: item.OriginalPath, DeletedAt: item.DeletedAt, State: item.State, SnapshotPath: item.SnapshotPath})
+	}
+	return response, nil
+}
+
+// GetGitHubUpdateSettings implements Interface. fino:req-fields
+func (s skillhubServer) GetGitHubUpdateSettings(ctx context.Context, in *pb.GetGitHubUpdateSettingsRequest) (*pb.GetGitHubUpdateSettingsResponse, error) {
+	logs.Ctx(ctx).Debugw("GetGitHubUpdateSettings")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid get_git_hub_update_settings request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	settings, err := s.library.UpdateSettings(ctx)
+	if err != nil {
+		return nil, rpcError(ctx, "GetGitHubUpdateSettings", err)
+	}
+
+	return &pb.GetGitHubUpdateSettingsResponse{
+		Enabled:       settings.Enabled,
+		IntervalHours: settings.IntervalHours,
+		AutoSave:      settings.AutoSave,
+	}, nil
+}
+
+// SetGitHubUpdateSettings implements Interface. fino:req-fields 1=Enabled,2=IntervalHours,3=AutoSave
+func (s skillhubServer) SetGitHubUpdateSettings(ctx context.Context, in *pb.SetGitHubUpdateSettingsRequest) (*pb.GetGitHubUpdateSettingsResponse, error) {
+	logs.Ctx(ctx).Debugw("SetGitHubUpdateSettings")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid set_git_hub_update_settings request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	settings := model.GitHubUpdateSettingsSnapshot{Enabled: in.GetEnabled(), IntervalHours: in.GetIntervalHours(), AutoSave: in.GetAutoSave()}
+	if err := s.library.SetUpdateSettings(ctx, settings); err != nil {
+		return nil, rpcError(ctx, "SetGitHubUpdateSettings", err)
+	}
+
+	return &pb.GetGitHubUpdateSettingsResponse{
+		Enabled:       settings.Enabled,
+		IntervalHours: settings.IntervalHours,
+		AutoSave:      settings.AutoSave,
+	}, nil
+}
+
+// GetGitHubUpdate implements Interface. fino:req-fields 1=SkillId
+func (s skillhubServer) GetGitHubUpdate(ctx context.Context, in *pb.GetGitHubUpdateRequest) (*pb.GetGitHubUpdateResponse, error) {
+	logs.Ctx(ctx).Debugw("GetGitHubUpdate")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid get_git_hub_update request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	return s.gitHubUpdateResponse(ctx, in.GetSkillId())
+}
+
+// SetGitHubUpdate implements Interface. fino:req-fields 1=SkillId,2=Policy,3=SourceRef
+func (s skillhubServer) SetGitHubUpdate(ctx context.Context, in *pb.SetGitHubUpdateRequest) (*pb.GetGitHubUpdateResponse, error) {
+	logs.Ctx(ctx).Debugw("SetGitHubUpdate")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid set_git_hub_update request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if err := s.library.SetUpdateEntry(ctx, in.GetSkillId(), in.GetPolicy(), in.GetSourceRef()); err != nil {
+		return nil, rpcError(ctx, "SetGitHubUpdate", err)
+	}
+	return s.gitHubUpdateResponse(ctx, in.GetSkillId())
+}
+
+// CheckGitHubUpdates implements Interface. fino:req-fields 1=SkillId
+func (s skillhubServer) CheckGitHubUpdates(ctx context.Context, in *pb.CheckGitHubUpdatesRequest) (*core.Null, error) {
+	logs.Ctx(ctx).Debugw("CheckGitHubUpdates")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid check_git_hub_updates request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if err := s.library.CheckUpdates(ctx, in.GetSkillId()); err != nil {
+		return nil, rpcError(ctx, "CheckGitHubUpdates", err)
+	}
+	return &core.Null{}, nil
+}
+
+func (s skillhubServer) gitHubUpdateResponse(ctx context.Context, skillID string) (*pb.GetGitHubUpdateResponse, error) {
+	status, err := s.library.UpdateStatus(ctx, skillID)
+	if err != nil {
+		return nil, rpcError(ctx, "GetGitHubUpdate", err)
+	}
+	entry := status.Entry
+	return &pb.GetGitHubUpdateResponse{Update: &pb.GitHubUpdateView{SkillId: skillID, Policy: entry.Policy,
+		SourceRef: entry.SourceRef, State: status.State, CommitSha: status.Commit, MatchingVersionId: status.MatchingVersion,
+		CheckedAt: entry.CheckedAt, AttemptedAt: entry.AttemptedAt, CheckError: entry.CheckError, SaveError: entry.SaveError}}, nil
+}
+
+// ListGitHubUpdates implements Interface. fino:req-fields 1=SkillIds
+func (s skillhubServer) ListGitHubUpdates(ctx context.Context, in *pb.ListGitHubUpdatesRequest) (*pb.ListGitHubUpdatesResponse, error) {
+	logs.Ctx(ctx).Debugw("ListGitHubUpdates")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid list_git_hub_updates request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if len(in.GetSkillIds()) > 100 {
+		return nil, rpcError(ctx, "ListGitHubUpdates", service.ErrInvalid)
+	}
+
+	response := &pb.ListGitHubUpdatesResponse{}
+	seen := make(map[string]bool)
+	for _, id := range in.GetSkillIds() {
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		item, err := s.gitHubUpdateResponse(ctx, id)
+		if err != nil {
+			if errcode.IsPlatformNotFound(err) || errcode.IsPlatformBadRequest(err) {
+				continue
+			}
+			return nil, err
+		}
+		response.Updates = append(response.Updates, item.Update)
 	}
 	return response, nil
 }

@@ -82,6 +82,14 @@ func validatorMiddleware(options Options) goendpoint.Middleware {
 
 func validateRequest(request interface{}) error {
 	switch request := request.(type) {
+	case *pb.GetGitHubUpdateRequest:
+		return validateGetGitHubUpdateRequest(request)
+	case *pb.SetGitHubUpdateRequest:
+		return validateSetGitHubUpdateRequest(request)
+	case *pb.ListGitHubUpdatesRequest:
+		return validateListGitHubUpdatesRequest(request)
+	case *pb.CheckGitHubUpdatesRequest:
+		return validateCheckGitHubUpdatesRequest(request)
 	case *pb.ListSkillsRequest:
 		return validateListSkillsRequest(request)
 	case *pb.GetSkillRequest:
@@ -159,6 +167,46 @@ func validateRequest(request interface{}) error {
 	default:
 		return nil
 	}
+}
+
+func validateGetGitHubUpdateRequest(req *pb.GetGitHubUpdateRequest) error {
+	if err := requestValidator.Var(req.GetSkillId(), "required,max=36,uuid"); err != nil {
+		return newRequestValidationError("skill_id", err)
+	}
+
+	return nil
+}
+
+func validateSetGitHubUpdateRequest(req *pb.SetGitHubUpdateRequest) error {
+	if err := requestValidator.Var(req.GetSkillId(), "required,max=36,uuid"); err != nil {
+		return newRequestValidationError("skill_id", err)
+	}
+
+	if err := requestValidator.Var(req.GetPolicy(), "omitempty,max=16"); err != nil {
+		return newRequestValidationError("policy", err)
+	}
+
+	if err := requestValidator.Var(req.GetSourceRef(), "omitempty,max=200"); err != nil {
+		return newRequestValidationError("source_ref", err)
+	}
+
+	return nil
+}
+
+func validateListGitHubUpdatesRequest(req *pb.ListGitHubUpdatesRequest) error {
+	if err := requestValidator.Var(req.GetSkillIds(), "max=100"); err != nil {
+		return newRequestValidationError("skill_ids", err)
+	}
+
+	return nil
+}
+
+func validateCheckGitHubUpdatesRequest(req *pb.CheckGitHubUpdatesRequest) error {
+	if err := requestValidator.Var(req.GetSkillId(), "omitempty,max=36,uuid"); err != nil {
+		return newRequestValidationError("skill_id", err)
+	}
+
+	return nil
 }
 
 func validateListSkillsRequest(req *pb.ListSkillsRequest) error {
