@@ -821,6 +821,7 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 .skill-github-update-summary dt { color: var(--muted); }
 .skill-github-update-summary dd { min-width: 0; margin: 0; text-align: right; overflow-wrap: anywhere; }
 .skill-github-update-preview { justify-self: end; }
+.skill-github-check-button { flex: 0 0 104px; width: 104px; }
 .skill-github-update-ref { display: grid; gap: 6px; padding-top: 12px; font-size: 13px; }
 .skill-github-update-ref span { margin: 0; }
 .skill-github-update-ref input { width: 100%; }
