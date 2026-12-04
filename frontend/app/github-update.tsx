@@ -100,7 +100,7 @@ export function useGitHubUpdates(ids: string[]) {
 export function GitHubUpdateBadge({ skillId, library, update }: { skillId: string; library: string; update?: GitHubUpdate }) {
   if (!update || (update.state !== "available" && update.state !== "saved" && !update.checkError && !update.saveError)) return null;
   const failed = !!(update.checkError || update.saveError);
-  const label = update.checkError ? "查看检查失败原因" : update.saveError ? "查看保存失败原因" : update.state === "available" ? "查看新版本" : "上游已保存";
+  const label = update.checkError ? "查看检查失败原因" : update.saveError ? "查看保存失败原因" : update.state === "available" ? "查看更新" : "上游已保存";
   const status = failed ? "error" : update.state === "available" ? "available" : "saved";
   const destination = failed ? "&githubUpdate=1" : update.state === "available" ? "&update=1" : update.state === "saved" && update.matchingVersionId ? `&version=${encodeURIComponent(update.matchingVersionId)}` : "";
   return <Link className={`library-update-badge is-${status}`} to={`/skills/${encodeURIComponent(skillId)}?tab=versions${destination}`}

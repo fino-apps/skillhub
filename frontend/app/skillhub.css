@@ -345,6 +345,7 @@
 .library-table .skillhub-entry[data-selected] td { background: var(--surface-muted); }
 .library-table .library-name { display: inline-block; color: var(--text); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
 .library-table .library-name:hover { color: var(--accent-strong); text-decoration: underline; }
+.library-update-label { display: inline-block; margin-inline-start: 8px; padding: 1px 6px; border-radius: 4px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent-strong); font-size: 12px; line-height: 1.5; vertical-align: 1px; white-space: nowrap; }
 .library-table .skillhub-entry:is(:hover, :focus-within, [data-selected]) :is(a:not(.library-name):not(.library-update-badge), .skillhub-text-button) { color: var(--accent-strong); }
 .library-purpose { color: var(--muted); overflow-wrap: anywhere; }
 .library-table .library-purpose {

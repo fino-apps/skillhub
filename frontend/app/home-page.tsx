@@ -335,6 +335,7 @@ export default function HomePage() {
         const url = sourceURL(skill);
         const tags = (skill.tags ?? []).join(" · ");
         const purpose = skill.purpose?.trim() || skill.description;
+        const update = githubUpdates[skill.id];
         return <tr key={skill.id} className="skillhub-entry" data-selected={selected.includes(skill.id) || undefined}>
           <td><input type="checkbox" aria-label={`选择 ${skill.name}`} checked={selected.includes(skill.id)}
             disabled={selected.length >= 100 && !selected.includes(skill.id)}
@@ -342,6 +343,7 @@ export default function HomePage() {
           <td>
             <Link id={`skill-link-${skill.id}`} className="library-name" to={`/skills/${skill.id}`} state={{ library }}
               onClick={() => { libraryNavigation.returning = { scope, skills, total: current?.total ?? 0, token, scroll: window.scrollY, skillId: skill.id, revision: libraryNavigation.revision }; }}>{skill.name}</Link>
+            {update?.state === "available" && !update.checkError && !update.saveError && <span className="library-update-label">有更新</span>}
             {purpose && <span className="library-purpose" title={purpose}>{purpose}</span>}
             <span className="library-mobile-source">来源：{url ? <a href={url} target="_blank" rel="noreferrer">{source}</a> : source}</span>
             <span className="library-mobile-source" title={skill.category || undefined}>分类：{skill.category || "未分类"}</span>
@@ -362,7 +364,7 @@ export default function HomePage() {
                 reload();
               })}>补齐版本</button>)}
             {version?.available && <Menu label={`${skill.name} 更多操作`}><button type="button" onClick={() => { operation.dismiss(); setPanel({ kind: "export", skillId: skill.id, versionId: version.id }); }}>导出</button></Menu>}
-          </div>{skill.repositoryUrl && <div className="library-update-status"><GitHubUpdateBadge skillId={skill.id} library={library} update={githubUpdates[skill.id]} /></div>}</td>
+          </div>{skill.repositoryUrl && <div className="library-update-status"><GitHubUpdateBadge skillId={skill.id} library={library} update={update} /></div>}</td>
         </tr>;
       })}</tbody>
     </table>}
