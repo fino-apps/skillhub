@@ -369,7 +369,18 @@ func (s *Library) applyBackup(ctx context.Context, backup backupArchive, choices
 				if err != nil {
 					return err
 				}
-				if policy, ok := policies[id]; ok {
+				policy, ok := policies[id]
+				if !ok && skill.RepositoryUrl != "" {
+					policy.Policy = "follow"
+					for _, version := range versions {
+						if string(version.ID) == skill.DefaultVersionId {
+							policy.SourceRef = normalizeUpdateRef(version.SourceRef)
+							break
+						}
+					}
+					ok = true
+				}
+				if ok {
 					policy.SkillID = targetID
 					if err := tx.CreateGitHubUpdatePolicy(policy); err != nil {
 						return err

@@ -188,23 +188,29 @@ func TestPartialCheckout(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "snapshot write failed", status.Entry.SaveError, "a manual check must not hide an unresolved save error")
 
-	// Pause the second fetch, which prepares an automatic save. Reads and policy
-	// changes must still complete, and a changed policy must cancel that save.
+	// A slow automatic save must not block checking another Skill.
+	otherImport, err := library.ImportDirectories(context.Background(), repository, "", commit, []string{"skills/b"}, Metadata{})
+	require.NoError(t, err)
+	require.Equal(t, 1, otherImport.Added)
+	otherID, err := library.FindGitHubSkill(context.Background(), repository, "skills/b")
+	require.NoError(t, err)
+	blockedCommit := git("rev-parse", "HEAD")
+
+	// Pause the fetch that prepares an automatic save. Reads and policy changes
+	// must still complete, and a changed policy must cancel that save.
 	realGit, err := exec.LookPath("git")
 	require.NoError(t, err)
 	wrapperDir := t.TempDir()
-	marker := filepath.Join(wrapperDir, "first-fetch")
 	ready := filepath.Join(wrapperDir, "ready")
 	release := filepath.Join(wrapperDir, "release")
 	wrapper := `#!/bin/sh
 case " $* " in
   *" fetch "*)
-    if [ -f "$SKILLHUB_TEST_MARKER" ]; then
-      touch "$SKILLHUB_TEST_READY"
-      while [ ! -f "$SKILLHUB_TEST_RELEASE" ]; do sleep 0.02; done
-    else
-      touch "$SKILLHUB_TEST_MARKER"
-    fi ;;
+    case " $* " in
+      *" $SKILLHUB_TEST_BLOCK_REF "*)
+        touch "$SKILLHUB_TEST_READY"
+        while [ ! -f "$SKILLHUB_TEST_RELEASE" ]; do sleep 0.02; done ;;
+    esac ;;
 esac
 exec "$SKILLHUB_TEST_GIT" "$@"
 `
@@ -213,7 +219,7 @@ exec "$SKILLHUB_TEST_GIT" "$@"
 	oldPath := os.Getenv("PATH")
 	t.Setenv("PATH", wrapperDir+string(os.PathListSeparator)+oldPath)
 	t.Setenv("SKILLHUB_TEST_GIT", realGit)
-	t.Setenv("SKILLHUB_TEST_MARKER", marker)
+	t.Setenv("SKILLHUB_TEST_BLOCK_REF", blockedCommit)
 	t.Setenv("SKILLHUB_TEST_READY", ready)
 	t.Setenv("SKILLHUB_TEST_RELEASE", release)
 	stored, err = library.store.GitHubUpdateEntry(context.Background(), skillID)
@@ -221,8 +227,14 @@ exec "$SKILLHUB_TEST_GIT" "$@"
 	stored.AttemptedAt = 0
 	require.NoError(t, library.store.PutGitHubUpdateEntry(context.Background(), stored))
 	checkDone := make(chan error, 1)
-	go func() { checkDone <- library.checkUpdate(context.Background(), skillID, true) }()
+	go func() { checkDone <- library.runUpdateCheck(context.Background(), skillID, true) }()
 	require.Eventually(t, func() bool { _, err := os.Stat(ready); return err == nil }, 5*time.Second, 20*time.Millisecond)
+	otherCtx, cancelOther := context.WithTimeout(context.Background(), 4*time.Second)
+	require.NoError(t, library.CheckUpdates(otherCtx, otherID), "another Skill should be checked independently")
+	cancelOther()
+	waitCtx, cancelWait := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	require.ErrorIs(t, library.CheckUpdates(waitCtx, skillID), context.DeadlineExceeded)
+	cancelWait()
 	readDone := make(chan error, 1)
 	go func() { _, err := library.UpdateStatus(context.Background(), skillID); readDone <- err }()
 	select {

@@ -46,10 +46,7 @@ func (s *Library) updateEntry(ctx context.Context, skill model.SkillSnapshot) (m
 		if err != nil && !errors.Is(err, repo.ErrNotFound) {
 			return entry, err
 		}
-		entry.SourceRef = version.SourceRef
-		if CommitPattern.MatchString(strings.ToLower(entry.SourceRef)) {
-			entry.SourceRef = strings.ToLower(entry.SourceRef)
-		}
+		entry.SourceRef = normalizeUpdateRef(version.SourceRef)
 	}
 	if err := s.store.PutGitHubUpdateEntry(ctx, entry); err != nil {
 		return entry, err
@@ -57,14 +54,19 @@ func (s *Library) updateEntry(ctx context.Context, skill model.SkillSnapshot) (m
 	return entry, nil
 }
 
+func normalizeUpdateRef(ref string) string {
+	ref = strings.TrimSpace(ref)
+	if CommitPattern.MatchString(strings.ToLower(ref)) {
+		return strings.ToLower(ref)
+	}
+	return ref
+}
+
 func (s *Library) SetUpdateEntry(ctx context.Context, skillID, policy, ref string) error {
 	if policy != "follow" && policy != "off" && policy != "notify" && policy != "save" {
 		return ErrInvalid
 	}
-	ref = strings.TrimSpace(ref)
-	if CommitPattern.MatchString(strings.ToLower(ref)) {
-		ref = strings.ToLower(ref)
-	}
+	ref = normalizeUpdateRef(ref)
 	if len(ref) > 200 || strings.HasPrefix(ref, "-") || strings.ContainsAny(ref, ": \t\r\n") {
 		return ErrInvalid
 	}
@@ -121,6 +123,13 @@ func (s *Library) UpdateStatus(ctx context.Context, skillID string) (GitHubUpdat
 		token = next
 	}
 	result.GitHubUpdate = classifyGitHubUpdate(entry.ContentDigest, skill.DefaultVersionId, versions, s.snapshotChecks())
+	if entry.SaveError != "" && (result.State == "current" || result.State == "saved") {
+		entry.SaveError = ""
+		if err := s.store.PutGitHubUpdateEntry(ctx, entry); err != nil {
+			return result, err
+		}
+		result.Entry = entry
+	}
 	result.Commit, result.Digest = entry.CommitSha, entry.ContentDigest
 	return result, nil
 }
@@ -136,9 +145,40 @@ func (s *Library) CheckUpdates(ctx context.Context, skillID string) error {
 		}
 		return nil
 	}
-	s.updateChecks.Lock()
-	defer s.updateChecks.Unlock()
-	return s.checkUpdate(ctx, skillID, false)
+	return s.runUpdateCheck(ctx, skillID, false)
+}
+
+// runUpdateCheck serializes checks of one Skill and caps concurrent Git work.
+// Both waits honor cancellation, including when another Skill is being checked.
+func (s *Library) runUpdateCheck(ctx context.Context, skillID string, automatic bool) error {
+	for {
+		s.updateChecksMu.Lock()
+		if done := s.updateInFlight[skillID]; done != nil {
+			s.updateChecksMu.Unlock()
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-done:
+				continue
+			}
+		}
+		done := make(chan struct{})
+		s.updateInFlight[skillID] = done
+		s.updateChecksMu.Unlock()
+		defer func() {
+			s.updateChecksMu.Lock()
+			delete(s.updateInFlight, skillID)
+			close(done)
+			s.updateChecksMu.Unlock()
+		}()
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case s.updateSlots <- struct{}{}:
+			defer func() { <-s.updateSlots }()
+			return s.checkUpdate(ctx, skillID, automatic)
+		}
+	}
 }
 
 func (s *Library) eachGitHubSkill(ctx context.Context, run func(string)) error {
@@ -277,9 +317,7 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 func (s *Library) RunGitHubUpdateChecks(ctx context.Context) {
 	run := func(automatic bool) {
 		_ = s.eachGitHubSkill(ctx, func(id string) {
-			s.updateChecks.Lock()
-			defer s.updateChecks.Unlock()
-			_ = s.checkUpdate(ctx, id, automatic)
+			_ = s.runUpdateCheck(ctx, id, automatic)
 		})
 	}
 	run(true)

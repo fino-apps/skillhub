@@ -136,3 +136,56 @@ func TestGitHubUpdatePolicyBackupRestore(t *testing.T) {
 		require.Equal(t, "release", status.Entry.SourceRef)
 	}
 }
+
+func TestGitHubTrackedRefAndResolvedSaveError(t *testing.T) {
+	ctx := t.Context()
+	library := testSQLiteLibrary(t)
+	dir := t.TempDir()
+	manifest := filepath.Join(dir, "SKILL.md")
+	require.NoError(t, os.WriteFile(manifest, []byte("---\nname: sample\ndescription: Sample\n---\n"), 0600))
+	first, _, err := library.saveDirectory(ctx, dir, "", Source{Kind: "github", Repository: "https://github.com/example/repo", Ref: "release"}, VersionInput{})
+	require.NoError(t, err)
+	entry, err := library.store.GitHubUpdateEntry(ctx, first.SkillId)
+	require.NoError(t, err, "tracking settings are stored at import, before the first status read")
+	require.Equal(t, "release", entry.SourceRef)
+
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "extra"), []byte("new"), 0600))
+	second, _, err := library.saveDirectory(ctx, dir, first.SkillId, Source{Kind: "github", Ref: "other", Commit: strings.Repeat("a", 40)}, VersionInput{MakeDefault: true})
+	require.NoError(t, err)
+	entry.RepositoryUrl = "https://github.com/example/repo"
+	entry.CheckedRef = "release"
+	entry.ContentDigest = first.ContentDigest
+	entry.SaveError = "previous save failed"
+	require.NoError(t, library.store.PutGitHubUpdateEntry(ctx, entry))
+	status, err := library.UpdateStatus(ctx, first.SkillId)
+	require.NoError(t, err)
+	require.Equal(t, "release", status.Entry.SourceRef)
+	require.Equal(t, "saved", status.State)
+	require.Equal(t, string(first.ID), status.MatchingVersion)
+	require.NotEqual(t, first.ID, second.ID)
+	require.Empty(t, status.Entry.SaveError)
+	entry, err = library.store.GitHubUpdateEntry(ctx, first.SkillId)
+	require.NoError(t, err)
+	require.Empty(t, entry.SaveError, "a manually saved candidate resolves the persisted error")
+}
+
+func TestLegacyBackupFreezesGitHubTrackedRef(t *testing.T) {
+	ctx := t.Context()
+	source := testSQLiteLibrary(t)
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\ndescription: Sample\n---\n"), 0600))
+	version, _, err := source.saveDirectory(ctx, dir, "", Source{Kind: "github", Repository: "https://github.com/example/repo", Ref: "release"}, VersionInput{})
+	require.NoError(t, err)
+	data, err := source.ExportBackup(ctx, true)
+	require.NoError(t, err)
+	backup, err := parseBackup(data)
+	require.NoError(t, err)
+	backup.GitHubUpdatePolicies = nil // Backups predating update settings.
+	target := testSQLiteLibrary(t)
+	_, err = target.applyBackup(ctx, backup, nil)
+	require.NoError(t, err)
+	entry, err := target.store.GitHubUpdateEntry(ctx, version.SkillId)
+	require.NoError(t, err)
+	require.Equal(t, "follow", entry.Policy)
+	require.Equal(t, "release", entry.SourceRef)
+}

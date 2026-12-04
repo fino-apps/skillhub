@@ -19,6 +19,10 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		PageTokenCodec: deps.Pagination,
 	})
 
+	if err := libraryRepo.InitializeGitHubUpdateEntries(ctx); err != nil {
+		return nil, nil, err
+	}
+
 	libraryService := service.NewLibrary(service.LibraryDeps{
 		Store:         libraryRepo,
 		SnapshotDir:   paths.snapshots,

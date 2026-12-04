@@ -113,6 +113,12 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 			if err := tx.CreateSkill(skill); err != nil {
 				return err
 			}
+			if source.Kind == "github" && source.Repository != "" {
+				policy := repo.GitHubUpdatePolicy{SkillID: string(skill.ID), Policy: "follow", SourceRef: normalizeUpdateRef(source.Ref)}
+				if err := tx.CreateGitHubUpdatePolicy(policy); err != nil {
+					return err
+				}
+			}
 			if tags := metadata.Tags; len(tags) > 0 {
 				if err := tx.ChangeTags(string(skill.ID), false, tags, nil); err != nil {
 					return err

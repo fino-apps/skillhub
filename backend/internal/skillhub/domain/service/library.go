@@ -28,7 +28,9 @@ type Library struct {
 	writes                      sync.Mutex
 	commits                     sync.Mutex
 	updateMu                    sync.Mutex
-	updateChecks                sync.Mutex
+	updateChecksMu              sync.Mutex
+	updateInFlight              map[string]chan struct{}
+	updateSlots                 chan struct{}
 	updateRequests              chan struct{}
 	gitCache                    gitCache
 }
@@ -50,6 +52,8 @@ func NewLibrary(deps LibraryDeps) *Library {
 		uploads:        deps.UploadDir,
 		exports:        deps.ExportDir,
 		pickDirectory:  deps.PickDirectory,
+		updateInFlight: make(map[string]chan struct{}),
+		updateSlots:    make(chan struct{}, 2),
 		updateRequests: make(chan struct{}, 1),
 	}
 }
