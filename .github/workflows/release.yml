@@ -53,7 +53,7 @@ jobs:
           '
 
       - name: Build DMG
-        run: ./build-desktop.sh
+        run: ./deploy/desktop/build.sh
 
       - name: Verify and prepare assets
         run: |

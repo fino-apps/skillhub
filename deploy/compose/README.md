@@ -72,6 +72,12 @@ SKILLHUB_URL=http://100.118.125.84:30011
 
 SQLite、快照、上传暂存和导出文件保存在 `skillhub_data` 卷，应用重建时会复用该卷。备份 SQLite 和文件时，先停后端，再备份整卷。
 
+容器部署时可从浏览器上传目录或 ZIP，无需挂载源目录。前端生产构建默认关闭桌面目录选择器；如果后端运行在有桌面环境的机器上，可在构建前端时设置 `VITE_DESKTOP_DIRECTORY_PICKER=true` 启用。
+
+后端默认使用 HTTP 端口 `31101`、gRPC 端口 `31102` 和调试端口 `31103`，可分别通过 `SERVER_HTTP_PORT`、`SERVER_GRPC_PORT` 和 `SERVER_DEBUG_PORT` 修改。导出目录可通过 `SKILLHUB_EXPORT_DIR` 指定，默认位于后端工作目录的 `skillhub-data/exports`。
+
+自定义 `db.dsn` 或 `SKILLHUB_SNAPSHOT_DIR` 后，备份时也需保存对应位置。版本快照以 ZIP 存储；缺少快照的 GitHub 版本可按原 commit 重新拉取。
+
 ## 查看状态、日志与停止
 
 后端启动后会在 `skillhub_data` 卷中自动创建 `logs/app.log`，容器重建时会保留日志。

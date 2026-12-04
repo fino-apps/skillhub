@@ -2,54 +2,9 @@
 
 skillhub 是单机 Skill 技能库。直接导入或导出完整文件夹，也可以按 GitHub commit 收录第三方 Skill。已保存版本可离线查看、比对和导出。
 
-## macOS 桌面版
+## 部署
 
-在 Intel Mac 上准备 Go、Node.js 和 Xcode Command Line Tools，再从仓库根目录运行：
-
-```sh
-./build-desktop.sh
-open .fino/desktop/darwin-amd64/skillhub-0.1.0-amd64.dmg
-```
-
-脚本使用 Go 1.27.4 和 MyGo v0.10.0，同时生成 `skillhub.app` 和 `.dmg`。打开磁盘映像，将 skillhub 拖到「应用程序」，推出磁盘后从「应用程序」启动。应用随包提供前端和本地 Go 服务，运行时可以直接从 Finder 启动。数据库和快照保存在 `~/Library/Application Support/SkillHub/`，日志在 `~/Library/Logs/SkillHub/app.log`。已有技能库可以通过备份 ZIP 导入。GitHub 收录需要本机 Git 2.35 或更高版本和网络，使用部分克隆和稀疏检出按需获取文件。仓库中其他目录使用 Git LFS 不影响扫描和收录；如果所选技能本身包含 LFS 文件，请先手动获取完整文件，再通过目录导入。
-
-推送形如 `v1.2.3` 的标签后，GitHub Actions 会先运行 Go 测试，再构建 Intel 版 DMG，并将其和 SHA-256 校验文件发布到当前仓库的 GitHub Release。发布版本号取自标签，工作流使用仓库默认的 `GITHUB_TOKEN`，无需配置额外的发布令牌。已发布的版本不会被重跑覆盖；失败后可以重跑以完成尚未发布的草稿。首次使用前需将工作流文件推送到 GitHub：
-
-```sh
-git tag v1.2.3
-git push origin v1.2.3
-```
-
-当前构建没有配置 Apple Developer ID 签名和公证，下载后 macOS 可能阻止直接打开应用；对外分发时需要另行配置签名和公证。
-
-## 前后端分开部署
-
-从项目根目录用 `.goreleaser.yaml` 构建两份 Linux AMD64 镜像。需要 Go 1.27.4 或更新版本、符合 `frontend/package.json` 要求的 Node.js、GoReleaser 2.15+、Zig 和 Docker。SQLite 需要 CGO，下面用 Zig 编译并静态链接到后端程序。GoReleaser 会安装前端依赖并构建网页，将镜像加载到本机 Docker。
-
-```sh
-CC='zig cc -target x86_64-linux-musl' \
-  goreleaser release --config .goreleaser.yaml --snapshot --clean
-```
-
-首次部署时从 `.env.example` 创建 `.env`，并准备 Fino 的共享 Docker 网络。后端会在 `skillhub_data` 卷中自动创建 `logs/app.log`。
-
-```sh
-test -f deploy/compose/.env || cp deploy/compose/.env.example deploy/compose/.env
-docker network inspect infra >/dev/null 2>&1 || docker network create infra
-docker compose --env-file deploy/compose/.env \
-  -f deploy/compose/compose.yaml up -d --wait
-```
-
-打开 `http://127.0.0.1:8082`。Caddy 提供页面，并通过 Docker 网络转发 `/skillhub/v1` 请求。SQLite、快照和导出文件保存在 `skillhub_data` 卷。容器部署时，可以直接从浏览器上传当前设备上的目录或 ZIP，无需挂载该目录。前端生产构建默认关闭桌面目录选择器。如果后端运行在有桌面环境的机器上，可在构建前端时设置 `VITE_DESKTOP_DIRECTORY_PICKER=true` 启用。
-
-| 环境变量 | 默认值与用途 |
-| --- | --- |
-| `SERVER_HTTP_PORT` | `31101`，后端 HTTP 端口 |
-| `SERVER_GRPC_PORT` | `31102`，Fino 本机 gRPC 端口 |
-| `SERVER_DEBUG_PORT` | `31103`，Fino 本机调试端口，提供 `/readyz` 和 `/healthz` |
-| `SKILLHUB_EXPORT_DIR` | 默认使用后端工作目录下的 `skillhub-data/exports` |
-
-本地数据默认保存在 `backend/skillhub-data`。完整部署目录可在停止后端后复制 Docker 卷或本地数据目录。自定义 `db.dsn` 或 `SKILLHUB_SNAPSHOT_DIR` 后，复制时一并保存对应位置。版本快照以 ZIP 保存在快照目录。缺少快照的 GitHub 版本可按原 commit 重新拉取。
+部署说明见 [macOS 桌面版](deploy/desktop/README.md)和 [Docker Compose](deploy/compose/README.md)。
 
 ## 日常使用
 
