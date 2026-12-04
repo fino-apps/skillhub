@@ -1,9 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { checkGitHubUpdates, getGitHubUpdate, getGitHubUpdateSettings, listGitHubUpdates, setGitHubUpdate } from "@/generated/api-client";
+import { checkGitHubUpdates, getGitHubUpdate, listGitHubUpdates, setGitHubUpdate } from "@/generated/api-client";
 import { message } from "./library-api";
-import { Failure } from "./skill-ui";
-import type { GitHubSettings } from "./github-update-types";
+import { Dialog, Failure } from "./skill-ui";
 
 export type GitHubUpdate = {
   skillId: string; policy: string; sourceRef: string; state: string; commitSha?: string;
@@ -98,32 +97,36 @@ export function GitHubUpdateBadge({ skillId, library, update }: { skillId: strin
 }
 
 export function GitHubUpdateAction({ skillId, revision, onOpen }: {
-  skillId: string; revision: number; onOpen: (update: GitHubUpdate | null) => void;
+  skillId: string; revision: number; onOpen: (update: GitHubUpdate) => void;
 }) {
   const { update, error, reload } = useGitHubUpdate(skillId, revision);
-  const [editing, setEditing] = useState(false);
-  const [policy, setPolicy] = useState("follow");
-  const [ref, setRef] = useState("");
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<{ policy: string; ref: string } | null>(null);
+  const [savedDraft, setSavedDraft] = useState<{ policy: string; ref: string } | null>(null);
+  const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState("");
   const [actionError, setActionError] = useState("");
-  const [settings, setSettings] = useState<GitHubSettings | null>(null);
   useEffect(() => {
-    const controller = new AbortController();
-    const load = () => void getGitHubUpdateSettings<GitHubSettings>({}, { signal: controller.signal }).then((result) => {
-      if (!controller.signal.aborted) setSettings(result);
-    }, () => {});
-    load();
-    window.addEventListener("skillhub-update-settings-changed", load);
-    return () => { controller.abort(); window.removeEventListener("skillhub-update-settings-changed", load); };
-  }, [skillId, revision]);
+    if (!open || !update || draft) return;
+    const current = { policy: update.policy || "follow", ref: update.sourceRef || "" };
+    setDraft(current);
+    setSavedDraft(current);
+  }, [open, update, draft]);
 
-  function edit() {
-    if (!update || error) return;
-    setPolicy(update.policy || "follow"); setRef(update.sourceRef || ""); setEditing(true);
+  const changed = !!draft && !!savedDraft && (draft.policy !== savedDraft.policy || draft.ref !== savedDraft.ref);
+
+  function close() {
+    setOpen(false); setDraft(null); setSavedDraft(null); setSaved(false); setActionError("");
   }
   async function save(event: FormEvent) {
-    event.preventDefault(); setBusy("save"); setActionError("");
-    try { await setGitHubUpdate({ skillId, policy, sourceRef: ref }); setEditing(false); reload(); }
+    event.preventDefault();
+    if (!draft || !changed || busy) return;
+    setBusy("save"); setActionError("");
+    try {
+      const result = await setGitHubUpdate<{ update: GitHubUpdate }>({ skillId, policy: draft.policy, sourceRef: draft.ref });
+      const current = { policy: result.update.policy || "follow", ref: result.update.sourceRef || "" };
+      setDraft(current); setSavedDraft(current); setSaved(true); reload();
+    }
     catch (err) { setActionError(message(err)); } finally { setBusy(""); }
   }
   async function check() {
@@ -133,26 +136,29 @@ export function GitHubUpdateAction({ skillId, revision, onOpen }: {
     finally { setBusy(""); reload(); window.dispatchEvent(new Event("skillhub-update-checked")); }
   }
   const labels: Record<string, string> = { unchecked: "尚未检查", current: "与默认版本一致", available: "有新版本", saved: "上游版本已保存", unknown: "无法比较版本" };
-  const effective = update?.policy === "follow" ? (settings?.enabled ? settings.autoSave ? "save" : "notify" : "off") : update?.policy;
-  const interval = settings?.intervalHours === 1 ? "每小时" : settings?.intervalHours === 168 ? "每周" : "每天";
-  const effectiveLabel = !settings || !update ? "" : /^[0-9a-f]{40}$/i.test(update.sourceRef || "") ? "当前：固定 commit，不自动检查" : effective === "off" ? "当前：暂停自动检查" : effective === "save" ? `当前：${interval}自动保存` : `当前：${interval}检查并提示`;
   return <>
-    <span className="skillhub-hint" role="status">{update ? labels[update.state] || "尚未检查" : error || "读取更新状态…"}{update?.checkError ? update.checkedAt ? "（检查失败，上次结果可能过期）" : "（首次检查失败）" : ""}</span>
-    <button type="button" className="secondary" onClick={() => onOpen(update)}>{update?.state === "available" ? "预览更新" : update?.state === "saved" ? "查看已保存版本" : "导入版本"}</button>
-    <button type="button" className="skillhub-text-button" disabled={!!busy} onClick={() => void check()}>{busy === "check" ? "检查中…" : "立即检查"}</button>
-    <button type="button" className="skillhub-text-button" disabled={!update || !!error || !!busy} onClick={edit}>更新设置</button>
-    {effectiveLabel && <span className="skillhub-hint">{effectiveLabel}</span>}
+    <button type="button" className="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>GitHub 更新</button>
+    {open && <Dialog title="GitHub 更新" className="skill-workflow-dialog skill-github-update-dialog" disableClose={!!busy} onClose={close}>
+    <div className="skill-github-update">
+    <dl className="skill-github-update-summary">
+      <div><dt>更新状态</dt><dd role="status">{update ? labels[update.state] || "尚未检查" : error ? "读取失败" : "读取中…"}{update?.checkError ? update.checkedAt ? "（上次结果可能过期）" : "（首次检查失败）" : ""}</dd></div>
+      {update?.checkedAt && <div><dt>上次检查</dt><dd>{new Date(Number(update.checkedAt) * 1000).toLocaleString("zh-CN")}</dd></div>}
+    </dl>
+    {update && (update.state === "available" || (update.state === "saved" && update.matchingVersionId)) && <button type="button" className="skillhub-text-button skill-github-update-preview" disabled={!!busy} onClick={() => { close(); onOpen(update); }}>{update.state === "available" ? "预览更新" : "查看已保存版本"}</button>}
     {(error || actionError) && <Failure error={actionError || error} />}
     {update?.checkError && <Failure error={`检查失败：${update.checkError}`} />}
     {update?.saveError && <Failure error={`自动保存失败：${update.saveError}`} />}
-    {update?.checkedAt && <span className="skillhub-hint">上次检查：{new Date(Number(update.checkedAt) * 1000).toLocaleString("zh-CN")}</span>}
-    {editing && <form className="skill-fields" onSubmit={save}>
-      <label>更新方式<select value={policy} disabled={!!busy} onChange={(event) => setPolicy(event.target.value)}>
+    {draft && <form className="github-update-form skill-github-update-form" onSubmit={save} onChange={() => setSaved(false)}>
+      <label className="github-update-row"><span>更新方式</span><select value={draft.policy} disabled={!!busy} onChange={(event) => setDraft({ ...draft, policy: event.target.value })}>
         <option value="follow">跟随全局</option><option value="off">暂停自动检查</option><option value="notify">自动检查并提示</option><option value="save">自动保存新版本</option>
       </select></label>
-      <label>跟踪分支、标签或 commit<input value={ref} maxLength={200} disabled={!!busy} placeholder="仓库默认分支" onChange={(event) => setRef(event.target.value)} /></label>
-      <p className="skillhub-hint">固定 commit 不会自动前进；自动保存不会更改默认版本或工作区。</p>
-      <div className="library-actions"><button type="submit" disabled={!!busy}>{busy === "save" ? "保存中…" : "保存设置"}</button><button type="button" className="secondary" onClick={() => setEditing(false)}>取消</button></div>
+      <label className="skill-github-update-ref"><span>跟踪分支、标签或 commit</span><input value={draft.ref} maxLength={200} disabled={!!busy} placeholder="仓库默认分支" onChange={(event) => setDraft({ ...draft, ref: event.target.value })} /></label>
+      <div className="library-actions github-update-actions skill-github-update-actions">
+      <button type="button" className="secondary" disabled={!!busy} onClick={() => void check()}>{busy === "check" ? "检查中…" : "立即检查"}</button>
+      <button type="submit" disabled={!!busy || !!error || !changed}><span aria-live="polite">{busy === "save" ? "保存中…" : saved ? "已保存" : "保存设置"}</span></button>
+      </div>
     </form>}
+    </div>
+    </Dialog>}
   </>;
 }

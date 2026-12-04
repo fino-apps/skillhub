@@ -27,9 +27,10 @@
 .github-update-settings p { margin: 0; }
 .github-update-form { display: grid; }
 .github-update-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line); font-size: 13px; }
-.github-update-row input { width: 16px; height: 16px; margin: 0 2px; accent-color: var(--accent); }
+.github-update-row > span { margin: 0; color: var(--text); font-size: inherit; font-weight: 400; }
+.github-update-row input[type="checkbox"] { width: 16px; height: 16px; margin: 0 2px; accent-color: var(--accent); }
 .github-update-row select { min-width: 90px; max-width: 50%; min-height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; }
-.github-update-row:has(:disabled) { color: var(--muted); }
+.github-update-row:has(:disabled) > span { color: var(--muted); }
 .library-actions.github-update-actions { justify-content: flex-end; gap: 8px; padding-top: 16px; }
 .github-update-actions button { min-width: calc(4em + 28px); }
 .github-update-actions button[type="submit"] { flex: 0 0 104px; width: 104px; }
@@ -809,6 +810,21 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 .workspace-linked-skill { color: var(--text); font-weight: 600; }
 .workspace-link-toolbar { display: flex; align-items: center; gap: 4px; }
 .skill-versions .workspace-link-toolbar { flex-wrap: wrap; }
+.skillhub-dialog.skill-github-update-dialog { width: min(400px, calc(100% - 32px)); }
+.skill-github-update-dialog .dialog-header { padding: 10px 16px; }
+.skill-github-update-dialog .dialog-header h2 { font-size: 15px; }
+.skill-github-update-dialog .dialog-close { display: grid; place-items: center; }
+.skill-github-update-dialog .dialog-body { padding: 12px 16px 16px; }
+.skill-github-update { display: grid; gap: 12px; min-width: 0; }
+.skill-github-update-summary { margin: 0; min-width: 0; font-size: 13px; }
+.skill-github-update-summary > div { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; border-bottom: 1px solid var(--line); line-height: 1.5; }
+.skill-github-update-summary dt { color: var(--muted); }
+.skill-github-update-summary dd { min-width: 0; margin: 0; text-align: right; overflow-wrap: anywhere; }
+.skill-github-update-preview { justify-self: end; }
+.skill-github-update-ref { display: grid; gap: 6px; padding-top: 12px; font-size: 13px; }
+.skill-github-update-ref span { margin: 0; }
+.skill-github-update-ref input { width: 100%; }
+.skill-versions .skill-github-update .intake-error { flex-basis: 100%; margin: 0; color: var(--danger); overflow-wrap: anywhere; }
 .workspace-link-toolbar > button { white-space: nowrap; }
 .workspace-version-count { margin-left: 8px; color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.4; white-space: nowrap; }
 .workspace-link-heading-title .workspace-version-count { margin-left: 0; }

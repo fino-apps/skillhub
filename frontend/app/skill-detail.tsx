@@ -217,12 +217,11 @@ function Detail({ skillId }: { skillId: string }) {
           {versionsTab && <section className="workspace-link skill-versions" aria-label="技能库版本">
             <div className="workspace-link-heading"><div><h2>技能库版本<span className="workspace-version-count">{versions.length} 个</span></h2></div>
             <div className="library-actions workspace-link-toolbar">
-              {updateSource === "github"
-                ? <GitHubUpdateAction skillId={skillId} revision={refresh} onOpen={(candidate) => {
-                  if (candidate?.state === "saved" && candidate.matchingVersionId) routeValue("version", candidate.matchingVersionId);
-                  else setPanel({ kind: "update", source: "github", candidate: candidate ?? undefined });
-                }} />
-                : <button type="button" className="secondary" onClick={() => setPanel({ kind: "update", source: "folder" })}>导入版本</button>}
+              <button type="button" className="secondary" onClick={() => setPanel({ kind: "update", source: updateSource })}>导入版本</button>
+              {updateSource === "github" && <GitHubUpdateAction skillId={skillId} revision={refresh} onOpen={(candidate) => {
+                if (candidate.state === "saved" && candidate.matchingVersionId) routeValue("version", candidate.matchingVersionId);
+                else setPanel({ kind: "update", source: "github", candidate });
+              }} />}
               <Menu label="版本更多操作">
                 {canCompare && <button type="button" disabled={busy} onClick={() => setPanel({ kind: "compare" })}>比较版本</button>}
                 {updateSource === "github" && <button type="button" onClick={() => setPanel({ kind: "update", source: "folder" })}>从文件夹导入</button>}
