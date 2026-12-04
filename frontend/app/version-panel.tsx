@@ -124,13 +124,14 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, a
         <p className="skillhub-hint">删除：技能库默认版本 · 新增：{from === "folder" ? backendDirectoryLabel : "GitHub 版本"}</p>
         <CompareResults files={preview.changes} />
       </>}
-      {preview.commit && preview.commit === skill.defaultVersion?.commitSha && <p>此 commit 已收录。</p>}
-      <fieldset className="skill-fields" disabled={!!busy}>
+      {preview.commit && preview.commit === skill.defaultVersion?.commitSha && <p role="status">当前默认版本已是此 commit，无需更新。</p>}
+      {!skill.defaultVersion?.available && <p className="skillhub-hint">默认版本不可用于比较，仍可保存此版本。</p>}
+      {!(preview.commit && preview.commit === skill.defaultVersion?.commitSha) && <><fieldset className="skill-fields" disabled={!!busy}>
         <label>版本备注<input value={notes} maxLength={4096} onChange={(event) => setNotes(event.target.value)} /></label>
         <label className="github-checkbox"><input type="checkbox" checked={makeDefault}
           onChange={(event) => setDefault(event.target.checked)} />同时设为默认</label>
       </fieldset>
-      <button type="button" className="file-import-pick" disabled={!!busy} onClick={save}>{busy === "save" ? "保存中…" : "保存新版本"}</button>
+      <button type="button" className="file-import-pick" disabled={!!busy} onClick={save}>{busy === "save" ? "保存中…" : "保存新版本"}</button></>}
     </>}
   </div>;
 }

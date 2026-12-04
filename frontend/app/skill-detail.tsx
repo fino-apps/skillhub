@@ -45,6 +45,7 @@ function Detail({ skillId }: { skillId: string }) {
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState("");
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [versionBusy, setVersionBusy] = useState(false);
   const operation = useSkillOperation();
   const mergeNotice = typeof location.state?.mergeNotice === "string" ? location.state.mergeNotice : "";
   const setNotice = operation.setNotice;
@@ -276,8 +277,8 @@ function Detail({ skillId }: { skillId: string }) {
       </Dialog>}
       {panel?.kind === "export" && <ExportVersionDialog skillId={skillId} versionId={panel.version.id} operation={operation} onClose={() => setPanel(null)} />}
       {panel?.kind === "workspace" && skill.defaultVersion && <WorkspaceInstall skillId={skillId} skillName={skill.name} versionId={skill.defaultVersion.id} onClose={() => setPanel(null)} onAdded={(name) => { setPanel(null); operation.setNotice(`已添加到「${name}」。`); }} />}
-      {panel?.kind === "update" && <Dialog title="导入版本" className="skill-workflow-dialog library-intake-dialog" onClose={() => setPanel(null)}>
-        <VersionImport skill={skill} source={panel.source} candidate={panel.candidate} onSaved={(version) => {
+      {panel?.kind === "update" && <Dialog title={panel.candidate ? "查看 GitHub 更新" : "导入版本"} className="skill-workflow-dialog library-intake-dialog" disableClose={versionBusy} onClose={() => setPanel(null)}>
+        <VersionImport skill={skill} source={panel.source} candidate={panel.candidate} onBusyChange={setVersionBusy} onSaved={(version) => {
           if (version && panel.candidate) {
             reload();
             setPanel({ kind: "update-saved", version });
@@ -307,29 +308,29 @@ function Detail({ skillId }: { skillId: string }) {
   </main>;
 }
 
-function VersionImport({ skill, source, candidate, onSaved, onChanged }: {
-  skill: Skill; source: "github" | "folder"; candidate?: GitHubUpdate; onSaved: (version?: SkillVersion) => void; onChanged: () => void;
+function VersionImport({ skill, source, candidate, onSaved, onChanged, onBusyChange }: {
+  skill: Skill; source: "github" | "folder"; candidate?: GitHubUpdate; onSaved: (version?: SkillVersion) => void; onChanged: () => void; onBusyChange: (busy: boolean) => void;
 }) {
   const [selected, setSelected] = useState<"github" | "file" | "folder">(source === "github" ? "github" : "file");
   const [busy, setBusy] = useState(false);
 
   return <div className="version-import">
-    <div className="version-import-sources" role="group" aria-label="版本来源">
+    {!candidate && <div className="version-import-sources" role="group" aria-label="版本来源">
       {skill.repositoryUrl && <button type="button" disabled={busy} aria-pressed={selected === "github"} onClick={() => setSelected("github")}>GitHub</button>}
       <button type="button" disabled={busy} aria-pressed={selected === "file"} onClick={() => setSelected("file")}>本机文件</button>
       <button type="button" disabled={busy} aria-pressed={selected === "folder"} onClick={() => setSelected("folder")}>目录路径</button>
-    </div>
+    </div>}
     <div hidden={selected !== "github"}>
-      {skill.repositoryUrl && <Suspense fallback={<p>加载中…</p>}><VersionPanel skill={skill} from="github" initialCommit={candidate?.commitSha} initialRef={candidate?.sourceRef} autoPreview={!!candidate} onSaved={onSaved} onBusyChange={setBusy} /></Suspense>}
+      {skill.repositoryUrl && <Suspense fallback={<p>加载中…</p>}><VersionPanel skill={skill} from="github" initialCommit={candidate?.commitSha} initialRef={candidate?.sourceRef} autoPreview={!!candidate} onSaved={onSaved} onBusyChange={(value) => { setBusy(value); onBusyChange(value); }} /></Suspense>}
     </div>
     <div hidden={selected !== "file"}>
-      <UploadIntake skillId={skill.id} directory onBusyChange={setBusy} onComplete={(result) => {
+      <UploadIntake skillId={skill.id} directory onBusyChange={(value) => { setBusy(value); onBusyChange(value); }} onComplete={(result) => {
         if ((result.addedCount ?? 0) > 0 && !result.failures?.length) onSaved();
         else onChanged();
       }} />
     </div>
     <div hidden={selected !== "folder"}>
-      <Suspense fallback={<p>加载中…</p>}><VersionPanel skill={skill} from="folder" onSaved={onSaved} onBusyChange={setBusy} /></Suspense>
+      <Suspense fallback={<p>加载中…</p>}><VersionPanel skill={skill} from="folder" onSaved={onSaved} onBusyChange={(value) => { setBusy(value); onBusyChange(value); }} /></Suspense>
     </div>
   </div>;
 }

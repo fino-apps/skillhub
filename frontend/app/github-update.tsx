@@ -171,7 +171,8 @@ export function GitHubUpdateAction({ skillId, revision, onOpen, openOnLoad, onOp
     <div className="skill-github-update">
     <dl className="skill-github-update-summary">
       <div><dt>更新状态</dt><dd className="skill-github-update-status"><span role="status">{busy === "check" ? "检查中…" : update ? labels[update.state] || "尚未检查" : error ? "读取失败" : "读取中…"}{busy !== "check" && update?.checkError ? update.checkedAt ? "（上次结果可能过期）" : "（首次检查失败）" : ""}</span>
-          </dd></div>
+        {update && (update.state === "available" || (update.state === "saved" && update.matchingVersionId)) && <button type="button" className="skillhub-text-button skill-github-update-preview" disabled={!!busy} onClick={() => { close(); onOpen(update); }}>{update.state === "available" ? "查看更新" : "查看已保存版本"}</button>}
+      </dd></div>
       {update?.checkedAt && <div><dt>上次检查</dt><dd>{new Date(Number(update.checkedAt) * 1000).toLocaleString("zh-CN")}</dd></div>}
     </dl>
     {(error || actionError) && <Failure error={actionError || error} />}
