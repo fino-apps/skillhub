@@ -13,7 +13,7 @@ export type SkillVersion = {
 };
 
 export function versionDigest(version: SkillVersion) {
-  return version.commitSha || version.contentDigest || "";
+  return version.contentDigest || "";
 }
 
 export function shortVersion(version: SkillVersion, versions: SkillVersion[] = []) {
@@ -24,7 +24,7 @@ export function shortVersion(version: SkillVersion, versions: SkillVersion[] = [
   )) {
     length += 1;
   }
-  return digest.slice(0, length) || "—";
+  return digest.slice(0, length) || "摘要不可用";
 }
 
 export function versionLabel(version: SkillVersion) {

@@ -280,7 +280,7 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
               onChange={() => setTargets((current) => ({ ...current, [path]: skill.id }))} />
             <span>作为新版本导入 {item.contentDigest && digests[skill.id]?.includes(item.contentDigest) && <span className="import-match-notice">版本一致，内容已存在，无法重复导入。</span>}
               <small>来源：{sourceLabel(skill) === "未标注" ? sourceNames[skill.importKind ?? ""] || "未标注" : sourceLabel(skill)}{skill.localPath ? ` · ${skill.localPath}` : skill.repositoryPath ? ` · ${skill.repositoryPath}` : ""}</small>
-              {skill.defaultVersion && <small>当前版本：{skill.defaultVersion.commitSha ? "Git commit" : "内容摘要"} {shortVersion(skill.defaultVersion)} · {versionLabel(skill.defaultVersion)}</small>}
+              {skill.defaultVersion && <small>当前版本：{skill.defaultVersion.contentDigest ? "内容摘要 " : ""}{shortVersion(skill.defaultVersion)} · {versionLabel(skill.defaultVersion)}</small>}
               {skill.description && <small>{skill.description}</small>}
             </span>
           </label>)}

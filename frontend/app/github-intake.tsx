@@ -136,7 +136,7 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
     <Failure error={error} />
     <ImportFeedback result={feedback} />
     {preview && <div className="github-preview">
-      <div className="intake-results-heading"><h3>{preview.result.skills?.length ? "选择要收录的技能" : "扫描结果"}</h3><p>版本 <code title={preview.result.resolvedCommitSha}>{preview.result.resolvedCommitSha.slice(0, 12)}</code></p></div>
+      <div className="intake-results-heading"><h3>{preview.result.skills?.length ? "选择要收录的技能" : "扫描结果"}</h3><p>Git Commit <code title={preview.result.resolvedCommitSha}>{preview.result.resolvedCommitSha.slice(0, 12)}</code></p></div>
       {(preview.result.skills?.length ?? 0) > 0
         ? <form className="github-form" onSubmit={save}>
           {preview.skillId && preview.matchCount !== 1 && <p role="status">{preview.matchCount ? `找到多个与 ${preview.skillId} 匹配的技能，请确认目录。` : `未找到与 ${preview.skillId} 匹配的技能，请确认要收录的目录。`}</p>}

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { mergeSkill, previewSkillMerge } from "@/generated/api-client";
 import { fetchAllSkills, message, sourceLabel, type Skill } from "./library-api";
 import { Failure, useSkillOperation } from "./skill-ui";
+import { shortVersion } from "./skill-version";
 
 type VersionMergeChange = {
   versionId: string;
@@ -34,14 +35,15 @@ const changeLabels = {
 
 export function MergeVersionDetails({ changes }: { changes?: VersionMergeChange[] }) {
   if (!changes?.length) return null;
+  const versions = changes.map((item) => ({ id: item.versionId, contentDigest: item.contentDigest }));
 
   return <details className="merge-version-details" open>
     <summary>版本变动明细（{changes.length}）</summary>
     <ul>
-      {changes.map((change) => {
-        const version = change.commitSha || change.contentDigest || change.versionId;
+      {changes.map((change, index) => {
+        const version = versions[index];
         return <li key={change.versionId}>
-          <span>{changeLabels[change.action]} · <code title={version}>{version.slice(0, 12)}</code></span>
+          <span>{changeLabels[change.action]} · <code title={version.contentDigest}>{shortVersion(version, versions)}</code></span>
           {change.source && <small>{change.source}</small>}
           {change.notes && <small>版本备注 · {change.notes}</small>}
           {!!change.restoredVersionIds?.length && <small>补齐版本 · {change.restoredVersionIds.map((id) => id.slice(-8)).join("、")}</small>}

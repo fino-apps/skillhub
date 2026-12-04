@@ -60,10 +60,10 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, a
         setPreview({ commit });
         return;
       }
-      const reply = await compareSkills<{ files?: Change[] }>({
+      const reply = await compareSkills<{ rightDigest: string; files?: Change[] }>({
         left: { versionId: version.id }, right: { github: { ...source, ref: commit } },
       }, { signal: controller.signal });
-      setPreview({ commit, changes: reply.files ?? [] });
+      setPreview({ commit, digest: reply.rightDigest, changes: reply.files ?? [] });
     });
   }
 
@@ -123,7 +123,7 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, a
       {preview.changes && <>
         <div className="workspace-compare-sources">
           <CompareSnapshot label="技能库默认版本" digest={skill.defaultVersion && versionDigest(skill.defaultVersion)} />
-          <CompareSnapshot label={from === "folder" ? backendDirectoryLabel : "GitHub 版本"} digest={from === "folder" ? preview.digest : preview.commit} />
+          <CompareSnapshot label={from === "folder" ? backendDirectoryLabel : "GitHub 版本"} digest={preview.digest} />
         </div>
         <p className="skillhub-hint">删除：技能库默认版本 · 新增：{from === "folder" ? backendDirectoryLabel : "GitHub 版本"}</p>
         <CompareResults files={preview.changes} />

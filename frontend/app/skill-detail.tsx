@@ -155,7 +155,7 @@ function Detail({ skillId }: { skillId: string }) {
           <dl className="skill-facts">
             {view && <><dt className="skill-fact-primary">当前版本</dt><dd className="skill-fact-primary skill-current-version">
               <span className="skill-version-identity"><code title={versionDigest(view)}>{shortVersion(view, versions)}</code>
-              {versionDigest(view) && <span className="skill-version-type">{view.commitSha ? "Git Commit" : "内容摘要"}</span>}</span>
+              {versionDigest(view) && <span className="skill-version-type">内容摘要</span>}</span>
               <span className={`skill-info-badge${view.id === skill.defaultVersion?.id ? " is-default" : ""}`}>{view.id === skill.defaultVersion?.id ? "默认版本" : "历史版本"}</span>
             </dd></>}
             <dt className="skill-fact-primary">来源</dt><dd className="skill-fact-primary">{url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}</dd>
@@ -170,7 +170,7 @@ function Detail({ skillId }: { skillId: string }) {
             {showVersionSource && <><dt>版本来源</dt><dd>{isWebURL(versionRepository)
               ? <a href={versionRepository} target="_blank" rel="noreferrer">{versionRepository.replace(/^https?:\/\//i, "")}</a>
               : versionRepository}{versionPath && <code> · {versionPath}</code>}</dd></>}
-            {(view?.upstreamCommit || view?.commitSha) && <><dt>版本</dt><dd><code>{view.upstreamCommit || view.commitSha}</code></dd></>}
+            {(view?.upstreamCommit || view?.commitSha) && <><dt>Git Commit</dt><dd><code>{view.upstreamCommit || view.commitSha}</code></dd></>}
             {skill.category && <><dt>分类</dt><dd>{skill.category}</dd></>}
             {skill.tags && skill.tags.length > 0 && <><dt>标签</dt><dd className="skill-tag-list">{skill.tags.map((tag) => <span key={tag}>{tag}</span>)}</dd></>}
             {skill.notes && <><dt>备注</dt><dd className="skill-fact-notes">{skill.notes}</dd></>}
@@ -248,7 +248,7 @@ function Detail({ skillId }: { skillId: string }) {
                     title={versionDigest(version)} aria-current={view?.id === version.id ? "true" : undefined}>
                     <code>{shortVersion(version, versions)}</code>
                   </Link>
-                  {versionDigest(version) && <span className="skill-version-type">{version.commitSha ? "Git Commit" : "内容摘要"}</span>}
+                  {versionDigest(version) && <span className="skill-version-type">内容摘要</span>}
                   {isDefault && <span className="workspace-version-default">默认版本</span>}
                   {view?.id === version.id && !isDefault && <span>正在查看</span>}
                   {!version.available && <span>快照不可用</span>}</div>
