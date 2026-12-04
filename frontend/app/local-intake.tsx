@@ -264,7 +264,7 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
     {busy && !uploadId && <p role="status">正在读取{directory ? "目录" : "ZIP 文件"}…</p>}
     {uploadId && items.length === 0 && !result && <p className="skillhub-hint" role="status">未找到 Skill，请检查目录或 ZIP 中是否包含 SKILL.md。</p>}
     {items.length > 0 && <form key={uploadId} className="github-form intake-results" onSubmit={commit}>
-      <h3>选择要收录的技能</h3>
+      <h3>{skillId ? "选择要导入的版本内容" : "选择要收录的技能"}</h3>
       <CandidatePicker items={items} selected={selected} disabled={busy} single={!!skillId} onChange={setSelected} detail={skillId ? undefined : (item) => {
         const matches = existingSkills.filter((skill) => skill.name.trim().toLocaleLowerCase() === item.name.trim().toLocaleLowerCase());
         if (!matches.length) return null;
@@ -289,7 +289,7 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
         defaultSource={directory ? "本机目录" : "ZIP 文件"} initialSource={directory ? "本机目录" : "ZIP 文件"} disabled={busy} />}
       {skillId && <label className="github-checkbox"><input type="checkbox" checked={makeDefault} disabled={busy} onChange={(event) => setMakeDefault(event.target.checked)} />同时设为默认</label>}
       <button type="submit" disabled={busy || !selected.length}>
-        {busy ? "收录中…" : skillId ? "确认收录" : `收录 ${selected.length} 项`}
+        {busy ? skillId ? "导入中…" : "收录中…" : skillId ? "导入版本" : `收录 ${selected.length} 项`}
       </button>
     </form>}
   </div>;

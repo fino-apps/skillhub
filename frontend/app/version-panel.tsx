@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { GitBranch } from "lucide-react";
+import { FolderPlus, GitBranch } from "lucide-react";
 import { compareSkills, createVersion, previewImport } from "@/generated/api-client";
 import { CompareResults, CompareSnapshot, type Change } from "./compare-panel";
 import { backendDirectoryLabel, canPickDirectory, message, pickDirectory, type Skill } from "./library-api";
@@ -85,15 +85,18 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, o
         {from === "github"
           ? <div className="intake-source-field"><span className="intake-source-label">来源仓库</span><div className="project-directory-card intake-source-card">
             <div className="project-directory-heading"><GitBranch size={19} aria-hidden="true" /><span>GitHub 仓库</span></div>
-            <div className="intake-source-value">{skill.repositoryUrl}{skill.repositoryPath ? ` / ${skill.repositoryPath}` : ""}</div>
+            <div className="version-import-repository">{skill.repositoryUrl}{skill.repositoryPath ? ` / ${skill.repositoryPath}` : ""}</div>
             <label>分支、标签或 commit<input value={ref} maxLength={200} placeholder="仓库默认分支"
               onChange={(event) => { setRef(event.target.value); setCandidate(""); setPreview(null); }} /></label>
           </div></div>
-          : <><label>{backendDirectoryLabel}<input value={path} onChange={(event) => { setPath(event.target.value); setPreview(null); }} required /></label>
-            {canPickDirectory && <button type="button" className="secondary" onClick={() => void run("choose", async () => {
-              const selected = await pickDirectory();
-              if (selected) { setPath(selected); setPreview(null); }
-            })}>选择文件夹</button>}</>}
+          : <div className="intake-source-field"><span className="intake-source-label">来源目录</span><div className="project-directory-card intake-source-card">
+            <div className="project-directory-heading"><FolderPlus size={19} strokeWidth={1.7} aria-hidden="true" /><span>{backendDirectoryLabel}</span>
+              {canPickDirectory && <button type="button" className="secondary" onClick={() => void run("choose", async () => {
+                const selected = await pickDirectory();
+                if (selected) { setPath(selected); setPreview(null); }
+              })}>选择文件夹</button>}</div>
+            <label>目录路径<input value={path} onChange={(event) => { setPath(event.target.value); setPreview(null); }} required /></label>
+          </div></div>}
       </fieldset>
       {candidate && <p className="skillhub-hint">将预览检查到的 commit：<code>{candidate.slice(0, 12)}</code></p>}
       <button type="submit" disabled={!!busy}>{busy === "preview" ? "读取中…" : "预览差异"}</button>
