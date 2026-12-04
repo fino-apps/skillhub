@@ -60,7 +60,6 @@ export function GitHubUpdateSettings() {
       <div className="library-actions github-update-actions"><button type="button" className="secondary" disabled={!!busy} onClick={() => void check()}>{busy === "check" ? "检查中…" : "立即检查"}</button>
         <button type="submit" disabled={!!busy || !changed}><span aria-live="polite">{busy === "save" ? "保存中…" : saved ? "已保存" : "保存设置"}</span></button></div>
     </form>}
-    {changed && <p className="skillhub-hint">立即检查使用已保存的设置。</p>}
     {notice && <p className="skillhub-hint" role="status">{notice}</p>}
   </div>;
 }

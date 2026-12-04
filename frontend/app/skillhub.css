@@ -32,6 +32,7 @@
 .github-update-row:has(:disabled) { color: var(--muted); }
 .library-actions.github-update-actions { justify-content: flex-end; gap: 8px; padding-top: 16px; }
 .github-update-actions button { min-width: calc(4em + 28px); }
+.github-update-actions button[type="submit"] { flex: 0 0 104px; width: 104px; }
 @media (max-width: 720px) {
   .skillhub-dialog.settings-dialog { left: 68px; max-width: calc(100% - 76px); }
   .skillhub-dialog.settings-dialog-menu { width: min(260px, calc(100% - 76px)); }
