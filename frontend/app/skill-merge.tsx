@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { useEffect, useState } from "react";
 import { mergeSkill, previewSkillMerge } from "@/generated/api-client";
 import { fetchAllSkills, message, sourceLabel, type Skill } from "./library-api";
@@ -89,7 +90,7 @@ export default function SkillMerge({ skill, onMerged }: {
     <option key={item.id} value={item.id}>{item.name} · {item.repositoryUrl || item.localPath || sourceLabel(item)} · {item.id.slice(-8)}</option>
   ));
 
-  if (pending) return <p role="status">正在读取技能库…</p>;
+  if (pending) return <p role="status"><Loading>正在读取技能库…</Loading></p>;
   if (loadError) return <><Failure error={loadError} /><button type="button" onClick={() => setAttempt((value) => value + 1)}>重试</button></>;
   if (!targets.length) return <p>技能库里没有其他 Skill 可以合并。</p>;
 
@@ -135,7 +136,7 @@ export default function SkillMerge({ skill, onMerged }: {
       <MergeVersionDetails changes={summary.changes} />
     </section>}
     <button type="submit" disabled={!target || !!operation.busy}>
-      {operation.busy === "preview" ? "正在预览…" : operation.busy === "merge" ? "正在合并…" : summary ? "确认合并" : "预览合并"}
+      {operation.busy === "preview" ? <Loading>正在预览…</Loading> : operation.busy === "merge" ? <Loading>正在合并…</Loading> : summary ? "确认合并" : "预览合并"}
     </button>
     <Failure error={operation.error} />
   </form>;

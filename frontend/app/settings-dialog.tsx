@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { ArrowLeft, ChevronRight, Download, ListTodo, RefreshCw, TerminalSquare, Upload } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
@@ -52,7 +53,7 @@ export default function SettingsDialog({ onClose, onImported }: { onClose: () =>
           await downloadAppBackup();
           operation.setNotice("已发起备份下载。");
         })}>
-          <Download className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />{operation.busy === "export" ? "正在导出…" : "导出应用备份"}
+          {operation.busy === "export" ? <Loading>正在导出…</Loading> : <><Download className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />导出应用备份</>}
         </button>
         <button type="button" autoFocus={returned === "import"} disabled={!!operation.busy} onClick={() => { operation.dismiss(); setImporting(true); }}>
           <Upload className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />恢复应用备份<ChevronRight className="settings-menu-chevron" size={16} strokeWidth={1.7} aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
@@ -283,14 +284,14 @@ export default function HomePage() {
   return <main className="skillhub-shell library-shell">
     <LibraryToolbar params={params} facets={facets} onChange={updateFilters} status={
       <span className="library-result-count" role="status">{!current && loading
-        ? "正在查找技能…" : current && `共 ${current.total} 项`}</span>
+        ? <Loading>正在查找技能…</Loading> : current && `共 ${current.total} 项`}</span>
     }>
       <div className="library-actions library-import-actions">
         <button type="button" onClick={() => setPanel({ kind: "file" })}>导入文件</button>
         <button type="button" className="secondary" onClick={() => setPanel({ kind: "github" })}>导入 GitHub</button>
         <Menu label="备份与恢复">
           <button type="button" disabled={!!operation.busy} onClick={exportBackup}>
-            {operation.busy === "backup-export" ? "正在导出备份…" : "导出技能库备份"}
+            {operation.busy === "backup-export" ? <Loading>正在导出备份…</Loading> : "导出技能库备份"}
           </button>
           <button type="button" onClick={() => setPanel({ kind: "backup" })}>导入备份</button>
         </Menu>
@@ -367,7 +368,7 @@ export default function HomePage() {
     </table>}
     {token && <div ref={loadMore} className="skillhub-more">
       {error?.pageToken ? <><Failure error={error.message} /><button className="secondary" type="button" onClick={() => void load(token)}>重试</button></>
-        : loading && <span role="status">加载中…</span>}
+        : loading && <span role="status"><Loading>加载中…</Loading></span>}
     </div>}
 
     {panel?.kind === "file" && <Dialog title="导入文件" compact className="library-intake-dialog" onClose={() => setPanel(null)}>

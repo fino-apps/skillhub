@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { useState } from "react";
 import { commitLibraryImport, exportLibrary, previewLibraryImport, previewSkillMerge } from "@/generated/api-client";
 import { sourceNames } from "./library-api";
@@ -51,7 +52,7 @@ export default function LibraryBackup({ onImported, prepareFile, appBackup = fal
   }}>
     <p className="skillhub-hint">{appBackup ? "包含技能库、工作区关联、工作区列表和主题。已有目录关联会保留；跳过的技能不恢复关联。不会备份外部工作区文件，迁移后路径可能失效，需要重新关联。" : "请选择 skillhub 导出的 ZIP，最大 256 MiB。预览后可选择如何处理重复条目。"}</p>
     <label>{appBackup ? "应用备份（ZIP）" : "技能库备份（ZIP）"}<input type="file" name="backup" accept=".zip,application/zip" required disabled={!!operation.busy} /></label>
-    <button type="submit" disabled={!!operation.busy}>{operation.busy ? "正在读取备份…" : "预览导入"}</button>
+    <button type="submit" disabled={!!operation.busy}>{operation.busy ? <Loading>正在读取备份…</Loading> : "预览导入"}</button>
     <Failure error={operation.error} />
   </form>;
 
@@ -125,7 +126,7 @@ export default function LibraryBackup({ onImported, prepareFile, appBackup = fal
       {selected && <p className="skillhub-hint">{entryDetails(selected)}</p>}
       {estimate && <p className="skillhub-hint">预计{mergeSummaryText(estimate)}</p>}
       {selected && !detailsLoaded && !!skill.versionCount && <button type="button" className="secondary" onClick={() => estimateMerge(item, selected.id)}>
-        {busy ? "正在计算…" : "查看版本明细"}
+        {busy ? <Loading>正在计算…</Loading> : "查看版本明细"}
       </button>}
       <MergeVersionDetails changes={estimate?.changes} />
     </fieldset>;
@@ -156,7 +157,7 @@ export default function LibraryBackup({ onImported, prepareFile, appBackup = fal
     {unresolved > 0 && <p role="status">还有 {unresolved} 项需要完成选择或预览。</p>}
     <Failure error={operation.error} />
     <section className="library-actions">
-      <button type="submit" disabled={busy || !!unresolved || (!items.length && !appBackup)}>{busy ? "正在导入…" : "确认导入"}</button>
+      <button type="submit" disabled={busy || !!unresolved || (!items.length && !appBackup)}>{busy ? <Loading>正在导入…</Loading> : "确认导入"}</button>
       <button type="button" className="secondary" disabled={busy} onClick={() => {
         setPreview(undefined);
         setChoices({});

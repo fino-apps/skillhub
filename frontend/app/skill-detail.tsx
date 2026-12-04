@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
@@ -179,7 +180,7 @@ function Detail({ skillId }: { skillId: string }) {
     <Link className="skill-back" to={back}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 技能库</Link>
     <Failure error={error} />
     {error && <button type="button" className="secondary" onClick={reload}>重试</button>}
-    {!skill && !error && <p role="status">读取中…</p>}
+    {!skill && !error && <p role="status"><Loading>读取中…</Loading></p>}
     {skill && <>
       <div className="skillhub-heading skill-detail-heading">
         <div className="skill-identity">
@@ -326,7 +327,7 @@ function VersionImport({ skill, source, candidate, onSaved, onChanged, onBusyCha
       <button type="button" disabled={busy} aria-pressed={selected === "folder"} onClick={() => setSelected("folder")}>目录路径</button>
     </div>}
     <div hidden={selected !== "github"}>
-      {skill.repositoryUrl && <Suspense fallback={<p>加载中…</p>}><VersionPanel skill={skill} from="github" initialCommit={candidate?.commitSha} initialRef={candidate?.sourceRef} autoPreview={!!candidate} onClose={onClose} onSaved={onSaved} onBusyChange={(value) => { setBusy(value); onBusyChange(value); }} /></Suspense>}
+      {skill.repositoryUrl && <Suspense fallback={<p><Loading>加载中…</Loading></p>}><VersionPanel skill={skill} from="github" initialCommit={candidate?.commitSha} initialRef={candidate?.sourceRef} autoPreview={!!candidate} onClose={onClose} onSaved={onSaved} onBusyChange={(value) => { setBusy(value); onBusyChange(value); }} /></Suspense>}
     </div>
     <div hidden={selected !== "file"}>
       <UploadIntake skillId={skill.id} directory onBusyChange={(value) => { setBusy(value); onBusyChange(value); }} onComplete={(result) => {
@@ -335,7 +336,7 @@ function VersionImport({ skill, source, candidate, onSaved, onChanged, onBusyCha
       }} />
     </div>
     <div hidden={selected !== "folder"}>
-      <Suspense fallback={<p>加载中…</p>}><VersionPanel skill={skill} from="folder" onSaved={onSaved} onBusyChange={(value) => { setBusy(value); onBusyChange(value); }} /></Suspense>
+      <Suspense fallback={<p><Loading>加载中…</Loading></p>}><VersionPanel skill={skill} from="folder" onSaved={onSaved} onBusyChange={(value) => { setBusy(value); onBusyChange(value); }} /></Suspense>
     </div>
   </div>;
 }

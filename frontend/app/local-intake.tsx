@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { FolderPlus, FileArchive } from "lucide-react";
 import { commitUpload } from "@/generated/api-client";
@@ -261,7 +262,7 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
     </div>
     <Failure error={error} />
     <ImportFeedback result={result} />
-    {busy && !uploadId && <p role="status">正在读取{directory ? "目录" : "ZIP 文件"}…</p>}
+    {busy && !uploadId && <p role="status"><Loading>正在读取{directory ? "目录" : "ZIP 文件"}…</Loading></p>}
     {uploadId && items.length === 0 && !result && <p className="skillhub-hint" role="status">未找到 Skill，请检查目录或 ZIP 中是否包含 SKILL.md。</p>}
     {items.length > 0 && <form key={uploadId} className="github-form intake-results" onSubmit={commit}>
       <h3>{skillId ? "选择要导入的版本内容" : "选择要收录的技能"}</h3>
@@ -289,7 +290,7 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
         defaultSource={directory ? "本机目录" : "ZIP 文件"} initialSource={directory ? "本机目录" : "ZIP 文件"} disabled={busy} />}
       {skillId && <label className="github-checkbox"><input type="checkbox" checked={makeDefault} disabled={busy} onChange={(event) => setMakeDefault(event.target.checked)} />同时设为默认</label>}
       <button type="submit" disabled={busy || !selected.length}>
-        {busy ? skillId ? "导入中…" : "收录中…" : skillId ? "导入版本" : `收录 ${selected.length} 项`}
+        {busy ? skillId ? <Loading>导入中…</Loading> : <Loading>收录中…</Loading> : skillId ? "导入版本" : `收录 ${selected.length} 项`}
       </button>
     </form>}
   </div>;

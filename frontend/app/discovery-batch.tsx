@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { useEffect, useRef, useState } from "react";
 import { importSkill, previewImport } from "@/generated/api-client";
 import { chooseDiscoveryCandidate, matchDiscoveryCandidates } from "./discovery-candidates";
@@ -145,11 +146,11 @@ export default function DiscoveryBatch({ skills, saved, onClose, onComplete }: {
 
   return <Dialog title="批量导入发现技能" onClose={onClose} disableClose={!!busy}>
     <div className="workspace-import">
-      <p className="skillhub-hint" role="status">共 {skills.length} 项 · 已处理 {counts.done} · 可收录 {counts.ready} · 待扫描 {counts.scan_pending} · 扫描失败 {counts.scan_failed} · 收录失败 {counts.failed} · 重复目录 {counts.duplicate} · 未匹配 {counts.unmatched} · 多候选 {counts.ambiguous} · 其他待选择 {counts.needs_choice}{busy && ` · ${busy}…`}</p>
+      <p className="skillhub-hint" role="status">共 {skills.length} 项 · 已处理 {counts.done} · 可收录 {counts.ready} · 待扫描 {counts.scan_pending} · 扫描失败 {counts.scan_failed} · 收录失败 {counts.failed} · 重复目录 {counts.duplicate} · 未匹配 {counts.unmatched} · 多候选 {counts.ambiguous} · 其他待选择 {counts.needs_choice}{busy && <> · <Loading>{busy}…</Loading></>}</p>
       <p className="skillhub-hint">本批操作累计：新增 {added}，已有 {existing}；扫描请求耗时 {scanSeconds.toFixed(1)} 秒，收录请求耗时 {importSeconds.toFixed(1)} 秒（并发请求耗时相加）。恢复核对结果不计入操作累计。</p>
       <p className="skillhub-hint">按仓库扫描一次，相同版本且内容一致的候选自动选择；其余请核对目录。收录使用扫描时的 commit。关闭页面会停止任务；恢复后会核对技能库。</p>
       <p className="skillhub-hint">未匹配表示当前 commit 中没有名称或目录完全一致的有效候选，可能是榜单名称过期、目录改名或清单无效；请核对后选择。已有技能保留原快照，如需更新请在技能详情中预览并创建新版本。</p>
-      {reconcileState === "checking" && <p role="status">正在核对已保存的批次与技能库…</p>}
+      {reconcileState === "checking" && <p role="status"><Loading>正在核对已保存的批次与技能库…</Loading></p>}
       {reconcileState === "error" && <p className="skillhub-alert" role="alert">无法核对技能库，已保留保存的进度。请检查连接后 <button type="button" className="skillhub-text-button" onClick={() => setReconcileRetry((value) => value + 1)}>重新核对</button>。</p>}
       {storageError && <p className="skillhub-alert" role="alert">浏览器无法保存进度，关闭页面后无法恢复。</p>}
       <label>筛选结果 <select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}><option value="all">全部仓库</option><option value="issues">需要处理</option><option value="ready">可收录</option><option value="done">已处理</option></select></label>

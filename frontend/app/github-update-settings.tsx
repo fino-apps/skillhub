@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { useEffect, useState, type FormEvent } from "react";
 import { checkGitHubUpdates, getGitHubUpdateSettings, setGitHubUpdateSettings } from "@/generated/api-client";
 import { message } from "./library-api";
@@ -49,7 +50,7 @@ export function GitHubUpdateSettings() {
 
   return <div className="github-update-settings">
     <p className="skillhub-hint">服务运行时可定期检查 GitHub Skill；新版本保存到技能库，不改变默认版本和工作区。</p>
-    {!settings && !error && <p role="status">读取中…</p>}
+    {!settings && !error && <p role="status"><Loading>读取中…</Loading></p>}
     <Failure error={error} />
     {settings && <form className="github-update-form" onSubmit={save} onChange={() => setSaved(false)}>
       <label className="github-update-row"><span>自动检查</span><input type="checkbox" checked={settings.enabled} disabled={!!busy} onChange={(event) => setSettings({ ...settings, enabled: event.target.checked })} /></label>
@@ -57,8 +58,8 @@ export function GitHubUpdateSettings() {
         <option value={1}>每小时</option><option value={24}>每天</option><option value={168}>每周</option>
       </select></label>
       <label className="github-update-row"><span>自动保存新版本</span><input type="checkbox" checked={settings.autoSave} disabled={!!busy || !settings.enabled} onChange={(event) => setSettings({ ...settings, autoSave: event.target.checked })} /></label>
-      <div className="library-actions github-update-actions"><button type="button" className="secondary" disabled={!!busy} onClick={() => void check()}>{busy === "check" ? "检查中…" : "立即检查"}</button>
-        <button type="submit" disabled={!!busy || !changed}><span aria-live="polite">{busy === "save" ? "保存中…" : saved ? "已保存" : "保存设置"}</span></button></div>
+      <div className="library-actions github-update-actions"><button type="button" className="secondary" disabled={!!busy} onClick={() => void check()}>{busy === "check" ? <Loading>检查中…</Loading> : "立即检查"}</button>
+        <button type="submit" disabled={!!busy || !changed}><span aria-live="polite">{busy === "save" ? <Loading>保存中…</Loading> : saved ? "已保存" : "保存设置"}</span></button></div>
     </form>}
     {notice && <p className="skillhub-hint" role="status">{notice}</p>}
   </div>;

@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { commitWorkspaceImport, compareSkills, getWorkspaceLink, previewWorkspaceImport, setWorkspaceLink } from "@/generated/api-client";
@@ -111,7 +112,7 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
 
   return <Dialog title="保存到技能库" onClose={onClose} disableClose={busy}>
     <div className="workspace-import">
-      {loading ? <p role="status">正在检查技能库…</p> : <p className="skillhub-hint">可处理 {availableCount} 项 · 已保存 {linkedCount} 项{rows.some((row) => row.error) ? ` · 失败 ${rows.filter((row) => row.error).length} 项` : ""}{availableCount > 0 && `（新增 ${fresh} 项 · 内容已存在 ${exact} 项 · 待确认 ${uncertain} 项）`}</p>}
+      {loading ? <p role="status"><Loading>正在检查技能库…</Loading></p> : <p className="skillhub-hint">可处理 {availableCount} 项 · 已保存 {linkedCount} 项{rows.some((row) => row.error) ? ` · 失败 ${rows.filter((row) => row.error).length} 项` : ""}{availableCount > 0 && `（新增 ${fresh} 项 · 内容已存在 ${exact} 项 · 待确认 ${uncertain} 项）`}</p>}
       <p className="skillhub-hint">{allLinked ? "所选 Skill 均已保存，可在详情中管理版本。" : "保存或复用版本时会记录贡献项目；仅关联不计入。已关联的条目将跳过；未选择或预览失败的条目会保留。"}</p>
       {project && <p className="skillhub-hint">贡献项目：{project.name} · <code>{project.path}</code></p>}
       <div className="workspace-import-list">{rows.map((row) => <section className="workspace-import-item" key={row.directory}>
@@ -128,7 +129,7 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
                 <CompareSnapshot label="当前工作区" digest={comparison.rightDigest} />
               </div>
               <p className="skillhub-hint">删除：技能库默认版本 · 新增：当前工作区</p><CompareResults files={comparison.changes} />
-            </> : <p>内容相同。</p> : <p role="status">正在比较…</p>}</div>}
+            </> : <p>内容相同。</p> : <p role="status"><Loading>正在比较…</Loading></p>}</div>}
           </div>)}
           <label>处理方式<select value={row.choice.startsWith("other:") ? "other" : row.choice} disabled={busy || !!row.error} onChange={(event) => {
             const choice = event.target.value === "other" ? "other:" : event.target.value;
@@ -142,13 +143,14 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
             {!row.preview.candidates?.some((item) => item.sameSource) && <option value="new">独立收录</option>}
             {row.preview.candidates?.map((item) => <option key={item.skillId} value={`version:${item.skillId}`}>{item.matchingVersionId ? item.snapshotAvailable ? "使用已有版本" : "补齐快照" : "保存为新版本"} · {item.name}</option>)}
           </select></label>
+          {row.choice.startsWith("other:") && !allSkills && !skillsError && <p role="status"><Loading>正在加载技能库…</Loading></p>}
           {row.choice.startsWith("other:") && <label>选择技能库条目<select value={row.choice.slice(6)} disabled={busy || !allSkills} onChange={(event) => setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, choice: `other:${event.target.value}` } : item))}>
             <option value="">{skillsError ? "加载失败" : allSkills ? "请选择" : "正在加载…"}</option>
             {allSkills?.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.id.slice(0, 8)}</option>)}
           </select>{skillsError && <span role="alert">{skillsError}，请重新选择“关联其他技能库条目”。</span>}</label>}
         </>}
       </section>)}</div>
-      {!allLinked && <div className="workspace-import-actions"><button type="button" disabled={loading || busy || !canCommit} onClick={() => void commit()}>{busy ? "处理中…" : "处理已选择"}</button></div>}
+      {!allLinked && <div className="workspace-import-actions"><button type="button" disabled={loading || busy || !canCommit} onClick={() => void commit()}>{busy ? <Loading>处理中…</Loading> : "处理已选择"}</button></div>}
     </div>
   </Dialog>;
 }

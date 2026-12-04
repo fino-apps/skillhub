@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { useEffect, useState, type FormEvent } from "react";
 import { Folder, LibraryBig } from "lucide-react";
 import { Link, useOutletContext } from "react-router-dom";
@@ -59,10 +60,10 @@ export function WorkspaceInstall({ skillId, skillName, versionId, onClose, onAdd
       </div>
       <div className="workspace-directory-field"><span className="workspace-preset-label">目标目录</span><div className="project-directory-card workspace-install-directory">
         <div className="project-directory-heading"><Folder size={19} strokeWidth={1.7} aria-hidden="true" /><span>{target?.name || "工作区"}</span>{!busy && <Link to={`/workspace?add=project&addSkill=${encodeURIComponent(skillId)}`}>添加项目</Link>}</div>
-        <p className="skillhub-hint">{path ? <code>{path}</code> : loading && target?.id === "user-agents" ? "正在获取目录…" : "目录不可用，请先设置工作区。"}</p>
+        <p className="skillhub-hint">{path ? <code>{path}</code> : loading && target?.id === "user-agents" ? <Loading>正在获取目录…</Loading> : "目录不可用，请先设置工作区。"}</p>
       </div></div>
       {error && <p className="skillhub-alert" role="alert">{error}</p>}
-      <div className="workspace-link-actions"><button type="submit" disabled={busy || !path}>{busy ? "添加中…" : "确认添加"}</button></div>
+      <div className="workspace-link-actions"><button type="submit" disabled={busy || !path}>{busy ? <Loading>添加中…</Loading> : "确认添加"}</button></div>
     </form>
   </Dialog>;
 }

@@ -934,3 +934,8 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 .workspace-add-link { display: inline-flex; align-items: center; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); text-decoration: none; }
 
 .workspace-add-form textarea { min-height: 96px; font-family: inherit; }
+
+.loading-indicator { display: inline-flex; align-items: center; justify-content: center; gap: 6px; vertical-align: middle; }
+.loading-indicator > svg { flex: none; animation: loading-spin 1s linear infinite; }
+@keyframes loading-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .loading-indicator > svg { animation: none; } }

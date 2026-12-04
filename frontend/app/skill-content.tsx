@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { ArrowLeft, ChevronRight, FileText, Files, Folder } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
@@ -177,7 +178,7 @@ export default function SkillContent({ skillId, versionId, available, descriptio
         <details className="skill-disclosure"><summary>原始描述</summary><p>{contents.description}</p></details>}
     </div>
     <Failure error={error} />
-    {!preview && !error && <p role="status">读取中…</p>}
+    {!preview && !error && <p role="status"><Loading>读取中…</Loading></p>}
     {preview?.binary && (image
       ? <ImagePreview key={path} src={image} path={path} size={preview.size ?? 0} />
       : <p>二进制文件 · {preview.size ?? 0} 字节</p>)}

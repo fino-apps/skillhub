@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { getWorkspaceSkill, listUserWorkspaces } from "@/generated/api-client";
@@ -90,7 +91,7 @@ export default function WorkspaceSkillDetail() {
     <nav className="workspace-breadcrumb" aria-label="面包屑导航"><Link to="/workspace">工作区</Link><span aria-hidden="true">/</span><Link to="/workspace">{workspace?.name || "工作区"}</Link><span aria-hidden="true">/</span><span aria-current="page">{skill?.name || "Skill"}</span></nav>
     <Failure error={error} />
     {error && <button type="button" className="secondary" onClick={() => setRetry((value) => value + 1)}>重试</button>}
-    {!skill && !error && <p role="status">读取中…</p>}
+    {!skill && !error && <p role="status"><Loading>读取中…</Loading></p>}
     {skill && <>
       <div className="skillhub-heading skill-detail-heading"><div className="skill-identity"><h1>{skill.name}</h1>
         {description && <SkillDescription key={description} description={description} />}

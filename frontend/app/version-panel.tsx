@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FolderPlus, GitBranch } from "lucide-react";
 import { compareSkills, createVersion, previewImport } from "@/generated/api-client";
@@ -89,7 +90,7 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, a
   const source = from === "folder" ? path : preview?.commit || ref || "仓库默认分支";
 
   return <div className="skill-fields version-intake">
-    {!preview && autoPreview && busy === "preview" ? <div className="version-preview-loading"><p role="status">正在加载更新差异…</p><button type="button" className="secondary" onClick={() => previewController.current?.abort()}>取消加载</button></div> : !preview && <form className="github-form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); inspect(); }}>
+    {!preview && autoPreview && busy === "preview" ? <div className="version-preview-loading"><p role="status"><Loading>正在加载更新差异…</Loading></p><button type="button" className="secondary" onClick={() => previewController.current?.abort()}>取消加载</button></div> : !preview && <form className="github-form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); inspect(); }}>
       <fieldset className="skill-fields" disabled={!!busy}>
         {from === "github"
           ? <div className="intake-source-field"><span className="intake-source-label">来源仓库</span><div className="project-directory-card intake-source-card">
@@ -108,7 +109,7 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, a
           </div></div>}
       </fieldset>
       {candidate && <p className="skillhub-hint">将预览检查到的 commit：<code>{candidate.slice(0, 12)}</code></p>}
-      <button type="submit" disabled={!!busy}>{busy === "preview" ? "读取中…" : autoPreview && error ? "重试加载" : "预览差异"}</button>
+      <button type="submit" disabled={!!busy}>{busy === "preview" ? <Loading>读取中…</Loading> : autoPreview && error ? "重试加载" : "预览差异"}</button>
     </form>}
     <Failure error={error} />
     {preview && <>
@@ -135,7 +136,7 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, a
           onChange={(event) => setDefault(event.target.checked)} />同时设为默认</label>
         <p className="skillhub-hint">勾选后，新版本将用于默认的安装和导出；否则仅保存到版本列表。</p>
       </fieldset>
-      <button type="button" className="file-import-pick" disabled={!!busy} onClick={save}>{busy === "save" ? "保存中…" : "保存新版本"}</button></>}
+      <button type="button" className="file-import-pick" disabled={!!busy} onClick={save}>{busy === "save" ? <Loading>保存中…</Loading> : "保存新版本"}</button></>}
     </>}
   </div>;
 }

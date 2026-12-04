@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { ExternalLink, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
@@ -117,7 +118,7 @@ export default function DiscoverPage() {
       <button type="button" className="dialog-close" aria-label="关闭提示" onClick={() => setNotice("")}>×</button>
     </div></div>}
     {searchState === "idle" && <div className="skillhub-empty" role="status">输入至少两个字符以搜索。</div>}
-    {searchState === "loading" && <div className="skillhub-empty" role="status">{searching ? "正在搜索技能…" : "正在加载榜单…"}</div>}
+    {searchState === "loading" && <div className="skillhub-empty" role="status">{searching ? <Loading>正在搜索技能…</Loading> : <Loading>正在加载榜单…</Loading>}</div>}
     {searchState === "error" && <div className="skillhub-empty" role="alert"><strong>暂时无法加载技能</strong><p>请检查网络后重试，或在 skills.sh 上浏览。</p><button type="button" className="secondary" onClick={() => setRetry((value) => value + 1)}>重新加载</button></div>}
     {searchState === "ready" && (results.length ? <>
       <table className="skillhub-table library-table discover-table" aria-label={searching ? "搜索结果" : "技能榜单"}>

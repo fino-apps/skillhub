@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { useId, useState, type FormEvent } from "react";
 import { batchUpdateSkillMetadata, updateSkill } from "@/generated/api-client";
 import { isWebURL, message, sourceLabel, tagsFrom, type Skill } from "./library-api";
@@ -39,7 +40,7 @@ export default function SkillMetadata({ skill, categories, onSaved }: { skill: S
       <label>备注<textarea name="notes" defaultValue={skill.notes} rows={3} maxLength={4096} /></label>
     </fieldset>
     <Failure error={error} />
-    <button type="submit" disabled={busy}>{busy ? "保存中…" : "保存"}</button>
+    <button type="submit" disabled={busy}>{busy ? <Loading>保存中…</Loading> : "保存"}</button>
   </form>;
 }
 
@@ -115,6 +116,6 @@ export function BatchMetadata({ skills, categories, onSaved }: { skills: Skill[]
       {removeError && <p id={removeErrorId} className="intake-error" role="alert">{removeError}</p>}
     </fieldset>
     <Failure error={error} />
-    <button type="submit" disabled={busy || !canSave}>{busy ? "保存中…" : `应用到 ${skills.length} 项`}</button>
+    <button type="submit" disabled={busy || !canSave}>{busy ? <Loading>保存中…</Loading> : `应用到 ${skills.length} 项`}</button>
   </form>;
 }

@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { useEffect, useState, type FormEvent } from "react";
 import ReactDiffViewer from "react-diff-viewer-continued";
 import { compareSkills, scanProject } from "@/generated/api-client";
@@ -9,7 +10,7 @@ export type Change = { path: string; kind: string; binary?: boolean; leftText?: 
 export function CompareSnapshot({ label, digest, versions = [], loading = false }: { label: string; digest?: string; versions?: SkillVersion[]; loading?: boolean }) {
   return <div className="workspace-compare-source"><span>{label}</span><div className="workspace-compare-current">{digest
     ? <code title={digest}>{shortVersion({ id: "", contentDigest: digest }, versions)}</code>
-    : <span>{loading ? "正在比较…" : "摘要不可用"}</span>}</div></div>;
+    : <span>{loading ? <Loading>正在比较…</Loading> : "摘要不可用"}</span>}</div></div>;
 }
 
 export function VersionCompare({ defaultVersion, versions, initialVersion }: { defaultVersion: SkillVersion; versions: SkillVersion[]; initialVersion: SkillVersion }) {
@@ -39,7 +40,7 @@ export function VersionCompare({ defaultVersion, versions, initialVersion }: { d
     </div>
     <p className="skillhub-hint">删除：默认版本 · 新增：技能库版本</p>
     {error ? <p className="skillhub-alert" role="alert">{error} <button type="button" className="skillhub-text-button" onClick={() => setRetry((value) => value + 1)}>重试</button></p>
-      : changes ? (changes.length ? <CompareResults files={changes} /> : <p role="status">默认版本与所选版本内容一致。</p>) : <p role="status">正在比较…</p>}
+      : changes ? (changes.length ? <CompareResults files={changes} /> : <p role="status">默认版本与所选版本内容一致。</p>) : <p role="status"><Loading>正在比较…</Loading></p>}
   </div>;
 }
 
@@ -73,7 +74,7 @@ function LocalSource({ path, onChange }: { path: string; onChange: (path: string
     {canPickDirectory && <button type="button" className="secondary" disabled={scanning} onClick={() => {
       void pickDirectory().then((dir) => { if (dir) { onChange(dir); setFound([]); } }, () => setFeedback("无法打开目录选择器，请输入路径。"));
     }}>选择文件夹</button>}
-    <button type="button" className="secondary" disabled={scanning || !path.trim()} onClick={() => void scan()}>{scanning ? "扫描中…" : "扫描项目"}</button>
+    <button type="button" className="secondary" disabled={scanning || !path.trim()} onClick={() => void scan()}>{scanning ? <Loading>扫描中…</Loading> : "扫描项目"}</button>
     {found.length > 0 && <label>选择 Skill<select defaultValue="" onChange={(event) => {
       const relative = event.target.value;
       if (relative) onChange(localCandidate(base, relative));
@@ -195,7 +196,7 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
               {skills.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </optgroup>}
           </select></label>
-          {loadingSkills && <p className="skillhub-hint" role="status">正在加载其他 Skill…</p>}
+          {loadingSkills && <p className="skillhub-hint" role="status"><Loading>正在加载其他 Skill…</Loading></p>}
           {skillsError && <p className="intake-error" role="alert">{skillsError}</p>}
           {target === skill && <VersionSelect skill={skill} versions={versions} value={right.versionId}
             onChange={(versionId) => changeTarget({ ...right, versionId })} />}
@@ -205,7 +206,7 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
           {sameVersion && <p className="skillhub-hint">请选择不同的版本或切换来源。</p>}
         </fieldset>
       </div>
-      <button type="submit" disabled={busy || !canSubmit}>{busy ? "比对中…" : "开始比对"}</button>
+      <button type="submit" disabled={busy || !canSubmit}>{busy ? <Loading>比对中…</Loading> : "开始比对"}</button>
     </form>
     {error && <p className="intake-error" role="alert">{error}</p>}
     {changes && <><p className="skillhub-hint">删除：基准版本 · 新增：对比对象</p><CompareResults files={changes} /></>}

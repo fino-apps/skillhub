@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { useState } from "react";
 import { config } from "@/lib/config";
 import { getInstallCommand } from "@/generated/api-client";
@@ -39,7 +40,7 @@ export default function InstallCommand({ skillId, versionId }: { skillId: string
       <button type="button" disabled={generating} onClick={() => void generate(false)}>安装到项目</button>
       <button type="button" className="secondary" disabled={generating} onClick={() => void generate(true)}>全局安装</button>
     </div>
-    {generating && <p role="status" className="skillhub-hint">正在生成命令…</p>}
+    {generating && <p role="status" className="skillhub-hint"><Loading>正在生成命令…</Loading></p>}
     {error && <p role="alert" className="intake-error">无法生成命令：{error}</p>}
     {command && <>
       <p className="skillhub-hint">在本机终端运行。项目级安装请先进入目标项目，重装可能替换同名 Skill。</p>

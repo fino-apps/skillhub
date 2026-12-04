@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { Ellipsis, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { exportVersionToDirectory } from "@/generated/api-client";
@@ -160,7 +161,7 @@ export function ExportVersionDialog({ skillId, versionId, operation, onClose }: 
       <p className="skillhub-hint">{canPickDirectory ? "也可以直接导出到本机目录。" : "也可以导出到后端所在机器的目录。"}</p>
       {canPickDirectory && <button type="button" className="secondary" disabled={busy} onClick={() => void operation.save(skillId, versionId, true)}>选择本机目录并导出</button>}
       <label>{backendDirectoryLabel}<input name="directory" disabled={busy} required pattern=".*\S.*" title="请输入目录路径" /></label>
-      <button type="submit" disabled={busy}>{busy ? "导出中…" : "导出到此目录"}</button>
+      <button type="submit" disabled={busy}>{busy ? <Loading>导出中…</Loading> : "导出到此目录"}</button>
     </form>
     <OperationFeedback {...operation} floating />
   </Dialog>;

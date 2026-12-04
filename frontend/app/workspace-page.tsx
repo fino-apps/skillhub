@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { FolderPlus, Search, SlidersHorizontal } from "lucide-react";
@@ -49,7 +50,7 @@ function ProjectIconPicker({ item, onChange }: { item: Workspace; onChange: (ite
           {matches.map(({ id, label, icon: Icon }) => <button key={id} type="button" aria-label={label} title={label} aria-pressed={!preset && (item.icon || "lucide:folder") === `lucide:${id}`} onClick={() => onChange({ ...item, icon: `lucide:${id}` })}><Icon size={20} strokeWidth={1.7} aria-hidden="true" /></button>)}
         </div>
         {matches.length === 0 && <p className="skillhub-hint">没有找到匹配的图标。</p>}
-      </> : <Suspense fallback={<p className="skillhub-hint">正在加载表情…</p>}><EmojiPicker width="100%" height={Math.min(330, Math.max(160, window.innerHeight - position.top - 150))} theme={document.documentElement.dataset.theme === "dark" ? "dark" : "light"} emojiStyle="native" searchPlaceholder="搜索表情（英文）" previewConfig={{ showPreview: false }} onEmojiClick={(emoji) => { onChange({ ...item, icon: emoji.emoji }); setPosition(null); }} /></Suspense>}
+      </> : <Suspense fallback={<p className="skillhub-hint"><Loading>正在加载表情…</Loading></p>}><EmojiPicker width="100%" height={Math.min(330, Math.max(160, window.innerHeight - position.top - 150))} theme={document.documentElement.dataset.theme === "dark" ? "dark" : "light"} emojiStyle="native" searchPlaceholder="搜索表情（英文）" previewConfig={{ showPreview: false }} onEmojiClick={(emoji) => { onChange({ ...item, icon: emoji.emoji }); setPosition(null); }} /></Suspense>}
     </div>
     </Dialog>, document.body)}
   </>;
@@ -237,8 +238,8 @@ export default function WorkspacePage() {
     <div className="workspace-layout">
       <section className="workspace-detail" aria-label="工作区详情">
         <div className="workspace-detail-heading">
-          <p className="workspace-target">目标目录：{selectedPath ? <code>{selectedPath}</code> : defaultWorkspace ? userError ? "无法获取目录" : "正在获取目录" : "尚未设置，请点击设置目录"}</p>
-          <div className="workspace-actions"><button type="button" disabled={!selectedPath} onClick={() => { setInitialSkillId(""); setAdding(true); }}>添加 Skill</button><button type="button" className="secondary" disabled={!selectedPath} onClick={() => setTrashOpen(true)}>回收站</button>{!builtIn && <button className="secondary" type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>{selected.path ? "编辑" : "设置目录"}</button>}{!builtIn && <button className="secondary" type="button" onClick={remove}>移除</button>}<button className="workspace-scan-button" type="button" disabled={busy || (defaultWorkspace ? userLoading : !selected.path)} onClick={() => void scan()}>{busy || (defaultWorkspace && userLoading) ? "扫描中…" : defaultWorkspace || result ? "重新扫描" : "扫描"}</button></div>
+          <p className="workspace-target">目标目录：{selectedPath ? <code>{selectedPath}</code> : defaultWorkspace ? userError ? "无法获取目录" : <Loading>正在获取目录…</Loading> : "尚未设置，请点击设置目录"}</p>
+          <div className="workspace-actions"><button type="button" disabled={!selectedPath} onClick={() => { setInitialSkillId(""); setAdding(true); }}>添加 Skill</button><button type="button" className="secondary" disabled={!selectedPath} onClick={() => setTrashOpen(true)}>回收站</button>{!builtIn && <button className="secondary" type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>{selected.path ? "编辑" : "设置目录"}</button>}{!builtIn && <button className="secondary" type="button" onClick={remove}>移除</button>}<button className="workspace-scan-button" type="button" disabled={busy || (defaultWorkspace ? userLoading : !selected.path)} onClick={() => void scan()}>{busy || (defaultWorkspace && userLoading) ? <Loading>扫描中…</Loading> : defaultWorkspace || result ? "重新扫描" : "扫描"}</button></div>
         </div>
         {feedback && !editing && <p className="skillhub-alert" role="alert">{feedback}</p>}
         {defaultWorkspace && userError && <p className="skillhub-alert" role="alert">{userError}</p>}
@@ -247,11 +248,11 @@ export default function WorkspacePage() {
         {defaultWorkspace && defaultResult && !defaultResult.missing && !defaultResult.error && <div className="workspace-results"><SkillList key={selected.id} skills={defaultResult.skills ?? []} root={defaultResult.path} workspace={selected} revision={userRevision} onChanged={scan} onRemoved={removed} /></div>}
         {!defaultWorkspace && result?.path === selected.path ? <div className="workspace-results">
           <SkillList key={selected.id} skills={result.skills} root={result.path} workspace={selected} scannedAt={result.time} revision={projectRevision} onChanged={scan} onRemoved={removed} />
-        </div> : !defaultWorkspace && !feedback && <div className="skillhub-empty"><strong>{busy ? "正在扫描…" : selected.path ? "准备扫描工作区" : "设置目标目录"}</strong>{!busy && !selected.path && <p>设置技能目录后即可扫描。</p>}</div>}
+        </div> : !defaultWorkspace && !feedback && <div className="skillhub-empty"><strong>{busy ? <Loading>正在扫描…</Loading> : selected.path ? "准备扫描工作区" : "设置目标目录"}</strong>{!busy && !selected.path && <p>设置技能目录后即可扫描。</p>}</div>}
       </section>
     </div>
     {notice && !editing && <div className="library-overlays"><div className="operation-feedback operation-feedback-floating discover-feedback">
-      <div className="operation-feedback-content"><span role="status">{notice}</span>{undo && <button className="skillhub-text-button" type="button" disabled={undoBusy} onClick={() => void undoRemoval()}>{undoBusy ? "恢复中…" : "撤销"}</button>}</div>
+      <div className="operation-feedback-content"><span role="status">{notice}</span>{undo && <button className="skillhub-text-button" type="button" disabled={undoBusy} onClick={() => void undoRemoval()}>{undoBusy ? <Loading>恢复中…</Loading> : "撤销"}</button>}</div>
       <button type="button" className="dialog-close" aria-label="关闭提示" onClick={() => { setNotice(""); setNoticePersistent(false); setUndo(null); }}>×</button>
     </div></div>}
     {adding && <WorkspaceAdd root={selectedPath} initialSkillId={initialSkillId} onClose={() => setAdding(false)} onChanged={scan} />}

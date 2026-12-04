@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { useEffect, useState, type FormEvent } from "react";
 import { GitBranch } from "lucide-react";
 import { findGitHubSkill, importSkill, previewImport } from "@/generated/api-client";
@@ -130,7 +131,7 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
           </div>
         </details>
       </fieldset>
-      <button className={preview ? "secondary" : undefined} type="submit" disabled={busy}>{busy && !preview ? "扫描中…" : "扫描技能"}</button>
+      <button className={preview ? "secondary" : undefined} type="submit" disabled={busy}>{busy && !preview ? <Loading>扫描中…</Loading> : "扫描技能"}</button>
     </form>
     <Failure error={error} />
     <ImportFeedback result={feedback} />
@@ -141,13 +142,13 @@ export default function GitHubIntake({ categories, existingTags, onComplete, ini
           {preview.skillId && preview.matchCount !== 1 && <p role="status">{preview.matchCount ? `找到多个与 ${preview.skillId} 匹配的技能，请确认目录。` : `未找到与 ${preview.skillId} 匹配的技能，请确认要收录的目录。`}</p>}
           <CandidatePicker items={preview.skillId && preview.matchCount ? matchDiscoveryCandidates(preview.result.skills ?? [], preview.skillId) : preview.result.skills ?? []} selected={selected} onChange={(items) => { setLookup({ state: "idle" }); setSelected(items); }} disabled={busy} single={!!preview.skillId} showPath={!!preview.skillId} />
           {hiddenProblems.length > 0 && <div className="skillhub-hint" role="status">其他需要处理的目录：<ul>{hiddenProblems.map((item) => <li key={item.path}>{item.path || "仓库根目录"} · {item.problem}</li>)}</ul></div>}
-          {preview.skillId && lookup.state === "loading" && <p role="status">正在检查技能库…</p>}
+          {preview.skillId && lookup.state === "loading" && <p role="status"><Loading>正在检查技能库…</Loading></p>}
           {preview.skillId && lookup.state === "error" && <p role="alert">无法检查是否已收录。 <button type="button" className="skillhub-text-button" onClick={() => setLookupRetry((value) => value + 1)}>重试</button></p>}
           {preview.skillId && lookup.state === "found" && <p role="status">此 Skill 已收录。 <Link to={`/skills/${lookup.skillId}`}>查看技能</Link></p>}
           {(!preview.skillId || lookup.state === "missing") && <>
             <ImportMetadataFields categories={categories} existingTags={existingTags} defaultSource={preview.source.repositoryUrl.replace("https://github.com/", "").replace(/\.git$/i, "")} defaultUrl={preview.link} disabled={busy} initiallyOpen={!!preview.skillId} />
             <button type="submit" disabled={busy || !selected.length}>
-              {busy ? "收录中…" : `收录 ${selected.length} 项`}
+              {busy ? <Loading>收录中…</Loading> : `收录 ${selected.length} 项`}
             </button>
           </>}
         </form>

@@ -1,3 +1,4 @@
+import { Loading } from "./loading";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { applyWorkspaceVersion, compareSkills, deleteWorkspaceLink, getWorkspaceLink, saveWorkspaceVersion } from "@/generated/api-client";
@@ -69,14 +70,14 @@ export default function WorkspaceLink({ directory, project, revision, onCollect,
     </div>
     {error && <p className="skillhub-alert" role="alert">{error}</p>}
     <OperationFeedback error="" notice={notice} savedPath="" floating dismiss={() => setNotice("")} />
-    {!status && !error && <p role="status">正在检查关联…</p>}
+    {!status && !error && <p role="status"><Loading>正在检查关联…</Loading></p>}
     {status && !status.linked && <div className="workspace-link-empty"><span>未保存到技能库</span><button type="button" onClick={onCollect}>保存到技能库</button></div>}
     {status?.linked && <>
       {status.problem && <p className="skillhub-hint">{status.problem}</p>}
       {status.state === "no_base" && <p className="skillhub-hint">工作区与默认版本的关系尚不明确，请查看差异后再保存或应用。</p>}
       {status.state === "both_changed" && <p className="skillhub-hint">工作区和默认版本都不同于上次确认一致的内容，请先查看差异。</p>}
       <div className="workspace-versions">
-        {!versions && !error && <p role="status">正在读取版本…</p>}
+        {!versions && !error && <p role="status"><Loading>正在读取版本…</Loading></p>}
         {versions?.length === 0 && <p className="skillhub-hint">暂无版本。</p>}
         {(status.workspaceDigest || !!versions?.length) && <div className="workspace-version-columns" aria-hidden="true"><span>版本</span><span>创建时间</span><span>操作</span></div>}
         {(status.workspaceDigest || !!versions?.length) && <ul className="workspace-version-list">
@@ -104,7 +105,7 @@ export default function WorkspaceLink({ directory, project, revision, onCollect,
       <p>将工作区当前内容保存为「{status?.skillName}」的版本。相同内容会复用已有版本。</p>
       {project && <p className="skillhub-hint">贡献项目：{project.name} · <code>{project.path}</code></p>}
       <label className="workspace-link-checkbox"><input type="checkbox" checked={makeDefault} onChange={(event) => setMakeDefault(event.target.checked)} />设为技能库默认版本</label>
-      <div className="workspace-link-actions dialog-actions"><button type="button" disabled={busy} onClick={() => void save()}>{busy ? "保存中…" : "保存版本"}</button></div>
+      <div className="workspace-link-actions dialog-actions"><button type="button" disabled={busy} onClick={() => void save()}>{busy ? <Loading>保存中…</Loading> : "保存版本"}</button></div>
     </Dialog>}
     {dialog === "compare" && <Dialog title="查看版本差异" onClose={() => setDialog(null)} disableClose={busy}>
       <div className="workspace-link-compare">
@@ -116,7 +117,7 @@ export default function WorkspaceLink({ directory, project, revision, onCollect,
         </select></label>
       </div>
       <p className="skillhub-hint">删除：当前工作区 · 新增：技能库版本</p>
-      {busy && <p role="status">{comparePhase === "compare" ? "正在比较…" : "正在应用…"}</p>}
+      {busy && <p role="status">{comparePhase === "compare" ? <Loading>正在比较…</Loading> : <Loading>正在应用…</Loading>}</p>}
       {comparison && (comparison.files?.length ? <CompareResults files={comparison.files} /> : <p role="status">当前工作区与所选版本内容一致。</p>)}
       <div className="workspace-link-actions workspace-compare-actions">
         {comparison && !!comparison.files?.length && <p className="workspace-compare-notice">应用会覆盖或删除差异中列出的工作区文件，原内容会保存为恢复快照。</p>}
