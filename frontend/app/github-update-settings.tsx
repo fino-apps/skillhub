@@ -48,7 +48,7 @@ export function GitHubUpdateSettings() {
   }
 
   return <div className="github-update-settings">
-    <p className="skillhub-hint">服务运行时定期检查 GitHub Skill；更新只保存到技能库，不改变默认版本和工作区。</p>
+    <p className="skillhub-hint">服务运行时可定期检查 GitHub Skill；新版本保存到技能库，不改变默认版本和工作区。</p>
     {!settings && !error && <p role="status">读取中…</p>}
     <Failure error={error} />
     {settings && <form className="github-update-form" onSubmit={save} onChange={() => setSaved(false)}>
@@ -58,8 +58,9 @@ export function GitHubUpdateSettings() {
       </select></label>
       <label className="github-update-row"><span>自动保存新版本</span><input type="checkbox" checked={settings.autoSave} disabled={!!busy || !settings.enabled} onChange={(event) => setSettings({ ...settings, autoSave: event.target.checked })} /></label>
       <div className="library-actions github-update-actions"><button type="button" className="secondary" disabled={!!busy} onClick={() => void check()}>{busy === "check" ? "检查中…" : "立即检查"}</button>
-        <button type="submit" disabled={!!busy || !changed}>{busy === "save" ? "保存中…" : saved ? "已保存" : "保存设置"}</button></div>
+        <button type="submit" disabled={!!busy || !changed}><span aria-live="polite">{busy === "save" ? "保存中…" : saved ? "已保存" : "保存设置"}</span></button></div>
     </form>}
+    {changed && <p className="skillhub-hint">立即检查使用已保存的设置。</p>}
     {notice && <p className="skillhub-hint" role="status">{notice}</p>}
   </div>;
 }

@@ -29,8 +29,9 @@
 .github-update-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; border-bottom: 1px solid var(--line); font-size: 13px; }
 .github-update-row input { width: 16px; height: 16px; margin: 0 2px; accent-color: var(--accent); }
 .github-update-row select { min-width: 90px; max-width: 50%; min-height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); font: inherit; }
-.github-update-actions { justify-content: flex-end; gap: 8px; padding-top: 16px; }
-.github-update-actions button[type="submit"] { min-width: calc(4em + 28px); }
+.github-update-row:has(:disabled) { color: var(--muted); }
+.library-actions.github-update-actions { justify-content: flex-end; gap: 8px; padding-top: 16px; }
+.github-update-actions button { min-width: calc(4em + 28px); }
 @media (max-width: 720px) {
   .skillhub-dialog.settings-dialog { left: 68px; max-width: calc(100% - 76px); }
   .skillhub-dialog.settings-dialog-menu { width: min(260px, calc(100% - 76px)); }
