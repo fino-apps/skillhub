@@ -153,7 +153,7 @@ export function GitHubUpdateAction({ skillId, revision, onOpen, openOnLoad, onOp
     catch (err) { setActionError(message(err)); } finally { setBusy(""); }
   }
   async function check() {
-    if (busy) return;
+    if (busy || changed) return;
     setBusy("check"); setActionError(""); setCheckNotice("");
     try {
       await checkGitHubUpdates({ skillId });
@@ -171,7 +171,7 @@ export function GitHubUpdateAction({ skillId, revision, onOpen, openOnLoad, onOp
     <div className="skill-github-update">
     <dl className="skill-github-update-summary">
       <div><dt>更新状态</dt><dd className="skill-github-update-status"><span role="status">{busy === "check" ? "检查中…" : update ? labels[update.state] || "尚未检查" : error ? "读取失败" : "读取中…"}{busy !== "check" && update?.checkError ? update.checkedAt ? "（上次结果可能过期）" : "（首次检查失败）" : ""}</span>
-        {update && (update.state === "available" || (update.state === "saved" && update.matchingVersionId)) && <button type="button" className="skillhub-text-button skill-github-update-preview" disabled={!!busy} onClick={() => { close(); onOpen(update); }}>{update.state === "available" ? "查看更新" : "查看已保存版本"}</button>}
+        {update && (update.state === "available" || (update.state === "saved" && update.matchingVersionId)) && <button type="button" className="skill-github-update-preview" disabled={!!busy} onClick={() => { close(); onOpen(update); }}>{update.state === "available" ? "查看更新" : "查看已保存版本"}</button>}
       </dd></div>
       {update?.checkedAt && <div><dt>上次检查</dt><dd>{new Date(Number(update.checkedAt) * 1000).toLocaleString("zh-CN")}</dd></div>}
     </dl>
@@ -183,8 +183,9 @@ export function GitHubUpdateAction({ skillId, revision, onOpen, openOnLoad, onOp
         <option value="follow">跟随全局</option><option value="off">暂停自动检查</option><option value="notify">自动检查并提示</option><option value="save">自动保存新版本</option>
       </select></label>
       <label className="skill-github-update-ref"><span>跟踪分支、标签或 commit</span><input value={draft.ref} maxLength={200} disabled={!!busy} placeholder="仓库默认分支" onChange={(event) => setDraft({ ...draft, ref: event.target.value })} /></label>
+      {changed && <p className="skillhub-hint">保存设置后再检查，检查将使用已保存的分支。</p>}
       <div className="library-actions github-update-actions skill-github-update-actions">
-      <button type="button" className="secondary skill-github-check-button" disabled={!!busy} onClick={() => void check()}><span aria-live="polite">{busy === "check" ? "检查中…" : checkNotice ? "已完成" : "立即检查"}</span></button>
+      <button type="button" className="secondary skill-github-check-button" disabled={!!busy || changed} onClick={() => void check()}><span aria-live="polite">{busy === "check" ? "检查中…" : checkNotice ? "已完成" : "立即检查"}</span></button>
       <button type="submit" disabled={!!busy || !!error || !changed}><span aria-live="polite">{busy === "save" ? "保存中…" : saved ? "已保存" : "保存设置"}</span></button>
       </div>
     </form>}

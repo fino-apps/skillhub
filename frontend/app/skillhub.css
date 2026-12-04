@@ -836,7 +836,8 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 .skill-github-update-summary dd { min-width: 0; margin: 0; text-align: right; overflow-wrap: anywhere; }
 .skill-github-update-summary .skill-github-update-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 12px; }
 .skill-github-update-status > span { min-width: 0; overflow-wrap: anywhere; }
-.skill-github-update-preview { flex: none; white-space: nowrap; }
+.skill-github-update-preview { flex: none; min-height: 32px; padding: 0 10px; white-space: nowrap; }
+.version-preview-loading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .skill-github-check-button { flex: 0 0 104px; width: 104px; }
 .skill-github-update-ref { display: grid; gap: 6px; padding-top: 12px; font-size: 13px; }
 .skill-github-update-ref span { margin: 0; }

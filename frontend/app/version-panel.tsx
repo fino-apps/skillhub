@@ -8,8 +8,8 @@ import { versionDigest, type SkillVersion } from "./skill-version";
 
 type Preview = { commit?: string; digest?: string; changes?: Change[] };
 
-export default function VersionPanel({ skill, from, initialCommit, initialRef, autoPreview = false, onSaved, onBusyChange }: {
-  skill: Skill; from: "github" | "folder"; initialCommit?: string; initialRef?: string; autoPreview?: boolean; onSaved: (version: SkillVersion) => void; onBusyChange?: (busy: boolean) => void;
+export default function VersionPanel({ skill, from, initialCommit, initialRef, autoPreview = false, onSaved, onBusyChange, onClose }: {
+  skill: Skill; from: "github" | "folder"; initialCommit?: string; initialRef?: string; autoPreview?: boolean; onSaved: (version: SkillVersion, madeDefault: boolean) => void; onBusyChange?: (busy: boolean) => void; onClose?: () => void;
 }) {
   const [ref, setRef] = useState(initialRef ?? skill.defaultVersion?.sourceRef ?? "");
   const [candidate, setCandidate] = useState(initialCommit || "");
@@ -20,6 +20,7 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, a
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const started = useRef(false);
+  const previewController = useRef<AbortController | null>(null);
 
   async function run(key: string, action: () => Promise<void>) {
     setBusy(key);
@@ -28,7 +29,7 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, a
     try {
       await action();
     } catch (err) {
-      setError(message(err));
+      if (!(err instanceof DOMException && err.name === "AbortError")) setError(message(err));
     } finally {
       setBusy("");
       onBusyChange?.(false);
@@ -37,6 +38,8 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, a
 
   function inspect() {
     setPreview(null);
+    const controller = new AbortController();
+    previewController.current = controller;
     const version = skill.defaultVersion;
     void run("preview", async () => {
       if (from === "folder") {
@@ -46,19 +49,19 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, a
         }
         const comparison = await compareSkills<{ rightDigest: string; files?: Change[] }>({
           left: { versionId: version.id }, right: { localPath: path },
-        });
+        }, { signal: controller.signal });
         setPreview({ digest: comparison.rightDigest, changes: comparison.files ?? [] });
         return;
       }
       const source = { repositoryUrl: skill.repositoryUrl, skillPath: skill.repositoryPath ?? "", ref };
-      const { resolvedCommitSha: commit } = await previewImport<{ resolvedCommitSha: string }>({ source: { ...source, ref: candidate || ref } });
+      const { resolvedCommitSha: commit } = await previewImport<{ resolvedCommitSha: string }>({ source: { ...source, ref: candidate || ref } }, { signal: controller.signal });
       if (!version?.available || version.commitSha === commit) {
         setPreview({ commit });
         return;
       }
       const reply = await compareSkills<{ files?: Change[] }>({
         left: { versionId: version.id }, right: { github: { ...source, ref: commit } },
-      });
+      }, { signal: controller.signal });
       setPreview({ commit, changes: reply.files ?? [] });
     });
   }
@@ -79,14 +82,14 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, a
           expectedDigest: preview?.digest, commitSha: preview?.commit, sourceRef: from === "github" ? ref : undefined,
         },
       });
-      onSaved(result.version);
+      onSaved(result.version, makeDefault);
     });
   }
 
   const source = from === "folder" ? path : preview?.commit || ref || "仓库默认分支";
 
   return <div className="skill-fields version-intake">
-    {!preview && autoPreview && busy === "preview" ? <p role="status">正在加载更新差异…</p> : !preview && <form className="github-form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); inspect(); }}>
+    {!preview && autoPreview && busy === "preview" ? <div className="version-preview-loading"><p role="status">正在加载更新差异…</p><button type="button" className="secondary" onClick={() => previewController.current?.abort()}>取消加载</button></div> : !preview && <form className="github-form" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); inspect(); }}>
       <fieldset className="skill-fields" disabled={!!busy}>
         {from === "github"
           ? <div className="intake-source-field"><span className="intake-source-label">来源仓库</span><div className="project-directory-card intake-source-card">
@@ -105,7 +108,7 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, a
           </div></div>}
       </fieldset>
       {candidate && <p className="skillhub-hint">将预览检查到的 commit：<code>{candidate.slice(0, 12)}</code></p>}
-      <button type="submit" disabled={!!busy}>{busy === "preview" ? "读取中…" : "预览差异"}</button>
+      <button type="submit" disabled={!!busy}>{busy === "preview" ? "读取中…" : autoPreview && error ? "重试加载" : "预览差异"}</button>
     </form>}
     <Failure error={error} />
     {preview && <>
@@ -124,12 +127,13 @@ export default function VersionPanel({ skill, from, initialCommit, initialRef, a
         <p className="skillhub-hint">删除：技能库默认版本 · 新增：{from === "folder" ? backendDirectoryLabel : "GitHub 版本"}</p>
         <CompareResults files={preview.changes} />
       </>}
-      {preview.commit && preview.commit === skill.defaultVersion?.commitSha && <p role="status">当前默认版本已是此 commit，无需更新。</p>}
+      {preview.commit && preview.commit === skill.defaultVersion?.commitSha && <><p role="status">当前默认版本已是此 commit，无需更新。</p>{onClose && <button type="button" className="secondary file-import-pick" onClick={onClose}>完成</button>}</>}
       {!skill.defaultVersion?.available && <p className="skillhub-hint">默认版本不可用于比较，仍可保存此版本。</p>}
       {!(preview.commit && preview.commit === skill.defaultVersion?.commitSha) && <><fieldset className="skill-fields" disabled={!!busy}>
         <label>版本备注<input value={notes} maxLength={4096} onChange={(event) => setNotes(event.target.value)} /></label>
         <label className="github-checkbox"><input type="checkbox" checked={makeDefault}
           onChange={(event) => setDefault(event.target.checked)} />同时设为默认</label>
+        <p className="skillhub-hint">勾选后，新版本将用于默认的安装和导出；否则仅保存到版本列表。</p>
       </fieldset>
       <button type="button" className="file-import-pick" disabled={!!busy} onClick={save}>{busy === "save" ? "保存中…" : "保存新版本"}</button></>}
     </>}
