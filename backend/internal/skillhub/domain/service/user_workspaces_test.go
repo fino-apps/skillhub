@@ -8,7 +8,10 @@ import (
 
 func TestUserWorkspacesScanIndependentDirectories(t *testing.T) {
 	home := t.TempDir()
-	for _, entry := range []struct{ root, name string }{{".agents", "shared"}, {".codex", "codex"}} {
+	for _, entry := range []struct {
+		root string
+		name string
+	}{{".agents", "shared"}, {".codex", "codex"}} {
 		dir := filepath.Join(home, entry.root, "skills", entry.name)
 		if err := os.MkdirAll(dir, 0700); err != nil {
 			t.Fatal(err)

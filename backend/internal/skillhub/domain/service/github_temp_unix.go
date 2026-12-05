@@ -45,7 +45,10 @@ func makeGitTemp() (string, func(), error) {
 		_ = os.RemoveAll(parent)
 		return "", nil, err
 	}
-	cleanup := func() { _ = os.RemoveAll(parent); _ = lock.Close() }
+	cleanup := func() {
+		_ = os.RemoveAll(parent)
+		_ = lock.Close()
+	}
 	dir := filepath.Join(parent, "repo")
 	if err = os.Mkdir(dir, 0700); err != nil {
 		cleanup()
@@ -65,7 +68,9 @@ func removeAbandonedGitTemps(base string) {
 	if err != nil {
 		return
 	}
-	defer func() { _ = root.Close() }()
+	defer func() {
+		_ = root.Close()
+	}()
 	entries, err := os.ReadDir(base)
 	if err != nil {
 		return

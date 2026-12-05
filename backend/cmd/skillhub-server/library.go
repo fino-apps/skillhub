@@ -38,6 +38,10 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		libraryService.RunGitHubUpdateChecks(workerCtx)
 	}()
 	return app.NewService(app.ServiceDeps{
-		Library: libraryService,
-	}), func() { cancel(); <-done; libraryService.Close() }, nil
+			Library: libraryService,
+		}), func() {
+			cancel()
+			<-done
+			libraryService.Close()
+		}, nil
 }

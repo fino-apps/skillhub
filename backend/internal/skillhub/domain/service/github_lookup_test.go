@@ -15,7 +15,11 @@ func TestFindGitHubSkill(t *testing.T) {
 	library := testSQLiteLibrary(t)
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\ndescription: Example\n---\n"), 0600))
-	source := Source{Kind: "github", Repository: "https://github.com/openai/skills", Path: "skills/sample"}
+	source := Source{
+		Kind:       "github",
+		Repository: "https://github.com/openai/skills",
+		Path:       "skills/sample",
+	}
 	version, created, err := library.saveDirectory(ctx, dir, "", source, VersionInput{})
 	require.NoError(t, err)
 	require.True(t, created)

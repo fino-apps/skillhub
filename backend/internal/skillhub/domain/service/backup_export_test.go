@@ -19,7 +19,10 @@ func TestExportBackupRejectsCorruptSnapshot(t *testing.T) {
 	snapshot := library.snapshotPath(string(version.ID))
 
 	for _, includeLinks := range []bool{false, true} {
-		t.Run(map[bool]string{false: "library", true: "application"}[includeLinks], func(t *testing.T) {
+		t.Run(map[bool]string{
+			false: "library",
+			true:  "application",
+		}[includeLinks], func(t *testing.T) {
 			require.NoError(t, os.WriteFile(snapshot, []byte("invalid zip"), 0600))
 			_, err := library.ExportBackup(ctx, includeLinks)
 			require.ErrorContains(t, err, string(version.ID))

@@ -258,8 +258,12 @@ func (s skillhubServer) PreviewImport(ctx context.Context, in *pb.PreviewImportR
 
 func importMetadata(input *pb.ImportMetadata) service.Metadata {
 	return service.Metadata{
-		Category: input.GetCategory(), Tags: input.GetTags(), Purpose: input.GetPurpose(),
-		Notes: input.GetNotes(), UpstreamName: input.GetUpstreamName(), UpstreamURL: input.GetUpstreamUrl(),
+		Category:     input.GetCategory(),
+		Tags:         input.GetTags(),
+		Purpose:      input.GetPurpose(),
+		Notes:        input.GetNotes(),
+		UpstreamName: input.GetUpstreamName(),
+		UpstreamURL:  input.GetUpstreamUrl(),
 	}
 }
 
@@ -383,7 +387,10 @@ func (s skillhubServer) DownloadZip(ctx context.Context, in *pb.DownloadZipReque
 	logs.Ctx(ctx).Debugw("DownloadZip succeeded")
 
 	return &pb.DownloadZipResponse{
-		Archive:  &httpbody.HttpBody{Data: data, ContentType: "application/zip"},
+		Archive: &httpbody.HttpBody{
+			Data:        data,
+			ContentType: "application/zip",
+		},
 		Filename: name + ".zip",
 	}, nil
 }
@@ -462,7 +469,10 @@ func (s skillhubServer) ListFacets(ctx context.Context, in *pb.ListFacetsRequest
 
 	options := make([]*pb.SourceOption, 0, len(result.SourceOptions))
 	for _, option := range result.SourceOptions {
-		options = append(options, &pb.SourceOption{Key: option.Key, Label: option.Label})
+		options = append(options, &pb.SourceOption{
+			Key:   option.Key,
+			Label: option.Label,
+		})
 	}
 	return &pb.ListFacetsResponse{
 		Categories:    result.Categories,
@@ -485,8 +495,12 @@ func (s skillhubServer) BatchUpdateSkillMetadata(ctx context.Context, in *pb.Bat
 			return nil, rpcError(ctx, "BatchUpdateSkillMetadata", service.ErrInvalid)
 		}
 		input = append(input, service.MetadataChange{
-			SkillID: change.GetSkillId(), Revision: change.GetRevision(), Category: change.Category, Purpose: change.Purpose,
-			AddTags: change.GetAddTags(), RemoveTags: change.GetRemoveTags(),
+			SkillID:    change.GetSkillId(),
+			Revision:   change.GetRevision(),
+			Category:   change.Category,
+			Purpose:    change.Purpose,
+			AddTags:    change.GetAddTags(),
+			RemoveTags: change.GetRemoveTags(),
 		})
 	}
 
@@ -617,7 +631,10 @@ func (s skillhubServer) ExportLibrary(ctx context.Context, in *pb.ExportLibraryR
 	logs.Ctx(ctx).Infow("ExportLibrary succeeded")
 
 	return &pb.ExportLibraryResponse{
-		Archive:  &httpbody.HttpBody{Data: data, ContentType: "application/zip"},
+		Archive: &httpbody.HttpBody{
+			Data:        data,
+			ContentType: "application/zip",
+		},
 		Filename: "skillhub-backup.zip",
 	}, nil
 }
@@ -641,10 +658,14 @@ func (s skillhubServer) PreviewLibraryImport(ctx context.Context, in *pb.Preview
 	}
 
 	for _, item := range result.Items {
-		view := &pb.BackupImportItem{Skill: mergeSkillEntry(item.Skill), ExactTargetId: item.ExactTargetID}
+		view := &pb.BackupImportItem{
+			Skill:         mergeSkillEntry(item.Skill),
+			ExactTargetId: item.ExactTargetID,
+		}
 		for _, candidate := range item.Candidates {
 			view.Candidates = append(view.Candidates, &pb.BackupMergeCandidate{
-				TargetSkillId: candidate.TargetID, Summary: versionMergeSummary(candidate.Summary),
+				TargetSkillId: candidate.TargetID,
+				Summary:       versionMergeSummary(candidate.Summary),
 			})
 		}
 		response.Items = append(response.Items, view)
@@ -664,7 +685,9 @@ func (s skillhubServer) CommitLibraryImport(ctx context.Context, in *pb.CommitLi
 	choices := make([]service.BackupChoice, 0, len(in.GetChoices()))
 	for _, choice := range in.GetChoices() {
 		choices = append(choices, service.BackupChoice{
-			SkillID: choice.GetSkillId(), Action: choice.GetAction(), TargetID: choice.GetTargetSkillId(),
+			SkillID:  choice.GetSkillId(),
+			Action:   choice.GetAction(),
+			TargetID: choice.GetTargetSkillId(),
 		})
 	}
 
@@ -674,8 +697,10 @@ func (s skillhubServer) CommitLibraryImport(ctx context.Context, in *pb.CommitLi
 	}
 
 	return &pb.CommitLibraryImportResponse{
-		AddedCount: result.Added, MergedCount: result.Merged, SkippedCount: result.Skipped,
-		Versions: versionMergeSummary(result.Versions),
+		AddedCount:   result.Added,
+		MergedCount:  result.Merged,
+		SkippedCount: result.Skipped,
+		Versions:     versionMergeSummary(result.Versions),
 	}, nil
 }
 
@@ -724,21 +749,30 @@ func (s skillhubServer) MergeSkill(ctx context.Context, in *pb.SkillMergeRequest
 
 func mergeSkillEntry(entry service.MergeSkillEntry) *pb.MergeSkillEntry {
 	return &pb.MergeSkillEntry{
-		Id: entry.ID, Name: entry.Name, Source: entry.Source,
-		VersionCount: entry.VersionCount, DefaultVersion: entry.DefaultVersion,
+		Id:             entry.ID,
+		Name:           entry.Name,
+		Source:         entry.Source,
+		VersionCount:   entry.VersionCount,
+		DefaultVersion: entry.DefaultVersion,
 	}
 }
 
 func versionMergeSummary(summary service.VersionMergeSummary) *pb.VersionMergeSummary {
 	response := &pb.VersionMergeSummary{
-		AddedVersions: summary.Added, RestoredSnapshots: summary.Restored, SkippedVersions: summary.Skipped,
-		Revision: summary.Revision,
+		AddedVersions:     summary.Added,
+		RestoredSnapshots: summary.Restored,
+		SkippedVersions:   summary.Skipped,
+		Revision:          summary.Revision,
 	}
 	for _, change := range summary.Changes {
 		response.Changes = append(response.Changes, &pb.VersionMergeChange{
-			VersionId: string(change.Version.ID), CommitSha: change.Version.CommitSha,
-			ContentDigest: change.Version.ContentDigest, Notes: change.Version.Notes, Source: change.Source,
-			Action: change.Action, RestoredVersionIds: change.Restored,
+			VersionId:          string(change.Version.ID),
+			CommitSha:          change.Version.CommitSha,
+			ContentDigest:      change.Version.ContentDigest,
+			Notes:              change.Version.Notes,
+			Source:             change.Source,
+			Action:             change.Action,
+			RestoredVersionIds: change.Restored,
 		})
 	}
 	return response
@@ -797,8 +831,12 @@ func (s skillhubServer) ListUserWorkspaces(ctx context.Context, in *pb.ListUserW
 	workspaces := make([]*pb.UserWorkspace, 0, len(items))
 	for _, item := range items {
 		workspaces = append(workspaces, &pb.UserWorkspace{
-			Id: item.ID, Name: item.Name, Path: item.Path,
-			Skills: candidateViews(item.Skills), Missing: item.Missing, Error: item.Error,
+			Id:      item.ID,
+			Name:    item.Name,
+			Path:    item.Path,
+			Skills:  candidateViews(item.Skills),
+			Missing: item.Missing,
+			Error:   item.Error,
 		})
 	}
 	return &pb.ListUserWorkspacesResponse{Workspaces: workspaces}, nil
@@ -845,14 +883,21 @@ func (s skillhubServer) PreviewWorkspaceImport(ctx context.Context, in *pb.Previ
 	candidates := make([]*pb.WorkspaceImportCandidate, 0, len(preview.Candidates))
 	for _, item := range preview.Candidates {
 		candidates = append(candidates, &pb.WorkspaceImportCandidate{
-			SkillId: item.SkillID, Name: item.Name, Source: item.Source,
-			SameSource: item.SameSource, SameName: item.SameName,
-			MatchingVersionId: item.MatchingVersionID, SnapshotAvailable: item.SnapshotAvailable,
-			DefaultVersionId: item.DefaultVersionID,
+			SkillId:           item.SkillID,
+			Name:              item.Name,
+			Source:            item.Source,
+			SameSource:        item.SameSource,
+			SameName:          item.SameName,
+			MatchingVersionId: item.MatchingVersionID,
+			SnapshotAvailable: item.SnapshotAvailable,
+			DefaultVersionId:  item.DefaultVersionID,
 		})
 	}
 	return &pb.PreviewWorkspaceImportResponse{
-		Name: preview.Name, Digest: preview.Digest, Revision: preview.Revision, Candidates: candidates,
+		Name:       preview.Name,
+		Digest:     preview.Digest,
+		Revision:   preview.Revision,
+		Candidates: candidates,
 	}, nil
 }
 
@@ -952,7 +997,17 @@ func (s skillhubServer) ApplyWorkspaceVersion(ctx context.Context, in *pb.ApplyW
 }
 
 func workspaceLinkResponse(result service.WorkspaceLinkStatus) *pb.GetWorkspaceLinkResponse {
-	return &pb.GetWorkspaceLinkResponse{Linked: result.Linked, SkillId: result.SkillID, SkillName: result.SkillName, BaseDigest: result.BaseDigest, WorkspaceDigest: result.WorkspaceDigest, TargetVersionId: result.TargetVersionID, TargetDigest: result.TargetDigest, State: result.State, Problem: result.Problem}
+	return &pb.GetWorkspaceLinkResponse{
+		Linked:          result.Linked,
+		SkillId:         result.SkillID,
+		SkillName:       result.SkillName,
+		BaseDigest:      result.BaseDigest,
+		WorkspaceDigest: result.WorkspaceDigest,
+		TargetVersionId: result.TargetVersionID,
+		TargetDigest:    result.TargetDigest,
+		State:           result.State,
+		Problem:         result.Problem,
+	}
 }
 
 // ManageWorkspaceSkill implements Interface. fino:req-fields 1=Action,2=Directory,3=Name,4=Description,5=SkillId,6=VersionId,7=Path,8=ExpectedDigest
@@ -967,7 +1022,10 @@ func (s skillhubServer) ManageWorkspaceSkill(ctx context.Context, in *pb.ManageW
 	if err != nil {
 		var warning *service.WorkspaceRestoredWarning
 		if errors.As(err, &warning) {
-			return &pb.ManageWorkspaceSkillResponse{Directory: directory, Warning: warning.Message}, nil
+			return &pb.ManageWorkspaceSkillResponse{
+				Directory: directory,
+				Warning:   warning.Message,
+			}, nil
 		}
 		return nil, rpcError(ctx, "ManageWorkspaceSkill", err)
 	}
@@ -990,7 +1048,14 @@ func (s skillhubServer) ListWorkspaceTrash(ctx context.Context, in *pb.ListWorks
 
 	response := &pb.ListWorkspaceTrashResponse{}
 	for _, item := range items {
-		response.Items = append(response.Items, &pb.WorkspaceTrashItem{Path: item.Path, Name: item.Name, OriginalPath: item.OriginalPath, DeletedAt: item.DeletedAt, State: item.State, SnapshotPath: item.SnapshotPath})
+		response.Items = append(response.Items, &pb.WorkspaceTrashItem{
+			Path:         item.Path,
+			Name:         item.Name,
+			OriginalPath: item.OriginalPath,
+			DeletedAt:    item.DeletedAt,
+			State:        item.State,
+			SnapshotPath: item.SnapshotPath,
+		})
 	}
 	return response, nil
 }
@@ -1023,7 +1088,11 @@ func (s skillhubServer) SetGitHubUpdateSettings(ctx context.Context, in *pb.SetG
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	settings := model.GitHubUpdateSettingsSnapshot{Enabled: in.GetEnabled(), IntervalHours: in.GetIntervalHours(), AutoSave: in.GetAutoSave()}
+	settings := model.GitHubUpdateSettingsSnapshot{
+		Enabled:       in.GetEnabled(),
+		IntervalHours: in.GetIntervalHours(),
+		AutoSave:      in.GetAutoSave(),
+	}
 	if err := s.library.SetUpdateSettings(ctx, settings); err != nil {
 		return nil, rpcError(ctx, "SetGitHubUpdateSettings", err)
 	}
@@ -1080,9 +1149,18 @@ func (s skillhubServer) gitHubUpdateResponse(ctx context.Context, skillID string
 		return nil, rpcError(ctx, "GetGitHubUpdate", err)
 	}
 	entry := status.Entry
-	return &pb.GetGitHubUpdateResponse{Update: &pb.GitHubUpdateView{SkillId: skillID, Policy: entry.Policy,
-		SourceRef: entry.SourceRef, State: status.State, CommitSha: status.Commit, MatchingVersionId: status.MatchingVersion,
-		CheckedAt: entry.CheckedAt, AttemptedAt: entry.AttemptedAt, CheckError: entry.CheckError, SaveError: entry.SaveError}}, nil
+	return &pb.GetGitHubUpdateResponse{Update: &pb.GitHubUpdateView{
+		SkillId:           skillID,
+		Policy:            entry.Policy,
+		SourceRef:         entry.SourceRef,
+		State:             status.State,
+		CommitSha:         status.Commit,
+		MatchingVersionId: status.MatchingVersion,
+		CheckedAt:         entry.CheckedAt,
+		AttemptedAt:       entry.AttemptedAt,
+		CheckError:        entry.CheckError,
+		SaveError:         entry.SaveError,
+	}}, nil
 }
 
 // ListGitHubUpdates implements Interface. fino:req-fields 1=SkillIds

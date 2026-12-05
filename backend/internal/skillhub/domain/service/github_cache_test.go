@@ -16,7 +16,9 @@ func TestGitCacheReservationsAndCleanup(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "file"), []byte("content"), 0600))
 	cleaned := make(chan struct{})
-	cache.put(key, dir, func() { close(cleaned) })
+	cache.put(key, dir, func() {
+		close(cleaned)
+	})
 	entry, err := cache.acquire(context.Background(), key)
 	require.NoError(t, err)
 	require.NotNil(t, entry)
@@ -48,7 +50,9 @@ func TestGitCacheEvictsOldestAndExpires(t *testing.T) {
 		dir := filepath.Join(base, string(rune('a'+i)))
 		require.NoError(t, os.Mkdir(dir, 0700))
 		path := dir
-		cache.put(dir, dir, func() { _ = os.RemoveAll(path) })
+		cache.put(dir, dir, func() {
+			_ = os.RemoveAll(path)
+		})
 	}
 	_, err := os.Stat(filepath.Join(base, "a"))
 	require.True(t, os.IsNotExist(err))
@@ -134,7 +138,10 @@ func TestGitCacheCleanupDoesNotBlockOtherRepositories(t *testing.T) {
 		close(finished)
 	}()
 	<-started
-	defer func() { close(unblock); <-finished }()
+	defer func() {
+		close(unblock)
+		<-finished
+	}()
 
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()

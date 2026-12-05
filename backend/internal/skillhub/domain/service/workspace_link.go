@@ -15,11 +15,20 @@ import (
 )
 
 type WorkspaceLinkStatus struct {
-	Linked                                                                                         bool
-	SkillID, SkillName, BaseDigest, WorkspaceDigest, TargetVersionID, TargetDigest, State, Problem string
+	Linked          bool
+	SkillID         string
+	SkillName       string
+	BaseDigest      string
+	WorkspaceDigest string
+	TargetVersionID string
+	TargetDigest    string
+	State           string
+	Problem         string
 }
 
-func workspaceLinkID(dir string) string { return uuid.NewSHA1(uuid.NameSpaceURL, []byte(dir)).String() }
+func workspaceLinkID(dir string) string {
+	return uuid.NewSHA1(uuid.NameSpaceURL, []byte(dir)).String()
+}
 
 func (s *Library) WorkspaceLink(ctx context.Context, path string) (WorkspaceLinkStatus, error) {
 	dir, err := LocalDirectory(path)
@@ -105,7 +114,11 @@ func (s *Library) SetWorkspaceLink(ctx context.Context, path, skillID, expected 
 	if err != nil {
 		return WorkspaceLinkStatus{}, err
 	}
-	link := repo.WorkspaceLink{ID: newID.String(), Directory: preview.Directory, SkillID: skillID}
+	link := repo.WorkspaceLink{
+		ID:        newID.String(),
+		Directory: preview.Directory,
+		SkillID:   skillID,
+	}
 	for _, candidate := range preview.Candidates {
 		if candidate.SkillID == skillID && candidate.MatchingVersionID != "" && candidate.SnapshotAvailable {
 			link.BaseDigest = preview.Digest
@@ -192,7 +205,11 @@ func (s *Library) SaveWorkspaceVersion(ctx context.Context, path, skillID, expec
 		}
 
 	} else {
-		_, _, err = s.saveDirectoryLocked(ctx, dir, skillID, Source{Kind: "folder"}, VersionInput{ExpectedDigest: expected, MakeDefault: makeDefault, Project: project})
+		_, _, err = s.saveDirectoryLocked(ctx, dir, skillID, Source{Kind: "folder"}, VersionInput{
+			ExpectedDigest: expected,
+			MakeDefault:    makeDefault,
+			Project:        project,
+		})
 		if err != nil {
 			return WorkspaceLinkStatus{}, err
 		}
@@ -242,7 +259,9 @@ func (s *Library) ApplyWorkspaceVersion(ctx context.Context, path, skillID, vers
 	if err != nil {
 		return WorkspaceLinkStatus{}, err
 	}
-	defer func() { _ = os.RemoveAll(temp) }()
+	defer func() {
+		_ = os.RemoveAll(temp)
+	}()
 	if err = Unpack(data, temp); err != nil {
 		return WorkspaceLinkStatus{}, invalid(err)
 	}
@@ -290,7 +309,9 @@ func replaceWorkspaceFiles(dir, stage string, old, target []string) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = root.Close() }()
+	defer func() {
+		_ = root.Close()
+	}()
 	for _, p := range old {
 		if err := root.Remove(p); err != nil {
 			return err
@@ -306,7 +327,9 @@ func replaceWorkspaceFiles(dir, stage string, old, target []string) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = source.Close() }()
+	defer func() {
+		_ = source.Close()
+	}()
 	for _, p := range target {
 		if err := root.MkdirAll(filepath.Dir(p), 0700); err != nil {
 			return err

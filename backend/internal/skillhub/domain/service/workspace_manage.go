@@ -23,11 +23,18 @@ type WorkspaceOperationError struct {
 	Err     error
 }
 
-func (e *WorkspaceOperationError) Error() string { return e.Message }
-func (e *WorkspaceOperationError) Unwrap() error { return e.Err }
+func (e *WorkspaceOperationError) Error() string {
+	return e.Message
+}
+func (e *WorkspaceOperationError) Unwrap() error {
+	return e.Err
+}
 
 func workspaceInvalid(message string) error {
-	return &WorkspaceOperationError{Message: message, Err: ErrInvalid}
+	return &WorkspaceOperationError{
+		Message: message,
+		Err:     ErrInvalid,
+	}
 }
 
 var workspaceSkillName = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
@@ -83,7 +90,10 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 			}
 		}()
 		if action == "create" {
-			header, err := yaml.Marshal(map[string]string{"name": name, "description": strings.TrimSpace(description)})
+			header, err := yaml.Marshal(map[string]string{
+				"name":        name,
+				"description": strings.TrimSpace(description),
+			})
 			if err != nil {
 				return "", err
 			}
@@ -102,7 +112,12 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 			if err != nil {
 				return "", err
 			}
-			if err := s.store.PutWorkspaceLink(ctx, repo.WorkspaceLink{ID: id.String(), Directory: dir, SkillID: skillID, BaseDigest: digest}); err != nil {
+			if err := s.store.PutWorkspaceLink(ctx, repo.WorkspaceLink{
+				ID:         id.String(),
+				Directory:  dir,
+				SkillID:    skillID,
+				BaseDigest: digest,
+			}); err != nil {
 				return "", err
 			}
 		}
@@ -180,7 +195,13 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 			_ = os.Remove(recoveryDir)
 			return "", err
 		}
-		metadata, err := json.Marshal(workspaceTrashMetadata{Name: manifest.Name, OriginalPath: rel, DeletedAt: time.Now().UTC(), Link: link, Snapshot: snapshot})
+		metadata, err := json.Marshal(workspaceTrashMetadata{
+			Name:         manifest.Name,
+			OriginalPath: rel,
+			DeletedAt:    time.Now().UTC(),
+			Link:         link,
+			Snapshot:     snapshot,
+		})
 		if err == nil {
 			err = os.WriteFile(filepath.Join(recoveryDir, "metadata.json"), metadata, 0600)
 		}
@@ -210,7 +231,10 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 			return "", workspaceInvalid(fmt.Sprintf("文件发生变化，原目录保存在 %s，请手动恢复", recovered))
 		}
 		if err := s.store.DeleteWorkspaceLink(ctx, dir); err != nil && !errors.Is(err, repo.ErrNotFound) {
-			return "", &WorkspaceOperationError{Message: fmt.Sprintf("文件已移至 %s，但关联未移除，请检查后重试", recovered), Err: err}
+			return "", &WorkspaceOperationError{
+				Message: fmt.Sprintf("文件已移至 %s，但关联未移除，请检查后重试", recovered),
+				Err:     err,
+			}
 		}
 		return recovered, nil
 	case "restore", "purge":

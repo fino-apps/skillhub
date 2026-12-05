@@ -30,7 +30,8 @@ func TestMergeRepairsDefaultAndKeepsSourceAlias(t *testing.T) {
 	incoming, incomingDir := create("history")
 	// A usable sibling with identical content must not mask damage in the default version.
 	sibling, created, err := library.saveDirectory(ctx, mainDir, main.SkillId, Source{
-		Kind: "github", Commit: strings.Repeat("a", 40),
+		Kind:   "github",
+		Commit: strings.Repeat("a", 40),
 	}, VersionInput{})
 	require.NoError(t, err)
 	require.True(t, created)

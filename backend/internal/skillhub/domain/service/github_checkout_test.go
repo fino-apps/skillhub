@@ -61,7 +61,10 @@ func TestPartialCheckout(t *testing.T) {
 
 	daemon := exec.Command("git", "daemon", "--reuseaddr", "--export-all", "--base-path="+base, "--listen=127.0.0.1", "--port="+port, base)
 	require.NoError(t, daemon.Start())
-	t.Cleanup(func() { _ = daemon.Process.Kill(); _ = daemon.Wait() })
+	t.Cleanup(func() {
+		_ = daemon.Process.Kill()
+		_ = daemon.Wait()
+	})
 	require.Eventually(t, func() bool {
 		conn, err := net.DialTimeout("tcp", address, 100*time.Millisecond)
 		if err != nil {
@@ -119,7 +122,10 @@ func TestPartialCheckout(t *testing.T) {
 	library := testSQLiteLibrary(t)
 	defer library.Close()
 	const repository = "https://github.com/example/repo"
-	nested, err := library.PreviewGitHub(context.Background(), Source{Repository: repository, Ref: commit}, false, true)
+	nested, err := library.PreviewGitHub(context.Background(), Source{
+		Repository: repository,
+		Ref:        commit,
+	}, false, true)
 	require.NoError(t, err)
 	trees := make(map[string]string)
 	for _, item := range nested.Items {
@@ -128,7 +134,11 @@ func TestPartialCheckout(t *testing.T) {
 	require.NotEmpty(t, trees["skills/a"])
 	require.Equal(t, trees["skills/a"], trees[".claude/skills/a"])
 	require.NotEqual(t, trees["skills/a"], trees["skills/b"])
-	result, err := library.PreviewGitHub(context.Background(), Source{Repository: repository, Path: "skills/a", Ref: commit}, false, false)
+	result, err := library.PreviewGitHub(context.Background(), Source{
+		Repository: repository,
+		Path:       "skills/a",
+		Ref:        commit,
+	}, false, false)
 	require.NoError(t, err)
 	require.Equal(t, commit, result.Commit)
 	key := cacheKey(repository, commit)
@@ -152,7 +162,10 @@ func TestPartialCheckout(t *testing.T) {
 	status, err := library.UpdateStatus(context.Background(), skillID)
 	require.NoError(t, err)
 	require.Equal(t, "available", status.State)
-	updated, err := library.CreateVersion(context.Background(), skillID, "", "", check.Commit, VersionInput{MakeDefault: true, ExpectedDigest: check.Digest})
+	updated, err := library.CreateVersion(context.Background(), skillID, "", "", check.Commit, VersionInput{
+		MakeDefault:    true,
+		ExpectedDigest: check.Digest,
+	})
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(repo, "unrelated/large.txt"), []byte("other directory"), 0600))
 	git("commit", "-qam", "unrelated change")
@@ -172,7 +185,10 @@ func TestPartialCheckout(t *testing.T) {
 	require.NoError(t, library.CheckUpdates(context.Background(), ""))
 	workerCtx, stopWorker := context.WithCancel(context.Background())
 	done := make(chan struct{})
-	go func() { library.RunGitHubUpdateChecks(workerCtx); close(done) }()
+	go func() {
+		library.RunGitHubUpdateChecks(workerCtx)
+		close(done)
+	}()
 	require.Eventually(t, func() bool {
 		current, err := library.UpdateStatus(context.Background(), skillID)
 		return err == nil && current.State == "available"
@@ -215,7 +231,9 @@ esac
 exec "$SKILLHUB_TEST_GIT" "$@"
 `
 	require.NoError(t, os.WriteFile(filepath.Join(wrapperDir, "git"), []byte(wrapper), 0700))
-	t.Cleanup(func() { _ = os.WriteFile(release, nil, 0600) })
+	t.Cleanup(func() {
+		_ = os.WriteFile(release, nil, 0600)
+	})
 	oldPath := os.Getenv("PATH")
 	t.Setenv("PATH", wrapperDir+string(os.PathListSeparator)+oldPath)
 	t.Setenv("SKILLHUB_TEST_GIT", realGit)
@@ -227,8 +245,13 @@ exec "$SKILLHUB_TEST_GIT" "$@"
 	stored.AttemptedAt = 0
 	require.NoError(t, library.store.PutGitHubUpdateEntry(context.Background(), stored))
 	checkDone := make(chan error, 1)
-	go func() { checkDone <- library.runUpdateCheck(context.Background(), skillID, true) }()
-	require.Eventually(t, func() bool { _, err := os.Stat(ready); return err == nil }, 5*time.Second, 20*time.Millisecond)
+	go func() {
+		checkDone <- library.runUpdateCheck(context.Background(), skillID, true)
+	}()
+	require.Eventually(t, func() bool {
+		_, err := os.Stat(ready)
+		return err == nil
+	}, 5*time.Second, 20*time.Millisecond)
 	otherCtx, cancelOther := context.WithTimeout(context.Background(), 4*time.Second)
 	require.NoError(t, library.CheckUpdates(otherCtx, otherID), "another Skill should be checked independently")
 	cancelOther()
@@ -236,7 +259,10 @@ exec "$SKILLHUB_TEST_GIT" "$@"
 	require.ErrorIs(t, library.CheckUpdates(waitCtx, skillID), context.DeadlineExceeded)
 	cancelWait()
 	readDone := make(chan error, 1)
-	go func() { _, err := library.UpdateStatus(context.Background(), skillID); readDone <- err }()
+	go func() {
+		_, err := library.UpdateStatus(context.Background(), skillID)
+		readDone <- err
+	}()
 	select {
 	case err := <-readDone:
 		require.NoError(t, err)
@@ -266,7 +292,9 @@ exec "$SKILLHUB_TEST_GIT" "$@"
 
 	moved := repo + ".offline"
 	require.NoError(t, os.Rename(repo, moved))
-	t.Cleanup(func() { _ = os.Rename(moved, repo) })
+	t.Cleanup(func() {
+		_ = os.Rename(moved, repo)
+	})
 	require.Error(t, library.CheckUpdates(context.Background(), skillID))
 	failed, err := library.UpdateStatus(context.Background(), skillID)
 	require.NoError(t, err)

@@ -24,9 +24,15 @@ import (
 type trashHTTPStore struct{ repo.Library }
 
 func (trashHTTPStore) WorkspaceLink(_ context.Context, directory string) (repo.WorkspaceLink, error) {
-	return repo.WorkspaceLink{ID: "test-link", Directory: directory, SkillID: "test-skill"}, nil
+	return repo.WorkspaceLink{
+		ID:        "test-link",
+		Directory: directory,
+		SkillID:   "test-skill",
+	}, nil
 }
-func (trashHTTPStore) DeleteWorkspaceLink(context.Context, string) error { return nil }
+func (trashHTTPStore) DeleteWorkspaceLink(context.Context, string) error {
+	return nil
+}
 func (trashHTTPStore) PutWorkspaceLink(context.Context, repo.WorkspaceLink) error {
 	return errors.New("link write failed")
 }
@@ -53,7 +59,10 @@ func TestRestoreWorkspaceTrashHTTPPartialSuccess(t *testing.T) {
 	dir := filepath.Join(root, "test-skill")
 	require.NoError(t, os.Mkdir(dir, 0700))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: test-skill\ndescription: test\n---\n"), 0600))
-	library := service.NewLibrary(service.LibraryDeps{Store: trashHTTPStore{}, SnapshotDir: t.TempDir()})
+	library := service.NewLibrary(service.LibraryDeps{
+		Store:       trashHTTPStore{},
+		SnapshotDir: t.TempDir(),
+	})
 	_, digest, err := service.Archive(dir)
 	require.NoError(t, err)
 	_, err = library.ManageWorkspaceSkill(context.Background(), "delete", root, "", "", "", "", "test-skill", digest)
@@ -61,7 +70,11 @@ func TestRestoreWorkspaceTrashHTTPPartialSuccess(t *testing.T) {
 	items, err := library.ListWorkspaceTrash(root)
 	require.NoError(t, err)
 	require.Len(t, items, 1)
-	body, err := json.Marshal(map[string]string{"action": "restore", "directory": root, "path": items[0].Path})
+	body, err := json.Marshal(map[string]string{
+		"action":    "restore",
+		"directory": root,
+		"path":      items[0].Path,
+	})
 	require.NoError(t, err)
 	router := mux.NewRouter()
 	apihttp.RegisterHttpHandler(router, endpoint.Endpoints{ManageWorkspaceSkillEndpoint: endpoint.MakeManageWorkspaceSkillEndpoint(NewService(ServiceDeps{Library: library}))}, nhttp.NewConfig())
@@ -80,7 +93,10 @@ func TestPurgeWorkspaceTrashHTTPPermissionFailure(t *testing.T) {
 	require.NoError(t, os.MkdirAll(locked, 0700))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: test-skill\ndescription: test\n---\n"), 0600))
 	require.NoError(t, os.WriteFile(filepath.Join(locked, "file"), []byte("test"), 0600))
-	library := service.NewLibrary(service.LibraryDeps{Store: trashHTTPStore{}, SnapshotDir: t.TempDir()})
+	library := service.NewLibrary(service.LibraryDeps{
+		Store:       trashHTTPStore{},
+		SnapshotDir: t.TempDir(),
+	})
 	_, digest, err := service.Archive(dir)
 	require.NoError(t, err)
 	recovered, err := library.ManageWorkspaceSkill(context.Background(), "delete", root, "", "", "", "", "test-skill", digest)
@@ -90,8 +106,14 @@ func TestPurgeWorkspaceTrashHTTPPermissionFailure(t *testing.T) {
 	require.Len(t, items, 1)
 	locked = filepath.Join(recovered, "locked")
 	require.NoError(t, os.Chmod(locked, 0500))
-	t.Cleanup(func() { _ = os.Chmod(locked, 0700) })
-	body, err := json.Marshal(map[string]string{"action": "purge", "directory": root, "path": items[0].Path})
+	t.Cleanup(func() {
+		_ = os.Chmod(locked, 0700)
+	})
+	body, err := json.Marshal(map[string]string{
+		"action":    "purge",
+		"directory": root,
+		"path":      items[0].Path,
+	})
 	require.NoError(t, err)
 	router := mux.NewRouter()
 	apihttp.RegisterHttpHandler(router, endpoint.Endpoints{ManageWorkspaceSkillEndpoint: endpoint.MakeManageWorkspaceSkillEndpoint(NewService(ServiceDeps{Library: library}))}, nhttp.NewConfig())

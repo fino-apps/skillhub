@@ -51,8 +51,15 @@ func TestInstallCommandDownloadsArchive(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(snapshots, version+".zip"), data, 0600); err != nil {
 		t.Fatal(err)
 	}
-	row := model.SkillVersionSnapshot{ID: model.SkillVersionID(version), SkillId: skill, Name: "sample's skill"}
-	library := NewLibrary(LibraryDeps{Store: installStore{version: row}, SnapshotDir: snapshots})
+	row := model.SkillVersionSnapshot{
+		ID:      model.SkillVersionID(version),
+		SkillId: skill,
+		Name:    "sample's skill",
+	}
+	library := NewLibrary(LibraryDeps{
+		Store:       installStore{version: row},
+		SnapshotDir: snapshots,
+	})
 	for _, global := range []bool{false, true} {
 		work := t.TempDir()
 		home := t.TempDir()

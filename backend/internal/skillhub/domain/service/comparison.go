@@ -12,8 +12,10 @@ import (
 )
 
 type Location struct {
-	SkillID, VersionID, LocalPath string
-	GitHub                        *Source
+	SkillID   string
+	VersionID string
+	LocalPath string
+	GitHub    *Source
 }
 
 type ChangeKind uint8
@@ -25,19 +27,26 @@ const (
 )
 
 type FileChange struct {
-	Path, LeftText, RightText, Detail string
-	Kind                              ChangeKind
-	Binary                            bool
+	Path      string
+	LeftText  string
+	RightText string
+	Detail    string
+	Kind      ChangeKind
+	Binary    bool
 }
 
 type Comparison struct {
-	Files                                            []FileChange
-	LeftDigest, RightDigest, LeftCommit, RightCommit string
+	Files       []FileChange
+	LeftDigest  string
+	RightDigest string
+	LeftCommit  string
+	RightCommit string
 }
 
 type comparisonSource struct {
-	files          map[string]*zip.File
-	digest, commit string
+	files  map[string]*zip.File
+	digest string
+	commit string
 }
 
 func (s *Library) comparisonSource(ctx context.Context, location Location) (comparisonSource, error) {
@@ -133,7 +142,9 @@ func readForComparison(file *zip.File) ([32]byte, string, bool, error) {
 	if err != nil {
 		return [32]byte{}, "", false, err
 	}
-	defer func() { _ = r.Close() }()
+	defer func() {
+		_ = r.Close()
+	}()
 	if file.UncompressedSize64 > PreviewLimit {
 		hash := sha256.New()
 		n, err := io.Copy(hash, io.LimitReader(r, ArchiveLimit+1))
@@ -164,7 +175,12 @@ func (s *Library) Compare(ctx context.Context, leftLocation, rightLocation Locat
 		return nil, err
 	}
 
-	response := &Comparison{LeftDigest: left.digest, RightDigest: right.digest, LeftCommit: left.commit, RightCommit: right.commit}
+	response := &Comparison{
+		LeftDigest:  left.digest,
+		RightDigest: right.digest,
+		LeftCommit:  left.commit,
+		RightCommit: right.commit,
+	}
 	paths := make([]string, 0, len(left.files)+len(right.files))
 	for path := range left.files {
 		paths = append(paths, path)
@@ -176,7 +192,10 @@ func (s *Library) Compare(ctx context.Context, leftLocation, rightLocation Locat
 	budget := 2 << 20
 	for _, path := range slices.Compact(paths) {
 		l, r := left.files[path], right.files[path]
-		change := FileChange{Path: path, Kind: Modified}
+		change := FileChange{
+			Path: path,
+			Kind: Modified,
+		}
 		lDigest, leftText, leftBinary, err := readForComparison(l)
 		if err != nil {
 			return nil, err

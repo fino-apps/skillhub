@@ -13,7 +13,14 @@ import (
 
 func TestDecodeImportMetadata(t *testing.T) {
 	body := `{"skillPaths":["skill"],"metadata":{"category":"Docs","tags":["writing"],"purpose":"help","notes":"note","upstreamUrl":"https://example.com","upstreamName":"Example"}}`
-	want := &pb.ImportMetadata{Category: "Docs", Tags: []string{"writing"}, Purpose: "help", Notes: "note", UpstreamUrl: "https://example.com", UpstreamName: "Example"}
+	want := &pb.ImportMetadata{
+		Category:     "Docs",
+		Tags:         []string{"writing"},
+		Purpose:      "help",
+		Notes:        "note",
+		UpstreamUrl:  "https://example.com",
+		UpstreamName: "Example",
+	}
 	request := httptest.NewRequest("POST", "/", strings.NewReader(body))
 	decoded, err := DecodeHTTPImportSkillRequest(context.Background(), request)
 	require.NoError(t, err)

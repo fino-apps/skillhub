@@ -135,7 +135,9 @@ func TestWorkspaceTrashFailedPurgePreservesSnapshot(t *testing.T) {
 	require.Len(t, items, 1)
 	locked := filepath.Join(recovered, "locked")
 	require.NoError(t, os.Chmod(locked, 0500))
-	t.Cleanup(func() { _ = os.Chmod(locked, 0700) })
+	t.Cleanup(func() {
+		_ = os.Chmod(locked, 0700)
+	})
 	_, err = library.ManageWorkspaceSkill(ctx, "purge", root, "", "", "", "", items[0].Path, "")
 	require.ErrorIs(t, err, os.ErrPermission)
 	require.ErrorContains(t, err, "清理未完成")
@@ -207,7 +209,9 @@ func TestWorkspaceRestoreSnapshotCleanupFailure(t *testing.T) {
 	require.Len(t, items, 1)
 	snapshotDir := filepath.Join(library.snapshots, "workspace-recovery")
 	require.NoError(t, os.Chmod(snapshotDir, 0500))
-	t.Cleanup(func() { _ = os.Chmod(snapshotDir, 0700) })
+	t.Cleanup(func() {
+		_ = os.Chmod(snapshotDir, 0700)
+	})
 	restored, err := library.ManageWorkspaceSkill(ctx, "restore", root, "", "", "", "", items[0].Path, "")
 	var warning *WorkspaceRestoredWarning
 	require.ErrorAs(t, err, &warning)

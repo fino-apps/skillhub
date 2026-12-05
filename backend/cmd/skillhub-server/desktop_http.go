@@ -25,7 +25,11 @@ func desktopHandler(host, launchPath, session string, assets fs.FS, api http.Han
 		if r.Method == http.MethodGet && r.URL.Path == launchPath && !launched.Swap(true) {
 			w.Header().Set("Cache-Control", "no-store")
 			http.SetCookie(w, &http.Cookie{
-				Name: "skillhub_session", Value: session, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode,
+				Name:     "skillhub_session",
+				Value:    session,
+				Path:     "/",
+				HttpOnly: true,
+				SameSite: http.SameSiteStrictMode,
 			})
 			http.Redirect(w, r, "/", http.StatusSeeOther)
 			return

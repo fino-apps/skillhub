@@ -21,8 +21,9 @@ type ImportFailure struct {
 }
 
 type ImportResult struct {
-	Added, Existing int
-	Failures        []ImportFailure
+	Added    int
+	Existing int
+	Failures []ImportFailure
 }
 
 type Preview struct {
@@ -91,7 +92,13 @@ func previewGitHubDirectory(root, path, commit string, collection, scanNested bo
 	if !collection && !scanNested {
 		manifest, err := ReadManifest(dir)
 		if err == nil {
-			return &Preview{Commit: commit, Items: []Candidate{{Path: path, Manifest: manifest}}}, nil
+			return &Preview{
+				Commit: commit,
+				Items: []Candidate{{
+					Path:     path,
+					Manifest: manifest,
+				}},
+			}, nil
 		}
 		var lfs *LFSPointerError
 		if errors.As(err, &lfs) {
@@ -106,7 +113,10 @@ func previewGitHubDirectory(root, path, commit string, collection, scanNested bo
 	for i := range items {
 		items[i].Path = filepath.ToSlash(filepath.Join(path, items[i].Path))
 	}
-	return &Preview{Commit: commit, Items: items}, nil
+	return &Preview{
+		Commit: commit,
+		Items:  items,
+	}, nil
 }
 
 func prepareImportMetadata(metadata Metadata) (Metadata, error) {
@@ -133,7 +143,10 @@ func (s *Library) ImportDirectories(ctx context.Context, repositoryURL, ref, sha
 	if err != nil {
 		return nil, err
 	}
-	source := Source{Kind: "folder", InitialMetadata: metadata}
+	source := Source{
+		Kind:            "folder",
+		InitialMetadata: metadata,
+	}
 	var root string
 	if repositoryURL != "" {
 		repository, err := GitHubURL(repositoryURL)
@@ -216,7 +229,10 @@ func (s *Library) ImportDirectories(ctx context.Context, repositoryURL, ref, sha
 func accountImport(result *ImportResult, path string, created bool, err error) {
 	switch {
 	case err != nil:
-		result.Failures = append(result.Failures, ImportFailure{Path: path, Err: err})
+		result.Failures = append(result.Failures, ImportFailure{
+			Path: path,
+			Err:  err,
+		})
 	case created:
 		result.Added++
 	default:
@@ -271,7 +287,10 @@ func (s *Library) StageArchive(file []byte) (*Upload, error) {
 		}
 	}
 	valid = true
-	return &Upload{ID: id, Items: items}, nil
+	return &Upload{
+		ID:    id,
+		Items: items,
+	}, nil
 }
 
 const uploadLifetime = 24 * time.Hour
@@ -322,7 +341,11 @@ func (s *Library) ImportArchive(ctx context.Context, upload, target string, path
 	if err != nil {
 		return nil, err
 	}
-	source := Source{Kind: "zip", InitialMetadata: metadata, CreateSeparate: options.CreateSeparate && target == ""}
+	source := Source{
+		Kind:            "zip",
+		InitialMetadata: metadata,
+		CreateSeparate:  options.CreateSeparate && target == "",
+	}
 	if options.DirectoryUpload {
 		source.Kind = "directory_upload"
 	}
@@ -370,7 +393,14 @@ func (s *Library) CreateVersion(ctx context.Context, skillID, path, ref, commitS
 		if err != nil {
 			return model.SkillVersionSnapshot{}, invalid(err)
 		}
-		source = Source{Kind: "github", Repository: skill.RepositoryUrl, Path: skill.RepositoryPath, Ref: ref, Commit: commit, DeduplicateContent: true}
+		source = Source{
+			Kind:               "github",
+			Repository:         skill.RepositoryUrl,
+			Path:               skill.RepositoryPath,
+			Ref:                ref,
+			Commit:             commit,
+			DeduplicateContent: true,
+		}
 	} else {
 		path, err = LocalDirectory(strings.TrimSpace(cmp.Or(path, skill.LocalPath)))
 		if err != nil {

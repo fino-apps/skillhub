@@ -47,9 +47,16 @@ func configureDesktop(data, logPath string) error {
 	var paginationKey [32]byte
 	rand.Read(paginationKey[:])
 	settings, err := json.Marshal(map[string]any{
-		"db":         map[string]string{"driver": "sqlite", "dsn": dsn.String()},
+		"db": map[string]string{
+			"driver": "sqlite",
+			"dsn":    dsn.String(),
+		},
 		"pagination": map[string]string{"encodedKey": base64.StdEncoding.EncodeToString(paginationKey[:])},
-		"logs":       map[string]any{"level": "info", "output": "file", "file": map[string]string{"path": logPath}},
+		"logs": map[string]any{
+			"level":  "info",
+			"output": "file",
+			"file":   map[string]string{"path": logPath},
+		},
 	})
 	if err != nil {
 		return err
@@ -80,7 +87,9 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 	running, logsConfigured := false, false
 	defer func() {
 		if err != nil && !running {
-			mygo.App.WhenReady(func() { showDesktopStartupError(err, logPath) })
+			mygo.App.WhenReady(func() {
+				showDesktopStartupError(err, logPath)
+			})
 			err = errors.Join(err, mygo.App.Run())
 		}
 		if logsConfigured {
@@ -120,7 +129,9 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, deps.close()) }()
+	defer func() {
+		err = errors.Join(err, deps.close())
+	}()
 
 	var window atomic.Pointer[mygo.Window]
 	pickDirectory := func(ctx context.Context) (string, error) {
@@ -128,7 +139,9 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 			return "", err
 		}
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
-			Parent: window.Load(), Title: "选择文件夹", Directory: true,
+			Parent:    window.Load(),
+			Title:     "选择文件夹",
+			Directory: true,
 		})
 		if err != nil || len(paths) == 0 {
 			return "", err
@@ -178,8 +191,13 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 	var startupErr error
 	mygo.App.WhenReady(func() {
 		win := mygo.NewWindow(mygo.WindowOptions{
-			Title: "skillhub", Width: 1200, Height: 800, MinWidth: 720, MinHeight: 520,
-			StateKey: "library", URL: "about:blank",
+			Title:     "skillhub",
+			Width:     1200,
+			Height:    800,
+			MinWidth:  720,
+			MinHeight: 520,
+			StateKey:  "library",
+			URL:       "about:blank",
 		})
 		window.Store(win)
 		attachDesktopNavigation(win, origin)

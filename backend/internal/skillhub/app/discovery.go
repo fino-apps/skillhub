@@ -49,7 +49,12 @@ func searchDiscovery(ctx context.Context, query string) (*pb.SearchDiscoveryResp
 	}
 	result := &pb.SearchDiscoveryResponse{}
 	for _, skill := range data.Skills {
-		result.Skills = append(result.Skills, &pb.DiscoverySkill{Id: skill.ID, Name: skill.Name, Source: skill.Source, Installs: skill.Installs})
+		result.Skills = append(result.Skills, &pb.DiscoverySkill{
+			Id:       skill.ID,
+			Name:     skill.Name,
+			Source:   skill.Source,
+			Installs: skill.Installs,
+		})
 	}
 	return result, nil
 }

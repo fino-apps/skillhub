@@ -2,16 +2,15 @@ package service
 
 import (
 	"archive/zip"
-	"strings"
-
 	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/google/uuid"
-	"os"
-	"path/filepath"
-	"testing"
-
 	"github.com/stretchr/testify/require"
 )
 
@@ -76,7 +75,11 @@ func TestWorkspaceImportReusesAndRepairsGitHubSnapshot(t *testing.T) {
 	for _, dir := range []string{source, project} {
 		require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\n---\nbody"), 0600))
 	}
-	original, created, err := library.saveDirectory(ctx, source, "", Source{Kind: "github", Repository: "https://github.com/example/repo", Commit: "0123456789012345678901234567890123456789"}, VersionInput{})
+	original, created, err := library.saveDirectory(ctx, source, "", Source{
+		Kind:       "github",
+		Repository: "https://github.com/example/repo",
+		Commit:     "0123456789012345678901234567890123456789",
+	}, VersionInput{})
 	require.NoError(t, err)
 	require.True(t, created)
 	preview, err := library.PreviewWorkspaceImport(ctx, project)
@@ -106,7 +109,10 @@ func TestWorkspaceContribution(t *testing.T) {
 	dir := filepath.Join(root, "skill")
 	require.NoError(t, os.Mkdir(dir, 0700))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: example\n---\nexample"), 0600))
-	project := ContributionProject{Name: "project", Path: root}
+	project := ContributionProject{
+		Name: "project",
+		Path: root,
+	}
 	preview, err := library.PreviewWorkspaceImport(ctx, dir)
 	require.NoError(t, err)
 	version, _, err := library.CommitWorkspaceImport(ctx, dir, preview.Digest, preview.Revision, "new", "", project)
@@ -123,7 +129,10 @@ func TestWorkspaceContribution(t *testing.T) {
 	skill, err = library.store.Skill(ctx, version.SkillId)
 	require.NoError(t, err)
 	require.Len(t, ContributionProjects(skill.ContributionProjects), 1)
-	_, err = validateContribution(ContributionProject{Name: "other", Path: t.TempDir()}, dir)
+	_, err = validateContribution(ContributionProject{
+		Name: "other",
+		Path: t.TempDir(),
+	}, dir)
 	require.Error(t, err)
 }
 
@@ -144,7 +153,10 @@ func TestContributionFailureRollsBackVersion(t *testing.T) {
 		return tx.UpdateSkill(skill, "contributionProjects")
 	}))
 	require.NoError(t, os.WriteFile(path, []byte("---\nname: example\n---\ntwo"), 0600))
-	_, _, err = library.saveDirectory(ctx, dir, original.SkillId, Source{Kind: "folder"}, VersionInput{Project: ContributionProject{Name: "new", Path: "/project"}})
+	_, _, err = library.saveDirectory(ctx, dir, original.SkillId, Source{Kind: "folder"}, VersionInput{Project: ContributionProject{
+		Name: "new",
+		Path: "/project",
+	}})
 	require.ErrorContains(t, err, "贡献项目过多")
 	versions, _, err := library.Versions(ctx, original.SkillId, 100, "")
 	require.NoError(t, err)
@@ -155,9 +167,15 @@ func TestContributionFailureRollsBackVersion(t *testing.T) {
 func TestValidateBackupContributions(t *testing.T) {
 	id := model.SkillID(uuid.NewString())
 	for _, value := range []string{`invalid`, `null`, `[{"name":"","path":"/project"}]`, `[{"name":"x","path":"relative"}]`, `[{"name":"x","path":"/p"},{"name":"y","path":"/p"}]`} {
-		manifest := backupManifest{LibraryData: repo.LibraryData{Skills: []model.SkillSnapshot{{ID: id, ContributionProjects: value}}}}
+		manifest := backupManifest{LibraryData: repo.LibraryData{Skills: []model.SkillSnapshot{{
+			ID:                   id,
+			ContributionProjects: value,
+		}}}}
 		require.ErrorContains(t, manifest.validate(map[string]*zip.File{backupManifestName: {}}), "贡献项目")
 	}
-	manifest := backupManifest{LibraryData: repo.LibraryData{Skills: []model.SkillSnapshot{{ID: id, ContributionProjects: `[{"name":"project","path":"/project"}]`}}}}
+	manifest := backupManifest{LibraryData: repo.LibraryData{Skills: []model.SkillSnapshot{{
+		ID:                   id,
+		ContributionProjects: `[{"name":"project","path":"/project"}]`,
+	}}}}
 	require.NoError(t, manifest.validate(map[string]*zip.File{backupManifestName: {}}))
 }

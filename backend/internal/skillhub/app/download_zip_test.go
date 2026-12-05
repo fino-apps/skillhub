@@ -40,10 +40,17 @@ func TestDownloadZipRootDirectory(t *testing.T) {
 	require.NoError(t, err)
 
 	skillID, versionID := uuid.NewString(), uuid.NewString()
-	version := model.SkillVersionSnapshot{ID: model.SkillVersionID(versionID), SkillId: skillID, Name: "example-skill"}
+	version := model.SkillVersionSnapshot{
+		ID:      model.SkillVersionID(versionID),
+		SkillId: skillID,
+		Name:    "example-skill",
+	}
 	snapshots := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(snapshots, versionID+".zip"), snapshot, 0600))
-	library := service.NewLibrary(service.LibraryDeps{Store: downloadStore{version: version}, SnapshotDir: snapshots})
+	library := service.NewLibrary(service.LibraryDeps{
+		Store:       downloadStore{version: version},
+		SnapshotDir: snapshots,
+	})
 
 	router := mux.NewRouter()
 	apihttp.RegisterHttpHandler(router, endpoint.Endpoints{

@@ -18,13 +18,22 @@ import (
 const workspaceTrashDir = ".skillhub-trash"
 
 type WorkspaceTrashItem struct {
-	Path, Name, OriginalPath, DeletedAt, State, SnapshotPath string
+	Path         string
+	Name         string
+	OriginalPath string
+	DeletedAt    string
+	State        string
+	SnapshotPath string
 }
 
 // WorkspaceRestoredWarning reports a completed file move with follow-up work.
-type WorkspaceRestoredWarning struct{ Message string }
+type WorkspaceRestoredWarning struct {
+	Message string
+}
 
-func (e *WorkspaceRestoredWarning) Error() string { return e.Message }
+func (e *WorkspaceRestoredWarning) Error() string {
+	return e.Message
+}
 
 type workspaceTrashMetadata struct {
 	Name         string
@@ -112,9 +121,18 @@ func (s *Library) ListWorkspaceTrash(root string) ([]WorkspaceTrashItem, error) 
 				snapshotPath = candidate
 			}
 		}
-		items = append(items, WorkspaceTrashItem{Path: filepath.Join(workspaceTrashDir, entry.Name()), Name: name, OriginalPath: metadata.OriginalPath, DeletedAt: metadata.DeletedAt.UTC().Format(time.RFC3339Nano), State: state, SnapshotPath: snapshotPath})
+		items = append(items, WorkspaceTrashItem{
+			Path:         filepath.Join(workspaceTrashDir, entry.Name()),
+			Name:         name,
+			OriginalPath: metadata.OriginalPath,
+			DeletedAt:    metadata.DeletedAt.UTC().Format(time.RFC3339Nano),
+			State:        state,
+			SnapshotPath: snapshotPath,
+		})
 	}
-	sort.Slice(items, func(i, j int) bool { return items[i].DeletedAt > items[j].DeletedAt })
+	sort.Slice(items, func(i, j int) bool {
+		return items[i].DeletedAt > items[j].DeletedAt
+	})
 	return items, nil
 }
 
@@ -129,7 +147,10 @@ func workspaceCleanupError(stage string, err error) error {
 	if errors.Is(err, os.ErrPermission) {
 		hint = "请检查相关目录的访问权限后重试"
 	}
-	return &WorkspaceOperationError{Message: stage + "，" + hint + "。", Err: err}
+	return &WorkspaceOperationError{
+		Message: stage + "，" + hint + "。",
+		Err:     err,
+	}
 }
 
 func (s *Library) manageTrash(ctx context.Context, base, path, action string) (string, error) {

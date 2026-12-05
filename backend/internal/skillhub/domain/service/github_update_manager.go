@@ -21,7 +21,10 @@ type GitHubUpdateStatus struct {
 func (s *Library) UpdateSettings(ctx context.Context) (model.GitHubUpdateSettingsSnapshot, error) {
 	settings, err := s.store.GitHubUpdateSettings(ctx)
 	if errors.Is(err, repo.ErrNotFound) {
-		return model.GitHubUpdateSettingsSnapshot{Enabled: true, IntervalHours: updateDefaultInterval}, nil
+		return model.GitHubUpdateSettingsSnapshot{
+			Enabled:       true,
+			IntervalHours: updateDefaultInterval,
+		}, nil
 	}
 	return settings, err
 }
@@ -40,7 +43,10 @@ func (s *Library) updateEntry(ctx context.Context, skill model.SkillSnapshot) (m
 	if !errors.Is(err, repo.ErrNotFound) {
 		return entry, err
 	}
-	entry = model.GitHubUpdateEntrySnapshot{ID: model.GitHubUpdateEntryID(skill.ID), Policy: "follow"}
+	entry = model.GitHubUpdateEntrySnapshot{
+		ID:     model.GitHubUpdateEntryID(skill.ID),
+		Policy: "follow",
+	}
 	if skill.DefaultVersionId != "" {
 		version, err := s.store.Version(ctx, string(skill.ID), skill.DefaultVersionId)
 		if err != nil && !errors.Is(err, repo.ErrNotFound) {
@@ -105,7 +111,10 @@ func (s *Library) UpdateStatus(ctx context.Context, skillID string) (GitHubUpdat
 	if err != nil {
 		return GitHubUpdateStatus{}, err
 	}
-	result := GitHubUpdateStatus{Entry: entry, GitHubUpdate: GitHubUpdate{State: "unchecked"}}
+	result := GitHubUpdateStatus{
+		Entry:        entry,
+		GitHubUpdate: GitHubUpdate{State: "unchecked"},
+	}
 	if entry.ContentDigest == "" || entry.RepositoryUrl != skill.RepositoryUrl || entry.RepositoryPath != skill.RepositoryPath || entry.CheckedRef != entry.SourceRef {
 		return result, nil
 	}
@@ -175,7 +184,9 @@ func (s *Library) runUpdateCheck(ctx context.Context, skillID string, automatic 
 		case <-ctx.Done():
 			return ctx.Err()
 		case s.updateSlots <- struct{}{}:
-			defer func() { <-s.updateSlots }()
+			defer func() {
+				<-s.updateSlots
+			}()
 			return s.checkUpdate(ctx, skillID, automatic)
 		}
 	}
@@ -297,8 +308,12 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 		saveErr := prepareErr
 		if saveErr == nil {
 			source := Source{
-				Kind: "github", Repository: skill.RepositoryUrl, Path: skill.RepositoryPath,
-				Ref: entry.SourceRef, Commit: candidate.Commit, DeduplicateContent: true,
+				Kind:               "github",
+				Repository:         skill.RepositoryUrl,
+				Path:               skill.RepositoryPath,
+				Ref:                entry.SourceRef,
+				Commit:             candidate.Commit,
+				DeduplicateContent: true,
 			}
 			_, _, saveErr = s.saveDirectory(ctx, candidateDir, skillID, source, VersionInput{ExpectedDigest: candidate.Digest})
 		}

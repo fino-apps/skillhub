@@ -35,12 +35,16 @@ func ReadManifest(dir string) (Manifest, error) {
 	if err != nil {
 		return Manifest{}, err
 	}
-	defer func() { _ = root.Close() }()
+	defer func() {
+		_ = root.Close()
+	}()
 	f, err := root.Open("SKILL.md")
 	if err != nil {
 		return Manifest{}, err
 	}
-	defer func() { _ = f.Close() }()
+	defer func() {
+		_ = f.Close()
+	}()
 	data, err := io.ReadAll(io.LimitReader(f, PreviewLimit+1))
 	if err != nil {
 		return Manifest{}, err
@@ -111,11 +115,18 @@ func Scan(dir string) ([]Candidate, error) {
 		if err != nil {
 			var lfs *LFSPointerError
 			if errors.As(err, &lfs) {
-				items = append(items, Candidate{Path: filepath.ToSlash(rel), Manifest: Manifest{Name: filepath.Base(filepath.Dir(path))}, Problem: lfs.Error()})
+				items = append(items, Candidate{
+					Path:     filepath.ToSlash(rel),
+					Manifest: Manifest{Name: filepath.Base(filepath.Dir(path))},
+					Problem:  lfs.Error(),
+				})
 			}
 			return nil
 		}
-		items = append(items, Candidate{Path: filepath.ToSlash(rel), Manifest: manifest})
+		items = append(items, Candidate{
+			Path:     filepath.ToSlash(rel),
+			Manifest: manifest,
+		})
 		return nil
 	})
 	return items, err
@@ -210,7 +221,9 @@ func Archive(dir string) ([]byte, string, error) {
 	if err != nil {
 		return nil, "", err
 	}
-	defer func() { _ = root.Close() }()
+	defer func() {
+		_ = root.Close()
+	}()
 	var output bytes.Buffer
 	writer := zip.NewWriter(&output)
 	digest := sha256.New()
@@ -232,7 +245,10 @@ func Archive(dir string) ([]byte, string, error) {
 			return nil, "", errors.New("Skill 文件大小超过限制")
 		}
 
-		header := &zip.FileHeader{Name: path, Method: zip.Deflate}
+		header := &zip.FileHeader{
+			Name:   path,
+			Method: zip.Deflate,
+		}
 		header.SetMode(0600 | info.Mode().Perm()&0111)
 		dst, err := writer.CreateHeader(header)
 		if err == nil {
@@ -272,7 +288,9 @@ func Unpack(data []byte, dir string) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = root.Close() }()
+	defer func() {
+		_ = root.Close()
+	}()
 	var remaining int64 = ArchiveLimit
 	for _, file := range reader.File {
 		path := strings.TrimSuffix(file.Name, "/")

@@ -13,19 +13,28 @@ var (
 )
 
 type SkillFilter struct {
-	Keyword                      string
-	SourceKeys, Categories, Tags []string
+	Keyword    string
+	SourceKeys []string
+	Categories []string
+	Tags       []string
 }
 
-type SourceOption struct{ Key, Label string }
+type SourceOption struct {
+	Key   string
+	Label string
+}
 
 type Facets struct {
-	Categories, Tags []string
-	SourceOptions    []SourceOption
+	Categories    []string
+	Tags          []string
+	SourceOptions []SourceOption
 }
 
 type WorkspaceLink struct {
-	ID, Directory, SkillID, BaseDigest string
+	ID         string
+	Directory  string
+	SkillID    string
+	BaseDigest string
 }
 
 type Library interface {
@@ -48,11 +57,14 @@ type Library interface {
 }
 
 type SourceAlias struct {
-	SkillID, SourceKey string
+	SkillID   string
+	SourceKey string
 }
 
 type GitHubUpdatePolicy struct {
-	SkillID, Policy, SourceRef string
+	SkillID   string
+	Policy    string
+	SourceRef string
 }
 
 type LibraryData struct {

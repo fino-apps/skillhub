@@ -7,7 +7,9 @@ import (
 )
 
 type libraryPaths struct {
-	snapshots, exports, uploads string
+	snapshots string
+	exports   string
+	uploads   string
 }
 
 func prepareLibraryPaths() (libraryPaths, error) {

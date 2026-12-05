@@ -17,14 +17,26 @@ import (
 func testSQLiteLibrary(t *testing.T) *Library {
 	t.Helper()
 	ctx := context.Background()
-	provider, err := db.NewWithConfig(&db.Config{Driver: db.SqliteDriver, DSN: filepath.Join(t.TempDir(), "library.db")})
+	provider, err := db.NewWithConfig(&db.Config{
+		Driver: db.SqliteDriver,
+		DSN:    filepath.Join(t.TempDir(), "library.db"),
+	})
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, provider.Close()) })
+	t.Cleanup(func() {
+		require.NoError(t, provider.Close())
+	})
 	require.NoError(t, provider.NewSession(ctx).AutoMigrate(&sqlite.Skill{}, &sqlite.SkillTag{}, &sqlite.SkillVersion{}, &sqlite.SkillSourceAlias{}, &sqlite.WorkspaceLink{}, &sqlite.GitHubUpdateSettings{}, &sqlite.GitHubUpdateEntry{}))
 	codec, err := pagination.NewCursorCodec([]byte("0123456789abcdef0123456789abcdef"))
 	require.NoError(t, err)
-	store := repo.NewLibrary(repo.LibraryDeps{DB: provider, PageTokenCodec: codec})
-	return NewLibrary(LibraryDeps{Store: store, SnapshotDir: t.TempDir(), UploadDir: t.TempDir()})
+	store := repo.NewLibrary(repo.LibraryDeps{
+		DB:             provider,
+		PageTokenCodec: codec,
+	})
+	return NewLibrary(LibraryDeps{
+		Store:       store,
+		SnapshotDir: t.TempDir(),
+		UploadDir:   t.TempDir(),
+	})
 }
 
 func TestImportMetadataAppliesOnlyToNewSkill(t *testing.T) {
@@ -34,14 +46,21 @@ func TestImportMetadataAppliesOnlyToNewSkill(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\ndescription: Sample\n---\n"), 0600))
 	source := Source{
-		Kind: "github", Repository: "https://github.com/openai/skills",
-		InitialMetadata: Metadata{Category: "github.com/openai", Tags: []string{"docs"}},
+		Kind:       "github",
+		Repository: "https://github.com/openai/skills",
+		InitialMetadata: Metadata{
+			Category: "github.com/openai",
+			Tags:     []string{"docs"},
+		},
 	}
 	version, created, err := library.saveDirectory(ctx, dir, "", source, VersionInput{})
 	require.NoError(t, err)
 	require.True(t, created)
 
-	source.InitialMetadata = Metadata{Category: "Other", Tags: []string{"other"}}
+	source.InitialMetadata = Metadata{
+		Category: "Other",
+		Tags:     []string{"other"},
+	}
 	_, created, err = library.saveDirectory(ctx, dir, "", source, VersionInput{})
 	require.NoError(t, err)
 	require.False(t, created)
@@ -59,7 +78,10 @@ func TestArchiveImportSavesMetadataOnCreation(t *testing.T) {
 		directoryUpload bool
 	}{
 		{kind: "zip"},
-		{kind: "directory_upload", directoryUpload: true},
+		{
+			kind:            "directory_upload",
+			directoryUpload: true,
+		},
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
 			testArchiveImport(t, tc.kind, tc.directoryUpload)
@@ -81,15 +103,28 @@ func testArchiveImport(t *testing.T, kind string, directoryUpload bool) {
 	paths := []string{upload.Items[0].Path}
 
 	metadata := Metadata{
-		Category: " Docs ", Purpose: " Summarize ", Notes: "Notes",
-		UpstreamName: " Team library ", UpstreamURL: "https://example.com/skill", Tags: []string{"docs", "docs"},
+		Category:     " Docs ",
+		Purpose:      " Summarize ",
+		Notes:        "Notes",
+		UpstreamName: " Team library ",
+		UpstreamURL:  "https://example.com/skill",
+		Tags:         []string{"docs", "docs"},
 	}
-	result, err := library.ImportArchive(ctx, upload.ID, "", paths, ArchiveImportOptions{DirectoryUpload: directoryUpload, Metadata: metadata})
+	result, err := library.ImportArchive(ctx, upload.ID, "", paths, ArchiveImportOptions{
+		DirectoryUpload: directoryUpload,
+		Metadata:        metadata,
+	})
 	require.NoError(t, err)
 	require.Empty(t, result.Failures)
 	require.Equal(t, 1, result.Added)
 
-	retry, err := library.ImportArchive(ctx, upload.ID, "", paths, ArchiveImportOptions{DirectoryUpload: !directoryUpload, Metadata: Metadata{Category: "Other", UpstreamName: "Other source"}})
+	retry, err := library.ImportArchive(ctx, upload.ID, "", paths, ArchiveImportOptions{
+		DirectoryUpload: !directoryUpload,
+		Metadata: Metadata{
+			Category:     "Other",
+			UpstreamName: "Other source",
+		},
+	})
 	require.NoError(t, err)
 	require.Equal(t, 1, retry.Existing)
 
@@ -121,19 +156,31 @@ func TestDirectorySourcesShareLibraryFilter(t *testing.T) {
 
 	facets, err := library.Facets(ctx)
 	require.NoError(t, err)
-	require.Equal(t, []domainrepo.SourceOption{{Key: "none:", Label: "未标注"}}, facets.SourceOptions)
+	require.Equal(t, []domainrepo.SourceOption{{
+		Key:   "none:",
+		Label: "未标注",
+	}}, facets.SourceOptions)
 
 	_, err = library.ReplaceMetadata(ctx, ids["directory_upload"], Metadata{UpstreamName: "github"})
 	require.NoError(t, err)
 	facets, err = library.Facets(ctx)
 	require.NoError(t, err)
-	require.ElementsMatch(t, []domainrepo.SourceOption{{Key: "none:", Label: "未标注"}, {Key: "name:github", Label: "github"}}, facets.SourceOptions)
+	require.ElementsMatch(t, []domainrepo.SourceOption{{
+		Key:   "none:",
+		Label: "未标注",
+	}, {
+		Key:   "name:github",
+		Label: "github",
+	}}, facets.SourceOptions)
 
 	_, err = library.ReplaceMetadata(ctx, ids["directory_upload"], Metadata{})
 	require.NoError(t, err)
 	facets, err = library.Facets(ctx)
 	require.NoError(t, err)
-	require.Equal(t, []domainrepo.SourceOption{{Key: "none:", Label: "未标注"}}, facets.SourceOptions)
+	require.Equal(t, []domainrepo.SourceOption{{
+		Key:   "none:",
+		Label: "未标注",
+	}}, facets.SourceOptions)
 }
 
 func TestSourceOptionsUseRepositoryIdentity(t *testing.T) {
@@ -142,10 +189,21 @@ func TestSourceOptionsUseRepositoryIdentity(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\n---\n"), 0600))
 	inputs := []Source{
-		{Kind: "github", Repository: "https://github.com/one/skills", InitialMetadata: Metadata{UpstreamName: "团队"}},
-		{Kind: "github", Repository: "https://github.com/two/skills", InitialMetadata: Metadata{UpstreamName: "团队"}},
+		{
+			Kind:            "github",
+			Repository:      "https://github.com/one/skills",
+			InitialMetadata: Metadata{UpstreamName: "团队"},
+		},
+		{
+			Kind:            "github",
+			Repository:      "https://github.com/two/skills",
+			InitialMetadata: Metadata{UpstreamName: "团队"},
+		},
 		{Kind: "folder"},
-		{Kind: "zip", InitialMetadata: Metadata{UpstreamURL: "https://example.com/source"}},
+		{
+			Kind:            "zip",
+			InitialMetadata: Metadata{UpstreamURL: "https://example.com/source"},
+		},
 	}
 	ids := make([]string, 0, len(inputs))
 	for _, source := range inputs {
@@ -157,10 +215,22 @@ func TestSourceOptionsUseRepositoryIdentity(t *testing.T) {
 	facets, err := library.Facets(ctx)
 	require.NoError(t, err)
 	require.ElementsMatch(t, []domainrepo.SourceOption{
-		{Key: "repo:https://github.com/one/skills", Label: "团队 (one/skills)"},
-		{Key: "repo:https://github.com/two/skills", Label: "团队 (two/skills)"},
-		{Key: "none:", Label: "未标注"},
-		{Key: "url:https://example.com/source", Label: "example.com/source"},
+		{
+			Key:   "repo:https://github.com/one/skills",
+			Label: "团队 (one/skills)",
+		},
+		{
+			Key:   "repo:https://github.com/two/skills",
+			Label: "团队 (two/skills)",
+		},
+		{
+			Key:   "none:",
+			Label: "未标注",
+		},
+		{
+			Key:   "url:https://example.com/source",
+			Label: "example.com/source",
+		},
 	}, facets.SourceOptions)
 	for i, key := range []string{"repo:https://github.com/one/skills", "repo:https://github.com/two/skills", "none:", "url:https://example.com/source"} {
 		skills, _, err := library.Skills(ctx, domainrepo.SkillFilter{SourceKeys: []string{key}}, 10, "")
@@ -174,7 +244,11 @@ func TestSourceOptionsUseRepositoryIdentity(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, skills, 1)
 	require.Equal(t, ids[0], string(skills[0].Skill.ID))
-	second, created, err := library.saveDirectory(ctx, dir, "", Source{Kind: "github", Repository: "https://github.com/one/skills", Path: "other"}, VersionInput{})
+	second, created, err := library.saveDirectory(ctx, dir, "", Source{
+		Kind:       "github",
+		Repository: "https://github.com/one/skills",
+		Path:       "other",
+	}, VersionInput{})
 	require.NoError(t, err)
 	require.True(t, created)
 	filter := domainrepo.SkillFilter{SourceKeys: []string{"repo:https://github.com/one/skills"}}
@@ -198,10 +272,31 @@ func TestLibraryMultiSelectFilters(t *testing.T) {
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\n---\n"), 0600))
 	inputs := []Source{
-		{Kind: "github", Repository: "https://github.com/one/skills", InitialMetadata: Metadata{Category: "Docs", Tags: []string{"writing"}}},
-		{Kind: "github", Repository: "https://github.com/two/skills", InitialMetadata: Metadata{Category: "Code", Tags: []string{"coding"}}},
-		{Kind: "zip", InitialMetadata: Metadata{Tags: []string{"other"}}},
-		{Kind: "github", Repository: "https://github.com/three/skills", InitialMetadata: Metadata{Category: "~"}},
+		{
+			Kind:       "github",
+			Repository: "https://github.com/one/skills",
+			InitialMetadata: Metadata{
+				Category: "Docs",
+				Tags:     []string{"writing"},
+			},
+		},
+		{
+			Kind:       "github",
+			Repository: "https://github.com/two/skills",
+			InitialMetadata: Metadata{
+				Category: "Code",
+				Tags:     []string{"coding"},
+			},
+		},
+		{
+			Kind:            "zip",
+			InitialMetadata: Metadata{Tags: []string{"other"}},
+		},
+		{
+			Kind:            "github",
+			Repository:      "https://github.com/three/skills",
+			InitialMetadata: Metadata{Category: "~"},
+		},
 	}
 	ids := make([]string, 0, len(inputs))
 	for _, source := range inputs {
@@ -223,7 +318,10 @@ func TestLibraryMultiSelectFilters(t *testing.T) {
 		{"any tags", domainrepo.SkillFilter{Tags: []string{"writing", "coding"}}, ids[:2]},
 		{"no tags", domainrepo.SkillFilter{Tags: []string{""}}, ids[3:]},
 		{"tags including untagged", domainrepo.SkillFilter{Tags: []string{"writing", ""}}, []string{ids[0], ids[3]}},
-		{"combined", domainrepo.SkillFilter{Categories: []string{"Docs", "Code"}, Tags: []string{"writing", "other"}}, ids[:1]},
+		{"combined", domainrepo.SkillFilter{
+			Categories: []string{"Docs", "Code"},
+			Tags:       []string{"writing", "other"},
+		}, ids[:1]},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			count, err := library.CountSkills(ctx, tc.filter)

@@ -32,13 +32,20 @@ func TestListDiscovery(t *testing.T) {
 	clear(leaderboardCache.entries)
 	leaderboardCache.Unlock()
 	calls := 0
-	discoveryClient = &http.Client{Timeout: time.Second, Transport: discoveryTransport(func(r *http.Request) (*http.Response, error) {
-		calls++
-		if r.URL.String() != "https://skills.sh/trending" {
-			t.Fatalf("unexpected URL: %s", r.URL)
-		}
-		return &http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(`{"source":"owner/repo","skillId":"skill","name":"Skill","installs":4}`)), Header: make(http.Header)}, nil
-	})}
+	discoveryClient = &http.Client{
+		Timeout: time.Second,
+		Transport: discoveryTransport(func(r *http.Request) (*http.Response, error) {
+			calls++
+			if r.URL.String() != "https://skills.sh/trending" {
+				t.Fatalf("unexpected URL: %s", r.URL)
+			}
+			return &http.Response{
+				StatusCode: 200,
+				Body:       io.NopCloser(strings.NewReader(`{"source":"owner/repo","skillId":"skill","name":"Skill","installs":4}`)),
+				Header:     make(http.Header),
+			}, nil
+		}),
+	}
 	for i := 0; i < 2; i++ {
 		result, err := listDiscovery(context.Background(), "trending")
 		if err != nil || len(result.GetSkills()) != 1 {

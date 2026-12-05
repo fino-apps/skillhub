@@ -9,5 +9,7 @@ func makeGitTemp() (string, func(), error) {
 	if err != nil {
 		return "", nil, err
 	}
-	return dir, func() { _ = os.RemoveAll(dir) }, nil
+	return dir, func() {
+		_ = os.RemoveAll(dir)
+	}, nil
 }

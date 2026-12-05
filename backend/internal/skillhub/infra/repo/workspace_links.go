@@ -17,11 +17,21 @@ func (r *Library) WorkspaceLink(ctx context.Context, id string) (port.WorkspaceL
 	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return port.WorkspaceLink{}, port.ErrNotFound
 	}
-	return port.WorkspaceLink{ID: string(row.ID), Directory: row.Directory, SkillID: row.SkillId, BaseDigest: row.BaseDigest}, err
+	return port.WorkspaceLink{
+		ID:         string(row.ID),
+		Directory:  row.Directory,
+		SkillID:    row.SkillId,
+		BaseDigest: row.BaseDigest,
+	}, err
 }
 
 func (r *Library) PutWorkspaceLink(ctx context.Context, link port.WorkspaceLink) error {
-	row := model.WorkspaceLink{ID: domain.WorkspaceLinkID(link.ID), Directory: link.Directory, SkillId: link.SkillID, BaseDigest: link.BaseDigest}
+	row := model.WorkspaceLink{
+		ID:         domain.WorkspaceLinkID(link.ID),
+		Directory:  link.Directory,
+		SkillId:    link.SkillID,
+		BaseDigest: link.BaseDigest,
+	}
 	return r.session(ctx).Clauses(clause.OnConflict{UpdateAll: true}).Create(&row).Error
 }
 
@@ -36,12 +46,22 @@ func (tx libraryTx) WorkspaceLinks() ([]port.WorkspaceLink, error) {
 	}
 	links := make([]port.WorkspaceLink, 0, len(rows))
 	for _, row := range rows {
-		links = append(links, port.WorkspaceLink{ID: string(row.ID), Directory: row.Directory, SkillID: row.SkillId, BaseDigest: row.BaseDigest})
+		links = append(links, port.WorkspaceLink{
+			ID:         string(row.ID),
+			Directory:  row.Directory,
+			SkillID:    row.SkillId,
+			BaseDigest: row.BaseDigest,
+		})
 	}
 	return links, nil
 }
 
 func (tx libraryTx) CreateWorkspaceLinkIfAbsent(link port.WorkspaceLink) error {
-	row := model.WorkspaceLink{ID: domain.WorkspaceLinkID(link.ID), Directory: link.Directory, SkillId: link.SkillID, BaseDigest: link.BaseDigest}
+	row := model.WorkspaceLink{
+		ID:         domain.WorkspaceLinkID(link.ID),
+		Directory:  link.Directory,
+		SkillId:    link.SkillID,
+		BaseDigest: link.BaseDigest,
+	}
 	return tx.db.Clauses(clause.OnConflict{DoNothing: true}).Create(&row).Error
 }

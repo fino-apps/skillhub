@@ -8,7 +8,11 @@ import (
 
 func TestMergeEntryUsesDefaultVersionContentDigest(t *testing.T) {
 	skill := model.SkillSnapshot{DefaultVersionId: "version"}
-	versions := []model.SkillVersionSnapshot{{ID: "version", CommitSha: "commit", ContentDigest: "digest"}}
+	versions := []model.SkillVersionSnapshot{{
+		ID:            "version",
+		CommitSha:     "commit",
+		ContentDigest: "digest",
+	}}
 	if got := mergeEntry(skill, versions).DefaultVersion; got != "digest" {
 		t.Fatalf("default version = %q, want content digest", got)
 	}

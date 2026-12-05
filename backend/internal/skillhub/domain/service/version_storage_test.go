@@ -49,11 +49,20 @@ func TestSaveDirectoryRestoresExistingSnapshot(t *testing.T) {
 	}
 	id := uuid.NewString()
 	store := existingVersionStore{tx: existingVersionTx{
-		skill:   model.SkillSnapshot{ID: model.SkillID(uuid.NewString()), DefaultVersionId: id},
-		version: model.SkillVersionSnapshot{ID: model.SkillVersionID(id), ContentDigest: digest},
+		skill: model.SkillSnapshot{
+			ID:               model.SkillID(uuid.NewString()),
+			DefaultVersionId: id,
+		},
+		version: model.SkillVersionSnapshot{
+			ID:            model.SkillVersionID(id),
+			ContentDigest: digest,
+		},
 	}}
 	for _, target := range []string{"", string(store.tx.skill.ID)} {
-		library := NewLibrary(LibraryDeps{Store: store, SnapshotDir: t.TempDir()})
+		library := NewLibrary(LibraryDeps{
+			Store:       store,
+			SnapshotDir: t.TempDir(),
+		})
 		version, created, err := library.saveDirectory(context.Background(), dir, target, Source{Kind: "folder"}, VersionInput{})
 		if err != nil || created || version.ID != store.tx.version.ID {
 			t.Fatalf("saveDirectory target=%q: version=%v created=%v err=%v", target, version.ID, created, err)

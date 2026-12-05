@@ -13,12 +13,19 @@ import (
 
 func TestClassifyGitHubUpdate(t *testing.T) {
 	version := func(id, digest string) model.SkillVersionSnapshot {
-		return model.SkillVersionSnapshot{ID: model.SkillVersionID(id), ContentDigest: digest}
+		return model.SkillVersionSnapshot{
+			ID:            model.SkillVersionID(id),
+			ContentDigest: digest,
+		}
 	}
 	good := func(v model.SkillVersionSnapshot) bool { return v.ID != "broken" }
 	for _, tc := range []struct {
-		name, digest, defaultID, state, matching string
-		versions                                 []model.SkillVersionSnapshot
+		name      string
+		digest    string
+		defaultID string
+		state     string
+		matching  string
+		versions  []model.SkillVersionSnapshot
 	}{
 		{"default matches", "a", "one", "current", "one", []model.SkillVersionSnapshot{version("one", "a")}},
 		{"history matches", "b", "one", "saved", "two", []model.SkillVersionSnapshot{version("one", "a"), version("two", "b")}},
@@ -43,7 +50,11 @@ func TestGitHubUpdateSettingsAndPolicy(t *testing.T) {
 	require.True(t, settings.Enabled)
 	require.EqualValues(t, 24, settings.IntervalHours)
 	require.ErrorIs(t, library.SetUpdateSettings(ctx, model.GitHubUpdateSettingsSnapshot{IntervalHours: 3}), ErrInvalid)
-	require.NoError(t, library.SetUpdateSettings(ctx, model.GitHubUpdateSettingsSnapshot{Enabled: false, IntervalHours: 168, AutoSave: true}))
+	require.NoError(t, library.SetUpdateSettings(ctx, model.GitHubUpdateSettingsSnapshot{
+		Enabled:       false,
+		IntervalHours: 168,
+		AutoSave:      true,
+	}))
 	settings, err = library.UpdateSettings(ctx)
 	require.NoError(t, err)
 	require.False(t, settings.Enabled)
@@ -52,7 +63,11 @@ func TestGitHubUpdateSettingsAndPolicy(t *testing.T) {
 
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\ndescription: Sample\n---\n"), 0600))
-	version, _, err := library.saveDirectory(ctx, dir, "", Source{Kind: "github", Repository: "https://github.com/example/repo", Ref: "release"}, VersionInput{})
+	version, _, err := library.saveDirectory(ctx, dir, "", Source{
+		Kind:       "github",
+		Repository: "https://github.com/example/repo",
+		Ref:        "release",
+	}, VersionInput{})
 	require.NoError(t, err)
 	status, err := library.UpdateStatus(ctx, version.SkillId)
 	require.NoError(t, err)
@@ -76,15 +91,27 @@ func TestSaveUpdateReusesContentAcrossCommits(t *testing.T) {
 	library := testSQLiteLibrary(t)
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\ndescription: Sample\n---\n"), 0600))
-	first, created, err := library.saveDirectory(ctx, dir, "", Source{Kind: "github", Repository: "https://github.com/example/repo", Commit: strings.Repeat("a", 40)}, VersionInput{})
+	first, created, err := library.saveDirectory(ctx, dir, "", Source{
+		Kind:       "github",
+		Repository: "https://github.com/example/repo",
+		Commit:     strings.Repeat("a", 40),
+	}, VersionInput{})
 	require.NoError(t, err)
 	require.True(t, created)
-	reused, created, err := library.saveDirectory(ctx, dir, first.SkillId, Source{Kind: "github", Commit: strings.Repeat("b", 40), DeduplicateContent: true}, VersionInput{})
+	reused, created, err := library.saveDirectory(ctx, dir, first.SkillId, Source{
+		Kind:               "github",
+		Commit:             strings.Repeat("b", 40),
+		DeduplicateContent: true,
+	}, VersionInput{})
 	require.NoError(t, err)
 	require.False(t, created)
 	require.Equal(t, first.ID, reused.ID)
 	require.NoError(t, os.WriteFile(library.snapshotPath(string(first.ID)), []byte("corrupt"), 0600))
-	reused, created, err = library.saveDirectory(ctx, dir, first.SkillId, Source{Kind: "github", Commit: strings.Repeat("b", 40), DeduplicateContent: true}, VersionInput{})
+	reused, created, err = library.saveDirectory(ctx, dir, first.SkillId, Source{
+		Kind:               "github",
+		Commit:             strings.Repeat("b", 40),
+		DeduplicateContent: true,
+	}, VersionInput{})
 	require.NoError(t, err)
 	require.False(t, created)
 	require.Equal(t, first.ID, reused.ID)
@@ -96,7 +123,10 @@ func TestGitHubUpdatePolicyBackupRestore(t *testing.T) {
 	source := testSQLiteLibrary(t)
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\ndescription: Sample\n---\n"), 0600))
-	version, _, err := source.saveDirectory(ctx, dir, "", Source{Kind: "github", Repository: "https://github.com/example/repo"}, VersionInput{})
+	version, _, err := source.saveDirectory(ctx, dir, "", Source{
+		Kind:       "github",
+		Repository: "https://github.com/example/repo",
+	}, VersionInput{})
 	require.NoError(t, err)
 	require.NoError(t, source.SetUpdateEntry(ctx, version.SkillId, "save", "release"))
 	backup, err := source.ExportBackup(ctx, true)
@@ -113,7 +143,11 @@ func TestGitHubUpdatePolicyBackupRestore(t *testing.T) {
 	require.NoError(t, target.SetUpdateEntry(ctx, version.SkillId, "off", "main"))
 	preview, err = target.PreviewBackupImport(ctx, backup)
 	require.NoError(t, err)
-	_, err = target.CommitBackupImport(ctx, preview.UploadID, []BackupChoice{{SkillID: version.SkillId, Action: "merge", TargetID: version.SkillId}})
+	_, err = target.CommitBackupImport(ctx, preview.UploadID, []BackupChoice{{
+		SkillID:  version.SkillId,
+		Action:   "merge",
+		TargetID: version.SkillId,
+	}})
 	require.NoError(t, err)
 	status, err = target.UpdateStatus(ctx, version.SkillId)
 	require.NoError(t, err)
@@ -121,7 +155,10 @@ func TestGitHubUpdatePolicyBackupRestore(t *testing.T) {
 	require.Equal(t, "main", status.Entry.SourceRef)
 	preview, err = target.PreviewBackupImport(ctx, backup)
 	require.NoError(t, err)
-	_, err = target.CommitBackupImport(ctx, preview.UploadID, []BackupChoice{{SkillID: version.SkillId, Action: "add"}})
+	_, err = target.CommitBackupImport(ctx, preview.UploadID, []BackupChoice{{
+		SkillID: version.SkillId,
+		Action:  "add",
+	}})
 	require.NoError(t, err)
 	rows, _, err := target.Skills(ctx, repo.SkillFilter{}, 100, "")
 	require.NoError(t, err)
@@ -143,14 +180,22 @@ func TestGitHubTrackedRefAndResolvedSaveError(t *testing.T) {
 	dir := t.TempDir()
 	manifest := filepath.Join(dir, "SKILL.md")
 	require.NoError(t, os.WriteFile(manifest, []byte("---\nname: sample\ndescription: Sample\n---\n"), 0600))
-	first, _, err := library.saveDirectory(ctx, dir, "", Source{Kind: "github", Repository: "https://github.com/example/repo", Ref: "release"}, VersionInput{})
+	first, _, err := library.saveDirectory(ctx, dir, "", Source{
+		Kind:       "github",
+		Repository: "https://github.com/example/repo",
+		Ref:        "release",
+	}, VersionInput{})
 	require.NoError(t, err)
 	entry, err := library.store.GitHubUpdateEntry(ctx, first.SkillId)
 	require.NoError(t, err, "tracking settings are stored at import, before the first status read")
 	require.Equal(t, "release", entry.SourceRef)
 
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "extra"), []byte("new"), 0600))
-	second, _, err := library.saveDirectory(ctx, dir, first.SkillId, Source{Kind: "github", Ref: "other", Commit: strings.Repeat("a", 40)}, VersionInput{MakeDefault: true})
+	second, _, err := library.saveDirectory(ctx, dir, first.SkillId, Source{
+		Kind:   "github",
+		Ref:    "other",
+		Commit: strings.Repeat("a", 40),
+	}, VersionInput{MakeDefault: true})
 	require.NoError(t, err)
 	entry.RepositoryUrl = "https://github.com/example/repo"
 	entry.CheckedRef = "release"
@@ -174,7 +219,11 @@ func TestLegacyBackupFreezesGitHubTrackedRef(t *testing.T) {
 	source := testSQLiteLibrary(t)
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\ndescription: Sample\n---\n"), 0600))
-	version, _, err := source.saveDirectory(ctx, dir, "", Source{Kind: "github", Repository: "https://github.com/example/repo", Ref: "release"}, VersionInput{})
+	version, _, err := source.saveDirectory(ctx, dir, "", Source{
+		Kind:       "github",
+		Repository: "https://github.com/example/repo",
+		Ref:        "release",
+	}, VersionInput{})
 	require.NoError(t, err)
 	data, err := source.ExportBackup(ctx, true)
 	require.NoError(t, err)

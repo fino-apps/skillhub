@@ -13,14 +13,23 @@ import (
 )
 
 type WorkspaceImportCandidate struct {
-	SkillID, Name, Source, MatchingVersionID, DefaultVersionID string
-	SameSource, SameName, SnapshotAvailable                    bool
-	VersionFingerprint                                         []string
+	SkillID            string
+	Name               string
+	Source             string
+	MatchingVersionID  string
+	DefaultVersionID   string
+	SameSource         bool
+	SameName           bool
+	SnapshotAvailable  bool
+	VersionFingerprint []string
 }
 
 type WorkspaceImportPreview struct {
-	Name, Directory, Digest, Revision string
-	Candidates                        []WorkspaceImportCandidate
+	Name       string
+	Directory  string
+	Digest     string
+	Revision   string
+	Candidates []WorkspaceImportCandidate
 }
 
 func (s *Library) PreviewWorkspaceImport(ctx context.Context, path string) (WorkspaceImportPreview, error) {
@@ -57,11 +66,21 @@ func (s *Library) previewWorkspaceImport(ctx context.Context, path string) (Work
 	bySkill := versionsBySkill(data.Versions)
 	aliases := sourceAliasesBySkill(data.Aliases)
 	source := sourceKey("folder", dir)
-	preview := WorkspaceImportPreview{Name: manifest.Name, Directory: dir, Digest: digest}
+	preview := WorkspaceImportPreview{
+		Name:      manifest.Name,
+		Directory: dir,
+		Digest:    digest,
+	}
 	for _, skill := range data.Skills {
 		id := string(skill.ID)
-		candidate := WorkspaceImportCandidate{SkillID: id, Name: skill.Name, Source: mergeEntry(skill, bySkill[id]).Source, DefaultVersionID: skill.DefaultVersionId,
-			SameSource: skill.SourceKey == source || slices.Contains(aliases[id], source), SameName: strings.EqualFold(strings.TrimSpace(skill.Name), strings.TrimSpace(manifest.Name))}
+		candidate := WorkspaceImportCandidate{
+			SkillID:          id,
+			Name:             skill.Name,
+			Source:           mergeEntry(skill, bySkill[id]).Source,
+			DefaultVersionID: skill.DefaultVersionId,
+			SameSource:       skill.SourceKey == source || slices.Contains(aliases[id], source),
+			SameName:         strings.EqualFold(strings.TrimSpace(skill.Name), strings.TrimSpace(manifest.Name)),
+		}
 		for _, version := range bySkill[id] {
 			candidate.VersionFingerprint = append(candidate.VersionFingerprint, string(version.ID)+":"+version.ContentDigest)
 			if version.ContentDigest == digest {
@@ -82,7 +101,9 @@ func (s *Library) previewWorkspaceImport(ctx context.Context, path string) (Work
 		slices.Sort(candidate.VersionFingerprint)
 		preview.Candidates = append(preview.Candidates, candidate)
 	}
-	slices.SortFunc(preview.Candidates, func(a, b WorkspaceImportCandidate) int { return strings.Compare(a.SkillID, b.SkillID) })
+	slices.SortFunc(preview.Candidates, func(a, b WorkspaceImportCandidate) int {
+		return strings.Compare(a.SkillID, b.SkillID)
+	})
 	payload, err := json.Marshal(preview)
 	if err != nil {
 		return WorkspaceImportPreview{}, err
@@ -122,7 +143,9 @@ func (s *Library) CommitWorkspaceImport(ctx context.Context, path, digest, revis
 			}
 		}
 	case "version":
-		index := slices.IndexFunc(preview.Candidates, func(candidate WorkspaceImportCandidate) bool { return candidate.SkillID == target })
+		index := slices.IndexFunc(preview.Candidates, func(candidate WorkspaceImportCandidate) bool {
+			return candidate.SkillID == target
+		})
 		if target == "" || index < 0 {
 			return model.SkillVersionSnapshot{}, false, ErrInvalid
 		}
@@ -158,5 +181,8 @@ func (s *Library) CommitWorkspaceImport(ctx context.Context, path, digest, revis
 	default:
 		return model.SkillVersionSnapshot{}, false, ErrInvalid
 	}
-	return s.saveDirectoryLocked(ctx, preview.Directory, target, Source{Kind: "folder"}, VersionInput{ExpectedDigest: digest, Project: project})
+	return s.saveDirectoryLocked(ctx, preview.Directory, target, Source{Kind: "folder"}, VersionInput{
+		ExpectedDigest: digest,
+		Project:        project,
+	})
 }

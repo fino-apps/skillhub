@@ -25,15 +25,51 @@ func UserWorkspaces(sharedOnly bool) ([]UserWorkspace, error) {
 
 func scanUserWorkspaces(home string, sharedOnly bool) []UserWorkspace {
 	items := []UserWorkspace{
-		{ID: "user-agents", Name: "共享技能", Path: filepath.Join(home, ".agents", "skills")},
-		{ID: "user-codex", Name: "Codex", Path: filepath.Join(home, ".codex", "skills")},
-		{ID: "user-claude", Name: "Claude Code", Path: filepath.Join(home, ".claude", "skills")},
-		{ID: "user-cursor", Name: "Cursor", Path: filepath.Join(home, ".cursor", "skills")},
-		{ID: "user-copilot", Name: "GitHub Copilot", Path: filepath.Join(home, ".copilot", "skills")},
-		{ID: "user-opencode", Name: "OpenCode", Path: filepath.Join(home, ".config", "opencode", "skills")},
-		{ID: "user-codebuddy", Name: "CodeBuddy", Path: filepath.Join(home, ".codebuddy", "skills")},
-		{ID: "user-junie", Name: "Junie", Path: filepath.Join(home, ".junie", "skills")},
-		{ID: "user-pi", Name: "Pi", Path: filepath.Join(home, ".pi", "agent", "skills")},
+		{
+			ID:   "user-agents",
+			Name: "共享技能",
+			Path: filepath.Join(home, ".agents", "skills"),
+		},
+		{
+			ID:   "user-codex",
+			Name: "Codex",
+			Path: filepath.Join(home, ".codex", "skills"),
+		},
+		{
+			ID:   "user-claude",
+			Name: "Claude Code",
+			Path: filepath.Join(home, ".claude", "skills"),
+		},
+		{
+			ID:   "user-cursor",
+			Name: "Cursor",
+			Path: filepath.Join(home, ".cursor", "skills"),
+		},
+		{
+			ID:   "user-copilot",
+			Name: "GitHub Copilot",
+			Path: filepath.Join(home, ".copilot", "skills"),
+		},
+		{
+			ID:   "user-opencode",
+			Name: "OpenCode",
+			Path: filepath.Join(home, ".config", "opencode", "skills"),
+		},
+		{
+			ID:   "user-codebuddy",
+			Name: "CodeBuddy",
+			Path: filepath.Join(home, ".codebuddy", "skills"),
+		},
+		{
+			ID:   "user-junie",
+			Name: "Junie",
+			Path: filepath.Join(home, ".junie", "skills"),
+		},
+		{
+			ID:   "user-pi",
+			Name: "Pi",
+			Path: filepath.Join(home, ".pi", "agent", "skills"),
+		},
 	}
 	if sharedOnly {
 		items = items[:1]

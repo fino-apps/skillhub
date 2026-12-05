@@ -16,9 +16,11 @@ import (
 )
 
 type VersionMergeSummary struct {
-	Added, Restored, Skipped int32
-	Revision                 string
-	Changes                  []VersionMergeChange
+	Added    int32
+	Restored int32
+	Skipped  int32
+	Revision string
+	Changes  []VersionMergeChange
 }
 
 type VersionMergeChange struct {
@@ -78,7 +80,10 @@ func planVersionMerge(incoming, current []model.SkillVersionSnapshot, defaultID 
 		key := matchVersionKey(row)
 		if options, relevant := matches[key]; relevant {
 			usable := currentUsable(row)
-			matches[key] = append(options, match{target: mergeTarget{ID: row.ID}, usable: usable})
+			matches[key] = append(options, match{
+				target: mergeTarget{ID: row.ID},
+				usable: usable,
+			})
 			plan.targetSnapshots[row.ID] = usable
 		}
 	}
@@ -86,10 +91,19 @@ func planVersionMerge(incoming, current []model.SkillVersionSnapshot, defaultID 
 	for _, row := range incoming {
 		key := matchVersionKey(row)
 		options := matches[key]
-		step := versionMergeStep{Source: row, SourceUsable: incomingUsable(row)}
+		step := versionMergeStep{
+			Source:       row,
+			SourceUsable: incomingUsable(row),
+		}
 		if len(options) == 0 {
 			step.Add = true
-			matches[key] = []match{{target: mergeTarget{ID: row.ID, Imported: true}, usable: step.SourceUsable}}
+			matches[key] = []match{{
+				target: mergeTarget{
+					ID:       row.ID,
+					Imported: true,
+				},
+				usable: step.SourceUsable,
+			}}
 			plan.summary.Added++
 			plan.steps = append(plan.steps, step)
 			continue
@@ -128,7 +142,10 @@ func (p versionMergePlan) details(source model.SkillSnapshot) VersionMergeSummar
 	summary := p.summary
 	sourceLocation := mergeEntry(source, nil).Source
 	for _, step := range p.steps {
-		change := VersionMergeChange{Version: step.Source, Action: "skip"}
+		change := VersionMergeChange{
+			Version: step.Source,
+			Action:  "skip",
+		}
 		change.Source = cmp.Or(step.Source.UpstreamRepository, sourceLocation)
 		if step.Source.UpstreamPath != "" {
 			change.Source += " · " + step.Source.UpstreamPath
@@ -196,13 +213,17 @@ func preserveVersionOrigin(version *model.SkillVersionSnapshot, source model.Ski
 func (p versionMergePlan) revision(source, target model.SkillSnapshot, current []model.SkillVersionSnapshot) (string, error) {
 	hash := sha256.New()
 	input := struct {
-		Source, Target  model.SkillSnapshot
+		Source          model.SkillSnapshot
+		Target          model.SkillSnapshot
 		CurrentVersions []model.SkillVersionSnapshot
 		TargetSnapshots map[model.SkillVersionID]bool
 		Steps           []versionMergeStep
 	}{
-		Source: source, Target: target, CurrentVersions: current,
-		TargetSnapshots: p.targetSnapshots, Steps: p.steps,
+		Source:          source,
+		Target:          target,
+		CurrentVersions: current,
+		TargetSnapshots: p.targetSnapshots,
+		Steps:           p.steps,
 	}
 	if err := json.NewEncoder(hash).Encode(input); err != nil {
 		return "", err

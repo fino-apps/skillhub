@@ -15,10 +15,14 @@ import (
 )
 
 type Source struct {
-	Kind, Repository, Path, Ref, Commit string
-	InitialMetadata                     Metadata
-	CreateSeparate                      bool
-	DeduplicateContent                  bool
+	Kind               string
+	Repository         string
+	Path               string
+	Ref                string
+	Commit             string
+	InitialMetadata    Metadata
+	CreateSeparate     bool
+	DeduplicateContent bool
 }
 
 func sourceKey(kind, value string) string {
@@ -26,9 +30,10 @@ func sourceKey(kind, value string) string {
 }
 
 type VersionInput struct {
-	Notes, ExpectedDigest string
-	MakeDefault           bool
-	Project               ContributionProject
+	Notes          string
+	ExpectedDigest string
+	MakeDefault    bool
+	Project        ContributionProject
 }
 
 func (s *Library) saveDirectory(ctx context.Context, dir, target string, source Source, input VersionInput) (model.SkillVersionSnapshot, bool, error) {
@@ -103,10 +108,22 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 				return err
 			}
 			metadata := source.InitialMetadata
-			skill = model.SkillSnapshot{ID: model.SkillID(id.String()), Name: manifest.Name, Description: manifest.Description,
-				SourceKey: key, ImportKind: source.Kind, RepositoryUrl: source.Repository, RepositoryPath: source.Path,
-				Category: metadata.Category, Purpose: metadata.Purpose, Notes: metadata.Notes,
-				UpstreamName: metadata.UpstreamName, UpstreamUrl: cmp.Or(metadata.UpstreamURL, source.Repository), CreateTime: now, UpdateTime: now}
+			skill = model.SkillSnapshot{
+				ID:             model.SkillID(id.String()),
+				Name:           manifest.Name,
+				Description:    manifest.Description,
+				SourceKey:      key,
+				ImportKind:     source.Kind,
+				RepositoryUrl:  source.Repository,
+				RepositoryPath: source.Path,
+				Category:       metadata.Category,
+				Purpose:        metadata.Purpose,
+				Notes:          metadata.Notes,
+				UpstreamName:   metadata.UpstreamName,
+				UpstreamUrl:    cmp.Or(metadata.UpstreamURL, source.Repository),
+				CreateTime:     now,
+				UpdateTime:     now,
+			}
 			if source.Kind == "folder" {
 				skill.LocalPath = dir
 			}
@@ -114,7 +131,11 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 				return err
 			}
 			if source.Kind == "github" && source.Repository != "" {
-				policy := repo.GitHubUpdatePolicy{SkillID: string(skill.ID), Policy: "follow", SourceRef: normalizeUpdateRef(source.Ref)}
+				policy := repo.GitHubUpdatePolicy{
+					SkillID:   string(skill.ID),
+					Policy:    "follow",
+					SourceRef: normalizeUpdateRef(source.Ref),
+				}
 				if err := tx.CreateGitHubUpdatePolicy(policy); err != nil {
 					return err
 				}
@@ -162,9 +183,18 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 			if err != nil {
 				return err
 			}
-			version = model.SkillVersionSnapshot{ID: model.SkillVersionID(id.String()), SkillId: string(skill.ID),
-				Name: manifest.Name, Description: manifest.Description, Notes: input.Notes, ContentDigest: digest,
-				SourceRef: source.Ref, CommitSha: source.Commit, CreateTime: now, UpdateTime: now}
+			version = model.SkillVersionSnapshot{
+				ID:            model.SkillVersionID(id.String()),
+				SkillId:       string(skill.ID),
+				Name:          manifest.Name,
+				Description:   manifest.Description,
+				Notes:         input.Notes,
+				ContentDigest: digest,
+				SourceRef:     source.Ref,
+				CommitSha:     source.Commit,
+				CreateTime:    now,
+				UpdateTime:    now,
+			}
 			savedFile = s.snapshotPath(string(version.ID))
 			if err := os.WriteFile(savedFile, data, 0600); err != nil {
 				return err
@@ -204,7 +234,9 @@ func (s *Library) writeSnapshot(id string, data []byte) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = os.Remove(temporary.Name()) }()
+	defer func() {
+		_ = os.Remove(temporary.Name())
+	}()
 	_, err = temporary.Write(data)
 	if err = errors.Join(err, temporary.Close()); err != nil {
 		return err

@@ -49,7 +49,9 @@ func (e *InvalidBackupSnapshot) Error() string {
 	return fmt.Sprintf("版本 %s 的快照无效，请先修复", e.VersionID)
 }
 
-func (e *InvalidBackupSnapshot) Unwrap() error { return ErrInvalid }
+func (e *InvalidBackupSnapshot) Unwrap() error {
+	return ErrInvalid
+}
 
 func backupSnapshotName(id model.SkillVersionID) string {
 	return "snapshots/" + string(id) + ".zip"
@@ -85,7 +87,11 @@ func (s *Library) ExportBackup(ctx context.Context, includeLinks bool) ([]byte, 
 			return tooLarge
 		}
 		remaining -= size
-		entry, err := archive.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Store, Modified: exportedAt})
+		entry, err := archive.CreateHeader(&zip.FileHeader{
+			Name:     name,
+			Method:   zip.Store,
+			Modified: exportedAt,
+		})
 		if err != nil {
 			return err
 		}
@@ -152,7 +158,9 @@ func readBackupFile(file *zip.File) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = input.Close() }()
+	defer func() {
+		_ = input.Close()
+	}()
 	return io.ReadAll(input)
 }
 
@@ -176,7 +184,10 @@ func parseBackupArchive(input io.ReaderAt, size int64) (backupArchive, error) {
 	if err := manifest.validate(files); err != nil {
 		return backupArchive{}, invalid(err)
 	}
-	return backupArchive{backupManifest: manifest, files: files}, nil
+	return backupArchive{
+		backupManifest: manifest,
+		files:          files,
+	}, nil
 }
 
 func (m backupManifest) validate(files map[string]*zip.File) error {

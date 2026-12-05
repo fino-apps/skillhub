@@ -21,7 +21,10 @@ func rememberSource(tx repo.LibraryTx, skillID, key string, allowExisting bool) 
 	owner, err := tx.SkillBySource(key)
 	switch {
 	case errors.Is(err, repo.ErrNotFound):
-		return tx.CreateSourceAlias(repo.SourceAlias{SkillID: skillID, SourceKey: key})
+		return tx.CreateSourceAlias(repo.SourceAlias{
+			SkillID:   skillID,
+			SourceKey: key,
+		})
 	case err != nil:
 		return err
 	case !allowExisting && string(owner.ID) != skillID:

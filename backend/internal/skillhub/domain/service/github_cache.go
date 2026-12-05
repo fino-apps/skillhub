@@ -32,7 +32,10 @@ type gitCache struct {
 }
 
 type GitCacheStats struct {
-	Hits, Misses, Evictions, Fetches uint64
+	Hits      uint64
+	Misses    uint64
+	Evictions uint64
+	Fetches   uint64
 }
 
 func (s *Library) GitCacheStats() GitCacheStats {
@@ -41,7 +44,9 @@ func (s *Library) GitCacheStats() GitCacheStats {
 	return s.gitCache.stats
 }
 
-func cacheKey(repository, commit string) string { return repository + "\x00" + commit }
+func cacheKey(repository, commit string) string {
+	return repository + "\x00" + commit
+}
 
 func directorySize(dir string) (int64, error) {
 	var size int64
@@ -78,7 +83,12 @@ func (c *gitCache) put(key, dir string, cleanup func()) {
 		cleanup()
 		return
 	}
-	entry := &gitCacheEntry{dir: dir, cleanup: cleanup, size: size, used: time.Now()}
+	entry := &gitCacheEntry{
+		dir:     dir,
+		cleanup: cleanup,
+		size:    size,
+		used:    time.Now(),
+	}
 	c.entries[key] = entry
 	c.schedule(key, entry)
 	removed := c.trim()

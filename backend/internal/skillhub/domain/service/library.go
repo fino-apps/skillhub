@@ -22,20 +22,24 @@ var (
 )
 
 type Library struct {
-	store                       repo.Library
-	snapshots, uploads, exports string
-	pickDirectory               func(context.Context) (string, error)
-	writes                      sync.Mutex
-	commits                     sync.Mutex
-	updateMu                    sync.Mutex
-	updateChecksMu              sync.Mutex
-	updateInFlight              map[string]chan struct{}
-	updateSlots                 chan struct{}
-	updateRequests              chan struct{}
-	gitCache                    gitCache
+	store          repo.Library
+	snapshots      string
+	uploads        string
+	exports        string
+	pickDirectory  func(context.Context) (string, error)
+	writes         sync.Mutex
+	commits        sync.Mutex
+	updateMu       sync.Mutex
+	updateChecksMu sync.Mutex
+	updateInFlight map[string]chan struct{}
+	updateSlots    chan struct{}
+	updateRequests chan struct{}
+	gitCache       gitCache
 }
 
-func (s *Library) Close() { s.gitCache.close() }
+func (s *Library) Close() {
+	s.gitCache.close()
+}
 
 type LibraryDeps struct {
 	Store         repo.Library
@@ -138,14 +142,21 @@ func (s *Library) Facets(ctx context.Context) (repo.Facets, error) {
 }
 
 type Metadata struct {
-	Category, Purpose, Notes, UpstreamName, UpstreamURL string
-	Tags                                                []string
+	Category     string
+	Purpose      string
+	Notes        string
+	UpstreamName string
+	UpstreamURL  string
+	Tags         []string
 }
 
 type MetadataChange struct {
-	SkillID, Revision   string
-	Category, Purpose   *string
-	AddTags, RemoveTags []string
+	SkillID    string
+	Revision   string
+	Category   *string
+	Purpose    *string
+	AddTags    []string
+	RemoveTags []string
 }
 
 func normalizeTags(values []string) ([]string, error) {

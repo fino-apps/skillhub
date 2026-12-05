@@ -20,7 +20,9 @@ func TestRemoveAbandonedGitTemps(t *testing.T) {
 		require.NoError(t, os.Mkdir(dir, 0700))
 		lock, err := os.OpenFile(filepath.Join(dir, "owner.lock"), os.O_CREATE|os.O_RDWR, 0600)
 		require.NoError(t, err)
-		t.Cleanup(func() { _ = lock.Close() })
+		t.Cleanup(func() {
+			_ = lock.Close()
+		})
 		return dir, lock
 	}
 	stale, _ := makeDir("stale")

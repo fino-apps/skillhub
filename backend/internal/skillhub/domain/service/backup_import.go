@@ -19,8 +19,11 @@ import (
 const stagedBackupName = "backup.zip"
 
 type MergeSkillEntry struct {
-	ID, Name, Source, DefaultVersion string
-	VersionCount                     int32
+	ID             string
+	Name           string
+	Source         string
+	DefaultVersion string
+	VersionCount   int32
 }
 
 type BackupMergeCandidate struct {
@@ -41,12 +44,16 @@ type BackupPreview struct {
 }
 
 type BackupChoice struct {
-	SkillID, Action, TargetID string
+	SkillID  string
+	Action   string
+	TargetID string
 }
 
 type BackupCommitResult struct {
-	Added, Merged, Skipped int32
-	Versions               VersionMergeSummary
+	Added    int32
+	Merged   int32
+	Skipped  int32
+	Versions VersionMergeSummary
 }
 
 func versionsBySkill(versions []model.SkillVersionSnapshot) map[string][]model.SkillVersionSnapshot {
@@ -58,7 +65,12 @@ func versionsBySkill(versions []model.SkillVersionSnapshot) map[string][]model.S
 }
 
 func mergeEntry(skill model.SkillSnapshot, versions []model.SkillVersionSnapshot) MergeSkillEntry {
-	entry := MergeSkillEntry{ID: string(skill.ID), Name: skill.Name, Source: skill.ImportKind, VersionCount: safecount.Int32(int64(len(versions)))}
+	entry := MergeSkillEntry{
+		ID:           string(skill.ID),
+		Name:         skill.Name,
+		Source:       skill.ImportKind,
+		VersionCount: safecount.Int32(int64(len(versions))),
+	}
 	switch {
 	case skill.RepositoryUrl != "":
 		entry.Source = skill.RepositoryUrl
@@ -183,7 +195,10 @@ func (s *Library) previewBackup(ctx context.Context, backup backupArchive) (Back
 		sort.Strings(candidates)
 		for _, id := range candidates {
 			plan := planVersionMerge(versions, currentVersions[id], defaults[id], backup.hasSnapshot, currentUsable)
-			item.Candidates = append(item.Candidates, BackupMergeCandidate{TargetID: id, Summary: plan.summary})
+			item.Candidates = append(item.Candidates, BackupMergeCandidate{
+				TargetID: id,
+				Summary:  plan.summary,
+			})
 		}
 		result.Items = append(result.Items, item)
 	}
@@ -231,8 +246,12 @@ func (s *Library) PreviewBackupMerge(ctx context.Context, uploadID, sourceID, ta
 	if err != nil {
 		return summary, err
 	}
-	defer func() { _ = file.Close() }()
-	sourceIndex := slices.IndexFunc(backup.Skills, func(skill model.SkillSnapshot) bool { return string(skill.ID) == sourceID })
+	defer func() {
+		_ = file.Close()
+	}()
+	sourceIndex := slices.IndexFunc(backup.Skills, func(skill model.SkillSnapshot) bool {
+		return string(skill.ID) == sourceID
+	})
 	if sourceIndex < 0 {
 		return summary, repo.ErrNotFound
 	}

@@ -36,12 +36,16 @@ func ReadWorkspaceContent(directory, path string) (WorkspaceContent, error) {
 	if err != nil {
 		return result, err
 	}
-	defer func() { _ = root.Close() }()
+	defer func() {
+		_ = root.Close()
+	}()
 	file, err := root.Open(path)
 	if err != nil {
 		return result, err
 	}
-	defer func() { _ = file.Close() }()
+	defer func() {
+		_ = file.Close()
+	}()
 	info, err := file.Stat()
 	if err != nil {
 		return result, err

@@ -9,8 +9,11 @@ import (
 func TestAccessLogAllowedOrigin(t *testing.T) {
 	const tailscaleURL = "http://100.118.125.84:30082"
 	for _, tc := range []struct {
-		name, configuredURL, requestURL, origin string
-		want                                    int
+		name          string
+		configuredURL string
+		requestURL    string
+		origin        string
+		want          int
 	}{
 		{"loopback", "", "http://127.0.0.1:8082", "http://127.0.0.1:8082", http.StatusNoContent},
 		{"unconfigured remote", "", tailscaleURL, "", http.StatusForbidden},

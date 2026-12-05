@@ -23,8 +23,12 @@ type GitHubCheckoutError struct {
 	Err   error
 }
 
-func (e *GitHubCheckoutError) Error() string { return "GitHub " + e.Stage + ": " + e.Err.Error() }
-func (e *GitHubCheckoutError) Unwrap() error { return e.Err }
+func (e *GitHubCheckoutError) Error() string {
+	return "GitHub " + e.Stage + ": " + e.Err.Error()
+}
+func (e *GitHubCheckoutError) Unwrap() error {
+	return e.Err
+}
 
 func gitFailureHint(err error) string {
 	output := strings.ToLower(err.Error())
@@ -105,7 +109,11 @@ func checkoutRepository(ctx context.Context, repository, ref string, paths []str
 			if ctx.Err() != nil {
 				return "", "", nil, ctx.Err()
 			}
-			return "", "", nil, &GitHubCheckoutError{Stage: step.stage, Hint: gitFailureHint(err), Err: err}
+			return "", "", nil, &GitHubCheckoutError{
+				Stage: step.stage,
+				Hint:  gitFailureHint(err),
+				Err:   err,
+			}
 		}
 	}
 	if manifestsOnly {
@@ -215,7 +223,9 @@ func Within(dir, path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	defer func() { _ = root.Close() }()
+	defer func() {
+		_ = root.Close()
+	}()
 	info, err := root.Stat(path)
 	if err != nil {
 		return "", err

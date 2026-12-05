@@ -83,7 +83,10 @@ func classifyGitHubUpdate(digest, defaultID string, versions []model.SkillVersio
 		if isDefault {
 			defaultKnown = valid
 			if valid && matches {
-				return GitHubUpdate{State: "current", MatchingVersion: defaultID}
+				return GitHubUpdate{
+					State:           "current",
+					MatchingVersion: defaultID,
+				}
 			}
 		}
 		if valid && matches {
@@ -94,7 +97,10 @@ func classifyGitHubUpdate(digest, defaultID string, versions []model.SkillVersio
 		return GitHubUpdate{State: "unknown"}
 	}
 	if matching != "" {
-		return GitHubUpdate{State: "saved", MatchingVersion: matching}
+		return GitHubUpdate{
+			State:           "saved",
+			MatchingVersion: matching,
+		}
 	}
 	if unknown {
 		return GitHubUpdate{State: "unknown"}

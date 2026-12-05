@@ -34,7 +34,10 @@ func TestSkillImportsRejectOnlyPointersInSelectedDirectory(t *testing.T) {
 
 	archive, _, err := Archive(skill)
 	require.NoError(t, err)
-	library = NewLibrary(LibraryDeps{SnapshotDir: t.TempDir(), UploadDir: t.TempDir()})
+	library = NewLibrary(LibraryDeps{
+		SnapshotDir: t.TempDir(),
+		UploadDir:   t.TempDir(),
+	})
 	upload, err := library.StageArchive(archive)
 	require.NoError(t, err)
 	result, err := library.ImportArchive(context.Background(), upload.ID, "", []string{upload.Items[0].Path}, ArchiveImportOptions{})
@@ -67,7 +70,10 @@ func TestScanReportsPointerManifestAlongsideValidSkill(t *testing.T) {
 
 	archive, _, err := Archive(root)
 	require.NoError(t, err)
-	library := NewLibrary(LibraryDeps{SnapshotDir: t.TempDir(), UploadDir: t.TempDir()})
+	library := NewLibrary(LibraryDeps{
+		SnapshotDir: t.TempDir(),
+		UploadDir:   t.TempDir(),
+	})
 	upload, err := library.StageArchive(archive)
 	require.NoError(t, err)
 	require.Len(t, upload.Items, 2)

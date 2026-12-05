@@ -10,8 +10,15 @@ import (
 
 func TestImportMetadataValidation(t *testing.T) {
 	metadata := &pb.ImportMetadata{Category: strings.Repeat("x", 129)}
-	github := &pb.ImportSkillRequest{SkillPaths: []string{"skill"}, Metadata: metadata}
-	upload := &pb.CommitUploadRequest{UploadId: "01900000-0000-7000-8000-000000000001", SkillPaths: []string{"skill"}, Metadata: metadata}
+	github := &pb.ImportSkillRequest{
+		SkillPaths: []string{"skill"},
+		Metadata:   metadata,
+	}
+	upload := &pb.CommitUploadRequest{
+		UploadId:   "01900000-0000-7000-8000-000000000001",
+		SkillPaths: []string{"skill"},
+		Metadata:   metadata,
+	}
 	require.Error(t, validateImportSkillRequest(github))
 	require.Error(t, validateCommitUploadRequest(upload))
 	metadata.Category = "Docs"

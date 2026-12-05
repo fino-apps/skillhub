@@ -14,9 +14,14 @@ import (
 
 func TestInitializeGitHubUpdateEntriesPreservesExistingPolicy(t *testing.T) {
 	ctx := t.Context()
-	provider, err := db.NewWithConfig(&db.Config{Driver: db.SqliteDriver, DSN: filepath.Join(t.TempDir(), "migration.db")})
+	provider, err := db.NewWithConfig(&db.Config{
+		Driver: db.SqliteDriver,
+		DSN:    filepath.Join(t.TempDir(), "migration.db"),
+	})
 	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, provider.Close()) })
+	t.Cleanup(func() {
+		require.NoError(t, provider.Close())
+	})
 	session := provider.NewSession(ctx)
 	require.NoError(t, session.AutoMigrate(&model.Skill{}, &model.SkillVersion{}, &model.GitHubUpdateEntry{}))
 	const firstID = "018f0000-0000-7000-8000-000000000001"
@@ -24,10 +29,28 @@ func TestInitializeGitHubUpdateEntriesPreservesExistingPolicy(t *testing.T) {
 	const versionID = "018f0000-0000-7000-8000-000000000003"
 	now := core.Now()
 	for _, id := range []string{firstID, secondID} {
-		require.NoError(t, session.Create(&model.Skill{ID: domain.SkillID(id), Name: "sample", RepositoryUrl: "https://github.com/example/repo", DefaultVersionId: versionID, CreateTime: now, UpdateTime: now}).Error)
+		require.NoError(t, session.Create(&model.Skill{
+			ID:               domain.SkillID(id),
+			Name:             "sample",
+			RepositoryUrl:    "https://github.com/example/repo",
+			DefaultVersionId: versionID,
+			CreateTime:       now,
+			UpdateTime:       now,
+		}).Error)
 	}
-	require.NoError(t, session.Create(&model.SkillVersion{ID: domain.SkillVersionID(versionID), SkillId: firstID, Name: "sample", SourceRef: strings.Repeat("A", 40), CreateTime: now, UpdateTime: now}).Error)
-	require.NoError(t, session.Create(&model.GitHubUpdateEntry{ID: domain.GitHubUpdateEntryID(secondID), Policy: "off", SourceRef: "pinned"}).Error)
+	require.NoError(t, session.Create(&model.SkillVersion{
+		ID:         domain.SkillVersionID(versionID),
+		SkillId:    firstID,
+		Name:       "sample",
+		SourceRef:  strings.Repeat("A", 40),
+		CreateTime: now,
+		UpdateTime: now,
+	}).Error)
+	require.NoError(t, session.Create(&model.GitHubUpdateEntry{
+		ID:        domain.GitHubUpdateEntryID(secondID),
+		Policy:    "off",
+		SourceRef: "pinned",
+	}).Error)
 	store := NewLibrary(LibraryDeps{DB: provider})
 	require.NoError(t, store.InitializeGitHubUpdateEntries(ctx))
 	require.NoError(t, store.InitializeGitHubUpdateEntries(ctx))

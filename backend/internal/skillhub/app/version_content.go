@@ -7,9 +7,17 @@ import (
 
 func (s skillhubServer) versionView(row model.SkillVersionSnapshot) *pb.VersionView {
 	return &pb.VersionView{
-		Id: string(row.ID), SkillId: row.SkillId, Name: row.Name, Notes: row.Notes,
-		SourceRef: row.SourceRef, CommitSha: row.CommitSha, ContentDigest: row.ContentDigest,
-		Available: s.library.Available(row), CreateTime: row.CreateTime,
-		UpstreamCommit: row.UpstreamCommit, UpstreamRepository: row.UpstreamRepository, UpstreamPath: row.UpstreamPath,
+		Id:                 string(row.ID),
+		SkillId:            row.SkillId,
+		Name:               row.Name,
+		Notes:              row.Notes,
+		SourceRef:          row.SourceRef,
+		CommitSha:          row.CommitSha,
+		ContentDigest:      row.ContentDigest,
+		Available:          s.library.Available(row),
+		CreateTime:         row.CreateTime,
+		UpstreamCommit:     row.UpstreamCommit,
+		UpstreamRepository: row.UpstreamRepository,
+		UpstreamPath:       row.UpstreamPath,
 	}
 }

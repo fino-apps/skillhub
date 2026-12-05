@@ -13,7 +13,11 @@ func TestUploadIdenticalVersionOrSeparateSkill(t *testing.T) {
 	library := testSQLiteLibrary(t)
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\ndescription: Sample\n---\n"), 0600))
-	original, _, err := library.saveDirectory(t.Context(), dir, "", Source{Kind: "github", Repository: "https://github.com/example/repo", Commit: strings.Repeat("a", 40)}, VersionInput{})
+	original, _, err := library.saveDirectory(t.Context(), dir, "", Source{
+		Kind:       "github",
+		Repository: "https://github.com/example/repo",
+		Commit:     strings.Repeat("a", 40),
+	}, VersionInput{})
 	require.NoError(t, err)
 	archive, _, err := Archive(dir)
 	require.NoError(t, err)

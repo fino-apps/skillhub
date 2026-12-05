@@ -23,11 +23,12 @@ type VersionContents struct {
 }
 
 type FilePreview struct {
-	Text             string
-	Size             int32
-	Binary, TooLarge bool
-	ImageData        []byte
-	ImageType        string
+	Text      string
+	Size      int32
+	Binary    bool
+	TooLarge  bool
+	ImageData []byte
+	ImageType string
 }
 
 func (p *FilePreview) setContent(data []byte) {
@@ -96,7 +97,9 @@ func (s *Library) VersionFile(ctx context.Context, skill, id, path string) (File
 		if err != nil {
 			return FilePreview{}, err
 		}
-		defer func() { _ = r.Close() }()
+		defer func() {
+			_ = r.Close()
+		}()
 		data, err := io.ReadAll(io.LimitReader(r, PreviewLimit+1))
 		if err != nil {
 			return FilePreview{}, err

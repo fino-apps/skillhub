@@ -68,7 +68,11 @@ func (r *Library) InitializeGitHubUpdateEntries(ctx context.Context) error {
 					ref = strings.ToLower(ref)
 				}
 			}
-			entry := model.GitHubUpdateEntry{ID: domain.GitHubUpdateEntryID(source.ID), Policy: "follow", SourceRef: ref}
+			entry := model.GitHubUpdateEntry{
+				ID:        domain.GitHubUpdateEntryID(source.ID),
+				Policy:    "follow",
+				SourceRef: ref,
+			}
 			if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&entry).Error; err != nil {
 				return err
 			}

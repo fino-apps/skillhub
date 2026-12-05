@@ -10,7 +10,9 @@ import (
 var lfsOID = regexp.MustCompile(`(?m)^oid sha256:[0-9a-f]{64}\r?$`)
 var lfsSize = regexp.MustCompile(`(?m)^size [0-9]+\r?$`)
 
-type LFSPointerError struct{ Path string }
+type LFSPointerError struct {
+	Path string
+}
 
 func (e *LFSPointerError) Error() string {
 	return "技能文件 " + e.Path + " 是 Git LFS 指针，请获取完整文件后重试"
@@ -31,7 +33,9 @@ func checkSkillFiles(dir string) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = root.Close() }()
+	defer func() {
+		_ = root.Close()
+	}()
 	for _, path := range paths {
 		file, err := root.Open(path)
 		if err != nil {

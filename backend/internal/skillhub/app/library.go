@@ -43,13 +43,27 @@ func failure(err error) error {
 func (s skillhubServer) skillView(details service.SkillDetails) *pb.SkillView {
 	row := details.Skill
 	view := &pb.SkillView{
-		Id: string(row.ID), Name: row.Name, Description: row.Description, Category: row.Category, Notes: row.Notes,
-		Tags: details.Tags, RepositoryUrl: row.RepositoryUrl, RepositoryPath: row.RepositoryPath,
-		LocalPath: row.LocalPath, ImportKind: row.ImportKind, Purpose: row.Purpose,
-		UpstreamName: row.UpstreamName, UpstreamUrl: row.UpstreamUrl, CreateTime: row.CreateTime, UpdateTime: row.UpdateTime,
+		Id:             string(row.ID),
+		Name:           row.Name,
+		Description:    row.Description,
+		Category:       row.Category,
+		Notes:          row.Notes,
+		Tags:           details.Tags,
+		RepositoryUrl:  row.RepositoryUrl,
+		RepositoryPath: row.RepositoryPath,
+		LocalPath:      row.LocalPath,
+		ImportKind:     row.ImportKind,
+		Purpose:        row.Purpose,
+		UpstreamName:   row.UpstreamName,
+		UpstreamUrl:    row.UpstreamUrl,
+		CreateTime:     row.CreateTime,
+		UpdateTime:     row.UpdateTime,
 	}
 	for _, project := range service.ContributionProjects(row.ContributionProjects) {
-		view.ContributionProjects = append(view.ContributionProjects, &pb.ContributionProject{Name: project.Name, Path: project.Path})
+		view.ContributionProjects = append(view.ContributionProjects, &pb.ContributionProject{
+			Name: project.Name,
+			Path: project.Path,
+		})
 	}
 	if details.Default != nil {
 		view.DefaultVersion = s.versionView(*details.Default)
@@ -80,5 +94,8 @@ func contributionProject(project *pb.ContributionProject) service.ContributionPr
 	if project == nil {
 		return service.ContributionProject{}
 	}
-	return service.ContributionProject{Name: project.GetName(), Path: project.GetPath()}
+	return service.ContributionProject{
+		Name: project.GetName(),
+		Path: project.GetPath(),
+	}
 }

@@ -80,7 +80,10 @@ func TestWorkspaceLinkWithoutBaseAndSymlink(t *testing.T) {
 	ctx := context.Background()
 	library := testSQLiteLibrary(t)
 	source, workspace := t.TempDir(), t.TempDir()
-	for _, v := range []struct{ dir, body string }{{source, "a"}, {workspace, "b"}} {
+	for _, v := range []struct {
+		dir  string
+		body string
+	}{{source, "a"}, {workspace, "b"}} {
 		require.NoError(t, os.WriteFile(filepath.Join(v.dir, "SKILL.md"), []byte("---\nname: same\n---\n"+v.body), 0600))
 	}
 	original, _, err := library.saveDirectory(ctx, source, "", Source{Kind: "folder"}, VersionInput{})
@@ -125,7 +128,10 @@ func TestApplicationBackupRestoresLinksWithImportedSkills(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		return addContribution(tx, skill, ContributionProject{Name: "project", Path: directory})
+		return addContribution(tx, skill, ContributionProject{
+			Name: "project",
+			Path: directory,
+		})
 	}))
 	ordinary, err := source.ExportBackup(ctx, false)
 	require.NoError(t, err)
@@ -151,7 +157,10 @@ func TestApplicationBackupRestoresLinksWithImportedSkills(t *testing.T) {
 	require.Equal(t, version.SkillId, link.SkillID)
 	preview, err = target.PreviewBackupImport(ctx, backup)
 	require.NoError(t, err)
-	_, err = target.CommitBackupImport(ctx, preview.UploadID, []BackupChoice{{SkillID: version.SkillId, Action: "add"}})
+	_, err = target.CommitBackupImport(ctx, preview.UploadID, []BackupChoice{{
+		SkillID: version.SkillId,
+		Action:  "add",
+	}})
 	require.NoError(t, err)
 	preserved, err := target.store.WorkspaceLink(ctx, directory)
 	require.NoError(t, err)
@@ -159,7 +168,10 @@ func TestApplicationBackupRestoresLinksWithImportedSkills(t *testing.T) {
 	require.NoError(t, target.store.DeleteWorkspaceLink(ctx, directory))
 	preview, err = target.PreviewBackupImport(ctx, backup)
 	require.NoError(t, err)
-	_, err = target.CommitBackupImport(ctx, preview.UploadID, []BackupChoice{{SkillID: version.SkillId, Action: "add"}})
+	_, err = target.CommitBackupImport(ctx, preview.UploadID, []BackupChoice{{
+		SkillID: version.SkillId,
+		Action:  "add",
+	}})
 	require.NoError(t, err)
 	link, err = target.store.WorkspaceLink(ctx, directory)
 	require.NoError(t, err)
@@ -170,14 +182,21 @@ func TestApplicationBackupRestoresLinksWithImportedSkills(t *testing.T) {
 	require.NoError(t, target.store.DeleteWorkspaceLink(ctx, directory))
 	preview, err = target.PreviewBackupImport(ctx, backup)
 	require.NoError(t, err)
-	_, err = target.CommitBackupImport(ctx, preview.UploadID, []BackupChoice{{SkillID: version.SkillId, Action: "skip"}})
+	_, err = target.CommitBackupImport(ctx, preview.UploadID, []BackupChoice{{
+		SkillID: version.SkillId,
+		Action:  "skip",
+	}})
 	require.NoError(t, err)
 	_, err = target.store.WorkspaceLink(ctx, directory)
 	require.Error(t, err)
 
 	preview, err = target.PreviewBackupImport(ctx, backup)
 	require.NoError(t, err)
-	_, err = target.CommitBackupImport(ctx, preview.UploadID, []BackupChoice{{SkillID: version.SkillId, Action: "merge", TargetID: link.SkillID}})
+	_, err = target.CommitBackupImport(ctx, preview.UploadID, []BackupChoice{{
+		SkillID:  version.SkillId,
+		Action:   "merge",
+		TargetID: link.SkillID,
+	}})
 	require.NoError(t, err)
 	merged, err := target.store.WorkspaceLink(ctx, directory)
 	require.NoError(t, err)

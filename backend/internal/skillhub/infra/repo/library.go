@@ -83,7 +83,9 @@ func (r *Library) CountSkills(ctx context.Context, filter port.SkillFilter) (int
 }
 
 func (r *Library) Skills(ctx context.Context, filter port.SkillFilter, size int, token string) ([]domain.SkillSnapshot, string, error) {
-	rows, next, err := page[model.Skill](r.cursor, r.skillQuery(ctx, filter), "skills", filter, size, token, func(x model.Skill) string { return string(x.ID) })
+	rows, next, err := page[model.Skill](r.cursor, r.skillQuery(ctx, filter), "skills", filter, size, token, func(x model.Skill) string {
+		return string(x.ID)
+	})
 
 	result := make([]domain.SkillSnapshot, 0, len(rows))
 	for _, row := range rows {
@@ -94,7 +96,9 @@ func (r *Library) Skills(ctx context.Context, filter port.SkillFilter, size int,
 
 func (r *Library) Versions(ctx context.Context, skill string, size int, token string) ([]domain.SkillVersionSnapshot, string, error) {
 	query := r.session(ctx).Where("skill_id = ?", skill)
-	rows, next, err := page[model.SkillVersion](r.cursor, query, "versions", skill, size, token, func(x model.SkillVersion) string { return string(x.ID) })
+	rows, next, err := page[model.SkillVersion](r.cursor, query, "versions", skill, size, token, func(x model.SkillVersion) string {
+		return string(x.ID)
+	})
 	return versionSnapshots(rows), next, err
 }
 
@@ -123,7 +127,9 @@ func page[T any](codec *pagination.CursorCodec, query *gorm.DB, scope string, fi
 
 var _ port.Library = (*Library)(nil)
 
-type libraryTx struct{ db *gorm.DB }
+type libraryTx struct {
+	db *gorm.DB
+}
 
 func (r *Library) Transaction(ctx context.Context, run func(port.LibraryTx) error) error {
 	return r.session(ctx).Transaction(func(tx *gorm.DB) error { return run(libraryTx{tx}) })
@@ -182,7 +188,12 @@ func (r *Library) Facets(ctx context.Context) (port.Facets, error) {
 			return result, err
 		}
 	}
-	var sourceRows []struct{ Key, RepositoryURL, UpstreamName, UpstreamURL string }
+	var sourceRows []struct {
+		Key           string
+		RepositoryURL string
+		UpstreamName  string
+		UpstreamURL   string
+	}
 	if err := db.Model(&model.Skill{}).Distinct().Select(sourceKeySQL + " AS key, repository_url, upstream_name, upstream_url").Scan(&sourceRows).Error; err != nil {
 		return result, err
 	}
@@ -206,7 +217,10 @@ func (r *Library) Facets(ctx context.Context) (port.Facets, error) {
 				label = "未标注"
 			}
 		}
-		options[row.Key] = port.SourceOption{Key: row.Key, Label: label}
+		options[row.Key] = port.SourceOption{
+			Key:   row.Key,
+			Label: label,
+		}
 	}
 	for key, names := range repositoryNames {
 		if len(names) == 1 {
@@ -286,14 +300,18 @@ func (tx libraryTx) SkillVersions(skill string) ([]domain.SkillVersionSnapshot, 
 
 func (tx libraryTx) MoveVersion(version domain.SkillVersionSnapshot) error {
 	return tx.db.Model(&model.SkillVersion{}).Where("id = ?", version.ID).Updates(map[string]any{
-		"skill_id": version.SkillId, "upstream_commit": version.UpstreamCommit,
-		"upstream_repository": version.UpstreamRepository, "upstream_path": version.UpstreamPath,
+		"skill_id":            version.SkillId,
+		"upstream_commit":     version.UpstreamCommit,
+		"upstream_repository": version.UpstreamRepository,
+		"upstream_path":       version.UpstreamPath,
 	}).Error
 }
 
 func (tx libraryTx) CreateSourceAlias(alias port.SourceAlias) error {
 	return tx.db.Create(&model.SkillSourceAlias{
-		ID: domain.SkillSourceAliasID(uuid.NewString()), SkillId: alias.SkillID, SourceKey: alias.SourceKey,
+		ID:        domain.SkillSourceAliasID(uuid.NewString()),
+		SkillId:   alias.SkillID,
+		SourceKey: alias.SourceKey,
 	}).Error
 }
 
@@ -324,7 +342,11 @@ func (tx libraryTx) BackupData() (port.LibraryData, error) {
 		return data, err
 	}
 	for _, entry := range updateEntries {
-		data.GitHubUpdatePolicies = append(data.GitHubUpdatePolicies, port.GitHubUpdatePolicy{SkillID: string(entry.ID), Policy: entry.Policy, SourceRef: entry.SourceRef})
+		data.GitHubUpdatePolicies = append(data.GitHubUpdatePolicies, port.GitHubUpdatePolicy{
+			SkillID:   string(entry.ID),
+			Policy:    entry.Policy,
+			SourceRef: entry.SourceRef,
+		})
 	}
 	for _, skill := range skills {
 		data.Skills = append(data.Skills, domain.SkillSnapshot(skill))
@@ -334,13 +356,20 @@ func (tx libraryTx) BackupData() (port.LibraryData, error) {
 	}
 	data.Versions = versionSnapshots(versions)
 	for _, alias := range aliases {
-		data.Aliases = append(data.Aliases, port.SourceAlias{SkillID: alias.SkillId, SourceKey: alias.SourceKey})
+		data.Aliases = append(data.Aliases, port.SourceAlias{
+			SkillID:   alias.SkillId,
+			SourceKey: alias.SourceKey,
+		})
 	}
 	return data, nil
 }
 
 func (tx libraryTx) CreateGitHubUpdatePolicy(policy port.GitHubUpdatePolicy) error {
-	entry := model.GitHubUpdateEntry{ID: domain.GitHubUpdateEntryID(policy.SkillID), Policy: policy.Policy, SourceRef: policy.SourceRef}
+	entry := model.GitHubUpdateEntry{
+		ID:        domain.GitHubUpdateEntryID(policy.SkillID),
+		Policy:    policy.Policy,
+		SourceRef: policy.SourceRef,
+	}
 	return tx.db.Create(&entry).Error
 }
 
@@ -378,7 +407,13 @@ func (tx libraryTx) ChangeTags(skill string, clear bool, add, remove []string) e
 
 	for _, tag := range add {
 		now := core.Now()
-		row := model.SkillTag{ID: domain.SkillTagID(uuid.NewString()), SkillId: skill, Tag: tag, CreateTime: now, UpdateTime: now}
+		row := model.SkillTag{
+			ID:         domain.SkillTagID(uuid.NewString()),
+			SkillId:    skill,
+			Tag:        tag,
+			CreateTime: now,
+			UpdateTime: now,
+		}
 		if err := tx.db.Clauses(clause.OnConflict{DoNothing: true}).Create(&row).Error; err != nil {
 			return err
 		}

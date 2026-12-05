@@ -28,7 +28,12 @@ type leaderboardEntry struct {
 }
 
 func listDiscovery(ctx context.Context, board string) (*pb.ListDiscoveryResponse, error) {
-	paths := map[string]string{"": "/", "all-time": "/", "trending": "/trending", "hot": "/hot"}
+	paths := map[string]string{
+		"":         "/",
+		"all-time": "/",
+		"trending": "/trending",
+		"hot":      "/hot",
+	}
 	path, ok := paths[board]
 	if !ok {
 		return nil, status.Error(codes.InvalidArgument, "无效的榜单类型")
@@ -63,7 +68,10 @@ func listDiscovery(ctx context.Context, board string) (*pb.ListDiscoveryResponse
 		return nil, status.Error(codes.Unavailable, "无法解析 skills.sh 榜单，请打开原站查看")
 	}
 	leaderboardCache.Lock()
-	leaderboardCache.entries[path] = leaderboardEntry{skills: skills, expires: time.Now().Add(5 * time.Minute)}
+	leaderboardCache.entries[path] = leaderboardEntry{
+		skills:  skills,
+		expires: time.Now().Add(5 * time.Minute),
+	}
 	leaderboardCache.Unlock()
 	return &pb.ListDiscoveryResponse{Skills: skills}, nil
 }
@@ -82,7 +90,12 @@ func parseLeaderboard(html []byte) []*pb.DiscoverySkill {
 			continue
 		}
 		seen[id] = true
-		skills = append(skills, &pb.DiscoverySkill{Id: id, Source: source, Name: string(match[3]), Installs: count})
+		skills = append(skills, &pb.DiscoverySkill{
+			Id:       id,
+			Source:   source,
+			Name:     string(match[3]),
+			Installs: count,
+		})
 	}
 	return skills
 }
