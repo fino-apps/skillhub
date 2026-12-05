@@ -54,7 +54,12 @@ func (r *Library) skillQuery(ctx context.Context, filter port.SkillFilter) *gorm
 
 	if filter.Keyword != "" {
 		value := filter.Keyword
-		query = query.Where("instr(lower(name), lower(?)) > 0 OR instr(lower(description), lower(?)) > 0 OR instr(lower(purpose), lower(?)) > 0 OR id IN (SELECT skill_id FROM skill_tag WHERE instr(lower(tag), lower(?)) > 0)", value, value, value, value)
+		query = query.Where(
+			"instr(lower(name), lower(?)) > 0 OR instr(lower(description), lower(?)) > 0 OR "+
+				"instr(lower(purpose), lower(?)) > 0 OR id IN "+
+				"(SELECT skill_id FROM skill_tag WHERE instr(lower(tag), lower(?)) > 0)",
+			value, value, value, value,
+		)
 	}
 
 	if len(filter.Categories) > 0 {
@@ -194,7 +199,10 @@ func (r *Library) Facets(ctx context.Context) (port.Facets, error) {
 		UpstreamName  string
 		UpstreamURL   string
 	}
-	if err := db.Model(&model.Skill{}).Distinct().Select(sourceKeySQL + " AS key, repository_url, upstream_name, upstream_url").Scan(&sourceRows).Error; err != nil {
+	if err := db.Model(&model.Skill{}).
+		Distinct().
+		Select(sourceKeySQL + " AS key, repository_url, upstream_name, upstream_url").
+		Scan(&sourceRows).Error; err != nil {
 		return result, err
 	}
 

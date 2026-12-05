@@ -119,7 +119,9 @@ func validateContributions(value string) error {
 
 	seen := make(map[string]bool, len(projects))
 	for _, project := range projects {
-		if project.Name == "" || strings.TrimSpace(project.Name) != project.Name || len(project.Name) > 128 || len(project.Path) > 2048 || !filepath.IsAbs(project.Path) || filepath.Clean(project.Path) != project.Path || seen[project.Path] {
+		if project.Name == "" || strings.TrimSpace(project.Name) != project.Name || len(project.Name) > 128 ||
+			len(project.Path) > 2048 || !filepath.IsAbs(project.Path) ||
+			filepath.Clean(project.Path) != project.Path || seen[project.Path] {
 			return errors.New("技能库备份包含无效或重复的贡献项目")
 		}
 

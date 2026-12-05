@@ -20,7 +20,9 @@ func (e *LFSPointerError) Error() string {
 
 func isLFSPointer(data []byte) bool {
 	const version = "version https://git-lfs.github.com/spec/v1"
-	return len(data) <= 1024 && (strings.HasPrefix(string(data), version+"\n") || strings.HasPrefix(string(data), version+"\r\n")) && lfsOID.Match(data) && lfsSize.Match(data)
+	return len(data) <= 1024 &&
+		(strings.HasPrefix(string(data), version+"\n") || strings.HasPrefix(string(data), version+"\r\n")) &&
+		lfsOID.Match(data) && lfsSize.Match(data)
 }
 
 // checkSkillFiles prevents LFS pointers from being saved as actual skill files.
@@ -37,6 +39,7 @@ func checkSkillFiles(dir string) error {
 	defer func() {
 		_ = root.Close()
 	}()
+
 	for _, path := range paths {
 		file, err := root.Open(path)
 		if err != nil {
