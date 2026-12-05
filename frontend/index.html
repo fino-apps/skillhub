@@ -12,10 +12,11 @@
           : "/fino-mark.png?v=4";
       }
 
+      document.documentElement.dataset.palette = "original";
       try {
         const theme = localStorage.getItem("fino-theme");
         const palette = localStorage.getItem("skillhub-palette");
-        if (palette === "original" || palette === "goland") document.documentElement.dataset.palette = palette;
+        if (palette === "codex" || palette === "goland") document.documentElement.dataset.palette = palette;
         const isDark = theme === "dark" || (!theme && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.dataset.theme = isDark ? "dark" : "light";
         setFavicon(isDark);

@@ -16,7 +16,7 @@ export default function SettingsDialog({ onClose, onImported }: { onClose: () =>
   const [importing, setImporting] = useState(false);
   const [updates, setUpdates] = useState(false);
   const [appearance, setAppearance] = useState(false);
-  const [palette, setPalette] = useState(() => document.documentElement.dataset.palette || "codex");
+  const [palette, setPalette] = useState(() => document.documentElement.dataset.palette || "original");
   const [returned, setReturned] = useState<"updates" | "import" | "appearance">();
   const [backupSettings, setBackupSettings] = useState<AppSettings>();
   const [restoreSettings, setRestoreSettings] = useState(true);
@@ -26,7 +26,7 @@ export default function SettingsDialog({ onClose, onImported }: { onClose: () =>
   return <Dialog title={importing ? "恢复应用备份" : updates ? "GitHub 更新" : appearance ? "外观" : "设置"} className={`settings-dialog${importing || updates || appearance ? " settings-dialog-import" : " settings-dialog-menu"}`} dismissOnBackdrop focusDialog onClose={onClose}>
     {appearance ? <><button type="button" className="skillhub-text-button settings-back" autoFocus onClick={() => { setAppearance(false); setReturned("appearance"); }}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回设置</button>
       <div className="workspace-preset-picker appearance-setting"><span className="workspace-preset-label">主题方案</span><div className="workspace-preset-grid" role="group" aria-label="主题方案">
-        {([ ["codex", "Codex"], ["original", "经典"], ["goland", "GoLand"] ] as const).map(([next, label]) => <button key={next} type="button" aria-pressed={palette === next} onClick={() => {
+        {([ ["original", "经典"], ["codex", "Codex"], ["goland", "GoLand"] ] as const).map(([next, label]) => <button key={next} type="button" aria-pressed={palette === next} onClick={() => {
         setPalette(next);
         document.documentElement.dataset.palette = next;
         try { localStorage.setItem("skillhub-palette", next); } catch { /* Keep the choice for this page. */ }
@@ -46,9 +46,9 @@ export default function SettingsDialog({ onClose, onImported }: { onClose: () =>
             localStorage.setItem("skillhub-workspaces-v1", JSON.stringify(backupSettings.workspaces));
             if (backupSettings.theme) localStorage.setItem("fino-theme", backupSettings.theme);
             else localStorage.removeItem("fino-theme");
-            localStorage.setItem("skillhub-palette", backupSettings.palette ?? "codex");
-            document.documentElement.dataset.palette = backupSettings.palette ?? "codex";
-            setPalette(backupSettings.palette ?? "codex");
+            localStorage.setItem("skillhub-palette", backupSettings.palette ?? "original");
+            document.documentElement.dataset.palette = backupSettings.palette ?? "original";
+            setPalette(backupSettings.palette ?? "original");
             window.dispatchEvent(new Event("skillhub-settings-restored"));
           } catch { settingsFailed = true; }
         }

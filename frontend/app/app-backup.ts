@@ -10,7 +10,7 @@ export async function downloadAppBackup() {
   const library = new Uint8Array(await (await exportLibrary({ includeWorkspaceLinks: true })).arrayBuffer());
   const savedTheme = localStorage.getItem("fino-theme");
   const savedPalette = localStorage.getItem("skillhub-palette");
-  const palette = savedPalette === "original" || savedPalette === "goland" ? savedPalette : "codex";
+  const palette = savedPalette === "codex" || savedPalette === "goland" ? savedPalette : "original";
   const settings: AppSettings = { workspaces: readWorkspaces(), theme: savedTheme === "light" || savedTheme === "dark" ? savedTheme : null, palette, githubUpdate: normalizeGitHubSettings(await getGitHubUpdateSettings<GitHubSettings>()) };
   const archive = zipSync({ "library.zip": library, "settings.json": strToU8(JSON.stringify({ format: 1, ...settings })) }, { level: 0 });
   if (archive.length > limit) throw new Error("应用备份超过 256 MiB。");
