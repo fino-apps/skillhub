@@ -454,7 +454,7 @@ html[data-theme="dark"] .workspace-brand-monochrome { filter: invert(1); }
 .workspace-nav-item:hover { background: var(--sidebar-hover); color: var(--text); }
 .workspace-nav-item[aria-current] { color: var(--text); background: var(--sidebar-active); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .workspace-nav-toggle svg, .workspace-nav-group-toggle svg { transition: none; } }
-.desktop-content { min-width: 0; }
+.desktop-content { min-width: 0; container: app-content / inline-size; }
 .desktop-content .skillhub-shell { width: calc(100% - 48px); max-width: none; }
 .desktop-content .skill-detail-shell { max-width: 1120px; margin-inline: 24px; }
 .desktop-content .library-shell { margin-top: 28px; }

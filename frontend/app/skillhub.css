@@ -595,7 +595,7 @@
 .version-content-link { justify-self: start; min-width: 0; color: var(--accent); overflow-wrap: anywhere; text-underline-offset: 2px; }
 .version-content-link[aria-current] { font-weight: 700; }
 
-@media (max-width: 760px) {
+@container app-content (max-width: 808px) {
   .library-table :is(.library-source, .library-category, .library-skill-tags) { display: none; }
   .library-mobile-source {
     display: -webkit-box;
@@ -642,7 +642,7 @@
 .discover-table .library-row-controls { justify-content: flex-end; }
 .discover-table .skillhub-entry td { vertical-align: bottom; }
 .discover-mobile-count { display: none; }
-@media (max-width: 760px) {
+@container app-content (max-width: 808px) {
   .discover-table .discover-count-column { display: none; }
   .discover-mobile-count { display: block; color: var(--muted); font-size: 12px; }
   .discover-table thead .discover-rank { width: 48px; }
