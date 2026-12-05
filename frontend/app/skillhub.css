@@ -16,6 +16,7 @@
 .settings-dialog-import .dialog-header h2 { font-size: 15px; }
 .settings-dialog-import .dialog-body { padding: 12px 16px 16px; }
 .settings-back { margin-bottom: 12px; }
+.appearance-setting { margin-bottom: 12px; }
 .settings-menu button, .settings-menu a { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text); font-size: 14px; font-weight: 500; text-align: left; text-decoration: none; }
 .settings-menu button:hover, .settings-menu a:hover { background: var(--surface-muted); }
 .settings-menu-icon { flex: none; width: 18px; height: 18px; color: var(--muted); }
@@ -813,6 +814,25 @@ html[data-theme="dark"] .skill-code-block .token.property, html[data-theme="dark
 .skill-content .skill-markdown :not(pre) > code { padding: .12em .3em; border-radius: 4px; background: var(--surface-muted); color: var(--text); font-size: .9em; font-weight: 600; overflow-wrap: anywhere; }
 .skill-content .skill-markdown :is(a, .markdown-file-link) > code { color: var(--accent-strong); }
 .skill-content .skill-markdown li + li { margin-top: .45em; }
+
+/* GoLand editor colors for rendered Markdown and its code blocks. */
+html[data-palette="goland"] .skill-markdown .skill-code-block .token:is(.comment, .prolog) { color: #777777; }
+html[data-palette="goland"] .skill-markdown .skill-code-block .token:is(.keyword, .selector, .atrule) { color: #0033b3; }
+html[data-palette="goland"] .skill-markdown .skill-code-block .token:is(.string, .attr-value, .inserted) { color: #067d17; }
+html[data-palette="goland"] .skill-markdown .skill-code-block .token:is(.function, .class-name) { color: #00627a; }
+html[data-palette="goland"] .skill-markdown .skill-code-block .token:is(.number, .boolean) { color: #1750eb; }
+html[data-palette="goland"] .skill-markdown .skill-code-block .token:is(.property, .tag, .deleted) { color: #871094; }
+
+html[data-palette="goland"][data-theme="dark"] .skill-detail-main .skill-content { background: #1e1f22; }
+html[data-palette="goland"][data-theme="dark"] .skill-detail-main .skill-content-tools { background: #2b2b2b; }
+html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown { color: #bcbec4; }
+html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block { background: #1e1f22; color: #bcbec4; }
+html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block .token:is(.comment, .prolog) { color: #92969d; }
+html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block .token:is(.keyword, .selector, .atrule) { color: #cf8e6d; }
+html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block .token:is(.string, .attr-value, .inserted) { color: #6aab73; }
+html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block .token:is(.function, .class-name) { color: #80b4fc; }
+html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block .token:is(.number, .boolean) { color: #2aacb8; }
+html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block .token:is(.property, .tag, .deleted) { color: #c77dbb; }
 
 .workspace-link { margin: 20px 0 24px; display: grid; gap: 16px; }
 .skill-detail-layout.is-versions .workspace-link { margin-top: 0; }

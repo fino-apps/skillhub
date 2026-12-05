@@ -38,6 +38,74 @@ html[data-theme="dark"] {
   --on-accent: #181818;
 }
 
+html[data-palette="original"] {
+  --surface-muted: #f8f9fa;
+  --surface-recessed: #f1f3f4;
+  --sidebar-background: #f1f3f4;
+  --sidebar-hover: #ffffff;
+  --sidebar-active: #ffffff;
+  --text: #202124;
+  --muted: #5f6368;
+  --line: #dadce0;
+  --accent: #1a73e8;
+  --accent-strong: #1967d2;
+  --danger: #b3261e;
+  --ok: #137333;
+}
+
+html[data-palette="original"][data-theme="dark"] {
+  --background: #202124;
+  --surface: #202124;
+  --surface-muted: #292a2d;
+  --surface-recessed: #161618;
+  --sidebar-background: #161618;
+  --sidebar-hover: #292a2d;
+  --sidebar-active: #292a2d;
+  --text: #e8eaed;
+  --muted: #bdc1c6;
+  --line: #3c4043;
+  --on-accent: #202124;
+}
+
+html[data-palette="goland"] {
+  --background: #ffffff;
+  --surface: #ffffff;
+  --surface-muted: #f7f8f9;
+  --surface-recessed: #e9eaee;
+  --sidebar-background: #f7f8f9;
+  --sidebar-hover: #e9eaee;
+  --sidebar-active: #d0dffe;
+  --text: #191a1c;
+  --muted: #5f6269;
+  --line: #d1d3d9;
+  --accent: #2f5eb9;
+  --accent-strong: #2e4d89;
+  --primary-button-bg: #3871e1;
+  --primary-button-hover: #2f5eb9;
+  --primary-button-text: #ffffff;
+  --danger: #a4414a;
+  --ok: #2a6e47;
+}
+
+html[data-palette="goland"][data-theme="dark"] {
+  --background: #1e1f22;
+  --surface: #333333;
+  --surface-muted: #3c3f41;
+  --surface-recessed: #26282b;
+  --sidebar-background: #2b2b2b;
+  --sidebar-hover: #393b40;
+  --sidebar-active: #464a4d;
+  --text: #c0c0c0;
+  --muted: #a5a5a5;
+  --line: #515151;
+  --accent: #80b4fc;
+  --accent-strong: #a7c5ff;
+  --primary-button-bg: #365880;
+  --primary-button-hover: #416994;
+  --primary-button-text: #ffffff;
+  --on-accent: #202124;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -77,16 +145,16 @@ textarea {
 
 button {
   min-height: 36px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--primary-button-bg, var(--accent));
   border-radius: 6px;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--primary-button-bg, var(--accent));
+  color: var(--primary-button-text, var(--on-accent));
   font-weight: 700;
   cursor: pointer;
 }
 
 button:hover {
-  background: var(--accent-strong);
+  background: var(--primary-button-hover, var(--accent-strong));
 }
 
 button.secondary {
