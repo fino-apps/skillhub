@@ -780,6 +780,7 @@
   .workspace-mobile-select-all { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
   .workspace-scan-time { margin-left: 0; }
   .workspace-table-wrap thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  .workspace-table-wrap thead input { visibility: hidden; }
   .workspace-table-wrap tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .workspace-table-wrap td { padding: 0; border: 0; }
   .workspace-table-wrap td:nth-child(2)::before { content: "目录："; }

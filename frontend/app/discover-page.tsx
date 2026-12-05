@@ -34,7 +34,7 @@ export default function DiscoverPage() {
 
   useEffect(() => {
     const text = query.trim();
-    if (text.length === 1) { setResults([]); setSearchState("idle"); return; }
+    if (text.length === 1) { setResults([]); setSelected(new Set()); setSearchState("idle"); return; }
     const controller = new AbortController();
     setResults([]);
     setSelected(new Set());
@@ -122,7 +122,7 @@ export default function DiscoverPage() {
     {searchState === "error" && <div className="skillhub-empty" role="alert"><strong>暂时无法加载技能</strong><p>请检查网络后重试，或在 skills.sh 上浏览。</p><button type="button" className="secondary" onClick={() => setRetry((value) => value + 1)}>重新加载</button></div>}
     {searchState === "ready" && (results.length ? <>
       <table className="skillhub-table library-table discover-table" aria-label={searching ? "搜索结果" : "技能榜单"}>
-        <thead><tr><th scope="col"><input type="checkbox" aria-label="选择全部 GitHub 结果" checked={allSelected} onChange={(event) => setSelected(event.target.checked ? new Set(selectable.map((skill) => skill.id)) : new Set())} /></th><th scope="col" className="discover-rank">{!searching && "排名"}</th><th scope="col"><span className="discover-skill-heading">Skill</span></th><th scope="col" className="library-source">来源</th><th scope="col" className="discover-count-column">安装量</th><th scope="col">操作</th></tr></thead>
+        <thead><tr><th scope="col"><input type="checkbox" aria-label="选择全部 GitHub 结果" ref={(input) => { if (input) input.indeterminate = selected.size > 0 && !allSelected; }} checked={allSelected} disabled={!selectable.length} onChange={(event) => setSelected(event.target.checked ? new Set(selectable.map((skill) => skill.id)) : new Set())} /></th><th scope="col" className="discover-rank">{!searching && "排名"}</th><th scope="col"><span className="discover-skill-heading">Skill</span></th><th scope="col" className="library-source">来源</th><th scope="col" className="discover-count-column">安装量</th><th scope="col">操作</th></tr></thead>
         <tbody>{results.slice(0, visibleCount).map((skill, index) => {
           const url = `https://www.skills.sh/${skill.source.includes("/") ? "" : "site/"}${skill.id.split("/").map(encodeURIComponent).join("/")}`;
           const sourceURL = isGitHubSource(skill.source) ? `https://github.com/${skill.source}` : "";
