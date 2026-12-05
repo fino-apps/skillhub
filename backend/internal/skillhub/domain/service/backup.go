@@ -229,20 +229,27 @@ func (m backupManifest) validate(files map[string]*zip.File) error {
 
 	policies := make(map[string]bool)
 	for _, policy := range m.GitHubUpdatePolicies {
-		if !skills[policy.SkillID] || policies[policy.SkillID] || (policy.Policy != "follow" && policy.Policy != "off" && policy.Policy != "notify" && policy.Policy != "save") || len(policy.SourceRef) > 200 || strings.HasPrefix(policy.SourceRef, "-") || strings.ContainsAny(policy.SourceRef, ": \t\r\n") {
+		if !skills[policy.SkillID] || policies[policy.SkillID] ||
+			(policy.Policy != "follow" && policy.Policy != "off" &&
+				policy.Policy != "notify" && policy.Policy != "save") ||
+			len(policy.SourceRef) > 200 || strings.HasPrefix(policy.SourceRef, "-") ||
+			strings.ContainsAny(policy.SourceRef, ": \t\r\n") {
 			return errors.New("技能库备份包含无效或重复的更新设置")
 		}
 
 		policies[policy.SkillID] = true
 	}
+
 	links := make(map[string]bool)
 	for _, link := range m.WorkspaceLinks {
-		if !canonicalBackupID(link.ID) || !skills[link.SkillID] || !filepath.IsAbs(link.Directory) || filepath.Clean(link.Directory) != link.Directory || links[link.Directory] {
+		if !canonicalBackupID(link.ID) || !skills[link.SkillID] || !filepath.IsAbs(link.Directory) ||
+			filepath.Clean(link.Directory) != link.Directory || links[link.Directory] {
 			return errors.New("备份包含无效或重复的工作区关联")
 		}
 
 		links[link.Directory] = true
 	}
+
 	tags := make(map[string]bool, len(m.Tags))
 	for _, tag := range m.Tags {
 		id := string(tag.ID)

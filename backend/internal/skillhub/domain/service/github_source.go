@@ -33,9 +33,11 @@ func (e *GitHubCheckoutError) Unwrap() error {
 func gitFailureHint(err error) string {
 	output := strings.ToLower(err.Error())
 	switch {
-	case strings.Contains(output, "repository not found"), strings.Contains(output, "could not read username"), strings.Contains(output, "authentication failed"), strings.Contains(output, "403"):
+	case strings.Contains(output, "repository not found"), strings.Contains(output, "could not read username"),
+		strings.Contains(output, "authentication failed"), strings.Contains(output, "403"):
 		return "仓库可能不存在、不可公开访问或需要认证，请检查地址和访问权限"
-	case strings.Contains(output, "could not resolve host"), strings.Contains(output, "failed to connect"), strings.Contains(output, "connection timed out"), strings.Contains(output, "connection reset"):
+	case strings.Contains(output, "could not resolve host"), strings.Contains(output, "failed to connect"),
+		strings.Contains(output, "connection timed out"), strings.Contains(output, "connection reset"):
 		return "连接 GitHub 失败，请检查网络或代理后重试"
 	default:
 		return "请检查网络、仓库地址和访问权限后重试"
@@ -104,7 +106,13 @@ func checkoutRepository(ctx context.Context, repository, ref string, paths []str
 	} else if len(paths) > 0 && !containsRoot(paths) {
 		steps = append(steps, step{"准备检出", sparsePaths(paths), []string{"sparse-checkout", "set", "--cone", "--stdin"}})
 	}
-	steps = append(steps, step{"检出版本", "", []string{"-c", "protocol.file.allow=never", "-c", "filter.lfs.required=false", "-c", "filter.lfs.smudge=cat", "-c", "filter.lfs.process=", "checkout", "-q", "--detach", "FETCH_HEAD"}})
+	steps = append(steps, step{"检出版本", "", []string{
+		"-c", "protocol.file.allow=never",
+		"-c", "filter.lfs.required=false",
+		"-c", "filter.lfs.smudge=cat",
+		"-c", "filter.lfs.process=",
+		"checkout", "-q", "--detach", "FETCH_HEAD",
+	}})
 	for _, step := range steps {
 		if _, err := run(step.input, step.args...); err != nil {
 			cleanup()
@@ -177,7 +185,13 @@ func checkoutPaths(ctx context.Context, dir, commit string, paths []string) erro
 		return errors.New("缓存的 Git 版本不匹配")
 	}
 
-	args := []string{"-c", "protocol.file.allow=never", "-c", "filter.lfs.required=false", "-c", "filter.lfs.smudge=cat", "-c", "filter.lfs.process=", "sparse-checkout"}
+	args := []string{
+		"-c", "protocol.file.allow=never",
+		"-c", "filter.lfs.required=false",
+		"-c", "filter.lfs.smudge=cat",
+		"-c", "filter.lfs.process=",
+		"sparse-checkout",
+	}
 	input := ""
 	if containsRoot(paths) {
 		args = append(args, "disable")

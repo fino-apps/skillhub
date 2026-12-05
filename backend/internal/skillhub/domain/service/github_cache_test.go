@@ -59,6 +59,7 @@ func TestGitCacheEvictsOldestAndExpires(t *testing.T) {
 
 	_, err := os.Stat(filepath.Join(base, "a"))
 	require.True(t, os.IsNotExist(err))
+
 	key := filepath.Join(base, "b")
 	cache.mu.Lock()
 	cache.entries[key].used = time.Now().Add(-gitCacheLifetime)

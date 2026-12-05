@@ -64,7 +64,9 @@ func workspaceTrashRoot(base string, create bool) (string, error) {
 
 func validTrashOriginal(path string) bool {
 	clean := filepath.Clean(path)
-	return path != "" && clean == path && !filepath.IsAbs(path) && clean != "." && clean != ".." && !strings.HasPrefix(clean, ".."+string(filepath.Separator)) && clean != workspaceTrashDir && !strings.HasPrefix(clean, workspaceTrashDir+string(filepath.Separator))
+	return path != "" && clean == path && !filepath.IsAbs(path) &&
+		clean != "." && clean != ".." && !strings.HasPrefix(clean, ".."+string(filepath.Separator)) &&
+		clean != workspaceTrashDir && !strings.HasPrefix(clean, workspaceTrashDir+string(filepath.Separator))
 }
 
 func (s *Library) ListWorkspaceTrash(root string) ([]WorkspaceTrashItem, error) {

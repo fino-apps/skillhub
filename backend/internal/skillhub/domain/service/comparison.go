@@ -73,6 +73,7 @@ func (s *Library) comparisonSource(ctx context.Context, location Location) (comp
 			}
 			defer cleanup()
 			source.commit = commit
+
 			dir, err = Within(root, github.Path)
 			if err != nil {
 				return source, invalid(err)
