@@ -16,6 +16,8 @@ export default function DiscoverPage() {
   const [notice, setNotice] = useState("");
   const [source, setSource] = useState<{ url: string; skillId?: string } | null>(null);
   const [query, setQuery] = useState("");
+  const [composition, setComposition] = useState<string | null>(null);
+  const composing = useRef(false);
   const location = useLocation();
   const [, setSearchParams] = useSearchParams();
   const board = discoveryBoard(location.search);
@@ -30,7 +32,7 @@ export default function DiscoverPage() {
   const [replaceBatch, setReplaceBatch] = useState<DiscoverySkill[] | null>(null);
   const [searchState, setSearchState] = useState<"idle" | "loading" | "ready" | "error">("idle");
 
-  useEffect(() => { setQuery(""); }, [location.key]);
+  useEffect(() => { setQuery(""); setComposition(null); composing.current = false; }, [location.key]);
 
   useEffect(() => {
     const text = query.trim();
@@ -88,7 +90,10 @@ export default function DiscoverPage() {
     <div className="library-filter-bar">
       <label className="skillhub-search">
         <Search size={17} strokeWidth={1.7} aria-hidden="true" /><span className="sr-only">搜索 skills.sh</span>
-        <input type="search" placeholder="搜索 skills.sh 技能…" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input type="search" placeholder="搜索 skills.sh 技能…" value={composition ?? query}
+          onCompositionStart={(event) => { composing.current = true; setComposition(event.currentTarget.value); }}
+          onCompositionEnd={(event) => { composing.current = false; setComposition(null); setQuery(event.currentTarget.value); }}
+          onChange={(event) => { if (composing.current) setComposition(event.target.value); else setQuery(event.target.value); }} />
       </label>
       <label className="library-facet discover-board" data-active={board !== "all-time" || undefined}>
         <span className="library-facet-text" aria-hidden="true">{searching ? "搜索结果" : boardLabel}</span>
