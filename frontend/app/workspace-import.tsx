@@ -1,6 +1,7 @@
 import { Loading } from "./loading";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { isDesktop } from "@/lib/config";
 import { commitWorkspaceImport, compareSkills, getWorkspaceLink, previewWorkspaceImport, setWorkspaceLink } from "@/generated/api-client";
 import { CompareResults, CompareSnapshot, type Change } from "./compare-panel";
 import { fetchAllSkills, libraryNavigation, message, type Skill } from "./library-api";
@@ -114,6 +115,7 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
     <div className="workspace-import">
       {loading ? <p role="status"><Loading>正在检查技能库…</Loading></p> : <p className="skillhub-hint">可处理 {availableCount} 项 · 已保存 {linkedCount} 项{rows.some((row) => row.error) ? ` · 失败 ${rows.filter((row) => row.error).length} 项` : ""}{availableCount > 0 && `（新增 ${fresh} 项 · 内容已存在 ${exact} 项 · 待确认 ${uncertain} 项）`}</p>}
       <p className="skillhub-hint">{allLinked ? "所选 Skill 均已保存，可在详情中管理版本。" : "保存或复用版本时会记录贡献项目；仅关联不计入。已关联的条目将跳过；未选择或预览失败的条目会保留。"}</p>
+      {isDesktop && rows.some((row) => row.preview?.candidates?.length) && <p className="skillhub-hint">点击技能名称会在当前窗口打开详情，并关闭此预览。</p>}
       {project && <p className="skillhub-hint">贡献项目：{project.name} · <code>{project.path}</code></p>}
       <div className="workspace-import-list">{rows.map((row) => <section className="workspace-import-item" key={row.directory}>
         <div className="workspace-import-heading"><strong>{row.preview?.name || row.directory.split("/").pop()}</strong>{(row.done || row.linked) && <span role="status">{row.done || "已关联，将跳过"}</span>}</div>
@@ -121,7 +123,7 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
         {row.error && <div className="skillhub-alert" role="alert"><span>{row.error}</span><button type="button" className="skillhub-text-button" disabled={busy} onClick={() => void refresh(row.directory)}>重新预览</button></div>}
         {row.preview && !row.done && <>
           {(row.preview.candidates ?? []).map((candidate) => <div className="workspace-import-candidate" key={candidate.skillId}>
-            <div><Link to={`/skills/${candidate.skillId}`} target="_blank" rel="noreferrer">{candidate.name}</Link><span> · {candidate.matchingVersionId ? candidate.snapshotAvailable ? "内容相同" : "内容相同，快照缺失或损坏" : candidate.sameSource ? "来源相同，内容有差异" : "名称相同，待确认"}</span>{candidate.source && <small>{candidate.source}</small>}</div>
+            <div><Link to={`/skills/${candidate.skillId}`} target={isDesktop ? undefined : "_blank"} rel={isDesktop ? undefined : "noreferrer"} title={isDesktop ? "在当前窗口查看，将关闭导入预览" : undefined}>{candidate.name}</Link><span> · {candidate.matchingVersionId ? candidate.snapshotAvailable ? "内容相同" : "内容相同，快照缺失或损坏" : candidate.sameSource ? "来源相同，内容有差异" : "名称相同，待确认"}</span>{candidate.source && <small>{candidate.source}</small>}</div>
             {candidate.defaultVersionId && !candidate.matchingVersionId && <button type="button" className="skillhub-text-button" disabled={busy} onClick={() => void compare(row, candidate)}>查看差异</button>}
             {comparison?.key === `${row.directory}\n${candidate.skillId}` && <div className="workspace-import-comparison">{comparison.error ? <p role="alert">{comparison.error}</p> : comparison.changes ? comparison.changes.length ? <>
               <div className="workspace-compare-sources">

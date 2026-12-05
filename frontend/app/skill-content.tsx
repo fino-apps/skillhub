@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { getVersionContent, getVersionFile, getWorkspaceSkill } from "@/generated/api-client";
-import { message } from "./library-api";
+import { canPickDirectory, message } from "./library-api";
 import { Failure } from "./skill-ui";
 import SkillCode, { fileLanguage } from "./skill-code";
 
@@ -160,6 +160,9 @@ export default function SkillContent({ skillId, versionId, available, descriptio
   const files = contents.files ?? [];
   const tree = fileTree(files);
   const markdown = /\.(?:md|markdown|mdown)$/i.test(path);
+  const largeFileMessage = workspaceDirectory
+    ? `文件过大，请在${canPickDirectory ? "本机" : "后端所在机器上"}查看。`
+    : "文件过大，可下载 ZIP 后查看。";
   const image = preview?.imageData && /^(?:image\/png|image\/jpeg|image\/gif|image\/webp)$/.test(preview.imageType ?? "")
     ? `data:${preview.imageType};base64,${preview.imageData}` : "";
   const selectFile = (file: string) => { setFilesOpen(false); open(file); };
@@ -182,7 +185,7 @@ export default function SkillContent({ skillId, versionId, available, descriptio
     {preview?.binary && (image
       ? <ImagePreview key={path} src={image} path={path} size={preview.size ?? 0} />
       : <p>二进制文件 · {preview.size ?? 0} 字节</p>)}
-    {preview?.tooLarge && <p>{workspaceDirectory ? "文件过大，请在本地查看。" : "文件过大，可下载 ZIP 后查看。"}</p>}
+    {preview?.tooLarge && <p>{largeFileMessage}</p>}
     {preview && !preview.binary && !preview.tooLarge && (markdown
       ? <article className="skill-markdown">
         <ReactMarkdown skipHtml disallowedElements={["img"]} remarkPlugins={[remarkGfm]} components={{
