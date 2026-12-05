@@ -29,12 +29,14 @@ func TestGitCacheReservationsAndCleanup(t *testing.T) {
 	_, err = cache.acquire(ctx, key)
 	require.ErrorIs(t, err, context.Canceled)
 	cache.close()
+
 	select {
 	case <-cleaned:
 		t.Fatal("removed an active checkout")
 	default:
 	}
 	cache.release(key, entry, false)
+
 	select {
 	case <-cleaned:
 	case <-time.After(time.Second):
@@ -54,12 +56,14 @@ func TestGitCacheEvictsOldestAndExpires(t *testing.T) {
 			_ = os.RemoveAll(path)
 		})
 	}
+
 	_, err := os.Stat(filepath.Join(base, "a"))
 	require.True(t, os.IsNotExist(err))
 	key := filepath.Join(base, "b")
 	cache.mu.Lock()
 	cache.entries[key].used = time.Now().Add(-gitCacheLifetime)
 	cache.mu.Unlock()
+
 	entry, err := cache.acquire(context.Background(), key)
 	require.NoError(t, err)
 	require.Nil(t, entry)
@@ -89,6 +93,7 @@ func TestGitCacheWaiterResumes(t *testing.T) {
 	case <-time.After(20 * time.Millisecond):
 	}
 	cache.release(key, first, false)
+
 	select {
 	case next := <-ready:
 		require.Same(t, first, next)

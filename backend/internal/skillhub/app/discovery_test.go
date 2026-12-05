@@ -29,13 +29,16 @@ func TestSearchDiscovery(t *testing.T) {
 			Header:     make(http.Header),
 		}, nil
 	})}
+
 	result, err := searchDiscovery(context.Background(), " react hooks ")
 	if err != nil || len(result.GetSkills()) != 1 || result.GetSkills()[0].GetInstalls() != 42 || result.GetSkills()[0].GetId() != "owner/repo/skill" {
 		t.Fatalf("unexpected result: %v, %v", result, err)
 	}
+
 	if _, err := searchDiscovery(context.Background(), "x"); err == nil {
 		t.Fatal("expected short query to fail")
 	}
+
 	discoveryClient = &http.Client{Transport: discoveryTransport(func(*http.Request) (*http.Response, error) {
 		return &http.Response{
 			StatusCode: 429,
@@ -43,6 +46,7 @@ func TestSearchDiscovery(t *testing.T) {
 			Header:     make(http.Header),
 		}, nil
 	})}
+
 	if _, err := searchDiscovery(context.Background(), "react"); err == nil {
 		t.Fatal("expected upstream failure")
 	}
