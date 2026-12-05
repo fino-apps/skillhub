@@ -1,5 +1,5 @@
 import { Loading } from "./loading";
-import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { FolderPlus, Search, SlidersHorizontal } from "lucide-react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
@@ -29,11 +29,26 @@ function ProjectIconPicker({ item, onChange }: { item: Workspace; onChange: (ite
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<"icons" | "emoji">("icons");
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  function reposition() {
+    if (!trigger.current) return;
+    const bounds = trigger.current.getBoundingClientRect();
+    const width = Math.min(440, window.innerWidth - 32);
+    setPosition({ top: Math.min(bounds.bottom + 8, Math.max(16, window.innerHeight - 320)), left: Math.max(16, Math.min(bounds.left + bounds.width / 2 - width / 2, window.innerWidth - width - 16)) });
+  }
+
+  useEffect(() => {
+    if (!position) return;
+    window.addEventListener("resize", reposition);
+    return () => window.removeEventListener("resize", reposition);
+  }, [!!position]);
+
   const matches = projectIcons.filter((icon) => `${icon.label} ${icon.id}`.toLowerCase().includes(query.trim().toLowerCase()));
   const selectedColor = projectIconColors.some((color) => color.id === item.iconColor) ? item.iconColor : "default";
   const preset = item.scope === "user" && !item.icon ? findUserPreset(item) : undefined;
 
-  return <><button type="button" className="project-icon-trigger" aria-label="选择图标" aria-haspopup="dialog" onClick={(event) => { const bounds = event.currentTarget.getBoundingClientRect(); const width = Math.min(440, window.innerWidth - 32); setMode("icons"); setQuery(""); setPosition({ top: Math.min(bounds.bottom + 8, Math.max(16, window.innerHeight - 320)), left: Math.max(16, Math.min(bounds.left + bounds.width / 2 - width / 2, window.innerWidth - width - 16)) }); }}>{preset ? <img className={"monochrome" in preset ? "workspace-brand-monochrome" : undefined} src={preset.icon} alt="" /> : <ProjectIcon icon={item.icon} color={item.iconColor} size={20} />}</button>
+  return <><button ref={trigger} type="button" className="project-icon-trigger" aria-label="选择图标" aria-haspopup="dialog" onClick={() => { setMode("icons"); setQuery(""); reposition(); }}>{preset ? <img className={"monochrome" in preset ? "workspace-brand-monochrome" : undefined} src={preset.icon} alt="" /> : <ProjectIcon icon={item.icon} color={item.iconColor} size={20} />}</button>
     {position && createPortal(<Dialog title="选择图标" className="project-icon-dialog" focusDialog dismissOnBackdrop style={{ top: position.top, left: position.left, maxHeight: `calc(100dvh - ${position.top + 16}px)` }} onClose={() => setPosition(null)}>
     <div className="project-icon-panel">
       <div className="project-icon-tabs" role="group" aria-label="图标类型">
