@@ -705,6 +705,15 @@
 .workspace-preset-grid button[aria-pressed="true"] { border-color: var(--accent); background: var(--surface-muted); }
 .workspace-preset-grid img, .workspace-preset-grid svg { flex: none; width: 18px; height: 18px; object-fit: contain; }
 .workspace-preset-grid button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.appearance-setting .workspace-preset-grid button { align-items: flex-start; flex-direction: column; gap: 6px; }
+.appearance-setting .appearance-preview { display: flex; flex: none; gap: 5px; }
+.appearance-setting .appearance-preview > span { display: block; width: 32px; height: 18px; border: 1px solid #80808080; border-radius: 3px; }
+.appearance-preview-original .appearance-preview-light { background: linear-gradient(90deg, #f1f3f4 30%, #ffffff 30%); }
+.appearance-preview-original .appearance-preview-dark { background: linear-gradient(90deg, #161618 30%, #202124 30%); }
+.appearance-preview-codex .appearance-preview-light { background: linear-gradient(90deg, #f7f7f7 30%, #ffffff 30%); }
+.appearance-preview-codex .appearance-preview-dark { background: linear-gradient(90deg, #212121 30%, #181818 30%); }
+.appearance-preview-goland .appearance-preview-light { background: linear-gradient(90deg, #f7f8f9 30%, #ffffff 30%); }
+.appearance-preview-goland .appearance-preview-dark { background: linear-gradient(90deg, #2b2b2b 30%, #1e1f22 30%); }
 .project-name-field, .workspace-directory-field { display: grid; gap: 6px; min-width: 0; }
 .project-name-row { display: flex; min-width: 0; }
 .project-name-row > input { flex: 1; border-radius: 0 6px 6px 0; }

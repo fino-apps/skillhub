@@ -30,8 +30,8 @@ export default function SettingsDialog({ onClose, onImported }: { onClose: () =>
         setPalette(next);
         document.documentElement.dataset.palette = next;
         try { localStorage.setItem("skillhub-palette", next); } catch { /* Keep the choice for this page. */ }
-      }}>{label}</button>)}</div></div>
-      <p className="skillhub-hint">主题方案同时支持浅色和深色，可通过侧栏切换。</p>
+      }}><span>{label}</span><span className={`appearance-preview appearance-preview-${next}`} aria-hidden="true"><span className="appearance-preview-light" /><span className="appearance-preview-dark" /></span></button>)}</div></div>
+      <p className="skillhub-hint">色块依次预览浅色和深色；可通过侧栏切换模式。</p>
     </> : updates ? <><button type="button" className="skillhub-text-button settings-back" autoFocus onClick={() => { setUpdates(false); setReturned("updates"); }}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回设置</button><GitHubUpdateSettings /></> : importing ? <>
       <button type="button" className="skillhub-text-button settings-back" autoFocus onClick={() => { setImporting(false); setReturned("import"); }}><ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回设置</button>
       <label><input type="checkbox" checked={restoreSettings} onChange={(event) => setRestoreSettings(event.target.checked)} /> 恢复工作区列表和主题（替换当前浏览器设置）</label>
