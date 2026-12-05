@@ -6,6 +6,7 @@ import { CompareResults, CompareSnapshot, type Change } from "./compare-panel";
 import { fetchAllVersions, libraryNavigation, message } from "./library-api";
 import { shortVersion, versionDigest, versionLabel, type SkillVersion } from "./skill-version";
 import { Dialog, Menu, OperationFeedback } from "./skill-ui";
+import { WorkspaceGitHubUpdate } from "./github-update";
 
 type Status = { linked?: boolean; skillId?: string; skillName?: string; workspaceDigest?: string; targetVersionId?: string; state?: string; problem?: string };
 type Comparison = { files?: Change[]; leftDigest?: string; rightDigest?: string };
@@ -62,7 +63,7 @@ export default function WorkspaceLink({ directory, project, revision, onCollect,
   }
   return <section className="workspace-link" aria-label="技能库版本">
     <div className="workspace-link-heading"><div className={`workspace-link-heading-info${status?.linked ? " is-linked" : ""}`}><div className="workspace-link-heading-title"><h2>技能库版本</h2>{versions && status?.linked && <span className="workspace-version-count">{versions.length} 个</span>}</div>
-      {status?.linked ? <p className="workspace-link-meta"><span className="workspace-linked-skill">关联 Skill：<Link to={`/skills/${status.skillId}`}>{status.skillName || "关联条目已失效"}</Link></span>{status.state !== "equal" && status.state !== "no_base" && <><span aria-hidden="true">·</span><span>相对默认版本：{labels[status.state || ""] || "无法判断"}</span></>}</p> : <p>保存工作区内容，或应用技能库中的版本。</p>}</div>
+      {status?.linked ? <p className="workspace-link-meta"><span className="workspace-linked-skill">关联 Skill：<Link to={`/skills/${status.skillId}`}>{status.skillName || "关联条目已失效"}</Link></span>{status.skillId && <WorkspaceGitHubUpdate skillId={status.skillId} revision={revision} />}{status.state !== "equal" && status.state !== "no_base" && <><span aria-hidden="true">·</span><span>相对默认版本：{labels[status.state || ""] || "无法判断"}</span></>}</p> : <p>保存工作区内容，或应用技能库中的版本。</p>}</div>
       {status?.linked && <div className="workspace-link-toolbar"><button type="button" className="secondary" disabled={busy || status.state === "unavailable"} onClick={() => { setMakeDefault(false); setDialog("save"); }}>保存工作区版本</button><Menu label="版本更多操作">
         <button type="button" disabled={busy} onClick={() => void run(refresh)}>刷新状态</button>
         <button type="button" className="skill-danger" disabled={busy} onClick={() => { if (window.confirm("解除关联？工作区文件和技能库版本都会保留。")) void run(async () => { await deleteWorkspaceLink({ directory }); await refresh(); setNotice("已解除关联。"); }); }}>解除关联</button>

@@ -1,18 +1,21 @@
 import { Loading } from "./loading";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { getWorkspaceLink, listWorkspaceTrash, manageWorkspaceSkill } from "@/generated/api-client";
 import { fetchAllSkills, localCandidate, message, type Skill } from "./library-api";
 import { Dialog, Menu, OperationFeedback } from "./skill-ui";
 import { Link } from "react-router-dom";
+import { GitHubUpdateBadge, useGitHubUpdates, type GitHubUpdate } from "./github-update";
 
-type Status = { linked?: boolean; state?: string; workspaceDigest?: string };
+type Status = { linked?: boolean; skillId?: string; state?: string; workspaceDigest?: string };
 const statusLabels: Record<string, string> = { workspace_changed: "有修改", target_changed: "有修改", both_changed: "有修改", no_base: "待比较", unavailable: "状态不可用" };
 
-export function WorkspaceSkillActions({ root, path, name, workspaceId, revision, onCollect, onRemoved }: { root: string; path: string; name: string; workspaceId: string; revision: number; onCollect: () => void; onRemoved: (recovery: string, name: string) => void }) {
+export function WorkspaceSkillActions({ root, path, name, workspaceId, revision, onCollect, onRemoved, children }: { root: string; path: string; name: string; workspaceId: string; revision: number; onCollect: () => void; onRemoved: (recovery: string, name: string) => void; children: (update: GitHubUpdate | undefined, actions: ReactNode) => ReactNode }) {
   const [status, setStatus] = useState<Status | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const updates = useGitHubUpdates(status?.linked && status.skillId ? [status.skillId] : []);
+  const update = status?.skillId ? updates[status.skillId] : undefined;
   useEffect(() => {
     const controller = new AbortController();
     setStatus(null); setError("");
@@ -26,11 +29,15 @@ export function WorkspaceSkillActions({ root, path, name, workspaceId, revision,
     catch (err) { setError(message(err)); }
     finally { setBusy(false); }
   }
-  return <div className="workspace-row-actions">
-    {(error || !status || status.linked) && <span className="workspace-row-status" title={error || undefined}>{error || (!status ? <Loading>检查中…</Loading> : status.state === "equal" ? <><span aria-hidden="true">✓ </span>已保存</> : statusLabels[status.state || ""] || "待查看")}</span>}
+  return children(update, <>
+    <div className="library-row-controls workspace-row-actions">
+    {(error || !status || (status.linked && status.state === "equal")) && <span className="workspace-row-status" title={error || undefined}>{error || (!status ? <Loading>检查中…</Loading> : <><span aria-hidden="true">✓ </span>已保存</>)}</span>}
     {status && !status.linked && <button className="skillhub-text-button" type="button" onClick={onCollect}>保存到技能库</button>}
     {status?.linked && status.state !== "equal" && <Link className="skillhub-text-button" to={`/workspace/skill?${new URLSearchParams({ workspace: workspaceId, path, tab: "versions" })}`}>查看差异</Link>}
     <Menu label={`${name} 更多操作`}><button className="skill-danger" type="button" disabled={busy || !status?.workspaceDigest || path === "."} onClick={() => { setError(""); setConfirmDelete(true); }}>删除</button></Menu>
+    </div>
+    {!error && status?.linked && status.state !== "equal" && <div className="library-update-status workspace-row-status">{statusLabels[status.state || ""] || "待查看"}</div>}
+    {status?.linked && status.skillId && <div className="library-update-status"><GitHubUpdateBadge skillId={status.skillId} library="/" update={update} /></div>}
     {confirmDelete && <Dialog title={`删除「${name}」？`} compact disableClose={busy} onClose={() => setConfirmDelete(false)}>
       <div className="workspace-delete-confirm">
         <p>将从当前工作区移除，可在回收站恢复；技能库中的版本不受影响。</p>
@@ -39,7 +46,7 @@ export function WorkspaceSkillActions({ root, path, name, workspaceId, revision,
         <div className="workspace-link-actions dialog-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>取消</button><button type="button" disabled={busy} onClick={() => void remove()}>{busy ? <Loading>删除中…</Loading> : "删除"}</button></div>
       </div>
     </Dialog>}
-  </div>;
+  </>);
 }
 
 type TrashItem = { path: string; name: string; originalPath: string; deletedAt: string; state: "ready" | "purging" | "missing"; snapshotPath?: string };

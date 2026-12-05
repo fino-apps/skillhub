@@ -108,6 +108,13 @@ export function GitHubUpdateBadge({ skillId, library, update }: { skillId: strin
     state={{ library, updateCommit: update.commitSha, updateRef: update.sourceRef }}>{status === "saved" && <span aria-hidden="true">✓ </span>}{label}</Link>;
 }
 
+export function WorkspaceGitHubUpdate({ skillId, revision }: { skillId: string; revision: number }) {
+  const { update } = useGitHubUpdate(skillId, revision);
+  if (!update || update.state !== "available" || update.checkError || update.saveError) return null;
+  return <Link className="library-update-label" to={`/skills/${encodeURIComponent(skillId)}?tab=versions&update=1`}
+    state={{ updateCommit: update.commitSha, updateRef: update.sourceRef }}>上游有更新</Link>;
+}
+
 export function GitHubUpdateAction({ skillId, revision, onOpen, openOnLoad, onOpened }: {
   skillId: string; revision: number; onOpen: (update: GitHubUpdate) => void; openOnLoad?: boolean; onOpened?: () => void;
 }) {
