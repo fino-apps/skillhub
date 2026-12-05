@@ -1,6 +1,7 @@
 import { Loading } from "./loading";
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, listFacets, listSkills, repairVersion } from "@/generated/api-client";
 import GitHubIntake from "./github-intake";
@@ -297,7 +298,7 @@ export default function HomePage() {
         </Menu>
       </div>
     </LibraryToolbar>
-    <div className="library-overlays">
+    {createPortal(<div className="library-overlays">
       {panel?.kind !== "export" && <OperationFeedback {...operation} floating />}
       {selected.length > 0 && <div className="library-actions library-selection" role="group" aria-label="批量操作">
         <span role="status">已选 {selected.length} 项</span>
@@ -308,7 +309,7 @@ export default function HomePage() {
           selectAll.current?.focus({ preventScroll: true });
         }}>清除选择</button>
       </div>}
-    </div>
+    </div>, document.body)}
     {error && !error.pageToken && <div className="library-actions"><Failure error={error.message} /><button type="button" className="secondary" onClick={() => void load("")}>重试</button></div>}
     {!loading && !error && skills.length === 0 && <div className="skillhub-empty">
       <strong>{scope ? "没有匹配的技能" : "技能库还是空的"}</strong>

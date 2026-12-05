@@ -455,6 +455,20 @@ html[data-theme="dark"] .workspace-brand-monochrome { filter: invert(1); }
 .workspace-nav-item[aria-current] { color: var(--text); background: var(--sidebar-active); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .workspace-nav-toggle svg, .workspace-nav-group-toggle svg { transition: none; } }
 .desktop-content { min-width: 0; container: app-content / inline-size; }
+.fino-issues .issue-feedback {
+  inset-inline: 50% auto;
+  inset-block-end: max(12px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 16px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px #0002;
+  color: var(--ok);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.fino-issues .issue-feedback.error { background: var(--surface); color: var(--danger); }
 .desktop-content .skillhub-shell { width: calc(100% - 48px); max-width: none; }
 .desktop-content .skill-detail-shell { max-width: 1120px; margin-inline: 24px; }
 .desktop-content .library-shell { margin-top: 28px; }

@@ -1,6 +1,7 @@
 import { Loading } from "./loading";
 import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import { deleteSkill, deleteVersion, getSkill, listFacets, repairVersion, setDefaultVersion } from "@/generated/api-client";
 import { isDesktop } from "@/lib/config";
@@ -63,6 +64,12 @@ function Detail({ skillId }: { skillId: string }) {
   useEffect(() => {
     if (mergeNotice) setNotice(mergeNotice);
   }, [mergeNotice, setNotice]);
+
+  useEffect(() => {
+    if (!operation.notice || operation.error || operation.savedPath) return;
+    const timer = window.setTimeout(() => setNotice(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [operation.notice, operation.error, operation.savedPath, setNotice]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -203,7 +210,10 @@ function Detail({ skillId }: { skillId: string }) {
           </Menu>
         </div>
       </div>
-      {panel?.kind !== "export" && <OperationFeedback {...operation} floating />}
+      {panel?.kind !== "export" && createPortal(
+        <div className="library-overlays"><OperationFeedback {...operation} floating /></div>,
+        document.body,
+      )}
       {!versionsTab && <div className="skill-detail-compact-meta" aria-label="当前技能信息">
         {view && <span>{view.id === skill.defaultVersion?.id ? "默认版本" : "历史版本"} <code title={versionDigest(view)}>{shortVersion(view, versions)}</code></span>}
         <span>{url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}</span>

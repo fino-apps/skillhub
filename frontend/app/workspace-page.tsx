@@ -266,10 +266,10 @@ export default function WorkspacePage() {
         </div> : !defaultWorkspace && !feedback && <div className="skillhub-empty"><strong>{busy ? <Loading>正在扫描…</Loading> : selected.path ? "准备扫描工作区" : "设置目标目录"}</strong>{!busy && !selected.path && <p>设置技能目录后即可扫描。</p>}</div>}
       </section>
     </div>
-    {notice && !editing && <div className="library-overlays"><div className="operation-feedback operation-feedback-floating discover-feedback">
+    {notice && !editing && createPortal(<div className="library-overlays"><div className="operation-feedback operation-feedback-floating discover-feedback">
       <div className="operation-feedback-content"><span role="status">{notice}</span>{undo && <button className="skillhub-text-button" type="button" disabled={undoBusy} onClick={() => void undoRemoval()}>{undoBusy ? <Loading>恢复中…</Loading> : "撤销"}</button>}</div>
       <button type="button" className="dialog-close" aria-label="关闭提示" onClick={() => { setNotice(""); setNoticePersistent(false); setUndo(null); }}>×</button>
-    </div></div>}
+    </div></div>, document.body)}
     {adding && <WorkspaceAdd root={selectedPath} initialSkillId={initialSkillId} onClose={() => setAdding(false)} onChanged={scan} />}
     {trashOpen && <WorkspaceTrash root={selectedPath} onClose={() => setTrashOpen(false)} onChanged={() => { setUndo(null); scan(); }} />}
     {editing && <Dialog title={state.items.some((item) => item.id === editing.id) ? "编辑工作区" : editing.scope === "user" ? "添加用户级工作区" : "添加项目"} compact onClose={() => { setEditing(null); setFeedback(""); }}><form onSubmit={save} className="workspace-editor-form">
