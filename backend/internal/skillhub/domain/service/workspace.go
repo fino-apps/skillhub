@@ -103,11 +103,15 @@ func Scan(dir string) ([]Candidate, error) {
 			}
 
 			parts := strings.Split(filepath.ToSlash(rel), "/")
-			if strings.HasPrefix(entry.Name(), ".") && entry.Name() != ".claude" && entry.Name() != ".agents" && entry.Name() != ".github" && entry.Name() != ".codex" {
+			if strings.HasPrefix(entry.Name(), ".") && entry.Name() != ".claude" && entry.Name() != ".agents" &&
+				entry.Name() != ".github" && entry.Name() != ".codex" {
 				return filepath.SkipDir
 			}
 
-			if len(parts) > 1 && (parts[len(parts)-2] == ".claude" || parts[len(parts)-2] == ".agents" || parts[len(parts)-2] == ".github" || parts[len(parts)-2] == ".codex") && entry.Name() != "skills" {
+			if len(parts) > 1 &&
+				(parts[len(parts)-2] == ".claude" || parts[len(parts)-2] == ".agents" ||
+					parts[len(parts)-2] == ".github" || parts[len(parts)-2] == ".codex") &&
+				entry.Name() != "skills" {
 				return filepath.SkipDir
 			}
 		}

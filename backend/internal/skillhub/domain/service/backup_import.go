@@ -219,7 +219,6 @@ func (s *Library) openStagedBackup(uploadID string) (backupArchive, *os.File, er
 	if errors.Is(err, os.ErrNotExist) {
 		return backupArchive{}, nil, repo.ErrNotFound
 	}
-
 	if err != nil {
 		return backupArchive{}, nil, err
 	}

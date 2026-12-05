@@ -46,7 +46,6 @@ func (s *Library) WorkspaceLink(ctx context.Context, path string) (WorkspaceLink
 	if errors.Is(err, repo.ErrNotFound) {
 		return result, nil
 	}
-
 	if err != nil {
 		return result, err
 	}
@@ -57,7 +56,6 @@ func (s *Library) WorkspaceLink(ctx context.Context, path string) (WorkspaceLink
 		result.State, result.Problem = "unavailable", "关联的技能已不存在，请解除关联后重新选择。"
 		return result, nil
 	}
-
 	if err != nil {
 		return result, err
 	}
@@ -68,7 +66,6 @@ func (s *Library) WorkspaceLink(ctx context.Context, path string) (WorkspaceLink
 		result.State, result.Problem = "unavailable", "默认版本不存在，请在技能库中选择默认版本。"
 		return result, nil
 	}
-
 	if err != nil {
 		return result, err
 	}

@@ -93,7 +93,6 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 				if errors.Is(err, repo.ErrNotFound) {
 					return nil
 				}
-
 				if err != nil {
 					return err
 				}

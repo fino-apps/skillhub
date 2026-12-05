@@ -57,6 +57,7 @@ func (s *Library) comparisonSource(ctx context.Context, location Location) (comp
 			count++
 		}
 	}
+
 	if count != 1 {
 		return source, ErrInvalid
 	}
@@ -86,6 +87,7 @@ func (s *Library) comparisonSource(ctx context.Context, location Location) (comp
 				return source, err
 			}
 		}
+
 		if _, err := ReadManifest(dir); err != nil {
 			return source, invalid(err)
 		}
@@ -128,6 +130,7 @@ func (s *Library) comparisonSource(ctx context.Context, location Location) (comp
 			return source, err
 		}
 	}
+
 	source.files = make(map[string]*zip.File, len(reader.File))
 	for _, file := range reader.File {
 		source.files[file.Name] = file
@@ -151,6 +154,7 @@ func readForComparison(file *zip.File) ([32]byte, string, bool, error) {
 	defer func() {
 		_ = r.Close()
 	}()
+
 	if file.UncompressedSize64 > PreviewLimit {
 		hash := sha256.New()
 		n, err := io.Copy(hash, io.LimitReader(r, ArchiveLimit+1))
@@ -189,6 +193,7 @@ func (s *Library) Compare(ctx context.Context, leftLocation, rightLocation Locat
 		LeftCommit:  left.commit,
 		RightCommit: right.commit,
 	}
+
 	paths := make([]string, 0, len(left.files)+len(right.files))
 	for path := range left.files {
 		paths = append(paths, path)
@@ -197,6 +202,7 @@ func (s *Library) Compare(ctx context.Context, leftLocation, rightLocation Locat
 		paths = append(paths, path)
 	}
 	slices.Sort(paths)
+
 	budget := 2 << 20
 	for _, path := range slices.Compact(paths) {
 		l, r := left.files[path], right.files[path]
@@ -204,6 +210,7 @@ func (s *Library) Compare(ctx context.Context, leftLocation, rightLocation Locat
 			Path: path,
 			Kind: Modified,
 		}
+
 		lDigest, leftText, leftBinary, err := readForComparison(l)
 		if err != nil {
 			return nil, err
@@ -222,6 +229,7 @@ func (s *Library) Compare(ctx context.Context, leftLocation, rightLocation Locat
 		case lDigest == rDigest && l.Mode() == r.Mode():
 			continue
 		}
+
 		change.Binary = leftBinary || rightBinary
 		size := len(leftText) + len(rightText)
 		if change.Binary || size > budget {
@@ -232,5 +240,6 @@ func (s *Library) Compare(ctx context.Context, leftLocation, rightLocation Locat
 		}
 		response.Files = append(response.Files, change)
 	}
+
 	return response, nil
 }

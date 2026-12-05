@@ -77,7 +77,6 @@ func (s *Library) ListWorkspaceTrash(root string) ([]WorkspaceTrashItem, error) 
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
 	}
-
 	if err != nil {
 		return nil, err
 	}

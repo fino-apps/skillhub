@@ -62,9 +62,9 @@ func (s *Library) CheckGitHubUpdate(ctx context.Context, skillID, ref string) (G
 		if next == "" {
 			break
 		}
-
 		token = next
 	}
+
 	result := classifyGitHubUpdate(digest, skill.DefaultVersionId, versions, s.snapshotChecks())
 	result.Commit, result.Digest = commit, digest
 	return result, nil
@@ -89,6 +89,7 @@ func classifyGitHubUpdate(digest, defaultID string, versions []model.SkillVersio
 		if !valid {
 			unknown = true
 		}
+
 		if isDefault {
 			defaultKnown = valid
 			if valid && matches {
@@ -98,10 +99,12 @@ func classifyGitHubUpdate(digest, defaultID string, versions []model.SkillVersio
 				}
 			}
 		}
+
 		if valid && matches {
 			matching = string(version.ID)
 		}
 	}
+
 	if !defaultKnown {
 		return GitHubUpdate{State: "unknown"}
 	}

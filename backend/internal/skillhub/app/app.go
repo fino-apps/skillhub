@@ -212,7 +212,6 @@ func (s skillhubServer) ScanProject(ctx context.Context, in *pb.ScanProjectReque
 	if errors.Is(err, os.ErrNotExist) {
 		return &pb.ScanProjectResponse{}, nil
 	}
-
 	if err != nil {
 		return nil, rpcError(ctx, "ScanProject", err)
 	}

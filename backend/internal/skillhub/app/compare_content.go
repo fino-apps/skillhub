@@ -18,6 +18,7 @@ func location(input *pb.SkillLocation) service.Location {
 			Path:       github.GetSkillPath(),
 		}
 	}
+
 	return result
 }
 
@@ -37,6 +38,7 @@ func comparisonView(diff *service.Comparison) *pb.CompareSkillsResponse {
 		case service.Deleted:
 			kind = pb.FileChangeKind_FILE_CHANGE_KIND_DELETED
 		}
+
 		result.Files = append(result.Files, &pb.FileChangeView{
 			Path:      file.Path,
 			Kind:      kind,
@@ -46,5 +48,6 @@ func comparisonView(diff *service.Comparison) *pb.CompareSkillsResponse {
 			Detail:    file.Detail,
 		})
 	}
+
 	return result
 }

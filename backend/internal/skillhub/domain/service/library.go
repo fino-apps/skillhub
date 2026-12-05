@@ -77,7 +77,6 @@ func (s *Library) Skills(ctx context.Context, filter repo.SkillFilter, size int,
 	if err != nil {
 		return nil, "", err
 	}
-
 	details, err := s.details(ctx, rows)
 	return details, next, err
 }

@@ -143,9 +143,9 @@ func (s *Library) UpdateStatus(ctx context.Context, skillID string) (GitHubUpdat
 		if next == "" {
 			break
 		}
-
 		token = next
 	}
+
 	result.GitHubUpdate = classifyGitHubUpdate(entry.ContentDigest, skill.DefaultVersionId, versions, s.snapshotChecks())
 	if entry.SaveError != "" && (result.State == "current" || result.State == "saved") {
 		entry.SaveError = ""
@@ -228,7 +228,6 @@ func (s *Library) eachGitHubSkill(ctx context.Context, run func(string)) error {
 		if next == "" {
 			return nil
 		}
-
 		token = next
 	}
 }

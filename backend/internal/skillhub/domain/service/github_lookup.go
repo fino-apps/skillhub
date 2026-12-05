@@ -29,7 +29,6 @@ func (s *Library) FindGitHubSkill(ctx context.Context, repository, path string) 
 		if errors.Is(err, repo.ErrNotFound) {
 			return nil
 		}
-
 		if err != nil {
 			return err
 		}

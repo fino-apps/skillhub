@@ -15,7 +15,6 @@ func (s *Library) snapshotChecks() func(model.SkillVersionSnapshot) bool {
 		if valid, ok := checked[version.ID]; ok {
 			return valid
 		}
-
 		valid := s.usableSnapshot(version)
 		checked[version.ID] = valid
 		return valid

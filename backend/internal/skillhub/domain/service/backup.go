@@ -114,7 +114,6 @@ func (s *Library) ExportBackup(ctx context.Context, includeLinks bool) ([]byte, 
 		if errors.Is(err, repo.ErrNotFound) {
 			continue
 		}
-
 		if err != nil {
 			return nil, err
 		}
