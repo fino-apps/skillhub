@@ -13,11 +13,16 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
-    name: Build macOS release
-    runs-on: macos-15-intel
-    permissions:
-      contents: write
+  build:
+    name: Build macOS ${{ matrix.arch }}
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: macos-15-intel
+          - arch: arm64
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -53,26 +58,53 @@ jobs:
           '
 
       - name: Build DMG
-        run: ./deploy/desktop/build.sh
+        run: ./deploy/desktop/build.sh "${{ matrix.arch }}"
 
       - name: Verify and prepare assets
         run: |
           version="${GITHUB_REF_NAME#v}"
-          app=".fino/desktop/darwin-amd64/skillhub.app"
-          dmg=".fino/desktop/darwin-amd64/skillhub-${version}-amd64.dmg"
+          arch="${{ matrix.arch }}"
+          app=".fino/desktop/darwin-${arch}/skillhub.app"
+          dmg=".fino/desktop/darwin-${arch}/skillhub-${version}-${arch}.dmg"
           test -d "$app"
           test -f "$dmg"
+          file "$app/Contents/MacOS/skillhub"
+          binary_arch="$arch"
+          if [ "$arch" = amd64 ]; then binary_arch=x86_64; fi
+          lipo -verify_arch "$binary_arch" "$app/Contents/MacOS/skillhub"
           codesign --verify --strict --verbose=2 "$app"
           hdiutil verify "$dmg"
           mkdir -p dist
-          cp "$dmg" "dist/skillhub-${GITHUB_REF_NAME}-darwin-amd64.dmg"
+          cp "$dmg" "dist/skillhub-${GITHUB_REF_NAME}-darwin-${arch}.dmg"
           cd dist
-          shasum -a 256 "skillhub-${GITHUB_REF_NAME}-darwin-amd64.dmg" > "skillhub-${GITHUB_REF_NAME}-darwin-amd64.dmg.sha256"
-          shasum -a 256 -c "skillhub-${GITHUB_REF_NAME}-darwin-amd64.dmg.sha256"
+          shasum -a 256 "skillhub-${GITHUB_REF_NAME}-darwin-${arch}.dmg" > "skillhub-${GITHUB_REF_NAME}-darwin-${arch}.dmg.sha256"
+          shasum -a 256 -c "skillhub-${GITHUB_REF_NAME}-darwin-${arch}.dmg.sha256"
+
+      - name: Upload assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish macOS release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download assets
+        uses: actions/download-artifact@v4
+        with:
+          pattern: macos-*
+          path: dist
+          merge-multiple: true
 
       - name: Check existing release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
           if response="$(gh api --include "repos/${GITHUB_REPOSITORY}/releases/tags/${GITHUB_REF_NAME}" 2>&1)"; then
             if [[ "$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft)" != true ]]; then
@@ -93,3 +125,5 @@ jobs:
           files: |
             dist/skillhub-${{ github.ref_name }}-darwin-amd64.dmg
             dist/skillhub-${{ github.ref_name }}-darwin-amd64.dmg.sha256
+            dist/skillhub-${{ github.ref_name }}-darwin-arm64.dmg
+            dist/skillhub-${{ github.ref_name }}-darwin-arm64.dmg.sha256

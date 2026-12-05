@@ -2,6 +2,12 @@
 set -eu
 cd "$(dirname "$0")/../.."
 
+arch=${1:-amd64}
+case "$arch" in
+  amd64|arm64) ;;
+  *) echo "Unsupported architecture: $arch" >&2; exit 1 ;;
+esac
+
 npm --prefix frontend ci
 VITE_SKILLHUB_DESKTOP=true VITE_DESKTOP_DIRECTORY_PICKER=true VITE_API_BASE='' \
   npm --prefix frontend run build -- --outDir ../backend/cmd/skillhub-server/desktop-assets
@@ -27,4 +33,4 @@ SH
   export PATH="$tools_dir:$PATH"
 fi
 
-go -C backend run github.com/egoist/mygo/cmd/mygo@v0.10.0 build -platform darwin/amd64
+go -C backend run github.com/egoist/mygo/cmd/mygo@v0.10.0 build -platform "darwin/$arch"
