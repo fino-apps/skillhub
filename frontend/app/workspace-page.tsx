@@ -35,7 +35,7 @@ function ProjectIconPicker({ item, onChange }: { item: Workspace; onChange: (ite
     if (!trigger.current) return;
     const bounds = trigger.current.getBoundingClientRect();
     const width = Math.min(440, window.innerWidth - 32);
-    setPosition({ top: Math.min(bounds.bottom + 8, Math.max(16, window.innerHeight - 320)), left: Math.max(16, Math.min(bounds.left + bounds.width / 2 - width / 2, window.innerWidth - width - 16)) });
+    setPosition({ top: Math.max(16, Math.min(bounds.bottom + 8, window.innerHeight - 320)), left: Math.max(16, Math.min(bounds.left + bounds.width / 2 - width / 2, window.innerWidth - width - 16)) });
   }
 
   useEffect(() => {
