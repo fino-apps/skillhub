@@ -1,6 +1,6 @@
 ---
 name: frontend-design
-description: Use when designing or reshaping the generated frontend business UI in a fino project. Apply it to frontend pages, workflows, dashboards, forms, empty states, and visual polish. Do not trigger for proto/backend work, generated API/client code, release packaging, CI repair, or ordinary non-visual bug fixes.
+description: Explore a new visual direction or substantially redesign the navigation, information hierarchy, or layout of a Fino business UI. For routine page additions and local changes within an established design, use fino-frontend.
 license: Complete terms in LICENSE.txt
 ---
 
@@ -38,9 +38,7 @@ Motion should serve orientation. Prefer small, predictable transitions for state
 
 ## Process
 
-Work in two passes.
-
-First, write a compact design plan:
+For a new design direction or a substantial redesign, outline the decisions that affect the implementation.
 
 - Audience: the primary user and the job they need to finish.
 - Layout: the main regions and how users move through them.
