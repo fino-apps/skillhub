@@ -58,7 +58,7 @@ export const canPickDirectory = desktopPicker === undefined
     && loopbackHosts.includes(new URL(config.apiBase || "/", window.location.href).hostname)
   : desktopPicker === "true";
 
-export const backendDirectoryLabel = canPickDirectory ? "本机目录" : "后端目录（容器内绝对路径）";
+export const backendDirectoryLabel = canPickDirectory ? "本机目录" : "后端目录（绝对路径）";
 
 export async function pickDirectory() {
   const result = await selectLocalDirectory<{ path?: string }>();

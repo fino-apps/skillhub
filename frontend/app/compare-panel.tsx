@@ -191,7 +191,7 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
             changeTarget({ ...right, skillId: id, versionId: id === skill.id && !skill.defaultVersion?.available ? left : "" });
           }}>
             <option value={skill.id}>当前 Skill 的版本</option>
-            <option value="">本地目录</option>
+            <option value="">{backendDirectoryLabel}</option>
             {skills.length > 0 && <optgroup label="其他 Skill">
               {skills.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </optgroup>}
