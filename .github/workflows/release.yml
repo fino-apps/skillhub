@@ -71,7 +71,7 @@ jobs:
           file "$app/Contents/MacOS/skillhub"
           binary_arch="$arch"
           if [ "$arch" = amd64 ]; then binary_arch=x86_64; fi
-          lipo -verify_arch "$binary_arch" "$app/Contents/MacOS/skillhub"
+          lipo "$app/Contents/MacOS/skillhub" -verify_arch "$binary_arch"
           codesign --verify --strict --verbose=2 "$app"
           hdiutil verify "$dmg"
           mkdir -p dist
