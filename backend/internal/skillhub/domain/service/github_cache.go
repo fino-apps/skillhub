@@ -54,11 +54,13 @@ func directorySize(dir string) (int64, error) {
 		if err != nil {
 			return err
 		}
+
 		if entry.Type().IsRegular() {
 			info, err := entry.Info()
 			if err != nil {
 				return err
 			}
+
 			size += info.Size()
 		}
 		return nil
@@ -75,6 +77,7 @@ func (c *gitCache) put(key, dir string, cleanup func()) {
 		cleanup()
 		return
 	}
+
 	if c.entries == nil {
 		c.entries = make(map[string]*gitCacheEntry)
 	}
@@ -83,6 +86,7 @@ func (c *gitCache) put(key, dir string, cleanup func()) {
 		cleanup()
 		return
 	}
+
 	entry := &gitCacheEntry{
 		dir:     dir,
 		cleanup: cleanup,
@@ -102,17 +106,20 @@ func (c *gitCache) acquire(ctx context.Context, key string) (*gitCacheEntry, err
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
+
 		c.mu.Lock()
 		if err := ctx.Err(); err != nil {
 			c.mu.Unlock()
 			return nil, err
 		}
+
 		entry := c.entries[key]
 		if c.closed || entry == nil {
 			c.stats.Misses++
 			c.mu.Unlock()
 			return nil, nil
 		}
+
 		if !entry.busy && time.Since(entry.used) >= gitCacheLifetime {
 			c.stats.Misses++
 			c.stats.Evictions++
@@ -121,6 +128,7 @@ func (c *gitCache) acquire(ctx context.Context, key string) (*gitCacheEntry, err
 			cleanup()
 			return nil, nil
 		}
+
 		if !entry.busy {
 			c.stats.Hits++
 			entry.busy = true
@@ -128,6 +136,7 @@ func (c *gitCache) acquire(ctx context.Context, key string) (*gitCacheEntry, err
 			c.mu.Unlock()
 			return entry, nil
 		}
+
 		ready := entry.ready
 		c.mu.Unlock()
 		select {
@@ -151,6 +160,7 @@ func (c *gitCache) release(key string, entry *gitCacheEntry, discard bool) {
 		}
 		return
 	}
+
 	entry.size, entry.used = size, time.Now()
 	c.schedule(key, entry)
 	removed := c.trim()
@@ -163,6 +173,7 @@ func (c *gitCache) remove(key string, entry *gitCacheEntry) func() {
 	if c.entries[key] != entry {
 		return nil
 	}
+
 	delete(c.entries, key)
 	if entry.timer != nil {
 		entry.timer.Stop()
@@ -203,6 +214,7 @@ func (c *gitCache) trim() []func() {
 		if (len(c.entries) <= gitCacheEntries && total <= gitCacheBytes) || oldest == nil {
 			return removed
 		}
+
 		c.stats.Evictions++
 		removed = append(removed, c.remove(oldestKey, oldest))
 	}

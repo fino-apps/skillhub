@@ -197,6 +197,7 @@ func (r *Library) Facets(ctx context.Context) (port.Facets, error) {
 	if err := db.Model(&model.Skill{}).Distinct().Select(sourceKeySQL + " AS key, repository_url, upstream_name, upstream_url").Scan(&sourceRows).Error; err != nil {
 		return result, err
 	}
+
 	options := make(map[string]port.SourceOption)
 	repositoryNames := make(map[string]map[string]bool)
 	for _, row := range sourceRows {
@@ -329,18 +330,23 @@ func (tx libraryTx) BackupData() (port.LibraryData, error) {
 	if err := tx.db.Order("id").Find(&skills).Error; err != nil {
 		return data, err
 	}
+
 	if err := tx.db.Order("id").Find(&tags).Error; err != nil {
 		return data, err
 	}
+
 	if err := tx.db.Order("id").Find(&versions).Error; err != nil {
 		return data, err
 	}
+
 	if err := tx.db.Order("source_key").Find(&aliases).Error; err != nil {
 		return data, err
 	}
+
 	if err := tx.db.Order("id").Find(&updateEntries).Error; err != nil {
 		return data, err
 	}
+
 	for _, entry := range updateEntries {
 		data.GitHubUpdatePolicies = append(data.GitHubUpdatePolicies, port.GitHubUpdatePolicy{
 			SkillID:   string(entry.ID),
@@ -436,6 +442,7 @@ func (tx libraryTx) DeleteSkill(skill domain.SkillSnapshot) ([]string, error) {
 	if err := tx.db.Where("skill_id = ?", id).Delete(&model.SkillVersion{}).Error; err != nil {
 		return nil, err
 	}
+
 	if err := tx.db.Where("skill_id = ?", id).Delete(&model.SkillTag{}).Error; err != nil {
 		return nil, err
 	}
@@ -447,6 +454,7 @@ func (tx libraryTx) DeleteSkill(skill domain.SkillSnapshot) ([]string, error) {
 	if err := tx.db.Where("id = ?", id).Delete(&model.GitHubUpdateEntry{}).Error; err != nil {
 		return nil, err
 	}
+
 	row := model.Skill(skill)
 	return versions, tx.db.Delete(&row).Error
 }

@@ -60,6 +60,7 @@ func (s *Library) comparisonSource(ctx context.Context, location Location) (comp
 	if count != 1 {
 		return source, ErrInvalid
 	}
+
 	var reader *zip.Reader
 	if location.LocalPath != "" || location.GitHub != nil {
 		var dir string
@@ -75,6 +76,7 @@ func (s *Library) comparisonSource(ctx context.Context, location Location) (comp
 			if err != nil {
 				return source, invalid(err)
 			}
+
 			if err := checkSkillFiles(dir); err != nil {
 				return source, invalid(err)
 			}
@@ -92,6 +94,7 @@ func (s *Library) comparisonSource(ctx context.Context, location Location) (comp
 		if err != nil {
 			return source, invalid(err)
 		}
+
 		source.digest = digest
 		reader, err = zip.NewReader(bytes.NewReader(data), int64(len(data)))
 		if err != nil {
@@ -105,6 +108,7 @@ func (s *Library) comparisonSource(ctx context.Context, location Location) (comp
 			if err != nil {
 				return source, err
 			}
+
 			id = skill.DefaultVersionId
 		}
 
@@ -117,6 +121,7 @@ func (s *Library) comparisonSource(ctx context.Context, location Location) (comp
 		if err != nil {
 			return source, err
 		}
+
 		source.digest, source.commit = row.ContentDigest, row.CommitSha
 		reader, err = zip.NewReader(bytes.NewReader(data), int64(len(data)))
 		if err != nil {
@@ -138,6 +143,7 @@ func readForComparison(file *zip.File) ([32]byte, string, bool, error) {
 	if file.UncompressedSize64 > ArchiveLimit {
 		return [32]byte{}, "", false, errors.New("快照文件大小超过限制")
 	}
+
 	r, err := file.Open()
 	if err != nil {
 		return [32]byte{}, "", false, err
@@ -153,10 +159,12 @@ func readForComparison(file *zip.File) ([32]byte, string, bool, error) {
 		}
 		return [32]byte(hash.Sum(nil)), "", true, err
 	}
+
 	data, err := io.ReadAll(io.LimitReader(r, PreviewLimit+1))
 	if err == nil && len(data) > PreviewLimit {
 		return [32]byte{}, "", false, errors.New("快照文件大小不符")
 	}
+
 	binary := !utf8.Valid(data) || bytes.IndexByte(data, 0) >= 0
 	if binary {
 		return sha256.Sum256(data), "", true, err

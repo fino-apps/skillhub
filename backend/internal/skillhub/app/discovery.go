@@ -21,11 +21,13 @@ func searchDiscovery(ctx context.Context, query string) (*pb.SearchDiscoveryResp
 	if len([]rune(query)) < 2 || len([]rune(query)) > 200 {
 		return nil, status.Error(codes.InvalidArgument, "请输入 2 至 200 个字符")
 	}
+
 	endpoint := "https://skills.sh/api/search?" + url.Values{"q": {query}}.Encode()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "无法创建搜索请求")
 	}
+
 	resp, err := discoveryClient.Do(req)
 	if err != nil {
 		return nil, status.Error(codes.Unavailable, "无法连接 skills.sh，请稍后重试")
@@ -36,6 +38,7 @@ func searchDiscovery(ctx context.Context, query string) (*pb.SearchDiscoveryResp
 	if resp.StatusCode != http.StatusOK {
 		return nil, status.Errorf(codes.Unavailable, "skills.sh 搜索暂不可用（HTTP %d）", resp.StatusCode)
 	}
+
 	var data struct {
 		Skills []struct {
 			ID       string `json:"id"`
@@ -47,6 +50,7 @@ func searchDiscovery(ctx context.Context, query string) (*pb.SearchDiscoveryResp
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 2<<20)).Decode(&data); err != nil {
 		return nil, status.Error(codes.Unavailable, "无法读取 skills.sh 搜索结果")
 	}
+
 	result := &pb.SearchDiscoveryResponse{}
 	for _, skill := range data.Skills {
 		result.Skills = append(result.Skills, &pb.DiscoverySkill{

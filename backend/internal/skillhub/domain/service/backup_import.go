@@ -120,6 +120,7 @@ func (s *Library) PreviewBackupImport(ctx context.Context, data []byte) (BackupP
 	if err != nil {
 		return BackupPreview{}, err
 	}
+
 	s.writes.Lock()
 	result, err := s.previewBackup(ctx, backup)
 	s.writes.Unlock()
@@ -132,11 +133,13 @@ func (s *Library) PreviewBackupImport(ctx context.Context, data []byte) (BackupP
 	if err := s.cleanUploads(time.Now()); err != nil {
 		return BackupPreview{}, err
 	}
+
 	result.UploadID = uuid.NewString()
 	dir := filepath.Join(s.uploads, result.UploadID)
 	if err := os.Mkdir(dir, 0700); err != nil {
 		return BackupPreview{}, err
 	}
+
 	if err := os.WriteFile(filepath.Join(dir, stagedBackupName), data, 0600); err != nil {
 		_ = os.RemoveAll(dir)
 		return BackupPreview{}, err
@@ -153,6 +156,7 @@ func (s *Library) previewBackup(ctx context.Context, backup backupArchive) (Back
 	}); err != nil {
 		return BackupPreview{}, err
 	}
+
 	var result BackupPreview
 	currentVersions, incomingVersions := versionsBySkill(current.Versions), versionsBySkill(backup.Versions)
 	currentAliases, incomingAliases := sourceAliasesBySkill(current.Aliases), sourceAliasesBySkill(backup.Aliases)
@@ -210,22 +214,27 @@ func (s *Library) openStagedBackup(uploadID string) (backupArchive, *os.File, er
 	if !canonicalBackupID(uploadID) {
 		return backupArchive{}, nil, ErrInvalid
 	}
+
 	file, err := os.Open(filepath.Join(s.uploads, uploadID, stagedBackupName)) // #nosec G304 -- uploadID is a canonical UUID.
 	if errors.Is(err, os.ErrNotExist) {
 		return backupArchive{}, nil, repo.ErrNotFound
 	}
+
 	if err != nil {
 		return backupArchive{}, nil, err
 	}
+
 	info, err := file.Stat()
 	if err != nil {
 		_ = file.Close()
 		return backupArchive{}, nil, err
 	}
+
 	if time.Since(info.ModTime()) >= uploadLifetime {
 		_ = file.Close()
 		return backupArchive{}, nil, repo.ErrNotFound
 	}
+
 	backup, err := parseBackupArchive(file, info.Size())
 	if err != nil {
 		_ = file.Close()
@@ -239,6 +248,7 @@ func (s *Library) PreviewBackupMerge(ctx context.Context, uploadID, sourceID, ta
 	if !canonicalBackupID(uploadID) {
 		return summary, ErrInvalid
 	}
+
 	s.commits.Lock()
 	defer s.commits.Unlock()
 
@@ -255,6 +265,7 @@ func (s *Library) PreviewBackupMerge(ctx context.Context, uploadID, sourceID, ta
 	if sourceIndex < 0 {
 		return summary, repo.ErrNotFound
 	}
+
 	source := backup.Skills[sourceIndex]
 	var incoming []model.SkillVersionSnapshot
 	for _, version := range backup.Versions {
@@ -269,10 +280,12 @@ func (s *Library) PreviewBackupMerge(ctx context.Context, uploadID, sourceID, ta
 		if err != nil {
 			return err
 		}
+
 		current, err := tx.SkillVersions(targetID)
 		if err != nil {
 			return err
 		}
+
 		plan := planVersionMerge(incoming, current, target.DefaultVersionId, backup.hasSnapshot, s.snapshotChecks())
 		summary = plan.details(source)
 		return nil
@@ -285,11 +298,13 @@ func (s *Library) CommitBackupImport(ctx context.Context, uploadID string, choic
 	if !canonicalBackupID(uploadID) {
 		return result, ErrInvalid
 	}
+
 	s.commits.Lock()
 	defer s.commits.Unlock()
 	if err := s.cleanUploads(time.Now()); err != nil {
 		return result, err
 	}
+
 	backup, file, err := s.openStagedBackup(uploadID)
 	if err != nil {
 		return result, err
@@ -327,10 +342,12 @@ func (s *Library) applyBackup(ctx context.Context, backup backupArchive, choices
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+
 		file := backup.snapshot(version)
 		if file == nil {
 			return nil
 		}
+
 		data, err := readBackupSnapshot(file, version)
 		if err != nil {
 			return err
@@ -430,6 +447,7 @@ func backupDecisions(manifest backupManifest, choices []BackupChoice) (map[strin
 		if !skills[choice.SkillID] || decisions[choice.SkillID].SkillID != "" {
 			return nil, ErrInvalid
 		}
+
 		switch choice.Action {
 		case "add", "skip":
 			if choice.TargetID != "" {
@@ -455,6 +473,7 @@ func importIndependentSkill(tx repo.LibraryTx, skill model.SkillSnapshot, versio
 	if err != nil && !errors.Is(err, repo.ErrNotFound) {
 		return "", err
 	}
+
 	if skill.SourceKey != "" {
 		_, err := tx.SkillBySource(skill.SourceKey)
 		switch {
@@ -480,12 +499,14 @@ func importIndependentSkill(tx repo.LibraryTx, skill model.SkillSnapshot, versio
 		if !explicit {
 			return "", ErrConflict
 		}
+
 		skill.ID = model.SkillID(uuid.NewString())
 	}
 
 	if err := tx.CreateSkill(skill); err != nil {
 		return "", err
 	}
+
 	for _, key := range aliases {
 		if err := rememberSource(tx, string(skill.ID), key, explicit); err != nil {
 			return "", err
@@ -507,6 +528,7 @@ func importIndependentSkill(tx repo.LibraryTx, skill model.SkillSnapshot, versio
 		if err != nil {
 			return "", err
 		}
+
 		if skill.DefaultVersionId == string(original.ID) && created.ID != original.ID {
 			skill.DefaultVersionId = string(created.ID)
 			if err := tx.UpdateSkill(skill, "defaultVersionId"); err != nil {

@@ -29,6 +29,7 @@ func checkSkillFiles(dir string) error {
 	if err != nil {
 		return err
 	}
+
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return err
@@ -41,14 +42,17 @@ func checkSkillFiles(dir string) error {
 		if err != nil {
 			return err
 		}
+
 		data, readErr := io.ReadAll(io.LimitReader(file, 1025))
 		closeErr := file.Close()
 		if readErr != nil {
 			return readErr
 		}
+
 		if closeErr != nil {
 			return closeErr
 		}
+
 		if isLFSPointer(data) {
 			return &LFSPointerError{Path: path}
 		}

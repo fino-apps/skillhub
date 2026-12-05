@@ -46,6 +46,7 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 	if err := checkSkillFiles(dir); err != nil {
 		return model.SkillVersionSnapshot{}, false, invalid(err)
 	}
+
 	manifest, err := ReadManifest(dir)
 	if err != nil {
 		return model.SkillVersionSnapshot{}, false, invalid(err)
@@ -55,6 +56,7 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 	if err != nil {
 		return model.SkillVersionSnapshot{}, false, invalid(err)
 	}
+
 	if input.ExpectedDigest != "" && input.ExpectedDigest != digest {
 		return model.SkillVersionSnapshot{}, false, ErrConflict
 	}
@@ -83,6 +85,7 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 			if err != nil {
 				return err
 			}
+
 			skill = row
 		} else {
 			if existing, err := tx.SkillBySource(key); err == nil {
@@ -90,9 +93,11 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 				if errors.Is(err, repo.ErrNotFound) {
 					return nil
 				}
+
 				if err != nil {
 					return err
 				}
+
 				if !s.Available(version) {
 					if err := s.restoreSnapshot(version, data, digest); err != nil {
 						return err
@@ -107,6 +112,7 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 			if err != nil {
 				return err
 			}
+
 			metadata := source.InitialMetadata
 			skill = model.SkillSnapshot{
 				ID:             model.SkillID(id.String()),
@@ -130,6 +136,7 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 			if err := tx.CreateSkill(skill); err != nil {
 				return err
 			}
+
 			if source.Kind == "github" && source.Repository != "" {
 				policy := repo.GitHubUpdatePolicy{
 					SkillID:   string(skill.ID),
@@ -155,6 +162,7 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 			if err != nil {
 				return err
 			}
+
 			for _, candidate := range versions {
 				if candidate.ContentDigest == digest {
 					usable := s.usableSnapshot(candidate)
@@ -211,6 +219,7 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 		if err := addContribution(tx, skill, input.Project); err != nil {
 			return err
 		}
+
 		if skill.DefaultVersionId == "" || input.MakeDefault {
 			return setDefault(tx, skill, version)
 		}
@@ -254,9 +263,11 @@ func (s *Library) Repair(ctx context.Context, skillID, versionID string) error {
 	if err != nil {
 		return err
 	}
+
 	if s.Available(row) {
 		return nil
 	}
+
 	repository, path := skill.RepositoryUrl, skill.RepositoryPath
 	if row.UpstreamRepository != "" && row.UpstreamCommit == row.CommitSha {
 		repository, path = row.UpstreamRepository, row.UpstreamPath
@@ -274,6 +285,7 @@ func (s *Library) Repair(ctx context.Context, skillID, versionID string) error {
 	if err != nil {
 		return invalid(err)
 	}
+
 	if err := checkSkillFiles(dir); err != nil {
 		return invalid(err)
 	}
@@ -282,9 +294,11 @@ func (s *Library) Repair(ctx context.Context, skillID, versionID string) error {
 	if err != nil {
 		return invalid(err)
 	}
+
 	if row.ContentDigest != "" && row.ContentDigest != digest {
 		return ErrConflict
 	}
+
 	s.writes.Lock()
 	defer s.writes.Unlock()
 	if _, err := s.store.Version(ctx, skillID, versionID); err != nil {

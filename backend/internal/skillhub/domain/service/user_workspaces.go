@@ -85,6 +85,7 @@ func scanUserWorkspaces(home string, sharedOnly bool) []UserWorkspace {
 			}
 			continue
 		}
+
 		item.Skills, err = ScanWorkspace(dir)
 		if err != nil {
 			item.Error = "扫描失败，请检查目录和文件的访问权限。"

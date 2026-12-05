@@ -77,6 +77,7 @@ func (s *Library) Skills(ctx context.Context, filter repo.SkillFilter, size int,
 	if err != nil {
 		return nil, "", err
 	}
+
 	details, err := s.details(ctx, rows)
 	return details, next, err
 }
@@ -90,6 +91,7 @@ func (s *Library) Detail(ctx context.Context, id string) (SkillDetails, error) {
 	if err != nil {
 		return SkillDetails{}, err
 	}
+
 	results, err := s.details(ctx, []model.SkillSnapshot{row})
 	if err != nil {
 		return SkillDetails{}, err
@@ -163,12 +165,14 @@ func normalizeTags(values []string) ([]string, error) {
 	if len(values) > 100 {
 		return nil, ErrInvalid
 	}
+
 	cleaned := make([]string, 0, len(values))
 	for _, value := range values {
 		tag := strings.TrimSpace(value)
 		if tag == "" || utf8.RuneCountInString(tag) > 128 {
 			return nil, ErrInvalid
 		}
+
 		cleaned = append(cleaned, tag)
 	}
 	slices.Sort(cleaned)
@@ -180,11 +184,13 @@ func (s *Library) ReplaceMetadata(ctx context.Context, id string, input Metadata
 	if err != nil {
 		return SkillDetails{}, err
 	}
+
 	err = s.store.Transaction(ctx, func(tx repo.LibraryTx) error {
 		skill, err := tx.Skill(id)
 		if err != nil {
 			return err
 		}
+
 		skill.Category, skill.Purpose = strings.TrimSpace(input.Category), strings.TrimSpace(input.Purpose)
 		skill.Notes, skill.UpstreamName, skill.UpstreamUrl = input.Notes, strings.TrimSpace(input.UpstreamName), strings.TrimSpace(input.UpstreamURL)
 		skill.UpdateTime = core.Now()
@@ -205,10 +211,12 @@ func (s *Library) Organize(ctx context.Context, changes []MetadataChange) error 
 			if _, err := uuid.Parse(change.SkillID); err != nil {
 				return ErrInvalid
 			}
+
 			skill, err := tx.Skill(change.SkillID)
 			if err != nil {
 				return err
 			}
+
 			if change.Revision != "" && change.Revision != skill.UpdateTime.Format() {
 				return ErrConflict
 			}
@@ -219,6 +227,7 @@ func (s *Library) Organize(ctx context.Context, changes []MetadataChange) error 
 				if utf8.RuneCountInString(skill.Category) > 128 {
 					return ErrInvalid
 				}
+
 				fields = append(fields, "category")
 			}
 			if change.Purpose != nil {
@@ -226,6 +235,7 @@ func (s *Library) Organize(ctx context.Context, changes []MetadataChange) error 
 				if utf8.RuneCountInString(skill.Purpose) > 240 {
 					return ErrInvalid
 				}
+
 				fields = append(fields, "purpose")
 			}
 
@@ -233,10 +243,12 @@ func (s *Library) Organize(ctx context.Context, changes []MetadataChange) error 
 			if err != nil {
 				return err
 			}
+
 			remove, err := normalizeTags(change.RemoveTags)
 			if err != nil {
 				return err
 			}
+
 			skill.UpdateTime = core.Now()
 			if err := tx.UpdateSkill(skill, fields...); err != nil {
 				return err
@@ -274,6 +286,7 @@ func (s *Library) SetDefault(ctx context.Context, skillID, versionID string) err
 		if err != nil {
 			return err
 		}
+
 		version, err := tx.Version(skillID, versionID)
 		if err != nil {
 			return err
@@ -290,9 +303,11 @@ func (s *Library) DeleteVersion(ctx context.Context, skillID, versionID string) 
 		if err != nil {
 			return err
 		}
+
 		if skill.DefaultVersionId == versionID {
 			return ErrConflict
 		}
+
 		version, err := tx.Version(skillID, versionID)
 		if err != nil {
 			return err
@@ -313,6 +328,7 @@ func (s *Library) BatchDeleteSkills(ctx context.Context, ids []string) error {
 	if len(ids) == 0 || len(ids) > 100 {
 		return ErrInvalid
 	}
+
 	unique := make(map[uuid.UUID]struct{}, len(ids))
 	skillIDs := make([]string, 0, len(ids))
 	for _, id := range ids {
@@ -320,9 +336,11 @@ func (s *Library) BatchDeleteSkills(ctx context.Context, ids []string) error {
 		if err != nil || len(id) != 36 {
 			return ErrInvalid
 		}
+
 		if _, exists := unique[parsed]; exists {
 			continue
 		}
+
 		unique[parsed] = struct{}{}
 		skillIDs = append(skillIDs, parsed.String())
 	}
@@ -339,10 +357,12 @@ func (s *Library) deleteSkills(ctx context.Context, ids []string) error {
 			if err != nil {
 				return err
 			}
+
 			removed, err := tx.DeleteSkill(skill)
 			if err != nil {
 				return err
 			}
+
 			versions = append(versions, removed...)
 		}
 		return nil
@@ -368,6 +388,7 @@ func (s *Library) ReadArchive(version model.SkillVersionSnapshot) ([]byte, error
 	if _, err := uuid.Parse(string(version.ID)); err != nil {
 		return nil, repo.ErrNotFound
 	}
+
 	data, err := os.ReadFile(s.snapshotPath(string(version.ID)))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, repo.ErrNotFound

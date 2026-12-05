@@ -184,6 +184,7 @@ func applyVersionMerge(plan versionMergePlan, source, target model.SkillSnapshot
 			if err != nil {
 				return err
 			}
+
 			ids[step.Source.ID] = created.ID
 			id = created.ID
 		}
@@ -236,6 +237,7 @@ func (s *Library) MergeSkills(ctx context.Context, sourceID, targetID, revision 
 	if !canonicalBackupID(sourceID) || !canonicalBackupID(targetID) || sourceID == targetID {
 		return summary, ErrInvalid
 	}
+
 	s.writes.Lock()
 	defer s.writes.Unlock()
 
@@ -246,32 +248,39 @@ func (s *Library) MergeSkills(ctx context.Context, sourceID, targetID, revision 
 		if err != nil {
 			return err
 		}
+
 		target, err := tx.Skill(targetID)
 		if err != nil {
 			return err
 		}
+
 		incoming, err := tx.SkillVersions(sourceID)
 		if err != nil {
 			return err
 		}
+
 		current, err := tx.SkillVersions(targetID)
 		if err != nil {
 			return err
 		}
+
 		usable := s.snapshotChecks()
 		plan := planVersionMerge(incoming, current, target.DefaultVersionId, usable, usable)
 		currentRevision, err := plan.revision(source, target, current)
 		if err != nil {
 			return err
 		}
+
 		if revision != "" && revision != currentRevision {
 			return fmt.Errorf("%w: Skill 已变化，请重新预览合并", ErrConflict)
 		}
+
 		summary = plan.details(source)
 		summary.Revision = currentRevision
 		if revision == "" {
 			return nil
 		}
+
 		if err := applyVersionMerge(plan, source, target, tx,
 			func(version model.SkillVersionSnapshot) (model.SkillVersionSnapshot, error) {
 				return version, tx.MoveVersion(version)
@@ -281,6 +290,7 @@ func (s *Library) MergeSkills(ctx context.Context, sourceID, targetID, revision 
 				if err != nil {
 					return err
 				}
+
 				if err := validateBackupSnapshot(data, version.ContentDigest); err != nil {
 					return invalid(err)
 				}
@@ -288,12 +298,15 @@ func (s *Library) MergeSkills(ctx context.Context, sourceID, targetID, revision 
 			}); err != nil {
 			return err
 		}
+
 		if err := addContributions(tx, target, source.ContributionProjects); err != nil {
 			return err
 		}
+
 		if err := tx.MoveSourceAliases(sourceID, targetID); err != nil {
 			return err
 		}
+
 		removed, err = tx.DeleteSkill(source)
 		if err != nil {
 			return err
@@ -303,6 +316,7 @@ func (s *Library) MergeSkills(ctx context.Context, sourceID, targetID, revision 
 	if err = changes.finish(err); err != nil {
 		return VersionMergeSummary{}, err
 	}
+
 	for _, id := range removed {
 		_ = os.Remove(s.snapshotPath(id))
 	}

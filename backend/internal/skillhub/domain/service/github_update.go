@@ -22,9 +22,11 @@ func (s *Library) CheckGitHubUpdate(ctx context.Context, skillID, ref string) (G
 	if err != nil {
 		return GitHubUpdate{}, err
 	}
+
 	if skill.RepositoryUrl == "" {
 		return GitHubUpdate{}, ErrInvalid
 	}
+
 	root, commit, cleanup, err := Checkout(ctx, skill.RepositoryUrl, ref, []string{skill.RepositoryPath}, false)
 	if err != nil {
 		return GitHubUpdate{}, err
@@ -34,12 +36,15 @@ func (s *Library) CheckGitHubUpdate(ctx context.Context, skillID, ref string) (G
 	if err != nil {
 		return GitHubUpdate{}, fmt.Errorf("来源目录无效: %w", err)
 	}
+
 	if _, err := ReadManifest(dir); err != nil {
 		return GitHubUpdate{}, fmt.Errorf("来源目录不存在或不是有效的 Skill: %w", err)
 	}
+
 	if err := checkSkillFiles(dir); err != nil {
 		return GitHubUpdate{}, fmt.Errorf("来源 Skill 文件无效: %w", err)
 	}
+
 	_, digest, err := Archive(dir)
 	if err != nil {
 		return GitHubUpdate{}, err
@@ -52,10 +57,12 @@ func (s *Library) CheckGitHubUpdate(ctx context.Context, skillID, ref string) (G
 		if err != nil {
 			return GitHubUpdate{}, err
 		}
+
 		versions = append(versions, page...)
 		if next == "" {
 			break
 		}
+
 		token = next
 	}
 	result := classifyGitHubUpdate(digest, skill.DefaultVersionId, versions, s.snapshotChecks())
@@ -73,9 +80,11 @@ func classifyGitHubUpdate(digest, defaultID string, versions []model.SkillVersio
 			unknown = true
 			continue
 		}
+
 		if !isDefault && !matches {
 			continue
 		}
+
 		valid := available(version)
 		if !valid {
 			unknown = true
@@ -96,12 +105,14 @@ func classifyGitHubUpdate(digest, defaultID string, versions []model.SkillVersio
 	if !defaultKnown {
 		return GitHubUpdate{State: "unknown"}
 	}
+
 	if matching != "" {
 		return GitHubUpdate{
 			State:           "saved",
 			MatchingVersion: matching,
 		}
 	}
+
 	if unknown {
 		return GitHubUpdate{State: "unknown"}
 	}

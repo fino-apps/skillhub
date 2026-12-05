@@ -79,6 +79,7 @@ func (s *Library) ExportBackup(ctx context.Context, includeLinks bool) ([]byte, 
 	if err != nil {
 		return nil, err
 	}
+
 	tooLarge := invalid(errors.New("技能库备份超过 256 MiB"))
 	var remaining int64 = backupLimit
 	exportedAt := time.Now()
@@ -86,6 +87,7 @@ func (s *Library) ExportBackup(ctx context.Context, includeLinks bool) ([]byte, 
 		if size > remaining {
 			return tooLarge
 		}
+
 		remaining -= size
 		entry, err := archive.CreateHeader(&zip.FileHeader{
 			Name:     name,
@@ -95,6 +97,7 @@ func (s *Library) ExportBackup(ctx context.Context, includeLinks bool) ([]byte, 
 		if err != nil {
 			return err
 		}
+
 		_, err = io.CopyN(entry, input, size)
 		return err
 	}
@@ -106,16 +109,20 @@ func (s *Library) ExportBackup(ctx context.Context, includeLinks bool) ([]byte, 
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
+
 		data, err := s.ReadArchive(version)
 		if errors.Is(err, repo.ErrNotFound) {
 			continue
 		}
+
 		if err != nil {
 			return nil, err
 		}
+
 		if err := validateBackupSnapshot(data, version.ContentDigest); err != nil {
 			return nil, &InvalidBackupSnapshot{VersionID: version.ID}
 		}
+
 		if err := writeEntry(backupSnapshotName(version.ID), bytes.NewReader(data), int64(len(data))); err != nil {
 			return nil, err
 		}
@@ -123,6 +130,7 @@ func (s *Library) ExportBackup(ctx context.Context, includeLinks bool) ([]byte, 
 	if err := archive.Close(); err != nil {
 		return nil, err
 	}
+
 	if output.Len() > backupLimit {
 		return nil, tooLarge
 	}
@@ -133,10 +141,12 @@ func backupFiles(input io.ReaderAt, size int64) (map[string]*zip.File, error) {
 	if size < 0 || size > backupLimit {
 		return nil, errors.New("技能库备份超过 256 MiB")
 	}
+
 	archive, err := zip.NewReader(input, size)
 	if err != nil {
 		return nil, err
 	}
+
 	files := make(map[string]*zip.File, len(archive.File))
 	remaining := uint64(size) // #nosec G115 -- size is non-negative and bounded above.
 	for _, file := range archive.File {
@@ -144,6 +154,7 @@ func backupFiles(input io.ReaderAt, size int64) (map[string]*zip.File, error) {
 			!file.Mode().IsRegular() || file.UncompressedSize64 > remaining {
 			return nil, errors.New("技能库备份包含无效或重复的文件")
 		}
+
 		remaining -= file.UncompressedSize64
 		files[file.Name] = file
 	}
@@ -173,14 +184,17 @@ func parseBackupArchive(input io.ReaderAt, size int64) (backupArchive, error) {
 	if err != nil {
 		return backupArchive{}, invalid(err)
 	}
+
 	metadata, err := readBackupFile(files[backupManifestName])
 	if err != nil {
 		return backupArchive{}, invalid(err)
 	}
+
 	var manifest backupManifest
 	if err := json.Unmarshal(metadata, &manifest); err != nil || manifest.Format != 1 {
 		return backupArchive{}, invalid(errors.New("无法读取技能库备份，或备份格式版本不受支持"))
 	}
+
 	if err := manifest.validate(files); err != nil {
 		return backupArchive{}, invalid(err)
 	}
@@ -198,9 +212,11 @@ func (m backupManifest) validate(files map[string]*zip.File) error {
 		if !canonicalBackupID(id) || skills[id] || (skill.SourceKey != "" && sources[skill.SourceKey]) {
 			return errors.New("技能库备份包含无效或重复的 Skill")
 		}
+
 		if err := validateContributions(skill.ContributionProjects); err != nil {
 			return err
 		}
+
 		skills[id] = true
 		sources[skill.SourceKey] = true
 	}
@@ -208,6 +224,7 @@ func (m backupManifest) validate(files map[string]*zip.File) error {
 		if alias.SourceKey == "" || sources[alias.SourceKey] || !skills[alias.SkillID] {
 			return errors.New("技能库备份包含无效或重复的合并来源")
 		}
+
 		sources[alias.SourceKey] = true
 	}
 
@@ -216,6 +233,7 @@ func (m backupManifest) validate(files map[string]*zip.File) error {
 		if !skills[policy.SkillID] || policies[policy.SkillID] || (policy.Policy != "follow" && policy.Policy != "off" && policy.Policy != "notify" && policy.Policy != "save") || len(policy.SourceRef) > 200 || strings.HasPrefix(policy.SourceRef, "-") || strings.ContainsAny(policy.SourceRef, ": \t\r\n") {
 			return errors.New("技能库备份包含无效或重复的更新设置")
 		}
+
 		policies[policy.SkillID] = true
 	}
 	links := make(map[string]bool)
@@ -223,6 +241,7 @@ func (m backupManifest) validate(files map[string]*zip.File) error {
 		if !canonicalBackupID(link.ID) || !skills[link.SkillID] || !filepath.IsAbs(link.Directory) || filepath.Clean(link.Directory) != link.Directory || links[link.Directory] {
 			return errors.New("备份包含无效或重复的工作区关联")
 		}
+
 		links[link.Directory] = true
 	}
 	tags := make(map[string]bool, len(m.Tags))
@@ -231,6 +250,7 @@ func (m backupManifest) validate(files map[string]*zip.File) error {
 		if !canonicalBackupID(id) || tags[id] || !skills[tag.SkillId] {
 			return errors.New("技能库备份包含无效或重复的标签")
 		}
+
 		tags[id] = true
 	}
 	versions := make(map[string]string, len(m.Versions))
@@ -240,6 +260,7 @@ func (m backupManifest) validate(files map[string]*zip.File) error {
 		if !canonicalBackupID(id) || versions[id] != "" || !skills[version.SkillId] {
 			return errors.New("技能库备份包含无效或重复的版本")
 		}
+
 		versions[id] = version.SkillId
 		if files[backupSnapshotName(version.ID)] != nil {
 			matched++
@@ -281,9 +302,11 @@ func validateSnapshotArchive(reader io.ReaderAt, size int64, expectedDigest stri
 	if err != nil {
 		return err
 	}
+
 	if len(archive.File) > 10000 {
 		return errors.New("快照文件数量超过限制")
 	}
+
 	var remaining uint64 = ArchiveLimit
 	seen := make(map[string]bool, len(archive.File))
 	digest := sha256.New()
@@ -292,6 +315,7 @@ func validateSnapshotArchive(reader io.ReaderAt, size int64, expectedDigest stri
 			!file.Mode().IsRegular() || seen[file.Name] || (file.Method != zip.Store && file.Method != zip.Deflate) {
 			return errors.New("快照包含无效路径或文件")
 		}
+
 		seen[file.Name] = true
 		if file.UncompressedSize64 > remaining {
 			return errors.New("快照解压大小超过限制")

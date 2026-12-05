@@ -15,6 +15,7 @@ func (s *Library) snapshotChecks() func(model.SkillVersionSnapshot) bool {
 		if valid, ok := checked[version.ID]; ok {
 			return valid
 		}
+
 		valid := s.usableSnapshot(version)
 		checked[version.ID] = valid
 		return valid
@@ -26,11 +27,13 @@ func (s *Library) usableSnapshot(version model.SkillVersionSnapshot) bool {
 	if !canonicalBackupID(id) {
 		return false
 	}
+
 	path := s.snapshotPath(id)
 	info, err := os.Lstat(path)
 	if err != nil || !info.Mode().IsRegular() {
 		return false
 	}
+
 	file, err := os.Open(path) // #nosec G304 -- path is built from a validated snapshot UUID.
 	if err != nil {
 		return false
@@ -51,6 +54,7 @@ func (c *snapshotChanges) write(id model.SkillVersionID, data []byte) error {
 	if !canonicalBackupID(string(id)) {
 		return ErrInvalid
 	}
+
 	path := c.library.snapshotPath(string(id))
 	if c.originals == nil {
 		c.originals = make(map[string]string)
@@ -88,6 +92,7 @@ func (c *snapshotChanges) retain(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	_, err = io.Copy(holding, file)
 	if err = errors.Join(err, holding.Close()); err != nil {
 		_ = os.Remove(holding.Name())

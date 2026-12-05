@@ -30,9 +30,11 @@ func (paths *libraryPaths) prepare() error {
 		if err != nil {
 			return err
 		}
+
 		if err := os.MkdirAll(absolute, 0700); err != nil {
 			return err
 		}
+
 		*path = absolute
 	}
 	return nil

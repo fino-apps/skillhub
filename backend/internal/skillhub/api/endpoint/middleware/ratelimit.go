@@ -53,6 +53,7 @@ func rateLimitMiddleware() goendpoint.Middleware {
 				logs.Ctx(ctx).Warnw("failed to check endpoint rate limit", "key", key, "error", err)
 				return nil, errcode.WrapPlatformServiceUnavailable(err)
 			}
+
 			if !allowed {
 				logs.Ctx(ctx).Debugw("endpoint rate limited", "key", key,
 					"rateLimitEvery", cfg.Every.String(), "rateLimitBurst", cfg.Burst)
@@ -68,6 +69,7 @@ func rateLimitKey(ctx context.Context) string {
 	if currentSession, ok := session.SessionFromContext(ctx); ok && currentSession.Subject.UserID != "" {
 		return "user:" + currentSession.Subject.UserID
 	}
+
 	if ip := contexts.ClientIP(ctx); ip != "" {
 		return "ip:" + ip
 	}

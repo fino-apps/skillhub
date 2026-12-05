@@ -41,6 +41,7 @@ func (r *Library) PutGitHubUpdateEntry(ctx context.Context, entry domain.GitHubU
 		if err := tx.First(&skill, "id = ?", entry.ID).Error; err != nil {
 			return notFound(err)
 		}
+
 		row := model.GitHubUpdateEntry(entry)
 		return tx.Save(&row).Error
 	})
@@ -61,6 +62,7 @@ func (r *Library) InitializeGitHubUpdateEntries(ctx context.Context) error {
 			Where("s.repository_url <> '' AND e.id IS NULL").Scan(&sources).Error; err != nil {
 			return err
 		}
+
 		for _, source := range sources {
 			ref := strings.TrimSpace(source.SourceRef)
 			if len(ref) == 40 {

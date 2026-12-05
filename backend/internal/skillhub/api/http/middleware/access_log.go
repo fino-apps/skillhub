@@ -41,6 +41,7 @@ func accessLogMiddleware() Middleware {
 				http.Error(w, "skillhub requires a same-origin request", http.StatusForbidden)
 				return
 			}
+
 			w.Header().Set("X-Content-Type-Options", "nosniff")
 			logged.ServeHTTP(w, r)
 		})

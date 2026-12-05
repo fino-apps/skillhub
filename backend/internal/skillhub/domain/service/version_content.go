@@ -37,6 +37,7 @@ func (p *FilePreview) setContent(data []byte) {
 		p.Text = string(data)
 		return
 	}
+
 	switch kind := http.DetectContentType(data); kind {
 	case "image/png", "image/jpeg", "image/gif", "image/webp":
 		p.ImageData, p.ImageType = data, kind
@@ -87,6 +88,7 @@ func (s *Library) VersionFile(ctx context.Context, skill, id, path string) (File
 		if file.UncompressedSize64 > ArchiveLimit {
 			return FilePreview{}, errors.New("快照文件大小超过限制")
 		}
+
 		result := FilePreview{Size: int32(file.UncompressedSize64)} // #nosec G115 -- size is bounded by ArchiveLimit.
 		if file.UncompressedSize64 > PreviewLimit {
 			result.TooLarge = true
@@ -104,6 +106,7 @@ func (s *Library) VersionFile(ctx context.Context, skill, id, path string) (File
 		if err != nil {
 			return FilePreview{}, err
 		}
+
 		result.setContent(data)
 		return result, nil
 	}
@@ -158,6 +161,7 @@ func (s *Library) Export(ctx context.Context, skill, version, base string, choos
 		if err != nil {
 			return "", invalid(err)
 		}
+
 		if base == "" {
 			return "", nil
 		}
@@ -193,6 +197,7 @@ func (s *Library) InstallCommand(ctx context.Context, skill, version string, glo
 	if err != nil {
 		return "", err
 	}
+
 	if !s.Available(row) {
 		return "", repo.ErrNotFound
 	}

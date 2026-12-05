@@ -73,6 +73,7 @@ func checkoutRepository(ctx context.Context, repository, ref string, paths []str
 	if strings.HasPrefix(ref, "-") || strings.ContainsAny(ref, ": \t\r\n") {
 		return "", "", nil, errors.New("无效的 Git 引用")
 	}
+
 	for _, path := range paths {
 		if !validGitPath(path) {
 			return "", "", nil, errors.New("无效的 Skill 路径")
@@ -83,6 +84,7 @@ func checkoutRepository(ctx context.Context, repository, ref string, paths []str
 	if err != nil {
 		return "", "", nil, err
 	}
+
 	run := func(input string, args ...string) (string, error) {
 		return runGit(ctx, dir, input, args...)
 	}
@@ -121,6 +123,7 @@ func checkoutRepository(ctx context.Context, repository, ref string, paths []str
 			if path == "" || path == "." {
 				continue
 			}
+
 			if _, err := os.Lstat(filepath.Join(dir, filepath.FromSlash(path))); errors.Is(err, os.ErrNotExist) {
 				kind, err := run("", "cat-file", "-t", "HEAD:"+path)
 				if err == nil && kind == "tree" {
@@ -129,6 +132,7 @@ func checkoutRepository(ctx context.Context, repository, ref string, paths []str
 						cleanup()
 						return "", "", nil, err
 					}
+
 					err = root.MkdirAll(filepath.FromSlash(path), 0700)
 					_ = root.Close()
 					if err != nil {
@@ -168,9 +172,11 @@ func checkoutPaths(ctx context.Context, dir, commit string, paths []string) erro
 	if err != nil {
 		return err
 	}
+
 	if head != commit {
 		return errors.New("缓存的 Git 版本不匹配")
 	}
+
 	args := []string{"-c", "protocol.file.allow=never", "-c", "filter.lfs.required=false", "-c", "filter.lfs.smudge=cat", "-c", "filter.lfs.process=", "sparse-checkout"}
 	input := ""
 	if containsRoot(paths) {
@@ -219,6 +225,7 @@ func Within(dir, path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return "", err
@@ -230,6 +237,7 @@ func Within(dir, path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+
 	if !info.IsDir() {
 		return "", errors.New("Skill 路径必须是目录")
 	}

@@ -41,6 +41,7 @@ func (s *Library) PreviewGitHub(ctx context.Context, source Source, collection, 
 	if err != nil {
 		return nil, invalid(err)
 	}
+
 	path := source.Path
 	if collection && path == "" {
 		path = "skills"
@@ -49,6 +50,7 @@ func (s *Library) PreviewGitHub(ctx context.Context, source Source, collection, 
 	if err != nil {
 		return nil, invalid(err)
 	}
+
 	result, err := previewGitHubDirectory(root, path, commit, collection, scanNested)
 	if err != nil || ctx.Err() != nil {
 		clean()
@@ -57,6 +59,7 @@ func (s *Library) PreviewGitHub(ctx context.Context, source Source, collection, 
 		}
 		return nil, err
 	}
+
 	if scanNested && len(result.Items) > 0 {
 		var refs []string
 		for _, item := range result.Items {
@@ -73,6 +76,7 @@ func (s *Library) PreviewGitHub(ctx context.Context, source Source, collection, 
 				if i >= len(result.Items) {
 					break
 				}
+
 				fields := strings.Fields(line)
 				if validGitPath(result.Items[i].Path) && len(fields) == 2 && fields[1] == "tree" && CommitPattern.MatchString(fields[0]) {
 					result.Items[i].TreeID = fields[0]
@@ -89,6 +93,7 @@ func previewGitHubDirectory(root, path, commit string, collection, scanNested bo
 	if err != nil {
 		return nil, invalid(err)
 	}
+
 	if !collection && !scanNested {
 		manifest, err := ReadManifest(dir)
 		if err == nil {
@@ -100,6 +105,7 @@ func previewGitHubDirectory(root, path, commit string, collection, scanNested bo
 				}},
 			}, nil
 		}
+
 		var lfs *LFSPointerError
 		if errors.As(err, &lfs) {
 			return nil, invalid(err)
@@ -110,6 +116,7 @@ func previewGitHubDirectory(root, path, commit string, collection, scanNested bo
 	if err != nil {
 		return nil, invalid(err)
 	}
+
 	for i := range items {
 		items[i].Path = filepath.ToSlash(filepath.Join(path, items[i].Path))
 	}
@@ -124,6 +131,7 @@ func prepareImportMetadata(metadata Metadata) (Metadata, error) {
 	if err != nil {
 		return Metadata{}, err
 	}
+
 	metadata.Tags = tags
 	metadata.Category = strings.TrimSpace(metadata.Category)
 	metadata.Purpose = strings.TrimSpace(metadata.Purpose)
@@ -143,6 +151,7 @@ func (s *Library) ImportDirectories(ctx context.Context, repositoryURL, ref, sha
 	if err != nil {
 		return nil, err
 	}
+
 	source := Source{
 		Kind:            "folder",
 		InitialMetadata: metadata,
@@ -167,11 +176,13 @@ func (s *Library) ImportDirectories(ctx context.Context, repositoryURL, ref, sha
 			}
 			return result, nil
 		}
+
 		key := cacheKey(repository, sha)
 		entry, err := s.gitCache.acquire(ctx, key)
 		if err != nil {
 			return nil, err
 		}
+
 		if entry != nil {
 			if err = checkoutPaths(ctx, entry.dir, sha, selected); err == nil {
 				root = entry.dir
@@ -195,6 +206,7 @@ func (s *Library) ImportDirectories(ctx context.Context, repositoryURL, ref, sha
 			if commit != sha {
 				return nil, ErrConflict
 			}
+
 			root = dir
 		}
 		source.Kind, source.Repository, source.Ref, source.Commit = "github", repository, ref, sha
@@ -256,6 +268,7 @@ func (s *Library) StageArchive(file []byte) (*Upload, error) {
 	if err := os.Mkdir(dir, 0700); err != nil {
 		return nil, err
 	}
+
 	valid := false
 	defer func() {
 		if !valid {
@@ -270,17 +283,21 @@ func (s *Library) StageArchive(file []byte) (*Upload, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	if len(items) == 0 {
 		return nil, ErrInvalid
 	}
+
 	for i := range items {
 		if items[i].Problem != "" {
 			continue
 		}
+
 		path, err := Within(dir, items[i].Path)
 		if err != nil {
 			return nil, err
 		}
+
 		_, items[i].ContentDigest, err = Archive(path)
 		if err != nil {
 			items[i].Problem = err.Error()
@@ -301,20 +318,25 @@ func (s *Library) cleanUploads(now time.Time) error {
 	if err != nil {
 		return err
 	}
+
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
 		}
+
 		if _, err := uuid.Parse(entry.Name()); err != nil {
 			continue
 		}
+
 		info, err := entry.Info()
 		if err != nil {
 			return err
 		}
+
 		if now.Sub(info.ModTime()) < uploadLifetime {
 			continue
 		}
+
 		if err := os.RemoveAll(filepath.Join(s.uploads, entry.Name())); err != nil {
 			return err
 		}
@@ -334,13 +356,16 @@ func (s *Library) ImportArchive(ctx context.Context, upload, target string, path
 	if err != nil {
 		return nil, ErrInvalid
 	}
+
 	if target != "" && len(paths) != 1 {
 		return nil, ErrInvalid
 	}
+
 	metadata, err := prepareImportMetadata(options.Metadata)
 	if err != nil {
 		return nil, err
 	}
+
 	source := Source{
 		Kind:            "zip",
 		InitialMetadata: metadata,
@@ -354,6 +379,7 @@ func (s *Library) ImportArchive(ctx context.Context, upload, target string, path
 	if err := s.cleanUploads(time.Now()); err != nil {
 		return nil, err
 	}
+
 	root := filepath.Join(s.uploads, id.String())
 	if _, err := os.Stat(root); errors.Is(err, os.ErrNotExist) {
 		return nil, repo.ErrNotFound
@@ -384,6 +410,7 @@ func (s *Library) CreateVersion(ctx context.Context, skillID, path, ref, commitS
 		if !CommitPattern.MatchString(commitSHA) {
 			return model.SkillVersionSnapshot{}, ErrInvalid
 		}
+
 		root, commit, cleanup, err := Checkout(ctx, skill.RepositoryUrl, commitSHA, []string{skill.RepositoryPath}, false)
 		if err != nil {
 			return model.SkillVersionSnapshot{}, invalid(err)
@@ -393,6 +420,7 @@ func (s *Library) CreateVersion(ctx context.Context, skillID, path, ref, commitS
 		if err != nil {
 			return model.SkillVersionSnapshot{}, invalid(err)
 		}
+
 		source = Source{
 			Kind:               "github",
 			Repository:         skill.RepositoryUrl,

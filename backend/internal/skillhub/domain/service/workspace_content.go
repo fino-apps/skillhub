@@ -20,18 +20,22 @@ func ReadWorkspaceContent(directory, path string) (WorkspaceContent, error) {
 	if err != nil {
 		return WorkspaceContent{}, err
 	}
+
 	manifest, err := ReadManifest(dir)
 	if err != nil {
 		return WorkspaceContent{}, invalid(err)
 	}
+
 	result := WorkspaceContent{Manifest: manifest}
 	if path == "" {
 		result.Files, err = Files(dir)
 		return result, err
 	}
+
 	if !fs.ValidPath(path) || strings.ContainsAny(path, "\\:") {
 		return result, invalid(errors.New("无效文件路径"))
 	}
+
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return result, err
@@ -50,9 +54,11 @@ func ReadWorkspaceContent(directory, path string) (WorkspaceContent, error) {
 	if err != nil {
 		return result, err
 	}
+
 	if !info.Mode().IsRegular() {
 		return result, invalid(errors.New("不支持非常规文件"))
 	}
+
 	size := info.Size()
 	if size > math.MaxInt32 {
 		result.Preview.Size = math.MaxInt32
@@ -63,14 +69,17 @@ func ReadWorkspaceContent(directory, path string) (WorkspaceContent, error) {
 		result.Preview.TooLarge = true
 		return result, nil
 	}
+
 	data, err := io.ReadAll(io.LimitReader(file, PreviewLimit+1))
 	if err != nil {
 		return result, err
 	}
+
 	if len(data) > PreviewLimit {
 		result.Preview.TooLarge = true
 		return result, nil
 	}
+
 	result.Preview.setContent(data)
 	return result, nil
 }

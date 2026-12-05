@@ -212,6 +212,7 @@ func (s skillhubServer) ScanProject(ctx context.Context, in *pb.ScanProjectReque
 	if errors.Is(err, os.ErrNotExist) {
 		return &pb.ScanProjectResponse{}, nil
 	}
+
 	if err != nil {
 		return nil, rpcError(ctx, "ScanProject", err)
 	}
@@ -494,6 +495,7 @@ func (s skillhubServer) BatchUpdateSkillMetadata(ctx context.Context, in *pb.Bat
 		if change == nil {
 			return nil, rpcError(ctx, "BatchUpdateSkillMetadata", service.ErrInvalid)
 		}
+
 		input = append(input, service.MetadataChange{
 			SkillID:    change.GetSkillId(),
 			Revision:   change.GetRevision(),
@@ -739,6 +741,7 @@ func (s skillhubServer) MergeSkill(ctx context.Context, in *pb.SkillMergeRequest
 	if in.GetRevision() == "" {
 		return nil, rpcError(ctx, "MergeSkill", service.ErrInvalid)
 	}
+
 	result, err := s.library.MergeSkills(ctx, in.GetSkillId(), in.GetTargetSkillId(), in.GetRevision())
 	if err != nil {
 		return nil, rpcError(ctx, "MergeSkill", err)
@@ -880,6 +883,7 @@ func (s skillhubServer) PreviewWorkspaceImport(ctx context.Context, in *pb.Previ
 	if err != nil {
 		return nil, rpcError(ctx, "PreviewWorkspaceImport", err)
 	}
+
 	candidates := make([]*pb.WorkspaceImportCandidate, 0, len(preview.Candidates))
 	for _, item := range preview.Candidates {
 		candidates = append(candidates, &pb.WorkspaceImportCandidate{
@@ -909,7 +913,15 @@ func (s skillhubServer) CommitWorkspaceImport(ctx context.Context, in *pb.Commit
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	version, created, err := s.library.CommitWorkspaceImport(ctx, in.GetDirectory(), in.GetDigest(), in.GetRevision(), in.GetAction(), in.GetTargetSkillId(), contributionProject(in.GetProject()))
+	version, created, err := s.library.CommitWorkspaceImport(
+		ctx,
+		in.GetDirectory(),
+		in.GetDigest(),
+		in.GetRevision(),
+		in.GetAction(),
+		in.GetTargetSkillId(),
+		contributionProject(in.GetProject()),
+	)
 	if err != nil {
 		return nil, rpcError(ctx, "CommitWorkspaceImport", err)
 	}
@@ -973,7 +985,14 @@ func (s skillhubServer) SaveWorkspaceVersion(ctx context.Context, in *pb.SaveWor
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	result, err := s.library.SaveWorkspaceVersion(ctx, in.GetDirectory(), in.GetSkillId(), in.GetExpectedDigest(), in.GetMakeDefault(), contributionProject(in.GetProject()))
+	result, err := s.library.SaveWorkspaceVersion(
+		ctx,
+		in.GetDirectory(),
+		in.GetSkillId(),
+		in.GetExpectedDigest(),
+		in.GetMakeDefault(),
+		contributionProject(in.GetProject()),
+	)
 	if err != nil {
 		return nil, rpcError(ctx, "SaveWorkspaceVersion", err)
 	}
@@ -1018,7 +1037,17 @@ func (s skillhubServer) ManageWorkspaceSkill(ctx context.Context, in *pb.ManageW
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	directory, err := s.library.ManageWorkspaceSkill(ctx, in.GetAction(), in.GetDirectory(), in.GetName(), in.GetDescription(), in.GetSkillId(), in.GetVersionId(), in.GetPath(), in.GetExpectedDigest())
+	directory, err := s.library.ManageWorkspaceSkill(
+		ctx,
+		in.GetAction(),
+		in.GetDirectory(),
+		in.GetName(),
+		in.GetDescription(),
+		in.GetSkillId(),
+		in.GetVersionId(),
+		in.GetPath(),
+		in.GetExpectedDigest(),
+	)
 	if err != nil {
 		var warning *service.WorkspaceRestoredWarning
 		if errors.As(err, &warning) {
@@ -1148,6 +1177,7 @@ func (s skillhubServer) gitHubUpdateResponse(ctx context.Context, skillID string
 	if err != nil {
 		return nil, rpcError(ctx, "GetGitHubUpdate", err)
 	}
+
 	entry := status.Entry
 	return &pb.GetGitHubUpdateResponse{Update: &pb.GitHubUpdateView{
 		SkillId:           skillID,
@@ -1181,6 +1211,7 @@ func (s skillhubServer) ListGitHubUpdates(ctx context.Context, in *pb.ListGitHub
 		if seen[id] {
 			continue
 		}
+
 		seen[id] = true
 		item, err := s.gitHubUpdateResponse(ctx, id)
 		if err != nil {
@@ -1189,6 +1220,7 @@ func (s skillhubServer) ListGitHubUpdates(ctx context.Context, in *pb.ListGitHub
 			}
 			return nil, err
 		}
+
 		response.Updates = append(response.Updates, item.Update)
 	}
 	return response, nil

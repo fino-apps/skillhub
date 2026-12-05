@@ -46,6 +46,7 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 	if !filepath.IsAbs(root) {
 		return "", ErrInvalid
 	}
+
 	if action == "create" || action == "install" {
 		if err := os.MkdirAll(root, 0700); err != nil {
 			return "", err
@@ -55,6 +56,7 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 	if err != nil {
 		return "", err
 	}
+
 	switch action {
 	case "create", "install":
 		var data []byte
@@ -64,11 +66,13 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 			if err != nil {
 				return "", err
 			}
+
 			name = SafeName(row.Name)
 			data, err = s.ReadArchive(row)
 			if err != nil {
 				return "", err
 			}
+
 			digest = row.ContentDigest
 			if digest == "" || validateBackupSnapshot(data, digest) != nil {
 				return "", workspaceInvalid("技能版本快照不可用，请先在技能库中修复")
@@ -97,6 +101,7 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 			if err != nil {
 				return "", err
 			}
+
 			err = os.WriteFile(filepath.Join(dir, "SKILL.md"), append(append([]byte("---\n"), header...), []byte("---\n\n# "+name+"\n")...), 0600)
 			if err != nil {
 				return "", err
@@ -105,13 +110,16 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 			if err := Unpack(data, dir); err != nil {
 				return "", invalid(err)
 			}
+
 			if err := protectGitFiles(dir, nil); err != nil {
 				return "", invalid(err)
 			}
+
 			id, err := uuid.NewV7()
 			if err != nil {
 				return "", err
 			}
+
 			if err := s.store.PutWorkspaceLink(ctx, repo.WorkspaceLink{
 				ID:         id.String(),
 				Directory:  dir,
@@ -158,6 +166,7 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 			if err != nil {
 				return err
 			}
+
 			if entry.Name() == ".git" {
 				return workspaceInvalid("技能目录包含 .git，无法删除")
 			}

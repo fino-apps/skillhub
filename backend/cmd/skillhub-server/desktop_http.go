@@ -40,14 +40,17 @@ func desktopHandler(host, launchPath, session string, assets fs.FS, api http.Han
 			http.Error(w, "Desktop session required", http.StatusUnauthorized)
 			return
 		}
+
 		if err := crossOrigin.Check(r); err != nil {
 			http.Error(w, "Cross-origin request denied", http.StatusForbidden)
 			return
 		}
+
 		if r.URL.Path == "/skillhub/v1" || strings.HasPrefix(r.URL.Path, "/skillhub/v1/") {
 			api.ServeHTTP(w, r)
 			return
 		}
+
 		if r.Method == http.MethodGet && r.URL.Path != "/" && strings.Contains(r.Header.Get("Accept"), "text/html") {
 			if _, err := fs.Stat(assets, strings.TrimPrefix(r.URL.Path, "/")); err != nil {
 				r = r.Clone(r.Context())

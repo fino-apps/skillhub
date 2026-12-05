@@ -18,6 +18,7 @@ func rememberSource(tx repo.LibraryTx, skillID, key string, allowExisting bool) 
 	if key == "" {
 		return nil
 	}
+
 	owner, err := tx.SkillBySource(key)
 	switch {
 	case errors.Is(err, repo.ErrNotFound):

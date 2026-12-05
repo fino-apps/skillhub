@@ -33,6 +33,7 @@ func (s *Library) SetUpdateSettings(ctx context.Context, settings model.GitHubUp
 	if settings.IntervalHours != 1 && settings.IntervalHours != 24 && settings.IntervalHours != 168 {
 		return ErrInvalid
 	}
+
 	s.updateMu.Lock()
 	defer s.updateMu.Unlock()
 	return s.store.PutGitHubUpdateSettings(ctx, settings)
@@ -43,6 +44,7 @@ func (s *Library) updateEntry(ctx context.Context, skill model.SkillSnapshot) (m
 	if !errors.Is(err, repo.ErrNotFound) {
 		return entry, err
 	}
+
 	entry = model.GitHubUpdateEntrySnapshot{
 		ID:     model.GitHubUpdateEntryID(skill.ID),
 		Policy: "follow",
@@ -52,6 +54,7 @@ func (s *Library) updateEntry(ctx context.Context, skill model.SkillSnapshot) (m
 		if err != nil && !errors.Is(err, repo.ErrNotFound) {
 			return entry, err
 		}
+
 		entry.SourceRef = normalizeUpdateRef(version.SourceRef)
 	}
 	if err := s.store.PutGitHubUpdateEntry(ctx, entry); err != nil {
@@ -72,23 +75,28 @@ func (s *Library) SetUpdateEntry(ctx context.Context, skillID, policy, ref strin
 	if policy != "follow" && policy != "off" && policy != "notify" && policy != "save" {
 		return ErrInvalid
 	}
+
 	ref = normalizeUpdateRef(ref)
 	if len(ref) > 200 || strings.HasPrefix(ref, "-") || strings.ContainsAny(ref, ": \t\r\n") {
 		return ErrInvalid
 	}
+
 	s.updateMu.Lock()
 	defer s.updateMu.Unlock()
 	skill, err := s.Skill(ctx, skillID)
 	if err != nil {
 		return err
 	}
+
 	if skill.RepositoryUrl == "" {
 		return ErrInvalid
 	}
+
 	entry, err := s.updateEntry(ctx, skill)
 	if err != nil {
 		return err
 	}
+
 	if entry.SourceRef != ref {
 		entry.CommitSha, entry.ContentDigest, entry.CheckError, entry.SaveError = "", "", "", ""
 		entry.CheckedAt, entry.AttemptedAt = 0, 0
@@ -104,20 +112,25 @@ func (s *Library) UpdateStatus(ctx context.Context, skillID string) (GitHubUpdat
 	if err != nil {
 		return GitHubUpdateStatus{}, err
 	}
+
 	if skill.RepositoryUrl == "" {
 		return GitHubUpdateStatus{}, ErrInvalid
 	}
+
 	entry, err := s.updateEntry(ctx, skill)
 	if err != nil {
 		return GitHubUpdateStatus{}, err
 	}
+
 	result := GitHubUpdateStatus{
 		Entry:        entry,
 		GitHubUpdate: GitHubUpdate{State: "unchecked"},
 	}
-	if entry.ContentDigest == "" || entry.RepositoryUrl != skill.RepositoryUrl || entry.RepositoryPath != skill.RepositoryPath || entry.CheckedRef != entry.SourceRef {
+	if entry.ContentDigest == "" || entry.RepositoryUrl != skill.RepositoryUrl ||
+		entry.RepositoryPath != skill.RepositoryPath || entry.CheckedRef != entry.SourceRef {
 		return result, nil
 	}
+
 	var versions []model.SkillVersionSnapshot
 	var token string
 	for {
@@ -125,10 +138,12 @@ func (s *Library) UpdateStatus(ctx context.Context, skillID string) (GitHubUpdat
 		if err != nil {
 			return result, err
 		}
+
 		versions = append(versions, page...)
 		if next == "" {
 			break
 		}
+
 		token = next
 	}
 	result.GitHubUpdate = classifyGitHubUpdate(entry.ContentDigest, skill.DefaultVersionId, versions, s.snapshotChecks())
@@ -137,6 +152,7 @@ func (s *Library) UpdateStatus(ctx context.Context, skillID string) (GitHubUpdat
 		if err := s.store.PutGitHubUpdateEntry(ctx, entry); err != nil {
 			return result, err
 		}
+
 		result.Entry = entry
 	}
 	result.Commit, result.Digest = entry.CommitSha, entry.ContentDigest
@@ -199,10 +215,12 @@ func (s *Library) eachGitHubSkill(ctx context.Context, run func(string)) error {
 		if err != nil {
 			return err
 		}
+
 		for _, skill := range rows {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
+
 			if skill.RepositoryUrl != "" {
 				run(string(skill.ID))
 			}
@@ -210,6 +228,7 @@ func (s *Library) eachGitHubSkill(ctx context.Context, run func(string)) error {
 		if next == "" {
 			return nil
 		}
+
 		token = next
 	}
 }
@@ -221,26 +240,32 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 		s.updateMu.Unlock()
 		return err
 	}
+
 	entry, err := s.updateEntry(ctx, skill)
 	if err != nil {
 		s.updateMu.Unlock()
 		return err
 	}
+
 	settings, err := s.UpdateSettings(ctx)
 	if err != nil {
 		s.updateMu.Unlock()
 		return err
 	}
+
 	enabled := entry.Policy == "notify" || entry.Policy == "save" || (entry.Policy == "follow" && settings.Enabled)
 	interval := time.Duration(settings.IntervalHours) * time.Hour
 	if entry.CheckError != "" || entry.SaveError != "" {
 		interval = time.Hour
 	}
-	due := time.Since(time.Unix(entry.AttemptedAt, 0)) >= interval || (entry.CheckError == "" && entry.CheckedAt > 0 && (entry.RepositoryUrl != skill.RepositoryUrl || entry.RepositoryPath != skill.RepositoryPath || entry.CheckedRef != entry.SourceRef))
+	due := time.Since(time.Unix(entry.AttemptedAt, 0)) >= interval ||
+		(entry.CheckError == "" && entry.CheckedAt > 0 &&
+			(entry.RepositoryUrl != skill.RepositoryUrl || entry.RepositoryPath != skill.RepositoryPath || entry.CheckedRef != entry.SourceRef))
 	if automatic && (!enabled || CommitPattern.MatchString(entry.SourceRef) || !due) {
 		s.updateMu.Unlock()
 		return nil
 	}
+
 	s.updateMu.Unlock()
 
 	checkCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
@@ -276,13 +301,17 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 	if err != nil {
 		return err
 	}
+
 	current, err := s.updateEntry(ctx, currentSkill)
 	if err != nil {
 		return err
 	}
-	if current.SourceRef != entry.SourceRef || currentSkill.RepositoryUrl != skill.RepositoryUrl || currentSkill.RepositoryPath != skill.RepositoryPath || current.Policy != entry.Policy {
+
+	if current.SourceRef != entry.SourceRef || currentSkill.RepositoryUrl != skill.RepositoryUrl ||
+		currentSkill.RepositoryPath != skill.RepositoryPath || current.Policy != entry.Policy {
 		return ErrConflict
 	}
+
 	current.AttemptedAt = time.Now().Unix()
 	if checkErr != nil {
 		current.CheckError = checkErr.Error()
@@ -294,7 +323,10 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 		}
 		return checkErr
 	}
-	if current.ContentDigest != candidate.Digest || current.RepositoryUrl != skill.RepositoryUrl || current.RepositoryPath != skill.RepositoryPath || current.CheckedRef != entry.SourceRef || candidate.State == "current" || candidate.State == "saved" {
+
+	if current.ContentDigest != candidate.Digest || current.RepositoryUrl != skill.RepositoryUrl ||
+		current.RepositoryPath != skill.RepositoryPath || current.CheckedRef != entry.SourceRef ||
+		candidate.State == "current" || candidate.State == "saved" {
 		current.SaveError = ""
 	}
 	current.RepositoryUrl, current.RepositoryPath, current.CheckedRef = skill.RepositoryUrl, skill.RepositoryPath, entry.SourceRef
@@ -304,6 +336,7 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 	if err != nil {
 		return err
 	}
+
 	if shouldPrepare && (current.Policy == "save" || (current.Policy == "follow" && settings.Enabled && settings.AutoSave)) {
 		saveErr := prepareErr
 		if saveErr == nil {

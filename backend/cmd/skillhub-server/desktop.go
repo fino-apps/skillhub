@@ -61,6 +61,7 @@ func configureDesktop(data, logPath string) error {
 	if err != nil {
 		return err
 	}
+
 	if err := config.InitDefault(config.WithWatcherDisabled(), config.WithSource(memory.NewSource(memory.WithJSON(settings)))); err != nil {
 		return err
 	}
@@ -73,10 +74,12 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 	if err != nil {
 		return err
 	}
+
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return err
 	}
+
 	mygo.App.SetPath(mygo.PathUserData, filepath.Join(configDir, "SkillHub"))
 	mygo.App.SetPath(mygo.PathLogs, filepath.Join(home, "Library", "Logs", "SkillHub"))
 	if !mygo.App.RequestSingleInstanceLock() {
@@ -101,11 +104,13 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 	if err != nil {
 		return err
 	}
+
 	logPath = filepath.Join(logDir, "app.log")
 	data, err := mygo.App.Path(mygo.PathUserData)
 	if err != nil {
 		return err
 	}
+
 	for _, dir := range []string{data, logDir} {
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return err
@@ -114,6 +119,7 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 	if err := configureDesktop(data, logPath); err != nil {
 		return err
 	}
+
 	logsConfigured = true
 
 	paths := libraryPaths{
@@ -138,6 +144,7 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 		if err := ctx.Err(); err != nil {
 			return "", err
 		}
+
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 			Parent:    window.Load(),
 			Title:     "选择文件夹",
@@ -261,6 +268,7 @@ func attachDesktopNavigation(win *mygo.Window, origin string) {
 		if strings.HasPrefix(event.URL, origin+"/") || strings.HasPrefix(event.URL, "blob:"+origin+"/") {
 			return
 		}
+
 		event.PreventDefault()
 		if event.UserInitiated {
 			openExternal(event.URL)

@@ -116,6 +116,7 @@ func decodeResponse(bodyBytes []byte, target any) error {
 	if target == nil {
 		return nil
 	}
+
 	if len(bytes.TrimSpace(bodyBytes)) == 0 {
 		return nil
 	}
@@ -137,6 +138,7 @@ func requestBody(body any) (io.Reader, bool, error) {
 	if body == nil {
 		return nil, false, nil
 	}
+
 	if reader, ok := body.(io.Reader); ok {
 		return reader, false, nil
 	}

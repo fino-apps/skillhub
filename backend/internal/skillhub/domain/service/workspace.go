@@ -49,9 +49,11 @@ func ReadManifest(dir string) (Manifest, error) {
 	if err != nil {
 		return Manifest{}, err
 	}
+
 	if len(data) > PreviewLimit {
 		return Manifest{}, errors.New("SKILL.md 太大")
 	}
+
 	if isLFSPointer(data) {
 		return Manifest{}, &LFSPointerError{Path: "SKILL.md"}
 	}
@@ -61,14 +63,17 @@ func ReadManifest(dir string) (Manifest, error) {
 	if !ok {
 		return Manifest{}, errors.New("SKILL.md 缺少 YAML front matter")
 	}
+
 	header, _, ok := strings.Cut(text, "\n---")
 	if !ok {
 		return Manifest{}, errors.New("SKILL.md 缺少 YAML 结束标记")
 	}
+
 	var manifest Manifest
 	if err := yaml.Unmarshal([]byte(header), &manifest); err != nil {
 		return Manifest{}, err
 	}
+
 	manifest.Name = strings.TrimSpace(manifest.Name)
 	if manifest.Name == "" {
 		return Manifest{}, errors.New("SKILL.md 缺少 name")
@@ -90,15 +95,18 @@ func Scan(dir string) ([]Candidate, error) {
 		if err != nil {
 			return err
 		}
+
 		if entry.IsDir() && path != dir {
 			rel, relErr := filepath.Rel(dir, path)
 			if relErr != nil {
 				return relErr
 			}
+
 			parts := strings.Split(filepath.ToSlash(rel), "/")
 			if strings.HasPrefix(entry.Name(), ".") && entry.Name() != ".claude" && entry.Name() != ".agents" && entry.Name() != ".github" && entry.Name() != ".codex" {
 				return filepath.SkipDir
 			}
+
 			if len(parts) > 1 && (parts[len(parts)-2] == ".claude" || parts[len(parts)-2] == ".agents" || parts[len(parts)-2] == ".github" || parts[len(parts)-2] == ".codex") && entry.Name() != "skills" {
 				return filepath.SkipDir
 			}
@@ -111,6 +119,7 @@ func Scan(dir string) ([]Candidate, error) {
 		if err != nil {
 			return err
 		}
+
 		manifest, err := ReadManifest(filepath.Dir(path))
 		if err != nil {
 			var lfs *LFSPointerError
@@ -123,6 +132,7 @@ func Scan(dir string) ([]Candidate, error) {
 			}
 			return nil
 		}
+
 		items = append(items, Candidate{
 			Path:     filepath.ToSlash(rel),
 			Manifest: manifest,
@@ -138,27 +148,33 @@ func ScanWorkspace(dir string) ([]Candidate, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
 	}
+
 	for _, entry := range entries {
 		if entry.Type()&os.ModeSymlink == 0 || strings.HasPrefix(entry.Name(), ".") {
 			continue
 		}
+
 		path := filepath.Join(dir, entry.Name())
 		resolved, err := filepath.EvalSymlinks(path)
 		if err != nil {
 			continue
 		}
+
 		info, err := os.Stat(resolved)
 		if err != nil || !info.IsDir() {
 			continue
 		}
+
 		linked, err := Scan(resolved)
 		if err != nil {
 			return nil, err
 		}
+
 		for _, item := range linked {
 			item.Path = filepath.ToSlash(filepath.Join(entry.Name(), item.Path))
 			items = append(items, item)
@@ -185,15 +201,18 @@ func Files(dir string) ([]string, error) {
 		if err != nil {
 			return err
 		}
+
 		if path != dir && entry.Name() == ".git" {
 			if entry.IsDir() {
 				return filepath.SkipDir
 			}
 			return nil
 		}
+
 		if entry.IsDir() {
 			return nil
 		}
+
 		if !entry.Type().IsRegular() {
 			return fmt.Errorf("不支持非常规文件 %s", entry.Name())
 		}
@@ -202,6 +221,7 @@ func Files(dir string) ([]string, error) {
 		if err != nil {
 			return err
 		}
+
 		paths = append(paths, filepath.ToSlash(relative))
 		if len(paths) > 10000 {
 			return errors.New("文件数量超过限制")
@@ -239,6 +259,7 @@ func Archive(dir string) ([]byte, string, error) {
 			_ = f.Close()
 			return nil, "", err
 		}
+
 		size += info.Size()
 		if !info.Mode().IsRegular() || size > ArchiveLimit {
 			_ = f.Close()
@@ -280,6 +301,7 @@ func Unpack(data []byte, dir string) error {
 	if err != nil {
 		return err
 	}
+
 	if len(reader.File) > 10000 {
 		return errors.New("ZIP 文件数量超过限制")
 	}
@@ -302,11 +324,14 @@ func Unpack(data []byte, dir string) error {
 			if err := root.MkdirAll(path, 0700); err != nil {
 				return err
 			}
+
 			continue
 		}
+
 		if !file.Mode().IsRegular() || file.UncompressedSize64 > uint64(remaining) {
 			return errors.New("ZIP 包含不支持的文件或大小超过限制")
 		}
+
 		if err := root.MkdirAll(filepath.Dir(path), 0700); err != nil {
 			return err
 		}
@@ -327,6 +352,7 @@ func Unpack(data []byte, dir string) error {
 		if err != nil {
 			return err
 		}
+
 		remaining -= n
 		if remaining < 0 {
 			return errors.New("ZIP 解压大小超过限制")
@@ -364,14 +390,17 @@ func LocalDirectory(path string) (string, error) {
 	if !filepath.IsAbs(path) {
 		return "", ErrInvalid
 	}
+
 	resolved, err := filepath.EvalSymlinks(path)
 	if err != nil {
 		return "", invalid(err)
 	}
+
 	info, err := os.Stat(resolved)
 	if err != nil {
 		return "", invalid(err)
 	}
+
 	if !info.IsDir() {
 		return "", invalid(errors.New("路径必须是目录"))
 	}

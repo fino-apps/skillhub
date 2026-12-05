@@ -43,17 +43,21 @@ func (s *Library) previewWorkspaceImport(ctx context.Context, path string) (Work
 	if err != nil {
 		return WorkspaceImportPreview{}, err
 	}
+
 	if err := checkSkillFiles(dir); err != nil {
 		return WorkspaceImportPreview{}, invalid(err)
 	}
+
 	manifest, err := ReadManifest(dir)
 	if err != nil {
 		return WorkspaceImportPreview{}, invalid(err)
 	}
+
 	_, digest, err := Archive(dir)
 	if err != nil {
 		return WorkspaceImportPreview{}, invalid(err)
 	}
+
 	var data repo.LibraryData
 	err = s.store.Transaction(ctx, func(tx repo.LibraryTx) error {
 		var err error
@@ -63,6 +67,7 @@ func (s *Library) previewWorkspaceImport(ctx context.Context, path string) (Work
 	if err != nil {
 		return WorkspaceImportPreview{}, err
 	}
+
 	bySkill := versionsBySkill(data.Versions)
 	aliases := sourceAliasesBySkill(data.Aliases)
 	source := sourceKey("folder", dir)
@@ -98,6 +103,7 @@ func (s *Library) previewWorkspaceImport(ctx context.Context, path string) (Work
 		if !candidate.SameSource && !candidate.SameName && candidate.MatchingVersionID == "" {
 			continue
 		}
+
 		slices.Sort(candidate.VersionFingerprint)
 		preview.Candidates = append(preview.Candidates, candidate)
 	}
@@ -108,6 +114,7 @@ func (s *Library) previewWorkspaceImport(ctx context.Context, path string) (Work
 	if err != nil {
 		return WorkspaceImportPreview{}, err
 	}
+
 	sum := sha256.Sum256(payload)
 	preview.Revision = hex.EncodeToString(sum[:])
 	return preview, nil
@@ -120,13 +127,16 @@ func (s *Library) CommitWorkspaceImport(ctx context.Context, path, digest, revis
 	if err != nil {
 		return model.SkillVersionSnapshot{}, false, err
 	}
+
 	preview, err := s.previewWorkspaceImport(ctx, path)
 	if err != nil {
 		return model.SkillVersionSnapshot{}, false, err
 	}
+
 	if preview.Digest != digest || preview.Revision != revision {
 		return model.SkillVersionSnapshot{}, false, ErrConflict
 	}
+
 	switch action {
 	case "skip":
 		if target != "" {
@@ -155,14 +165,17 @@ func (s *Library) CommitWorkspaceImport(ctx context.Context, path, digest, revis
 			if err != nil {
 				return model.SkillVersionSnapshot{}, false, err
 			}
+
 			if !candidate.SnapshotAvailable {
 				data, actual, err := Archive(preview.Directory)
 				if err != nil {
 					return model.SkillVersionSnapshot{}, false, err
 				}
+
 				if actual != digest {
 					return model.SkillVersionSnapshot{}, false, ErrConflict
 				}
+
 				if err := s.restoreSnapshot(version, data, actual); err != nil {
 					return model.SkillVersionSnapshot{}, false, err
 				}

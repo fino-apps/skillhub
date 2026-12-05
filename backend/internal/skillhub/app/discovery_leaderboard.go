@@ -38,6 +38,7 @@ func listDiscovery(ctx context.Context, board string) (*pb.ListDiscoveryResponse
 	if !ok {
 		return nil, status.Error(codes.InvalidArgument, "无效的榜单类型")
 	}
+
 	leaderboardCache.Lock()
 	entry, cached := leaderboardCache.entries[path]
 	leaderboardCache.Unlock()
@@ -49,6 +50,7 @@ func listDiscovery(ctx context.Context, board string) (*pb.ListDiscoveryResponse
 	if err != nil {
 		return nil, status.Error(codes.Internal, "无法创建榜单请求")
 	}
+
 	resp, err := discoveryClient.Do(req)
 	if err != nil {
 		return nil, status.Error(codes.Unavailable, "无法连接 skills.sh，请稍后重试")
@@ -59,14 +61,17 @@ func listDiscovery(ctx context.Context, board string) (*pb.ListDiscoveryResponse
 	if resp.StatusCode != http.StatusOK {
 		return nil, status.Errorf(codes.Unavailable, "skills.sh 榜单暂不可用（HTTP %d）", resp.StatusCode)
 	}
+
 	html, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	if err != nil {
 		return nil, status.Error(codes.Unavailable, "无法读取 skills.sh 榜单")
 	}
+
 	skills := parseLeaderboard(html)
 	if len(skills) == 0 {
 		return nil, status.Error(codes.Unavailable, "无法解析 skills.sh 榜单，请打开原站查看")
 	}
+
 	leaderboardCache.Lock()
 	leaderboardCache.entries[path] = leaderboardEntry{
 		skills:  skills,
@@ -85,10 +90,12 @@ func parseLeaderboard(html []byte) []*pb.DiscoverySkill {
 		if seen[id] {
 			continue
 		}
+
 		count, err := strconv.ParseInt(string(match[4]), 10, 64)
 		if err != nil {
 			continue
 		}
+
 		seen[id] = true
 		skills = append(skills, &pb.DiscoverySkill{
 			Id:       id,

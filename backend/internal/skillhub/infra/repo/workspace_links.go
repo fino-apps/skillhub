@@ -44,6 +44,7 @@ func (tx libraryTx) WorkspaceLinks() ([]port.WorkspaceLink, error) {
 	if err := tx.db.Where("skill_id IN (?)", tx.db.Model(&model.Skill{}).Select("id")).Order("directory").Find(&rows).Error; err != nil {
 		return nil, err
 	}
+
 	links := make([]port.WorkspaceLink, 0, len(rows))
 	for _, row := range rows {
 		links = append(links, port.WorkspaceLink{
