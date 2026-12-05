@@ -48,7 +48,7 @@ lint:
 sec:
 	$(if $(GO_SEC), ,go install $(GO_SEC_URI))
 	@echo "##### Running gosec"
-	gosec -exclude-dir example ./...
+	gosec -exclude-dir example -exclude-dir skillhub-data ./...
 
 vuln:
 	$(if $(GO_VULNCHECK), ,go install $(GO_VULNCHECK_URI))

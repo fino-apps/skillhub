@@ -266,6 +266,30 @@ func TestWorkspaceTrashRejectsSymlink(t *testing.T) {
 	require.DirExists(t, dir)
 }
 
+func TestWorkspaceTrashRejectsMetadataOutsideRoot(t *testing.T) {
+	ctx := context.Background()
+	library := testSQLiteLibrary(t)
+	root := t.TempDir()
+	dir, err := library.ManageWorkspaceSkill(ctx, "create", root, "test-skill", "test", "", "", "", "")
+	require.NoError(t, err)
+	status, err := library.WorkspaceLink(ctx, dir)
+	require.NoError(t, err)
+	recovered, err := library.ManageWorkspaceSkill(ctx, "delete", root, "", "", "", "", "test-skill", status.WorkspaceDigest)
+	require.NoError(t, err)
+
+	metadata := filepath.Join(filepath.Dir(recovered), "metadata.json")
+	data, err := os.ReadFile(metadata)
+	require.NoError(t, err)
+	external := filepath.Join(t.TempDir(), "metadata.json")
+	require.NoError(t, os.WriteFile(external, data, 0600))
+	require.NoError(t, os.Remove(metadata))
+	require.NoError(t, os.Symlink(external, metadata))
+
+	items, err := library.ListWorkspaceTrash(root)
+	require.NoError(t, err)
+	require.Empty(t, items)
+}
+
 func TestWorkspaceTrashConflictAndPurge(t *testing.T) {
 	ctx := context.Background()
 	library := testSQLiteLibrary(t)

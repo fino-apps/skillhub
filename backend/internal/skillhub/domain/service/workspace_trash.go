@@ -88,6 +88,14 @@ func (s *Library) ListWorkspaceTrash(root string) ([]WorkspaceTrashItem, error) 
 		return nil, err
 	}
 
+	rootDir, err := os.OpenRoot(base)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		_ = rootDir.Close()
+	}()
+
 	var items []WorkspaceTrashItem
 	for _, entry := range entries {
 		if !entry.IsDir() || entry.Type()&os.ModeSymlink != 0 {
@@ -95,7 +103,7 @@ func (s *Library) ListWorkspaceTrash(root string) ([]WorkspaceTrashItem, error) 
 		}
 
 		record := filepath.Join(trash, entry.Name())
-		data, err := os.ReadFile(filepath.Join(record, "metadata.json"))
+		data, err := rootDir.ReadFile(filepath.Join(workspaceTrashDir, entry.Name(), "metadata.json"))
 		if err != nil {
 			continue
 		}
@@ -184,7 +192,14 @@ func (s *Library) manageTrash(ctx context.Context, base, path, action string) (s
 	recovery := filepath.Join(base, item.Path)
 	original := filepath.Join(base, item.OriginalPath)
 	recovered := filepath.Join(recovery, filepath.Base(original))
-	data, err := os.ReadFile(filepath.Join(recovery, "metadata.json"))
+	rootDir, err := os.OpenRoot(base)
+	if err != nil {
+		return "", err
+	}
+	defer func() {
+		_ = rootDir.Close()
+	}()
+	data, err := rootDir.ReadFile(filepath.Join(item.Path, "metadata.json"))
 	if err != nil {
 		return "", err
 	}
@@ -211,7 +226,9 @@ func (s *Library) manageTrash(ctx context.Context, base, path, action string) (s
 			if err != nil {
 				return "", workspaceCleanupError("无法更新回收站记录", err)
 			}
-			defer os.Remove(temp.Name())
+			defer func() {
+				_ = os.Remove(temp.Name())
+			}()
 			_, writeErr := temp.Write(data)
 			closeErr := temp.Close()
 			if writeErr != nil {
