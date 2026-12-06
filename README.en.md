@@ -1,8 +1,8 @@
-# SkillHub
+# skillhub
 
 [中文](README.md) | English
 
-SkillHub is a local-first graphical tool for managing AI agent skills. Collect skills from local folders, projects and GitHub, compare versions, and reuse them across workspaces.
+skillhub is a local-first graphical tool for managing AI agent skills. Collect skills from local folders, projects and GitHub, compare versions, and reuse them across workspaces.
 
 - Discover skills on skills.sh and import from GitHub, local folders or ZIP files.
 - Inspect files, compare changes, keep version history and check GitHub sources for updates.
@@ -17,7 +17,7 @@ In the app, use Discover to browse skills or import a local folder or ZIP, then 
 
 ## Preview
 
-![SkillHub library](docs/images/skillhub-library.png)
+![skillhub library](docs/images/skillhub-library.png)
 
 ![Import and browse skills](docs/images/skillhub-overview.gif)
 
@@ -25,8 +25,8 @@ The preview uses sample data in a separate demo environment.
 
 ## Workspaces and data
 
-The desktop app has user-directory presets for `~/.agents/skills`, Codex, Claude Code, Cursor, GitHub Copilot, OpenCode, CodeBuddy, Junie and Pi. A missing directory is shown as missing. These presets describe the paths SkillHub checks; they do not imply that every version of each agent has been tested. Project directories can also be scanned as workspaces.
+The desktop app has user-directory presets for `~/.agents/skills`, Codex, Claude Code, Cursor, GitHub Copilot, OpenCode, CodeBuddy, Junie and Pi. A missing directory is shown as missing. These presets describe the paths skillhub checks; they do not imply that every version of each agent has been tested. Project directories can also be scanned as workspaces.
 
 On macOS, the database and snapshots are stored in `~/Library/Application Support/SkillHub/`, and logs in `~/Library/Logs/SkillHub/app.log`. Docker uses a persistent volume; see the [deployment instructions](deploy/compose/README.md). Discovery, GitHub imports and upstream update checks require network access. Local skills and saved versions can be viewed and exported offline.
 
-SkillHub is built with [Fino](https://fino-apps.github.io/), which generates Go services, frontend application scaffolding and deployment configuration from Protobuf contracts.
+skillhub is built with [Fino](https://fino-apps.github.io/), which generates Go services, frontend application scaffolding and deployment configuration from Protobuf contracts.

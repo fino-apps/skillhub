@@ -1,12 +1,12 @@
-# SkillHub 试用与推广素材
+# skillhub 试用与推广素材
 
 本文供维护者准备发布和收集反馈，不代表项目已经公开发布。发布前先确认仓库可访问、许可证状态、Release 安装包、系统要求和签名状态；文案中的事实应与发布版本一致。
 
 ## 简介
 
-SkillHub 是本地优先的 AI Agent Skills 图形化管理工具：从 skills.sh、GitHub 或本地收录技能，比较版本，并在工作区中管理和复用。
+skillhub 是本地优先的 AI Agent Skills 图形化管理工具：从 skills.sh、GitHub 或本地收录技能，比较版本，并在工作区中管理和复用。
 
-English: SkillHub is a local-first GUI for collecting AI agent skills, comparing versions and managing them across workspaces.
+English: skillhub is a local-first GUI for collecting AI agent skills, comparing versions and managing them across workspaces.
 
 建议 GitHub Topics：`agent-skills`、`ai-agents`、`skills-manager`、`developer-tools`、`macos`、`golang`。
 
@@ -28,7 +28,7 @@ English: SkillHub is a local-first GUI for collecting AI agent skills, comparing
 
 最近使用 AI 编程工具时，Skills 散落在本地、项目和 GitHub 上，查找和维护起来不太方便。
 
-我做了 SkillHub，把发现、导入、版本比较和工作区管理放在一个界面里。可以从 skills.sh、GitHub 或本地收录技能，也可以保存版本并备份技能库。
+我做了 skillhub，把发现、导入、版本比较和工作区管理放在一个界面里。可以从 skills.sh、GitHub 或本地收录技能，也可以保存版本并备份技能库。
 
 演示：参见项目首页的动图。
 

@@ -33,7 +33,7 @@ export async function readAppBackup(file: File): Promise<{ library: File; settin
     if (total > limit || (entry.name === 'settings.json' && entry.originalSize > 1024 * 1024)) throw new Error("应用备份内容过大。");
     return true;
   } });
-  if (names.size !== 2 || !entries['library.zip'] || !entries['settings.json']) throw new Error("请选择完整的 SkillHub 应用备份。");
+  if (names.size !== 2 || !entries['library.zip'] || !entries['settings.json']) throw new Error("请选择完整的 skillhub 应用备份。");
   const data = JSON.parse(strFromU8(entries['settings.json']));
   const workspaces = data?.workspaces;
   if (data?.format !== 1 || !workspaces || !Array.isArray(workspaces.items) || typeof workspaces.selected !== "string" ||

@@ -1,8 +1,8 @@
-# SkillHub
+# skillhub
 
 中文 | [English](README.en.md)
 
-SkillHub 是一个本地优先的 AI Agent Skills 图形化管理工具。它帮助你收集散落在本地、项目和 GitHub 上的技能，比较版本，并在工作区中管理和复用。
+skillhub 是一个本地优先的 AI Agent Skills 图形化管理工具。它帮助你收集散落在本地、项目和 GitHub 上的技能，比较版本，并在工作区中管理和复用。
 
 - 从 skills.sh 发现技能，从 GitHub、本地目录或 ZIP 收录。
 - 查看文件、比较差异、保留版本历史，并跟踪 GitHub 来源的更新。
@@ -23,11 +23,11 @@ SkillHub 是一个本地优先的 AI Agent Skills 图形化管理工具。它帮
 
 ## 界面预览
 
-![SkillHub 技能库](docs/images/skillhub-library.png)
+![skillhub 技能库](docs/images/skillhub-library.png)
 
 导入示例技能后，可以查看技能库、文件内容和版本记录：
 
-![SkillHub 导入与浏览示例](docs/images/skillhub-overview.gif)
+![skillhub 导入与浏览示例](docs/images/skillhub-overview.gif)
 
 *画面使用独立演示环境和示例数据。*
 
@@ -55,4 +55,4 @@ SkillHub 是一个本地优先的 AI Agent Skills 图形化管理工具。它帮
 
 ## 技术
 
-SkillHub 使用 [Fino](https://fino-apps.github.io/) 构建。Fino 基于 Protobuf 契约生成 Go 服务、前端应用骨架和部署配置。
+skillhub 使用 [Fino](https://fino-apps.github.io/) 构建。Fino 基于 Protobuf 契约生成 Go 服务、前端应用骨架和部署配置。
