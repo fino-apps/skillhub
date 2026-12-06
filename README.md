@@ -1,8 +1,25 @@
 # SkillHub
 
-[Fino](https://fino-apps.github.io/) 是一套基于 Protobuf 契约的应用开发工具，可生成 Go 服务、前端应用骨架和部署配置。
+中文 | [English](README.en.md)
 
-SkillHub 是使用 Fino 构建的单机 Skill 技能库，帮助你把散落在本地、项目和 GitHub 上的 AI Agent 技能收集起来，在不同工作区中查找、管理和复用。
+SkillHub 是一个本地优先的 AI Agent Skills 图形化管理工具。它帮助你收集散落在本地、项目和 GitHub 上的技能，比较版本，并在工作区中管理和复用。
+
+- 从 skills.sh 发现技能，从 GitHub、本地目录或 ZIP 收录。
+- 查看文件、比较差异、保留版本历史，并跟踪 GitHub 来源的更新。
+- 在用户级和项目级工作区管理技能，备份或迁移技能库。
+
+## 开始使用
+
+- **macOS 桌面版**：支持 macOS 13 及以上的 Apple Silicon 和 Intel Mac。查看 [Release 页面](https://github.com/fino-apps/skillhub/releases)是否有适合你设备的安装包，或参照[桌面版文档](deploy/desktop/README.md)自行构建。当前构建尚未配置 Apple Developer ID 签名和公证。
+- **Docker Compose**：参照 [Docker Compose 文档](deploy/compose/README.md)构建镜像并部署。
+
+打开应用后，在「发现」中浏览技能，或通过「导入文件」收录本地目录和 ZIP；在「工作区」中管理和使用已有技能。
+
+## 工作区与数据
+
+桌面版内置用户级目录预设：共享目录 `~/.agents/skills`，以及 Codex、Claude Code、Cursor、GitHub Copilot、OpenCode、CodeBuddy、Junie 和 Pi 的技能目录。目录不存在时会显示为缺失；这些预设说明应用会检查哪些路径，不代表已经验证所有 Agent 的每个版本。项目目录也可以作为工作区扫描。
+
+桌面版的数据库和快照保存在 `~/Library/Application Support/SkillHub/`，日志保存在 `~/Library/Logs/SkillHub/app.log`。Docker 版使用持久化卷，详见[部署文档](deploy/compose/README.md)。GitHub 收录、上游更新检查和在线发现需要网络；本地技能和已保存版本可离线查看和导出。
 
 ## 界面预览
 
@@ -36,9 +53,6 @@ SkillHub 是使用 Fino 构建的单机 Skill 技能库，帮助你把散落在�
 
 支持导出和恢复技能库或应用备份，方便迁移到另一台机器。恢复前可以预览并选择合并、独立导入或跳过已有条目。
 
-## 开始使用
+## 技术
 
-- [macOS 桌面版](deploy/desktop/README.md)：构建、安装和发布桌面应用。
-- [Docker Compose](deploy/compose/README.md)：构建镜像并部署前后端服务。
-
-打开应用后，可以从「发现」导入技能，或通过「导入文件」收录本地目录和 ZIP；在「工作区」中管理和使用已有技能。GitHub 收录和在线发现需要网络；本地技能和已保存版本可离线使用。
+SkillHub 使用 [Fino](https://fino-apps.github.io/) 构建。Fino 基于 Protobuf 契约生成 Go 服务、前端应用骨架和部署配置。

@@ -1,0 +1,32 @@
+# SkillHub
+
+[中文](README.md) | English
+
+SkillHub is a local-first graphical tool for managing AI agent skills. Collect skills from local folders, projects and GitHub, compare versions, and reuse them across workspaces.
+
+- Discover skills on skills.sh and import from GitHub, local folders or ZIP files.
+- Inspect files, compare changes, keep version history and check GitHub sources for updates.
+- Manage skills in user and project workspaces, and back up or migrate your library.
+
+## Getting started
+
+- **macOS desktop:** macOS 13 or later, on Apple Silicon or Intel. Check the [Releases page](https://github.com/fino-apps/skillhub/releases) for an installer for your Mac, or follow the [desktop build instructions](deploy/desktop/README.md). Current builds are not configured for Apple Developer ID signing or notarization.
+- **Docker Compose:** build and deploy using the [Compose instructions](deploy/compose/README.md).
+
+In the app, use Discover to browse skills or import a local folder or ZIP, then use Workspaces to manage the skills you use. The detailed deployment instructions and application interface are currently in Chinese.
+
+## Preview
+
+![SkillHub library](docs/images/skillhub-library.png)
+
+![Import and browse skills](docs/images/skillhub-overview.gif)
+
+The preview uses sample data in a separate demo environment.
+
+## Workspaces and data
+
+The desktop app has user-directory presets for `~/.agents/skills`, Codex, Claude Code, Cursor, GitHub Copilot, OpenCode, CodeBuddy, Junie and Pi. A missing directory is shown as missing. These presets describe the paths SkillHub checks; they do not imply that every version of each agent has been tested. Project directories can also be scanned as workspaces.
+
+On macOS, the database and snapshots are stored in `~/Library/Application Support/SkillHub/`, and logs in `~/Library/Logs/SkillHub/app.log`. Docker uses a persistent volume; see the [deployment instructions](deploy/compose/README.md). Discovery, GitHub imports and upstream update checks require network access. Local skills and saved versions can be viewed and exported offline.
+
+SkillHub is built with [Fino](https://fino-apps.github.io/), which generates Go services, frontend application scaffolding and deployment configuration from Protobuf contracts.
