@@ -20,6 +20,8 @@ import (
 const _ = grpc.SupportPackageIsVersion7
 
 const (
+	SkillhubService_GetMcpAccess_FullMethodName             = "/skillhub.v1.SkillhubService/GetMcpAccess"
+	SkillhubService_SetMcpAccess_FullMethodName             = "/skillhub.v1.SkillhubService/SetMcpAccess"
 	SkillhubService_DeleteMcpSyncBackup_FullMethodName      = "/skillhub.v1.SkillhubService/DeleteMcpSyncBackup"
 	SkillhubService_KeepMcpSyncConflict_FullMethodName      = "/skillhub.v1.SkillhubService/KeepMcpSyncConflict"
 	SkillhubService_ListMcpSyncHistory_FullMethodName       = "/skillhub.v1.SkillhubService/ListMcpSyncHistory"
@@ -88,6 +90,8 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type SkillhubServiceClient interface {
+	GetMcpAccess(ctx context.Context, in *GetMcpAccessRequest, opts ...grpc.CallOption) (*McpAccessResponse, error)
+	SetMcpAccess(ctx context.Context, in *SetMcpAccessRequest, opts ...grpc.CallOption) (*McpAccessResponse, error)
 	DeleteMcpSyncBackup(ctx context.Context, in *DeleteMcpSyncBackupRequest, opts ...grpc.CallOption) (*core.Null, error)
 	KeepMcpSyncConflict(ctx context.Context, in *KeepMcpSyncConflictRequest, opts ...grpc.CallOption) (*core.Null, error)
 	ListMcpSyncHistory(ctx context.Context, in *ListMcpSyncHistoryRequest, opts ...grpc.CallOption) (*ListMcpSyncHistoryResponse, error)
@@ -158,6 +162,24 @@ type skillhubServiceClient struct {
 
 func NewSkillhubServiceClient(cc grpc.ClientConnInterface) SkillhubServiceClient {
 	return &skillhubServiceClient{cc}
+}
+
+func (c *skillhubServiceClient) GetMcpAccess(ctx context.Context, in *GetMcpAccessRequest, opts ...grpc.CallOption) (*McpAccessResponse, error) {
+	out := new(McpAccessResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_GetMcpAccess_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) SetMcpAccess(ctx context.Context, in *SetMcpAccessRequest, opts ...grpc.CallOption) (*McpAccessResponse, error) {
+	out := new(McpAccessResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_SetMcpAccess_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *skillhubServiceClient) DeleteMcpSyncBackup(ctx context.Context, in *DeleteMcpSyncBackupRequest, opts ...grpc.CallOption) (*core.Null, error) {
@@ -722,6 +744,8 @@ func (c *skillhubServiceClient) MergeSkill(ctx context.Context, in *SkillMergeRe
 // All implementations must embed UnimplementedSkillhubServiceServer
 // for forward compatibility
 type SkillhubServiceServer interface {
+	GetMcpAccess(context.Context, *GetMcpAccessRequest) (*McpAccessResponse, error)
+	SetMcpAccess(context.Context, *SetMcpAccessRequest) (*McpAccessResponse, error)
 	DeleteMcpSyncBackup(context.Context, *DeleteMcpSyncBackupRequest) (*core.Null, error)
 	KeepMcpSyncConflict(context.Context, *KeepMcpSyncConflictRequest) (*core.Null, error)
 	ListMcpSyncHistory(context.Context, *ListMcpSyncHistoryRequest) (*ListMcpSyncHistoryResponse, error)
@@ -791,6 +815,12 @@ type SkillhubServiceServer interface {
 type UnimplementedSkillhubServiceServer struct {
 }
 
+func (UnimplementedSkillhubServiceServer) GetMcpAccess(context.Context, *GetMcpAccessRequest) (*McpAccessResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetMcpAccess not implemented")
+}
+func (UnimplementedSkillhubServiceServer) SetMcpAccess(context.Context, *SetMcpAccessRequest) (*McpAccessResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetMcpAccess not implemented")
+}
 func (UnimplementedSkillhubServiceServer) DeleteMcpSyncBackup(context.Context, *DeleteMcpSyncBackupRequest) (*core.Null, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteMcpSyncBackup not implemented")
 }
@@ -988,6 +1018,42 @@ type UnsafeSkillhubServiceServer interface {
 
 func RegisterSkillhubServiceServer(s grpc.ServiceRegistrar, srv SkillhubServiceServer) {
 	s.RegisterService(&SkillhubService_ServiceDesc, srv)
+}
+
+func _SkillhubService_GetMcpAccess_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMcpAccessRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).GetMcpAccess(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_GetMcpAccess_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).GetMcpAccess(ctx, req.(*GetMcpAccessRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_SetMcpAccess_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetMcpAccessRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).SetMcpAccess(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_SetMcpAccess_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).SetMcpAccess(ctx, req.(*SetMcpAccessRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _SkillhubService_DeleteMcpSyncBackup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -2113,6 +2179,14 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "skillhub.v1.SkillhubService",
 	HandlerType: (*SkillhubServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetMcpAccess",
+			Handler:    _SkillhubService_GetMcpAccess_Handler,
+		},
+		{
+			MethodName: "SetMcpAccess",
+			Handler:    _SkillhubService_SetMcpAccess_Handler,
+		},
 		{
 			MethodName: "DeleteMcpSyncBackup",
 			Handler:    _SkillhubService_DeleteMcpSyncBackup_Handler,

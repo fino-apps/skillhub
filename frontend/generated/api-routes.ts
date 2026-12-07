@@ -15,6 +15,30 @@ export type ApiRoute = {
 };
 
 export const apiRoutes = {
+  getMcpAccess: {
+    service: "SkillhubService",
+    rpc: "GetMcpAccess",
+    binding: "GetMcpAccess",
+    method: "GET",
+    path: "/skillhub/v1/mcp-access",
+    pathParams: [],
+    queryParams: [],
+    body: "",
+    defaultPayload: {},
+  },
+  setMcpAccess: {
+    service: "SkillhubService",
+    rpc: "SetMcpAccess",
+    binding: "SetMcpAccess",
+    method: "PUT",
+    path: "/skillhub/v1/mcp-access",
+    pathParams: [],
+    queryParams: [],
+    body: "*",
+    defaultPayload: {
+      metadataWriteEnabled: false,
+    },
+  },
   deleteMcpSyncBackup: {
     service: "SkillhubService",
     rpc: "DeleteMcpSyncBackup",
@@ -87,6 +111,7 @@ export const apiRoutes = {
       serverId: "",
       clients: [],
       takeoverClients: [],
+      remove: false,
     },
   },
   applyMcpSync: {

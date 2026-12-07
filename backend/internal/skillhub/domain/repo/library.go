@@ -76,11 +76,14 @@ type LibraryData struct {
 }
 
 type LibraryTx interface {
+	McpWriteEnabled() (bool, error)
+	SetMcpWriteEnabled(bool) error
 	BackupData() (LibraryData, error)
 	CreateGitHubUpdatePolicy(GitHubUpdatePolicy) error
 	WorkspaceLinks() ([]WorkspaceLink, error)
 	CreateWorkspaceLinkIfAbsent(WorkspaceLink) error
 	SkillVersions(skill string) ([]model.SkillVersionSnapshot, error)
+	SkillTags(skill string) ([]string, error)
 	MoveVersion(model.SkillVersionSnapshot) error
 	MoveSourceAliases(source, target string) error
 	CreateSourceAlias(SourceAlias) error

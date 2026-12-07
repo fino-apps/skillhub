@@ -19,6 +19,9 @@ erDiagram
     "skillhub.GitHubUpdateSettings"["GitHubUpdateSettings"] {
         id string PK "固定设置标识"
     }
+    "skillhub.McpAccessSettings"["McpAccessSettings"] {
+        id string PK "固定设置标识"
+    }
     "skillhub.McpServer"["McpServer"] {
         id string PK "主键"
     }
@@ -98,6 +101,16 @@ erDiagram
 | `interval_hours` | `int32` |  | 检查间隔小时数 |
 | `auto_save` | `bool` |  | 是否自动保存新版本 |
 
+### `skillhub.McpAccessSettings`
+
+来源：[skillhub/mcp.proto](../proto/skillhub/mcp.proto)
+
+| 字段 | 模型类型 | DB 标注 | 说明 |
+|---|---|---|---|
+| `id` | `string` | PK（默认约定）；长度 36 | 固定设置标识 |
+| `schema_version` | `int32` |  | 设置结构版本 |
+| `metadata_write_enabled` | `bool` |  | 是否允许 MCP 修改技能元数据 |
+
 ### `skillhub.McpServer`
 
 来源：[skillhub/mcp.proto](../proto/skillhub/mcp.proto)
@@ -105,7 +118,7 @@ erDiagram
 | 字段 | 模型类型 | DB 标注 | 说明 |
 |---|---|---|---|
 | `id` | `string` | PK（默认约定）；长度 36 | 主键 |
-| `name` | `string` | 长度 128 | 服务名称 |
+| `name` | `string` | 长度 128；唯一索引 （自动命名） | 服务名称 |
 | `transport` | `string` | 长度 16 | stdio 或 http |
 | `command` | `string` | 长度 2048 | 本地启动命令 |
 | `args_json` | `string` | 长度 65535 | 启动参数的 JSON 字符串数组 |

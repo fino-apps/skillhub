@@ -30,8 +30,8 @@ type Scanner struct {
 	tokens  map[string]scannedCandidate
 }
 
-func NewScanner(home string) *Scanner {
-	return &Scanner{sources: Sources(home), tokens: make(map[string]scannedCandidate)}
+func NewScanner(home, codexHome string) *Scanner {
+	return &Scanner{sources: Sources(home, codexHome), tokens: make(map[string]scannedCandidate)}
 }
 
 // Scan replaces previous tokens. Only supported candidates receive a token.

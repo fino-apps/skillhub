@@ -3,11 +3,13 @@ package mcpconfig
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/google/uuid"
 )
 
@@ -56,5 +58,30 @@ func TestDeleteBackupProtectsFilesAndPendingOperations(t *testing.T) {
 	}
 	if _, err := os.Stat(backup); err != nil {
 		t.Fatalf("pending backup removed: %v", err)
+	}
+}
+
+func TestBackupLimitDoesNotChangeTarget(t *testing.T) {
+	writer, dir := writerFixture(t)
+	path := filepath.Join(dir, "config.json")
+	before := []byte(`{"old":true}`)
+	if err := os.WriteFile(path, before, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(writer.BackupDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 500; i++ {
+		if err := os.WriteFile(filepath.Join(writer.BackupDir, fmt.Sprintf("%03d.bak", i)), nil, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, err := writer.Apply(context.Background(), FileChange{Path: path, ServerID: "owner", EntryName: "server", EntryDigest: "new", BeforeExists: true, Before: before, After: []byte(`{"new":true}`)})
+	if !errors.Is(err, repo.ErrMcpBackupLimit) {
+		t.Fatalf("expected backup limit: %v", err)
+	}
+	actual, err := os.ReadFile(path)
+	if err != nil || string(actual) != string(before) {
+		t.Fatalf("target changed: %s %v", actual, err)
 	}
 }

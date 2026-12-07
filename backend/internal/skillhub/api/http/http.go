@@ -82,6 +82,46 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "GetMcpAccess",
+			BindingName: "GetMcpAccess",
+			Method:      "GET",
+			Path:        "/skillhub/v1/mcp-access",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.GetMcpAccessEndpoint,
+					DecodeHTTPGetMcpAccessRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "SetMcpAccess",
+			BindingName: "SetMcpAccess",
+			Method:      "PUT",
+			Path:        "/skillhub/v1/mcp-access",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.SetMcpAccessEndpoint,
+					DecodeHTTPSetMcpAccessRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "DeleteMcpSyncBackup",
 			BindingName: "DeleteMcpSyncBackup",
 			Method:      "POST",
@@ -1437,6 +1477,49 @@ func wrapHTTPBodyReadError(err error) error {
 	}
 
 	return nhttp.WrapError(err, status, message)
+}
+
+// DecodeHTTPGetMcpAccessRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded getmcpaccess request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPGetMcpAccessRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.GetMcpAccessRequest
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPSetMcpAccessRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded setmcpaccess request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPSetMcpAccessRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.SetMcpAccessRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
 }
 
 // DecodeHTTPDeleteMcpSyncBackupRequest is a transport/http.DecodeRequestFunc that

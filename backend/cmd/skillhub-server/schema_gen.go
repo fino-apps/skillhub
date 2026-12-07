@@ -22,6 +22,9 @@ func migrateSchema(provider db.Provider) error {
 	if err := dao.AutoMigrateGitHubUpdateSettings(provider); err != nil {
 		return fmt.Errorf("migrate git_hub_update_settings schema: %w", err)
 	}
+	if err := dao.AutoMigrateMcpAccessSettings(provider); err != nil {
+		return fmt.Errorf("migrate mcp_access_settings schema: %w", err)
+	}
 	if err := dao.AutoMigrateMcpServer(provider); err != nil {
 		return fmt.Errorf("migrate mcp_server schema: %w", err)
 	}

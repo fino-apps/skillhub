@@ -31,6 +31,8 @@ func failure(err error) error {
 		return errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(lfs.Error()))
 	case errors.Is(err, repo.ErrNotFound):
 		return errcode.WrapPlatformNotFound(err)
+	case errors.Is(err, repo.ErrMcpBackupLimit):
+		return errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(err.Error()))
 	case errors.Is(err, repo.ErrPageToken), errors.Is(err, service.ErrInvalid):
 		return errcode.WrapPlatformBadRequest(err)
 	case errors.Is(err, service.ErrConflict):
@@ -58,6 +60,7 @@ func (s skillhubServer) skillView(details service.SkillDetails) *pb.SkillView {
 		UpstreamUrl:    row.UpstreamUrl,
 		CreateTime:     row.CreateTime,
 		UpdateTime:     row.UpdateTime,
+		Revision:       details.Revision,
 	}
 	for _, project := range service.ContributionProjects(row.ContributionProjects) {
 		view.ContributionProjects = append(view.ContributionProjects, &pb.ContributionProject{

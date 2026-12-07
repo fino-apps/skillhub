@@ -1,4 +1,4 @@
-// Package mcpserver exposes the skill library through read-only MCP tools.
+// Package mcpserver exposes the skill library through MCP tools.
 package mcpserver
 
 import (
@@ -7,6 +7,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -19,6 +20,22 @@ type Library interface {
 	ListVersions(context.Context, *pb.ListVersionsRequest) (*pb.ListVersionsResponse, error)
 	GetVersionContent(context.Context, *pb.GetVersionContentRequest) (*pb.GetVersionContentResponse, error)
 	GetVersionFile(context.Context, *pb.GetVersionFileRequest) (*pb.GetVersionFileResponse, error)
+}
+
+type MetadataWriter interface {
+	OrganizeFromMCP(context.Context, []service.MetadataChange) error
+}
+
+type metadataChange struct {
+	SkillID    string   `json:"skillId"`
+	Revision   string   `json:"revision"`
+	Category   *string  `json:"category,omitempty"`
+	Purpose    *string  `json:"purpose,omitempty"`
+	AddTags    []string `json:"addTags,omitempty"`
+	RemoveTags []string `json:"removeTags,omitempty"`
+}
+type organizeInput struct {
+	Changes []metadataChange `json:"changes"`
 }
 
 type searchInput struct {
@@ -58,10 +75,11 @@ type skillView struct {
 	Category         string   `json:"category,omitempty"`
 	Tags             []string `json:"tags,omitempty"`
 	DefaultVersionID string   `json:"defaultVersionId,omitempty"`
+	Revision         string   `json:"revision,omitempty"`
 }
 
 func viewSkill(skill *pb.SkillView) skillView {
-	view := skillView{ID: skill.GetId(), Name: skill.GetName(), Description: skill.GetDescription(), Purpose: skill.GetPurpose(), Category: skill.GetCategory(), Tags: skill.GetTags()}
+	view := skillView{ID: skill.GetId(), Name: skill.GetName(), Description: skill.GetDescription(), Purpose: skill.GetPurpose(), Category: skill.GetCategory(), Tags: skill.GetTags(), Revision: skill.GetRevision()}
 	if skill.GetDefaultVersion() != nil {
 		view.DefaultVersionID = skill.GetDefaultVersion().GetId()
 	}
@@ -89,7 +107,7 @@ func validID(id string) bool {
 }
 
 // New builds a server without starting a transport or any background worker.
-func New(library Library) *mcp.Server {
+func New(library Library, writer MetadataWriter) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "skillhub", Version: "1.0.0"}, nil)
 	tool := func(name, description string) *mcp.Tool {
 		return &mcp.Tool{Name: name, Description: description, Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}
@@ -154,5 +172,23 @@ func New(library Library) *mcp.Server {
 		}
 		return result(map[string]any{"text": response.GetText(), "size": response.GetSize(), "binary": response.GetBinary(), "tooLarge": response.GetTooLarge()}, nil)
 	})
+	if writer != nil {
+		mcp.AddTool(server, &mcp.Tool{Name: "organize_skill_metadata", Description: "Update skill category, purpose and tags after the user requests it. Requires a current revision from get_skill and explicit SkillHub write access."}, func(ctx context.Context, _ *mcp.CallToolRequest, in organizeInput) (*mcp.CallToolResult, any, error) {
+			changes := make([]service.MetadataChange, 0, len(in.Changes))
+			for _, change := range in.Changes {
+				changes = append(changes, service.MetadataChange{SkillID: change.SkillID, Revision: change.Revision, Category: change.Category, Purpose: change.Purpose, AddTags: change.AddTags, RemoveTags: change.RemoveTags})
+			}
+			if err := writer.OrganizeFromMCP(ctx, changes); err != nil {
+				if errors.Is(err, service.ErrMcpWriteDisabled) {
+					return nil, nil, errors.New("元数据写权限未开启")
+				}
+				if errors.Is(err, service.ErrConflict) {
+					return nil, nil, errors.New("技能已变化或快照不可用，请重新读取")
+				}
+				return result(nil, err)
+			}
+			return result(map[string]int{"updatedCount": len(changes)}, nil)
+		})
+	}
 	return server
 }

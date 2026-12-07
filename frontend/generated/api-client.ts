@@ -209,6 +209,14 @@ function queryValue(value: unknown): string {
   return String(value);
 }
 
+export function getMcpAccess<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.getMcpAccess, payload, options);
+}
+
+export function setMcpAccess<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.setMcpAccess, payload, options);
+}
+
 export function deleteMcpSyncBackup<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.deleteMcpSyncBackup, payload, options);
 }

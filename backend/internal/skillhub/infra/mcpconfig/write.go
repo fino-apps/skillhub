@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
@@ -17,9 +18,10 @@ import (
 
 // Writer applies a previously reviewed file change with a durable recovery record.
 type Writer struct {
-	Journal   repo.McpSyncJournal
-	BackupDir string
-	mu        sync.Mutex
+	Journal      repo.McpSyncJournal
+	BackupDir    string
+	VerifyServer bool
+	mu           sync.Mutex
 }
 
 type FileChange struct {
@@ -105,6 +107,9 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 	if w.Journal == nil || !filepath.IsAbs(w.BackupDir) || change.ServerID == "" || change.EntryName == "" || len(change.After) > maxConfigBytes {
 		return "", ErrInvalid
 	}
+	if w.VerifyServer && change.Expectation == nil {
+		return "", ErrInvalid
+	}
 	path, err := canonicalTarget(change.Path)
 	if err != nil {
 		return "", err
@@ -134,6 +139,19 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 	}
 	backup := ""
 	if exists {
+		entries, err := os.ReadDir(w.BackupDir)
+		if err != nil {
+			return "", err
+		}
+		count := 0
+		for _, entry := range entries {
+			if strings.HasSuffix(entry.Name(), ".bak") {
+				count++
+			}
+		}
+		if count >= 500 {
+			return "", repo.ErrMcpBackupLimit
+		}
 		backup = filepath.Join(w.BackupDir, id.String()+".bak")
 		file, err := os.OpenFile(backup, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
 		if err != nil {
@@ -160,7 +178,13 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 		}
 	}
 	operation := model.McpSyncOperationSnapshot{ID: model.McpSyncOperationID(id.String()), PathKey: digest([]byte(path)), TargetPath: path, EntryName: change.EntryName, ServerId: change.ServerID, EntryDigest: change.EntryDigest, BeforeExists: exists, BeforeDigest: digest(before), AfterDigest: digest(change.After), AfterMissing: change.AfterMissing, BackupPath: backup}
-	if err := w.Journal.Prepare(ctx, operation, change.Expectation); err != nil {
+	expectation := change.Expectation
+	if w.VerifyServer {
+		copy := *expectation
+		copy.VerifyServer = true
+		expectation = &copy
+	}
+	if err := w.Journal.Prepare(ctx, operation, expectation); err != nil {
 		if backup != "" {
 			_ = os.Remove(backup)
 		}

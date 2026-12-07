@@ -7,12 +7,20 @@ import "fino/options.proto";
 
 option go_package = "github.com/fino-apps/skillhub/go/skillhub;skillhub";
 
+// McpAccessSettings 保存本机 MCP 元数据写权限，默认关闭。
+message McpAccessSettings {
+  option (fino.model) = {generate: true services: "SkillhubService"};
+  string id = 1 [(fino.db) = {len: 36 comment: "固定设置标识"}];
+  int32 schema_version = 2 [(fino.db) = {comment: "设置结构版本"}];
+  bool metadata_write_enabled = 3 [(fino.db) = {comment: "是否允许 MCP 修改技能元数据"}];
+}
+
 // McpServer 保存用户管理的 MCP 服务定义。
 message McpServer {
   option (fino.model) = {generate: true services: "SkillhubService"};
 
   string id = 1 [(fino.db) = {len: 36 comment: "主键"}];
-  string name = 2 [(fino.db) = {len: 128 comment: "服务名称"}];
+  string name = 2 [(fino.db) = {len: 128 unique_index: "" comment: "服务名称"}];
   string transport = 3 [(fino.db) = {len: 16 comment: "stdio 或 http"}];
   string command = 4 [(fino.db) = {len: 2048 comment: "本地启动命令"}];
   string args_json = 5 [(fino.db) = {len: 65535 comment: "启动参数的 JSON 字符串数组"}];

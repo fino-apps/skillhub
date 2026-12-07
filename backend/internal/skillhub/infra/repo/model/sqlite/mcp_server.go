@@ -13,7 +13,7 @@ import (
 
 type McpServer struct {
 	ID          domainmodel.McpServerID `gorm:"type:char(36);primaryKey;comment:主键"`
-	Name        string                  `gorm:"type:text;not null;comment:服务名称"`
+	Name        string                  `gorm:"type:text;not null;uniqueIndex;comment:服务名称"`
 	Transport   string                  `gorm:"type:text;not null;comment:stdio 或 http"`
 	Command     string                  `gorm:"type:text;not null;comment:本地启动命令"`
 	ArgsJson    string                  `gorm:"type:text;not null;comment:启动参数的 JSON 字符串数组"`

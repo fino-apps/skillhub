@@ -34,6 +34,8 @@ import (
 // single type that implements the Service interface. For example, you might
 // construct individual endpoints using transport/http.NewClient, combine them into an Endpoints, and return it to the caller as a Service.
 type Endpoints struct {
+	GetMcpAccessEndpoint             endpoint.Endpoint
+	SetMcpAccessEndpoint             endpoint.Endpoint
 	DeleteMcpSyncBackupEndpoint      endpoint.Endpoint
 	KeepMcpSyncConflictEndpoint      endpoint.Endpoint
 	ListMcpSyncHistoryEndpoint       endpoint.Endpoint
@@ -101,6 +103,8 @@ type Endpoints struct {
 // NewEndpoints adapts each service method to an endpoint.
 func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 	return Endpoints{
+		GetMcpAccessEndpoint:             MakeGetMcpAccessEndpoint(service),
+		SetMcpAccessEndpoint:             MakeSetMcpAccessEndpoint(service),
 		DeleteMcpSyncBackupEndpoint:      MakeDeleteMcpSyncBackupEndpoint(service),
 		KeepMcpSyncConflictEndpoint:      MakeKeepMcpSyncConflictEndpoint(service),
 		ListMcpSyncHistoryEndpoint:       MakeListMcpSyncHistoryEndpoint(service),
@@ -167,6 +171,40 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 }
 
 // Make Endpoints
+
+func MakeGetMcpAccessEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint GetMcpAccess")
+		}
+		req, ok := request.(*pb.GetMcpAccessRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected GetMcpAccess request type %T", request)
+		}
+		v, err := s.GetMcpAccess(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeSetMcpAccessEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint SetMcpAccess")
+		}
+		req, ok := request.(*pb.SetMcpAccessRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected SetMcpAccess request type %T", request)
+		}
+		v, err := s.SetMcpAccess(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
 
 func MakeDeleteMcpSyncBackupEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
@@ -1227,6 +1265,8 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	if e == nil || middleware == nil {
 		return
 	}
+	e.GetMcpAccessEndpoint = middleware(e.GetMcpAccessEndpoint)
+	e.SetMcpAccessEndpoint = middleware(e.SetMcpAccessEndpoint)
 	e.DeleteMcpSyncBackupEndpoint = middleware(e.DeleteMcpSyncBackupEndpoint)
 	e.KeepMcpSyncConflictEndpoint = middleware(e.KeepMcpSyncConflictEndpoint)
 	e.ListMcpSyncHistoryEndpoint = middleware(e.ListMcpSyncHistoryEndpoint)
@@ -1299,6 +1339,8 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	if e == nil || middleware == nil {
 		return
 	}
+	e.GetMcpAccessEndpoint = middleware("GetMcpAccess", e.GetMcpAccessEndpoint)
+	e.SetMcpAccessEndpoint = middleware("SetMcpAccess", e.SetMcpAccessEndpoint)
 	e.DeleteMcpSyncBackupEndpoint = middleware("DeleteMcpSyncBackup", e.DeleteMcpSyncBackupEndpoint)
 	e.KeepMcpSyncConflictEndpoint = middleware("KeepMcpSyncConflict", e.KeepMcpSyncConflictEndpoint)
 	e.ListMcpSyncHistoryEndpoint = middleware("ListMcpSyncHistory", e.ListMcpSyncHistoryEndpoint)

@@ -29,6 +29,50 @@
 
 HTTP 状态码与业务错误码分别表达传输状态和业务错误。
 
+## Get Mcp Access
+
+### 请求路径
+
+```http
+GET /skillhub/v1/mcp-access
+```
+
+### 请求参数
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `metadataWriteEnabled` | `boolean` |  | 否 |  |  |
+
+
+## Set Mcp Access
+
+### 请求路径
+
+```http
+PUT /skillhub/v1/mcp-access
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `metadataWriteEnabled` | `boolean` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `metadataWriteEnabled` | `boolean` |  | 否 |  |  |
+
+
 ## Delete Mcp Sync Backup
 
 ### 请求路径
@@ -175,6 +219,7 @@ POST /skillhub/v1/mcp-servers/{server_id}:preview-sync
 |---|---|---|---|---|---|
 | `clients` | `Array<string>` |  | 否 |  |  |
 | `takeoverClients` | `Array<string>` |  | 否 |  |  |
+| `remove` | `boolean` |  | 否 |  |  |
 
 ### 返回值
 
@@ -1817,6 +1862,7 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `path` | `string` |  | 否 |  |  |
 | `status` | `string` |  | 否 |  |  |
 | `changedFields` | `Array<string>` |  | 否 |  |  |
+| `backupDirectory` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.McpSyncResultView`
 
@@ -1925,6 +1971,7 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `upstreamUrl` | `string` |  | 否 |  |  |
 | `defaultVersion` | `skillhub.v1.VersionView` |  | 否 |  |  |
 | `contributionProjects` | `Array<skillhub.v1.ContributionProject>` |  | 否 |  |  |
+| `revision` | `string` |  | 否 |  |  |
 | `createTime` | `string` | `Timestamp` | 否 |  |  |
 | `updateTime` | `string` | `Timestamp` | 否 |  |  |
 

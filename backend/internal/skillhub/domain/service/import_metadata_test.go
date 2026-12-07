@@ -25,7 +25,7 @@ func testSQLiteLibrary(t *testing.T) *Library {
 	t.Cleanup(func() {
 		require.NoError(t, provider.Close())
 	})
-	require.NoError(t, provider.NewSession(ctx).AutoMigrate(&sqlite.Skill{}, &sqlite.SkillTag{}, &sqlite.SkillVersion{}, &sqlite.SkillSourceAlias{}, &sqlite.WorkspaceLink{}, &sqlite.GitHubUpdateSettings{}, &sqlite.GitHubUpdateEntry{}))
+	require.NoError(t, provider.NewSession(ctx).AutoMigrate(&sqlite.Skill{}, &sqlite.SkillTag{}, &sqlite.SkillVersion{}, &sqlite.SkillSourceAlias{}, &sqlite.WorkspaceLink{}, &sqlite.GitHubUpdateSettings{}, &sqlite.GitHubUpdateEntry{}, &sqlite.McpAccessSettings{}))
 	codec, err := pagination.NewCursorCodec([]byte("0123456789abcdef0123456789abcdef"))
 	require.NoError(t, err)
 	store := repo.NewLibrary(repo.LibraryDeps{

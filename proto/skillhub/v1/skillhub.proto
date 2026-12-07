@@ -11,6 +11,14 @@ import "google/api/httpbody.proto";
 option go_package = "github.com/fino-apps/skillhub/go/skillhub/v1;skillhub";
 
 service SkillhubService {
+  rpc GetMcpAccess(GetMcpAccessRequest) returns (McpAccessResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/mcp-access"};
+  }
+
+  rpc SetMcpAccess(SetMcpAccessRequest) returns (McpAccessResponse) {
+    option (google.api.http) = {put: "/skillhub/v1/mcp-access" body: "*"};
+  }
+
   rpc DeleteMcpSyncBackup(DeleteMcpSyncBackupRequest) returns (fino.core.Null) {
     option (google.api.http) = {post: "/skillhub/v1/mcp-servers/{server_id}:delete-sync-backup" body: "*"};
   }
@@ -310,6 +318,7 @@ message SkillView {
   string upstream_url = 14;
   VersionView default_version = 15;
   repeated ContributionProject contribution_projects = 16;
+	string revision = 17;
 
   fino.core.Timestamp create_time = 98;
   fino.core.Timestamp update_time = 99;
@@ -1023,8 +1032,9 @@ message PreviewMcpSyncRequest {
   string server_id = 1;
   repeated string clients = 2;
   repeated string takeover_clients = 3;
+  bool remove = 4;
 }
-message McpSyncPreviewView { string client = 1; string path = 2; string status = 3; repeated string changed_fields = 4; }
+message McpSyncPreviewView { string client = 1; string path = 2; string status = 3; repeated string changed_fields = 4; string backup_directory = 5; }
 message PreviewMcpSyncResponse { string token = 1; repeated McpSyncPreviewView targets = 2; }
 message ApplyMcpSyncRequest { string server_id = 1; string token = 2; }
 message McpSyncResultView { string client = 1; string status = 2; string operation_id = 3; }
@@ -1036,3 +1046,6 @@ message McpSyncHistoryView { string client = 1; string path = 2; string status =
 message ListMcpSyncHistoryResponse { repeated McpSyncHistoryView operations = 1; string next_before_operation_id = 2; }
 message KeepMcpSyncConflictRequest { string server_id = 1; string client = 2; string operation_id = 3; }
 message DeleteMcpSyncBackupRequest { string server_id = 1; string client = 2; string operation_id = 3; }
+message GetMcpAccessRequest {}
+message SetMcpAccessRequest { optional bool metadata_write_enabled = 1; }
+message McpAccessResponse { bool metadata_write_enabled = 1; }

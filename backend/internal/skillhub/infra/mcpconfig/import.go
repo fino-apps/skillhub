@@ -33,9 +33,16 @@ type Source struct {
 }
 
 // Sources returns configuration locations, not claims that clients are installed.
-func Sources(home string) []Source {
+func Sources(home, codexHome string) []Source {
+	if codexHome == "" {
+		codexHome = filepath.Join(home, ".codex")
+	}
+	codexPath := ""
+	if filepath.IsAbs(codexHome) {
+		codexPath = filepath.Join(codexHome, "config.toml")
+	}
 	return []Source{
-		{Client: "codex", Path: filepath.Join(home, ".codex", "config.toml")},
+		{Client: "codex", Path: codexPath},
 		{Client: "claude", Path: filepath.Join(home, ".claude.json")},
 		{Client: "cursor", Path: filepath.Join(home, ".cursor", "mcp.json")},
 	}

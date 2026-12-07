@@ -57,6 +57,14 @@ func inputFingerprint(input service.McpInput) (string, error) {
 // Preview reads client files without modifying them. Taking over an unmanaged
 // entry requires an explicit choice; changes to an owned entry are conflicts.
 func (p *Planner) Preview(ctx context.Context, serverID string, input service.McpInput, clients, takeover []string) (string, []SyncPreview, error) {
+	return p.preview(ctx, serverID, input, clients, takeover, false)
+}
+
+func (p *Planner) PreviewRemoval(ctx context.Context, serverID string, input service.McpInput, clients []string) (string, []SyncPreview, error) {
+	return p.preview(ctx, serverID, input, clients, nil, true)
+}
+
+func (p *Planner) preview(ctx context.Context, serverID string, input service.McpInput, clients, takeover []string, remove bool) (string, []SyncPreview, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.Writer == nil || p.Writer.Journal == nil || serverID == "" || len(clients) == 0 || len(clients) > len(p.Sources) {
@@ -69,6 +77,9 @@ func (p *Planner) Preview(ctx context.Context, serverID string, input service.Mc
 	desiredEntry, err := jsonEntry("cursor", input)
 	if err != nil {
 		return "", nil, err
+	}
+	if remove {
+		desiredEntry = nil
 	}
 	if _, err := p.Writer.Recover(ctx); err != nil {
 		return "", nil, err
@@ -100,7 +111,7 @@ func (p *Planner) Preview(ctx context.Context, serverID string, input service.Mc
 			continue
 		}
 		delete(requested, source.Client)
-		preview := SyncPreview{Client: source.Client, Path: source.Path, Status: "unavailable"}
+		preview := SyncPreview{Client: source.Client, Path: source.Path, Status: "unavailable", BackupDirectory: p.Writer.BackupDir}
 		path, err := canonicalTarget(source.Path)
 		if err != nil {
 			previews = append(previews, preview)
@@ -165,46 +176,72 @@ func (p *Planner) Preview(ctx context.Context, serverID string, input service.Mc
 		if err != nil && !errors.Is(err, repo.ErrNotFound) {
 			return "", nil, err
 		}
-		switch {
-		case owned && target.ServerId != serverID:
-			preview.Status = "conflict"
-		case owned && current == nil:
-			preview.Status = "modified"
-			if allowed[source.Client] {
-				preview.Status = "takeover"
+		if remove {
+			switch {
+			case owned && target.ServerId != serverID:
+				preview.Status = "conflict"
+			case owned && current == nil:
+				preview.Status = "modified"
+			case owned:
+				actual, err := inputFingerprint(current.Input)
+				if err != nil || actual != target.EntryDigest {
+					preview.Status = "modified"
+				} else {
+					preview.Status = "remove"
+				}
+			case current != nil:
+				preview.Status = "unmanaged"
+			default:
+				preview.Status = "unchanged"
 			}
-		case owned:
-			actual, err := inputFingerprint(current.Input)
-			if err != nil {
-				preview.Status = "unsupported"
-			} else if actual != target.EntryDigest {
+		} else {
+			switch {
+			case owned && target.ServerId != serverID:
+				preview.Status = "conflict"
+			case owned && current == nil:
 				preview.Status = "modified"
 				if allowed[source.Client] {
 					preview.Status = "takeover"
 				}
-			} else if actual == desired {
-				preview.Status = "unchanged"
-			} else {
-				preview.Status = "update"
+			case owned:
+				actual, err := inputFingerprint(current.Input)
+				if err != nil {
+					preview.Status = "unsupported"
+				} else if actual != target.EntryDigest {
+					preview.Status = "modified"
+					if allowed[source.Client] {
+						preview.Status = "takeover"
+					}
+				} else if actual == desired {
+					preview.Status = "unchanged"
+				} else {
+					preview.Status = "update"
+				}
+			case current != nil && !allowed[source.Client]:
+				preview.Status = "unmanaged"
+			case current != nil:
+				preview.Status = "takeover"
+			default:
+				preview.Status = "add"
 			}
-		case current != nil && !allowed[source.Client]:
-			preview.Status = "unmanaged"
-		case current != nil:
-			preview.Status = "takeover"
-		default:
-			preview.Status = "add"
 		}
-		if preview.Status == "add" || preview.Status == "update" || preview.Status == "takeover" {
+		if preview.Status == "add" || preview.Status == "update" || preview.Status == "takeover" || preview.Status == "remove" {
 			var after []byte
+			var entry *service.McpInput
+			entryDigest := ""
+			if !remove {
+				entry = &input
+				entryDigest = desired
+			}
 			if source.Client == "codex" {
-				after, err = RenderTOML(before, input.Name, &input)
+				after, err = RenderTOML(before, input.Name, entry)
 			} else {
-				after, err = RenderJSON(source.Client, before, input.Name, &input)
+				after, err = RenderJSON(source.Client, before, input.Name, entry)
 			}
 			if err != nil {
 				preview.Status = "unsupported"
 			} else {
-				plan.changes = append(plan.changes, plannedChange{client: source.Client, change: FileChange{Path: path, ServerID: serverID, EntryName: input.Name, EntryDigest: desired, BeforeExists: exists, Before: before, After: after, Expectation: &repo.McpSyncExpectation{Owned: owned, Baseline: target.EntryDigest}}, owned: owned, baseline: target.EntryDigest})
+				plan.changes = append(plan.changes, plannedChange{client: source.Client, change: FileChange{Path: path, ServerID: serverID, EntryName: input.Name, EntryDigest: entryDigest, BeforeExists: exists, Before: before, After: after, Expectation: &repo.McpSyncExpectation{Owned: owned, Baseline: target.EntryDigest}}, owned: owned, baseline: target.EntryDigest})
 			}
 		}
 		previews = append(previews, preview)
@@ -269,6 +306,8 @@ func (p *Planner) Apply(ctx context.Context, token, serverID string, input servi
 			status = "failed"
 			if errors.Is(err, ErrChanged) || errors.Is(err, repo.ErrMcpSyncConflict) {
 				status = "conflict"
+			} else if errors.Is(err, repo.ErrMcpBackupLimit) {
+				status = "backup_full"
 			}
 		}
 		results = append(results, SyncResult{Client: change.client, Status: status, OperationID: id})
@@ -333,10 +372,12 @@ func (p *Planner) History(ctx context.Context, serverID, before string) ([]servi
 			continue
 		}
 		item := service.McpSyncHistory{Client: client, Path: row.TargetPath, Status: row.Status, OperationID: string(row.ID)}
+		backupExists := false
 		if backup, err := p.Writer.backupPath(row); err == nil && (row.Status == "complete" || row.Status == "aborted") {
-			_, _, item.BackupAvailable, _ = readTarget(backup)
+			item.BackupAvailable = true
+			_, _, backupExists, _ = readTarget(backup)
 		}
-		item.RestoreAvailable = row.Status == "complete" && row.BaselineRecorded && (!row.BeforeExists || item.BackupAvailable)
+		item.RestoreAvailable = row.Status == "complete" && row.BaselineRecorded && (!row.BeforeExists || backupExists)
 		if row.CreateTime != nil {
 			item.CreateTime = row.CreateTime.Format()
 		}

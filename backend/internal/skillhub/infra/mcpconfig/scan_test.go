@@ -18,7 +18,7 @@ func TestScanResolveChecksSourceAndHidesSecrets(t *testing.T) {
 	if err := os.WriteFile(file, []byte(content), 0600); err != nil {
 		t.Fatal(err)
 	}
-	scanner := NewScanner(home)
+	scanner := NewScanner(home, "")
 	results, err := scanner.Scan()
 	if err != nil || len(results) != 3 || results[0].Status != "missing" || results[2].Status != "ok" || len(results[2].Candidates) != 1 {
 		t.Fatalf("scan: %#v %v", results, err)

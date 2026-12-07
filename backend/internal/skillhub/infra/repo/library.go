@@ -307,6 +307,12 @@ func (tx libraryTx) SkillVersions(skill string) ([]domain.SkillVersionSnapshot, 
 	return versionSnapshots(rows), err
 }
 
+func (tx libraryTx) SkillTags(skill string) ([]string, error) {
+	var tags []string
+	err := tx.db.Model(&model.SkillTag{}).Where("skill_id = ?", skill).Order("tag").Pluck("tag", &tags).Error
+	return tags, err
+}
+
 func (tx libraryTx) MoveVersion(version domain.SkillVersionSnapshot) error {
 	return tx.db.Model(&model.SkillVersion{}).Where("id = ?", version.ID).Updates(map[string]any{
 		"skill_id":            version.SkillId,

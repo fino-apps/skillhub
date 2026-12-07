@@ -43,6 +43,9 @@ func (w *Writer) DeleteBackup(ctx context.Context, serverID, id, allowedPath str
 	if err != nil || op.ServerId != serverID || (op.Status != "complete" && op.Status != "aborted") || target != op.TargetPath || digest([]byte(target)) != op.PathKey {
 		return ErrChanged
 	}
+	if op.BeforeExists && op.BackupPath == "" {
+		return nil
+	}
 	backup, err := w.backupPath(op)
 	if err != nil {
 		return err
@@ -52,7 +55,7 @@ func (w *Writer) DeleteBackup(ctx context.Context, serverID, id, allowedPath str
 		return err
 	}
 	if !exists {
-		return nil
+		return w.Journal.ForgetBackup(ctx, id, serverID, op.BackupPath)
 	}
 	if err := os.Remove(backup); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
@@ -61,5 +64,8 @@ func (w *Writer) DeleteBackup(ctx context.Context, serverID, id, allowedPath str
 	if err != nil {
 		return err
 	}
-	return errors.Join(dir.Sync(), dir.Close())
+	if err := errors.Join(dir.Sync(), dir.Close()); err != nil {
+		return err
+	}
+	return w.Journal.ForgetBackup(ctx, id, serverID, op.BackupPath)
 }

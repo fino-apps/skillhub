@@ -43,15 +43,17 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		if err != nil {
 			return nil, nil, err
 		}
-		mcp = service.NewMcpManager(infrarepo.NewMcpServerRepo(infrarepo.McpServerRepoDeps{
+		store := infrarepo.NewMcpServerRepo(infrarepo.McpServerRepoDeps{
 			McpServerDao: dao.NewMcpServerDaoImpl(deps.DB), PageTokenCodec: deps.Pagination,
-		}), mcpclient.Tester{}, mcpconfig.NewScanner(home))
+		})
+		codexHome := os.Getenv("CODEX_HOME")
+		mcp = service.NewMcpManager(infrarepo.WithMcpServerLifecycle(store, deps.DB), mcpclient.Tester{}, mcpconfig.NewScanner(home, codexHome))
 		// Automatic writes remain opt-in until the documented macOS client
 		// compatibility and recovery checks are complete.
 		if os.Getenv("SKILLHUB_MCP_SYNC_EXPERIMENTAL") == "1" {
 			mcp.SetSynchronizer(&mcpconfig.Planner{
-				Writer:  &mcpconfig.Writer{Journal: infrarepo.NewMcpSyncJournal(deps.DB), BackupDir: filepath.Join(filepath.Dir(paths.snapshots), "mcp-backups")},
-				Sources: mcpconfig.Sources(home),
+				Writer:  &mcpconfig.Writer{Journal: infrarepo.NewMcpSyncJournal(deps.DB), VerifyServer: true, BackupDir: filepath.Join(filepath.Dir(paths.snapshots), "mcp-backups")},
+				Sources: mcpconfig.Sources(home, codexHome),
 			})
 		}
 		if executable, err := os.Executable(); err == nil {

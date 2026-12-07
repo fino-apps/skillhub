@@ -8,10 +8,12 @@ import (
 )
 
 var ErrMcpSyncConflict = errors.New("MCP sync state conflicts with another operation")
+var ErrMcpBackupLimit = errors.New("MCP 备份已达到 500 份，请先清理备份")
 
 type McpSyncExpectation struct {
-	Owned    bool
-	Baseline string
+	Owned        bool
+	Baseline     string
+	VerifyServer bool
 }
 
 // McpSyncJournal persists ownership and per-file recovery records.
@@ -23,4 +25,5 @@ type McpSyncJournal interface {
 	Prepare(context.Context, model.McpSyncOperationSnapshot, *McpSyncExpectation) error
 	Finish(context.Context, string, string) error
 	AbandonConflict(context.Context, string, string) error
+	ForgetBackup(context.Context, string, string, string) error
 }

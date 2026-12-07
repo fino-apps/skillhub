@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
 	"github.com/google/uuid"
 )
@@ -211,5 +212,58 @@ func TestHistoryLoadsOlderRecordsWithoutDuplicates(t *testing.T) {
 			t.Fatalf("duplicate: %s", row.OperationID)
 		}
 		seen[row.OperationID] = true
+	}
+}
+
+func TestRemovalOnlyDeletesOwnedUnchangedEntry(t *testing.T) {
+	ctx := context.Background()
+	writer, dir := writerFixture(t)
+	path := filepath.Join(dir, "config.json")
+	initial := []byte(`{"mcpServers":{"manual":{"command":"keep"}}}`)
+	if err := os.WriteFile(path, initial, 0600); err != nil {
+		t.Fatal(err)
+	}
+	p := Planner{Writer: writer, Sources: []Source{{Client: "cursor", Path: path}}}
+	input := service.McpInput{Name: "example", Transport: "stdio", Command: "run"}
+	token, _, err := p.Preview(ctx, "owner", input, []string{"cursor"}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	result, err := p.Apply(ctx, token, "owner", input)
+	if err != nil || result[0].Status != "complete" {
+		t.Fatalf("sync: %#v %v", result, err)
+	}
+	synced, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed := []byte(`{"mcpServers":{"manual":{"command":"keep"},"example":{"command":"external"}}}`)
+	if err := os.WriteFile(path, changed, 0600); err != nil {
+		t.Fatal(err)
+	}
+	token, preview, err := p.PreviewRemoval(ctx, "owner", input, []string{"cursor"})
+	if err != nil || token != "" || preview[0].Status != "modified" {
+		t.Fatalf("modified: %#v %v", preview, err)
+	}
+	if err := os.WriteFile(path, synced, 0600); err != nil {
+		t.Fatal(err)
+	}
+	token, preview, err = p.PreviewRemoval(ctx, "owner", input, []string{"cursor"})
+	if err != nil || token == "" || preview[0].Status != "remove" {
+		t.Fatalf("remove preview: %#v %v", preview, err)
+	}
+	result, err = p.Apply(ctx, token, "owner", input)
+	if err != nil || result[0].Status != "complete" {
+		t.Fatalf("remove: %#v %v", result, err)
+	}
+	candidates, err := Read(Source{Client: "cursor", Path: path})
+	if err != nil || len(candidates) != 1 || candidates[0].Name != "manual" {
+		t.Fatalf("remaining: %#v %v", candidates, err)
+	}
+	if _, err := writer.Journal.Target(ctx, digest([]byte(path)), input.Name); !errors.Is(err, repo.ErrNotFound) {
+		t.Fatalf("ownership remains: %v", err)
+	}
+	if _, err := p.Restore(ctx, "owner", "cursor", result[0].OperationID); err != nil {
+		t.Fatal(err)
 	}
 }

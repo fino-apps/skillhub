@@ -1,3 +1,14 @@
+## `skillhub.McpAccessSettings`
+
+McpAccessSettings 保存本机 MCP 元数据写权限，默认关闭。
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  | 固定设置标识 |
+| `schemaVersion` | `integer` | `Int32` | 否 |  | 设置结构版本 |
+| `metadataWriteEnabled` | `boolean` |  | 否 |  | 是否允许 MCP 修改技能元数据 |
+
+
 ## `skillhub.McpServer`
 
 McpServer 保存用户管理的 MCP 服务定义。

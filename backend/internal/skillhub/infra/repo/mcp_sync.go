@@ -76,6 +76,17 @@ func (r *McpSyncJournal) AbandonConflict(ctx context.Context, id, serverID strin
 	return nil
 }
 
+func (r *McpSyncJournal) ForgetBackup(ctx context.Context, id, serverID, backup string) error {
+	result := r.db.NewSession(ctx).Model(&stored.McpSyncOperation{}).Where("id = ? AND server_id = ? AND backup_path = ? AND status IN ?", id, serverID, backup, []string{"complete", "aborted"}).Update("backup_path", "")
+	if result.Error != nil {
+		return result.Error
+	}
+	if result.RowsAffected != 1 {
+		return port.ErrMcpSyncConflict
+	}
+	return nil
+}
+
 func (r *McpSyncJournal) Prepare(ctx context.Context, operation model.McpSyncOperationSnapshot, expectation *port.McpSyncExpectation) error {
 	if operation.ID == "" || operation.PathKey == "" || operation.TargetPath == "" || operation.EntryName == "" || operation.ServerId == "" || operation.AfterDigest == "" {
 		return errors.New("invalid sync operation")
@@ -89,6 +100,14 @@ func (r *McpSyncJournal) Prepare(ctx context.Context, operation model.McpSyncOpe
 		}
 		if count != 0 {
 			return port.ErrMcpSyncConflict
+		}
+		if expectation != nil && expectation.VerifyServer {
+			if err := tx.Model(&stored.McpServer{}).Where("id = ? AND name = ?", operation.ServerId, operation.EntryName).Count(&count).Error; err != nil {
+				return err
+			}
+			if count != 1 {
+				return port.ErrMcpSyncConflict
+			}
 		}
 		var target stored.McpSyncTarget
 		err := tx.Where("path_key = ? AND entry_name = ?", operation.PathKey, operation.EntryName).First(&target).Error

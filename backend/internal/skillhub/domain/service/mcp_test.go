@@ -3,6 +3,7 @@ package service_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -30,10 +31,9 @@ func TestMcpManagerKeepsSecretsWhenEditing(t *testing.T) {
 	if strings.Contains(string(output), secret) || len(created.EnvNames) != 1 || created.EnvNames[0] != "TOKEN" {
 		t.Fatalf("unsafe view: %s", output)
 	}
-	input.Name = "changed"
 	input.Env[0].Value = nil
 	updated, err := manager.Save(ctx, created.ID, input)
-	if err != nil || updated.Name != "changed" {
+	if err != nil || updated.Name != "test" {
 		t.Fatalf("update: %#v %v", updated, err)
 	}
 	record, err := store.GetMcpServer(ctx, model.McpServerID(created.ID))
@@ -41,7 +41,7 @@ func TestMcpManagerKeepsSecretsWhenEditing(t *testing.T) {
 		t.Fatalf("secret was not preserved: %v", err)
 	}
 	servers, err := manager.List(ctx)
-	if err != nil || len(servers) != 1 || servers[0].Name != "changed" {
+	if err != nil || len(servers) != 1 || servers[0].Name != "test" {
 		t.Fatalf("list: %#v %v", servers, err)
 	}
 	if err := manager.Delete(ctx, created.ID); err != nil {
@@ -104,5 +104,34 @@ func TestMcpManagerTestUsesSavedConfiguration(t *testing.T) {
 	_, status, err = manager.Test(ctx, created.ID)
 	if err != nil || status != "timeout" {
 		t.Fatalf("timeout: %s %v", status, err)
+	}
+}
+
+func TestMcpManagerRejectsDuplicateNames(t *testing.T) {
+	ctx := context.Background()
+	codec, err := pagination.NewCursorCodec([]byte("0123456789abcdef0123456789abcdef"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	manager := service.NewMcpManager(infrarepo.NewMemoryMcpServerRepo(codec), nil, nil)
+	first, err := manager.Save(ctx, "", service.McpInput{Name: "example", Transport: "stdio", Command: "run"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := manager.Save(ctx, "", service.McpInput{Name: " example ", Transport: "stdio", Command: "other"}); !errors.Is(err, service.ErrConflict) {
+		t.Fatalf("duplicate create: %v", err)
+	}
+	second, err := manager.Save(ctx, "", service.McpInput{Name: "another", Transport: "stdio", Command: "run"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := manager.Save(ctx, second.ID, service.McpInput{Name: "example", Transport: "stdio", Command: "run"}); !errors.Is(err, service.ErrConflict) {
+		t.Fatalf("duplicate rename: %v", err)
+	}
+	if _, err := manager.Save(ctx, first.ID, service.McpInput{Name: "example", Transport: "stdio", Command: "updated"}); err != nil {
+		t.Fatalf("same entry update: %v", err)
+	}
+	if _, err := manager.Save(ctx, first.ID, service.McpInput{Name: "new-name", Transport: "stdio", Command: "run"}); !errors.Is(err, service.ErrConflict) {
+		t.Fatalf("rename: %v", err)
 	}
 }

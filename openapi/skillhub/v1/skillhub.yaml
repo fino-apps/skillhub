@@ -222,6 +222,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.PreviewLibraryImportResponse'
+  /skillhub/v1/mcp-access:
+    get:
+      operationId: GetMcpAccess
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.McpAccessResponse'
+    put:
+      operationId: SetMcpAccess
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.SetMcpAccessRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.McpAccessResponse'
   /skillhub/v1/mcp-clients:scan:
     post:
       operationId: ScanMcpClients
@@ -1641,6 +1666,9 @@ components:
       properties:
         command:
           type: string
+    skillhub.v1.GetMcpAccessRequest:
+      title: skillhub.v1.GetMcpAccessRequest
+      type: object
     skillhub.v1.GetSkillRequest:
       title: skillhub.v1.GetSkillRequest
       type: object
@@ -2140,6 +2168,12 @@ components:
           type: string
         warning:
           type: string
+    skillhub.v1.McpAccessResponse:
+      title: skillhub.v1.McpAccessResponse
+      type: object
+      properties:
+        metadataWriteEnabled:
+          type: boolean
     skillhub.v1.McpImportCandidateView:
       title: skillhub.v1.McpImportCandidateView
       type: object
@@ -2261,6 +2295,8 @@ components:
       title: skillhub.v1.McpSyncPreviewView
       type: object
       properties:
+        backupDirectory:
+          type: string
         changedFields:
           type: array
           items:
@@ -2366,6 +2402,8 @@ components:
           type: array
           items:
             type: string
+        remove:
+          type: boolean
         serverId:
           type: string
         takeoverClients:
@@ -2582,6 +2620,12 @@ components:
         intervalHours:
           type: integer
           format: int32
+    skillhub.v1.SetMcpAccessRequest:
+      title: skillhub.v1.SetMcpAccessRequest
+      type: object
+      properties:
+        metadataWriteEnabled:
+          type: boolean
     skillhub.v1.SetWorkspaceLinkRequest:
       title: skillhub.v1.SetWorkspaceLinkRequest
       type: object
@@ -2721,6 +2765,8 @@ components:
         repositoryPath:
           type: string
         repositoryUrl:
+          type: string
+        revision:
           type: string
         tags:
           type: array

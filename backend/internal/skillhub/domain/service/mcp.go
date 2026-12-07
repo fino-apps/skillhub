@@ -66,6 +66,7 @@ type McpTester interface {
 
 type McpSyncPreview struct {
 	Client, Path, Status string
+	BackupDirectory      string
 	ChangedFields        []string
 }
 type McpSyncResult struct{ Client, Status, OperationID string }
@@ -77,6 +78,7 @@ type McpSyncHistory struct {
 
 type McpSynchronizer interface {
 	Preview(context.Context, string, McpInput, []string, []string) (string, []McpSyncPreview, error)
+	PreviewRemoval(context.Context, string, McpInput, []string) (string, []McpSyncPreview, error)
 	Apply(context.Context, string, string, McpInput) ([]McpSyncResult, error)
 	Restore(context.Context, string, string, string) (string, error)
 	History(context.Context, string, string) ([]McpSyncHistory, string, error)
@@ -174,7 +176,7 @@ func (s *McpManager) syncInput(ctx context.Context, id string) (McpInput, error)
 	return input, nil
 }
 
-func (s *McpManager) PreviewSync(ctx context.Context, id string, clients, takeover []string) (string, []McpSyncPreview, error) {
+func (s *McpManager) PreviewSync(ctx context.Context, id string, clients, takeover []string, remove bool) (string, []McpSyncPreview, error) {
 	s.writes.Lock()
 	defer s.writes.Unlock()
 	if s.syncer == nil {
@@ -183,6 +185,9 @@ func (s *McpManager) PreviewSync(ctx context.Context, id string, clients, takeov
 	input, err := s.syncInput(ctx, id)
 	if err != nil {
 		return "", nil, err
+	}
+	if remove {
+		return s.syncer.PreviewRemoval(ctx, id, input, clients)
 	}
 	return s.syncer.Preview(ctx, id, input, clients, takeover)
 }
@@ -221,15 +226,6 @@ func (s *McpManager) Import(ctx context.Context, token string) (McpView, error) 
 	}
 	s.writes.Lock()
 	defer s.writes.Unlock()
-	servers, err := s.List(ctx)
-	if err != nil {
-		return McpView{}, err
-	}
-	for _, server := range servers {
-		if server.Name == strings.TrimSpace(input.Name) {
-			return McpView{}, ErrConflict
-		}
-	}
 	return s.save(ctx, "", input)
 }
 
@@ -352,6 +348,15 @@ func (s *McpManager) save(ctx context.Context, id string, input McpInput) (McpVi
 	if err := ValidateMcpInput(input); err != nil {
 		return McpView{}, err
 	}
+	servers, err := s.List(ctx)
+	if err != nil {
+		return McpView{}, err
+	}
+	for _, server := range servers {
+		if server.Name == input.Name && server.ID != id {
+			return McpView{}, ErrConflict
+		}
+	}
 	var old model.McpServerSnapshot
 	if id != "" {
 		if _, err := uuid.Parse(id); err != nil {
@@ -362,6 +367,11 @@ func (s *McpManager) save(ctx context.Context, id string, input McpInput) (McpVi
 			return McpView{}, err
 		}
 		old = row.Snapshot()
+		// The name is the client-side entry key. Keeping it stable prevents
+		// renames racing with sync and leaving unmanaged entries behind.
+		if old.Name != input.Name {
+			return McpView{}, ErrConflict
+		}
 	}
 	env, err := mcpVariables(input.Env, old.EnvJson)
 	if err != nil {
@@ -382,12 +392,18 @@ func (s *McpManager) save(ctx context.Context, id string, input McpInput) (McpVi
 		}
 		saved, err := s.repo.CreateMcpServer(ctx, row)
 		if err != nil {
+			if core.IsAlreadyExistsError(err) {
+				return McpView{}, ErrConflict
+			}
 			return McpView{}, err
 		}
 		return mcpView(saved.Snapshot())
 	}
 	old.Name, old.Transport, old.Command, old.ArgsJson, old.Url, old.EnvJson, old.HeadersJson, old.Description, old.UpdateTime = input.Name, input.Transport, input.Command, string(args), input.URL, env, headers, input.Description, core.Now()
 	if err := s.repo.UpdateMcpServer(ctx, model.RebuildMcpServer(old), []string{"name", "transport", "command", "argsJson", "url", "envJson", "headersJson", "description", "updateTime"}); err != nil {
+		if core.IsAlreadyExistsError(err) {
+			return McpView{}, ErrConflict
+		}
 		return McpView{}, err
 	}
 	return mcpView(old)
@@ -426,5 +442,9 @@ func (s *McpManager) Delete(ctx context.Context, id string) error {
 	if _, err := uuid.Parse(id); err != nil {
 		return ErrInvalid
 	}
-	return s.repo.DeleteMcpServer(ctx, model.McpServerID(id))
+	err := s.repo.DeleteMcpServer(ctx, model.McpServerID(id))
+	if errors.Is(err, repo.ErrMcpSyncConflict) {
+		return ErrConflict
+	}
+	return err
 }

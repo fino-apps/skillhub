@@ -100,6 +100,7 @@ func TestMcpHTTPSync(t *testing.T) {
 	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
 	require.NotContains(t, response.Body.String(), secret)
 	require.Contains(t, response.Body.String(), `"changedFields":["command","env"]`)
+	require.Contains(t, response.Body.String(), `"backupDirectory"`)
 	var preview struct {
 		Token   string `json:"token"`
 		Targets []struct {
@@ -127,6 +128,11 @@ func TestMcpHTTPSync(t *testing.T) {
 	contents, err := os.ReadFile(path)
 	require.NoError(t, err)
 	require.Contains(t, string(contents), secret)
+	response = httptest.NewRecorder()
+	router.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/skillhub/v1/mcp-servers/"+saved.ID+":preview-sync", strings.NewReader(`{"clients":["cursor"],"remove":true}`)))
+	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+	require.Contains(t, response.Body.String(), `"status":"remove"`)
+	require.NotContains(t, response.Body.String(), secret)
 	response = httptest.NewRecorder()
 	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/skillhub/v1/mcp-servers/"+saved.ID+"/sync-history", nil))
 	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
@@ -185,7 +191,7 @@ func TestMcpHTTPScanImport(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(home, ".cursor", "mcp.json"), []byte(`{"mcpServers":{"example":{"command":"npx","env":{"TOKEN":"private-value"}}}}`), 0600))
 	codec, err := pagination.NewCursorCodec([]byte("0123456789abcdef0123456789abcdef"))
 	require.NoError(t, err)
-	server := NewService(ServiceDeps{Mcp: service.NewMcpManager(infrarepo.NewMemoryMcpServerRepo(codec), nil, mcpconfig.NewScanner(home))})
+	server := NewService(ServiceDeps{Mcp: service.NewMcpManager(infrarepo.NewMemoryMcpServerRepo(codec), nil, mcpconfig.NewScanner(home, ""))})
 	router := mux.NewRouter()
 	apihttp.RegisterHttpHandler(router, endpoint.Endpoints{ScanMcpClientsEndpoint: endpoint.MakeScanMcpClientsEndpoint(server), ImportMcpCandidateEndpoint: endpoint.MakeImportMcpCandidateEndpoint(server)}, nhttp.NewConfig())
 	response := httptest.NewRecorder()
@@ -228,4 +234,40 @@ func TestSkillhubMcpConnection(t *testing.T) {
 	without, err := NewService(ServiceDeps{}).GetSkillhubMcp(context.Background(), &pb.GetSkillhubMcpRequest{})
 	require.NoError(t, err)
 	require.False(t, without.Available)
+}
+
+func TestMcpAccessHTTP(t *testing.T) {
+	ctx := context.Background()
+	provider, err := db.NewWithConfig(&db.Config{Driver: db.SqliteDriver, DSN: filepath.Join(t.TempDir(), "access.db")})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = provider.Close() })
+	require.NoError(t, dao.AutoMigrateMcpAccessSettings(provider))
+	codec, err := pagination.NewCursorCodec([]byte("0123456789abcdef0123456789abcdef"))
+	require.NoError(t, err)
+	manager := service.NewMcpManager(infrarepo.NewMemoryMcpServerRepo(codec), nil, nil)
+	library := service.NewLibrary(service.LibraryDeps{Store: infrarepo.NewLibrary(infrarepo.LibraryDeps{DB: provider, PageTokenCodec: codec})})
+	defer library.Close()
+	server := NewService(ServiceDeps{Mcp: manager, Library: library})
+	router := mux.NewRouter()
+	apihttp.RegisterHttpHandler(router, endpoint.Endpoints{GetMcpAccessEndpoint: endpoint.MakeGetMcpAccessEndpoint(server), SetMcpAccessEndpoint: endpoint.MakeSetMcpAccessEndpoint(server)}, nhttp.NewConfig())
+	call := func(method, body string) *httptest.ResponseRecorder {
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, httptest.NewRequest(method, "/skillhub/v1/mcp-access", strings.NewReader(body)))
+		return response
+	}
+	response := call(http.MethodGet, "")
+	require.Equal(t, http.StatusOK, response.Code)
+	require.NotContains(t, response.Body.String(), "true")
+	response = call(http.MethodPut, `{}`)
+	require.NotEqual(t, http.StatusOK, response.Code)
+	response = call(http.MethodPut, `{"metadataWriteEnabled":true}`)
+	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+	enabled, err := library.McpMetadataWriteEnabled(ctx)
+	require.NoError(t, err)
+	require.True(t, enabled)
+	response = call(http.MethodPut, `{"metadataWriteEnabled":false}`)
+	require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+	enabled, err = library.McpMetadataWriteEnabled(ctx)
+	require.NoError(t, err)
+	require.False(t, enabled)
 }

@@ -1,0 +1,17 @@
+{
+  "title": "skillhub.McpAccessSettings",
+  "description": "McpAccessSettings 保存本机 MCP 元数据写权限，默认关闭。",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string"
+    },
+    "metadataWriteEnabled": {
+      "type": "boolean"
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "format": "int32"
+    }
+  }
+}

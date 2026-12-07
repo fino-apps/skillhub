@@ -68,7 +68,16 @@ func run(ctx context.Context, dataDir string) error {
 	})
 	defer library.Close()
 	server := app.NewService(app.ServiceDeps{Library: library})
-	return mcpserver.New(server).Run(ctx, &mcp.StdioTransport{})
+	writeURI := url.URL{Scheme: "file", Path: database, RawQuery: "mode=rw&_journal_mode=WAL&_busy_timeout=5000&_foreign_keys=on"}
+	writeProvider, err := db.NewWithConfig(&db.Config{Driver: db.SqliteDriver, DSN: writeURI.String()})
+	if err != nil {
+		return fmt.Errorf("无法打开技能库写入连接: %w", err)
+	}
+	defer writeProvider.Close()
+	writeProvider.DB.Logger = gormlogger.Default.LogMode(gormlogger.Silent)
+	writer := service.NewLibrary(service.LibraryDeps{Store: infrarepo.NewLibrary(infrarepo.LibraryDeps{DB: writeProvider, PageTokenCodec: codec}), SnapshotDir: filepath.Join(dataDir, "snapshots")})
+	defer writer.Close()
+	return mcpserver.New(server, writer).Run(ctx, &mcp.StdioTransport{})
 }
 
 func main() {

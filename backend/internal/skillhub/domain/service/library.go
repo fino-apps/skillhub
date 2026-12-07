@@ -63,9 +63,10 @@ func NewLibrary(deps LibraryDeps) *Library {
 }
 
 type SkillDetails struct {
-	Skill   model.SkillSnapshot
-	Tags    []string
-	Default *model.SkillVersionSnapshot
+	Skill    model.SkillSnapshot
+	Tags     []string
+	Default  *model.SkillVersionSnapshot
+	Revision string
 }
 
 func (s *Library) CountSkills(ctx context.Context, filter repo.SkillFilter) (int64, error) {
@@ -86,16 +87,13 @@ func (s *Library) Skill(ctx context.Context, id string) (model.SkillSnapshot, er
 }
 
 func (s *Library) Detail(ctx context.Context, id string) (SkillDetails, error) {
-	row, err := s.store.Skill(ctx, id)
-	if err != nil {
-		return SkillDetails{}, err
-	}
-
-	results, err := s.details(ctx, []model.SkillSnapshot{row})
-	if err != nil {
-		return SkillDetails{}, err
-	}
-	return results[0], nil
+	var result SkillDetails
+	err := s.store.Transaction(ctx, func(tx repo.LibraryTx) error {
+		var err error
+		result, err = organizeSnapshot(tx, id)
+		return err
+	})
+	return result, err
 }
 
 func (s *Library) details(ctx context.Context, rows []model.SkillSnapshot) ([]SkillDetails, error) {
@@ -133,7 +131,7 @@ func (s *Library) details(ctx context.Context, rows []model.SkillSnapshot) ([]Sk
 		if version != nil && version.SkillId != string(row.ID) {
 			version = nil
 		}
-		result = append(result, SkillDetails{row, tags[string(row.ID)], version})
+		result = append(result, SkillDetails{Skill: row, Tags: tags[string(row.ID)], Default: version})
 	}
 	return result, nil
 }
@@ -205,60 +203,68 @@ func (s *Library) ReplaceMetadata(ctx context.Context, id string, input Metadata
 }
 
 func (s *Library) Organize(ctx context.Context, changes []MetadataChange) error {
-	return s.store.Transaction(ctx, func(tx repo.LibraryTx) error {
-		for _, change := range changes {
-			if _, err := uuid.Parse(change.SkillID); err != nil {
+	return s.store.Transaction(ctx, func(tx repo.LibraryTx) error { return organizeChanges(tx, changes) })
+}
+
+func organizeChanges(tx repo.LibraryTx, changes []MetadataChange) error {
+	for _, change := range changes {
+		if _, err := uuid.Parse(change.SkillID); err != nil {
+			return ErrInvalid
+		}
+
+		skill, err := tx.Skill(change.SkillID)
+		if err != nil {
+			return err
+		}
+
+		if change.Revision != "" {
+			current, err := organizeSnapshot(tx, change.SkillID)
+			if err != nil {
+				return err
+			}
+			if change.Revision != current.Revision {
+				return ErrConflict
+			}
+		}
+
+		fields := []string{"updateTime"}
+		if change.Category != nil {
+			skill.Category = strings.TrimSpace(*change.Category)
+			if utf8.RuneCountInString(skill.Category) > 128 {
 				return ErrInvalid
 			}
 
-			skill, err := tx.Skill(change.SkillID)
-			if err != nil {
-				return err
-			}
-
-			if change.Revision != "" && change.Revision != skill.UpdateTime.Format() {
-				return ErrConflict
-			}
-
-			fields := []string{"updateTime"}
-			if change.Category != nil {
-				skill.Category = strings.TrimSpace(*change.Category)
-				if utf8.RuneCountInString(skill.Category) > 128 {
-					return ErrInvalid
-				}
-
-				fields = append(fields, "category")
-			}
-			if change.Purpose != nil {
-				skill.Purpose = strings.TrimSpace(*change.Purpose)
-				if utf8.RuneCountInString(skill.Purpose) > 240 {
-					return ErrInvalid
-				}
-
-				fields = append(fields, "purpose")
-			}
-
-			add, err := normalizeTags(change.AddTags)
-			if err != nil {
-				return err
-			}
-
-			remove, err := normalizeTags(change.RemoveTags)
-			if err != nil {
-				return err
-			}
-
-			skill.UpdateTime = core.Now()
-			if err := tx.UpdateSkill(skill, fields...); err != nil {
-				return err
-			}
-
-			if err := tx.ChangeTags(change.SkillID, false, add, remove); err != nil {
-				return err
-			}
+			fields = append(fields, "category")
 		}
-		return nil
-	})
+		if change.Purpose != nil {
+			skill.Purpose = strings.TrimSpace(*change.Purpose)
+			if utf8.RuneCountInString(skill.Purpose) > 240 {
+				return ErrInvalid
+			}
+
+			fields = append(fields, "purpose")
+		}
+
+		add, err := normalizeTags(change.AddTags)
+		if err != nil {
+			return err
+		}
+
+		remove, err := normalizeTags(change.RemoveTags)
+		if err != nil {
+			return err
+		}
+
+		skill.UpdateTime = core.Now()
+		if err := tx.UpdateSkill(skill, fields...); err != nil {
+			return err
+		}
+
+		if err := tx.ChangeTags(change.SkillID, false, add, remove); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Library) Versions(ctx context.Context, skill string, size int, token string) ([]model.SkillVersionSnapshot, string, error) {

@@ -1,22 +1,23 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { applyMcpSync, deleteMcpServer, deleteMcpSyncBackup, getSkillhubMcp, importMcpCandidate, keepMcpSyncConflict, listMcpServers, listMcpSyncHistory, previewMcpSync, restoreMcpSync, saveMcpServer, scanMcpClients, testMcpServer } from "@/generated/api-client";
+import { applyMcpSync, deleteMcpServer, deleteMcpSyncBackup, getMcpAccess, getSkillhubMcp, importMcpCandidate, keepMcpSyncConflict, listMcpServers, listMcpSyncHistory, previewMcpSync, restoreMcpSync, saveMcpServer, scanMcpClients, setMcpAccess, testMcpServer } from "@/generated/api-client";
 import { message } from "./library-api";
 
 type Server = { id: string; name: string; transport: string; command?: string; args?: string[]; url?: string; description?: string; envNames?: string[]; headerNames?: string[] };
 type Variable = { name: string; value?: string; saved?: boolean };
 type Draft = { id: string; name: string; transport: string; command: string; args: string; url: string; description: string; variables: Variable[] };
-type TestResult = { id: string; status: string; tools?: { name: string; description?: string }[] };
+type TestResult = { id: string; status: string; testedAt: Date; tools?: { name: string; description?: string }[] };
 type Candidate = { token?: string; name: string; transport?: string; command?: string; url?: string; argCount?: number; envNames?: string[]; headerNames?: string[]; unsupported?: string[] };
 type Source = { client: string; path: string; status: string; candidates?: Candidate[] };
-type SyncTarget = { client: string; path: string; status: string; changedFields?: string[] };
-type SyncPlan = { server: Server; token?: string; targets: SyncTarget[]; results?: { client: string; status: string; operationId?: string }[] };
+type SyncTarget = { client: string; path: string; status: string; changedFields?: string[]; backupDirectory?: string };
+type SyncPlan = { server: Server; remove: boolean; token?: string; targets: SyncTarget[]; results?: { client: string; status: string; operationId?: string }[] };
 type SyncHistory = { server: Server; operations: { client: string; path: string; status: string; operationId: string; createTime?: string; backupAvailable?: boolean; restoreAvailable?: boolean }[]; nextBeforeOperationId?: string };
-const syncLabels: Record<string, string> = { add: "新增", update: "更新", unchanged: "无需更改", takeover: "接管并写入", unmanaged: "已有同名配置，尚未接管", modified: "客户端配置已被修改", conflict: "配置归属冲突", unavailable: "路径不可用", unsupported: "格式或字段不支持安全修改", recovery_required: "存在待处理的恢复冲突", complete: "同步成功", failed: "同步失败" };
+const syncLabels: Record<string, string> = { add: "新增", update: "更新", remove: "移除已管理配置", unchanged: "无需更改", takeover: "接管并写入", unmanaged: "已有同名配置，尚未接管", modified: "客户端配置已被修改", conflict: "配置归属冲突", unavailable: "路径不可用", unsupported: "格式或字段不支持安全修改", recovery_required: "存在待处理的恢复冲突", backup_full: "备份已达到 500 份，请在同步记录中清理", complete: "操作成功", failed: "操作失败" };
 const syncFields: Record<string, string> = { command: "命令", args: "参数", url: "服务地址", env: "环境变量", headers: "请求头" };
 const emptyDraft = (): Draft => ({ id: "", name: "", transport: "stdio", command: "", args: "", url: "", description: "", variables: [] });
 
 export default function McpPage() {
   const [servers, setServers] = useState<Server[]>([]);
+  const [keyword, setKeyword] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -31,6 +32,9 @@ export default function McpPage() {
   const [takeoverClients, setTakeoverClients] = useState<string[]>([]);
   const [syncAvailable, setSyncAvailable] = useState(false);
   const [syncHistory, setSyncHistory] = useState<SyncHistory | null>(null);
+  const [writeEnabled, setWriteEnabled] = useState<boolean | null>(null);
+  const query = keyword.trim().toLocaleLowerCase();
+  const visibleServers = servers.filter((server) => `${server.name} ${server.description ?? ""}`.toLocaleLowerCase().includes(query));
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -47,6 +51,7 @@ export default function McpPage() {
     }).catch(() => {});
     return () => controller.abort();
   }, []);
+  useEffect(() => { const controller = new AbortController(); void getMcpAccess<{ metadataWriteEnabled?: boolean }>({}, { signal: controller.signal }).then((result) => { if (!controller.signal.aborted) setWriteEnabled(!!result.metadataWriteEnabled); }).catch(() => {}); return () => controller.abort(); }, []);
 
   function edit(server: Server) {
     const names = server.transport === "stdio" ? server.envNames : server.headerNames;
@@ -67,10 +72,10 @@ export default function McpPage() {
     finally { setBusy(false); }
   }
   async function remove(server: Server) {
-    if (busy || !window.confirm(`删除服务“${server.name}”？此操作不会修改客户端配置。`)) return;
+    if (busy || !window.confirm(`删除服务“${server.name}”？客户端配置会保留并解除管理。请先处理同步冲突并清理该服务的备份。`)) return;
     setBusy(true); setError("");
     try { await deleteMcpServer({ serverId: server.id }); setTestResult(null); await load(); }
-    catch (err) { setError(message(err)); }
+    catch (err) { setError(`${message(err)}。如有未完成的同步或备份，请先在同步记录中处理。`); }
     finally { setBusy(false); }
   }
   async function test(server: Server) {
@@ -80,7 +85,7 @@ export default function McpPage() {
     setBusy(true); setError(""); setTestResult(null);
     try {
       const result = await testMcpServer<{ status: string; tools?: TestResult["tools"] }>({ serverId: server.id });
-      setTestResult({ id: server.id, ...result });
+      setTestResult({ id: server.id, testedAt: new Date(), ...result });
     } catch (err) { setError(message(err)); }
     finally { setBusy(false); }
   }
@@ -101,18 +106,25 @@ export default function McpPage() {
     try { await navigator.clipboard.writeText(value); setCopied(name); }
     catch { setError("复制失败，请手动选择配置内容。"); }
   }
-  async function previewSync(server: Server, takeover: string[] = []) {
+  async function changeWriteAccess(enabled: boolean) {
+    if (busy || (enabled && !window.confirm("允许 MCP 客户端修改技能的分类、用途和标签？客户端可能不会逐次询问。"))) return;
+    setBusy(true); setError("");
+    try { await setMcpAccess({ metadataWriteEnabled: enabled }); setWriteEnabled(enabled); }
+    catch (err) { setError(message(err)); }
+    finally { setBusy(false); }
+  }
+  async function previewSync(server: Server, takeover: string[] = [], remove = false) {
     if (busy) return;
     setBusy(true); setError(""); setNotice("");
     try {
-      const result = await previewMcpSync<{ token?: string; targets?: SyncTarget[] }>({ serverId: server.id, clients: syncClients, takeoverClients: takeover });
+      const result = await previewMcpSync<{ token?: string; targets?: SyncTarget[] }>({ serverId: server.id, clients: syncClients, takeoverClients: takeover, remove });
       setTakeoverClients(takeover);
-      setSyncPlan({ server, token: result.token, targets: result.targets ?? [] });
+      setSyncPlan({ server, remove, token: result.token, targets: result.targets ?? [] });
     } catch (err) { setError(message(err)); }
     finally { setBusy(false); }
   }
   async function applySync() {
-    if (!syncPlan?.token || busy || !window.confirm("确认按预览写入客户端配置？配置文件和备份可能包含明文凭据。")) return;
+    if (!syncPlan?.token || busy || !window.confirm(`${syncPlan.remove ? "确认按预览移除已管理的客户端配置？" : "确认按预览写入客户端配置？"}配置文件和备份可能包含明文凭据。`)) return;
     setBusy(true); setError("");
     try {
       const result = await applyMcpSync<{ results?: { client: string; status: string; operationId?: string }[] }>({ serverId: syncPlan.server.id, token: syncPlan.token });
@@ -166,30 +178,33 @@ export default function McpPage() {
     <div className="skillhub-heading"><h1>MCP 服务</h1><div className="library-actions"><button type="button" className="secondary" disabled={busy} onClick={() => void scan()}>从客户端导入</button><button type="button" onClick={() => { setDraft(emptyDraft()); setError(""); }}>添加服务</button></div></div>
     <p className="skillhub-hint">保存本机 MCP 服务配置，或主动测试连接。{!syncAvailable && "客户端自动同步正在验证，暂未启用。"}</p>
     <section className="mcp-test-result" aria-labelledby="skillhub-mcp-title"><h2 id="skillhub-mcp-title">让 AI 使用技能库</h2>
-      {skillhubCommand ? <><p>将配置合并到 Codex 的 <code>~/.codex/config.toml</code>、Claude Code 的 <code>~/.claude.json</code> 或 Cursor 的 <code>~/.cursor/mcp.json</code> 后重启或重新连接，不要覆盖已有配置。当前仅提供读取权限；移动或重新安装应用后需要更新路径。</p>
+      {skillhubCommand ? <><p>将配置合并到 Codex 的 <code>config.toml</code>（默认 <code>~/.codex/config.toml</code>，设置了 <code>CODEX_HOME</code> 时使用该目录）、Claude Code 的 <code>~/.claude.json</code> 或 Cursor 的 <code>~/.cursor/mcp.json</code> 后重启或重新连接，不要覆盖已有配置。默认提供读取权限，可按需开启元数据写入；移动或重新安装应用后需要更新路径。</p>
         {[["Codex", `[mcp_servers.skillhub]\ncommand = ${JSON.stringify(skillhubCommand)}`], ["Claude Code / Cursor", JSON.stringify({ mcpServers: { skillhub: { command: skillhubCommand } } }, null, 2)]].map(([name, value]) => <div key={name}><h3>{name}</h3><pre className="mcp-config">{value}</pre><button type="button" className="secondary" onClick={() => void copyConfig(name, value)}>{copied === name ? "已复制" : "复制配置"}</button></div>)}
       </> : <p>当前构建未包含 MCP 可执行程序，请使用桌面发行版。</p>}
+      {writeEnabled !== null && <div><label><input type="checkbox" checked={writeEnabled} disabled={busy} onChange={(event) => void changeWriteAccess(event.target.checked)} /> 允许 MCP 修改技能分类、用途和标签</label><p>默认只读。开启后客户端可能直接应用修改；关闭后新请求将被拒绝。</p></div>}
     </section>
     {error && <p role="alert" className="mcp-error">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {sources && <section className="mcp-test-result" aria-label="客户端配置扫描结果"><h2>选择要导入的服务</h2><p>仅扫描配置文件，不会启动服务；参数和凭据不在此处显示。</p>{sources.map((source) => <div key={source.client}><h3>{source.client} <small>{source.path}</small></h3>{source.status !== "ok" ? <p>{source.status === "missing" ? "未发现配置文件" : source.status === "invalid" ? "配置格式无效" : "无法读取配置"}</p> : !source.candidates?.length ? <p>没有发现 MCP 服务</p> : <ul>{source.candidates.map((candidate) => <li key={candidate.name}><strong>{candidate.name}</strong> · {candidate.transport || "不支持"} {candidate.command || candidate.url} {candidate.unsupported?.length ? <span>（不支持：{candidate.unsupported.join("、")}）</span> : <button type="button" className="secondary" disabled={busy} onClick={() => void importCandidate(candidate)}>导入</button>}</li>)}</ul>}</div>)}<button type="button" className="secondary" onClick={() => setSources(null)}>关闭</button></section>}
-    {loading ? <p>正在读取服务…</p> : servers.length === 0 ? <div className="skillhub-empty"><strong>还没有 MCP 服务</strong><p>添加一个本地命令或远程服务。</p></div> :
-      <table className="skillhub-table"><thead><tr><th>服务</th><th>类型</th><th>操作</th></tr></thead><tbody>{servers.map((server) => <tr key={server.id}><td><strong>{server.name}</strong>{server.description && <p>{server.description}</p>}</td><td>{server.transport === "stdio" ? "本地命令" : "远程 HTTP"}</td><td><button type="button" className="secondary" disabled={busy || !syncAvailable} onClick={() => void previewSync(server)}>预览同步</button> <button type="button" className="secondary" disabled={busy || !syncAvailable} onClick={() => void showHistory(server)}>同步记录</button> <button type="button" className="secondary" disabled={busy} onClick={() => void test(server)}>测试连接</button> <button type="button" className="secondary" onClick={() => edit(server)}>编辑</button> <button type="button" className="secondary" disabled={busy} onClick={() => void remove(server)}>删除</button></td></tr>)}</tbody></table>}
-    {syncPlan && <section className="mcp-test-result" aria-label="同步预览"><h2>同步 {syncPlan.server.name}</h2><p>预览不会启动服务。目标文件及其受保护备份可能包含明文凭据；未受管理的同名配置需单独接管。</p>
-      <fieldset><legend>选择客户端</legend>{["codex", "claude", "cursor"].map((client) => <label key={client}><input type="checkbox" checked={syncClients.includes(client)} disabled={busy} onChange={(event) => { setSyncClients(event.target.checked ? [...syncClients, client] : syncClients.filter((item) => item !== client)); setTakeoverClients([]); setSyncPlan({ ...syncPlan, token: undefined, targets: [], results: undefined }); }} /> {client} </label>)} <button type="button" className="secondary" disabled={busy || !syncClients.length} onClick={() => void previewSync(syncPlan.server)}>重新预览</button></fieldset>
-      <ul>{syncPlan.targets.map((target) => <li key={target.client}><strong>{target.client}</strong> · {syncLabels[target.status] ?? target.status} <small>{target.path}</small>{!!target.changedFields?.length && <span> · 变更字段：{target.changedFields.map((field) => syncFields[field] ?? field).join("、")}（值已隐藏）</span>}{(target.status === "unmanaged" || target.status === "modified") && !syncPlan.results && <button type="button" className="secondary" disabled={busy} onClick={() => { if (window.confirm(`接管 ${target.client} 当前配置并重新预览？确认同步后将覆盖该服务条目。`)) void previewSync(syncPlan.server, [...takeoverClients, target.client]); }}>接管并预览</button>}</li>)}</ul>
+    {servers.length > 0 && <div className="github-form"><label>搜索服务<input type="search" placeholder="按名称或说明搜索" value={keyword} onChange={(event) => setKeyword(event.target.value)} /></label></div>}
+    {loading ? <p>正在读取服务…</p> : servers.length === 0 ? <div className="skillhub-empty"><strong>还没有 MCP 服务</strong><p>添加一个本地命令或远程服务。</p></div> : visibleServers.length === 0 ? <p>没有匹配的服务。</p> :
+      <table className="skillhub-table"><thead><tr><th>服务</th><th>类型</th><th>操作</th></tr></thead><tbody>{visibleServers.map((server) => <tr key={server.id}><td><strong>{server.name}</strong>{server.description && <p>{server.description}</p>}</td><td>{server.transport === "stdio" ? "本地命令" : "远程 HTTP"}</td><td><button type="button" className="secondary" disabled={busy || !syncAvailable} onClick={() => void previewSync(server)}>预览同步</button> <button type="button" className="secondary" disabled={busy || !syncAvailable} onClick={() => void previewSync(server, [], true)}>移除客户端配置</button> <button type="button" className="secondary" disabled={busy || !syncAvailable} onClick={() => void showHistory(server)}>同步记录</button> <button type="button" className="secondary" disabled={busy} onClick={() => void test(server)}>测试连接</button> <button type="button" className="secondary" onClick={() => edit(server)}>编辑</button> <button type="button" className="secondary" disabled={busy} onClick={() => void remove(server)}>删除</button></td></tr>)}</tbody></table>}
+    {syncPlan && <section className="mcp-test-result" aria-label="同步预览"><h2>{syncPlan.remove ? "移除客户端配置" : "同步"} {syncPlan.server.name}</h2><p>预览不会启动服务。目标文件及其受保护备份可能包含明文凭据；未受管理的同名配置需单独接管。</p>{syncPlan.targets[0]?.backupDirectory && <p>备份目录：<code>{syncPlan.targets[0].backupDirectory}</code></p>}
+      <fieldset><legend>选择客户端</legend>{["codex", "claude", "cursor"].map((client) => <label key={client}><input type="checkbox" checked={syncClients.includes(client)} disabled={busy} onChange={(event) => { setSyncClients(event.target.checked ? [...syncClients, client] : syncClients.filter((item) => item !== client)); setTakeoverClients([]); setSyncPlan({ ...syncPlan, token: undefined, targets: [], results: undefined }); }} /> {client} </label>)} <button type="button" className="secondary" disabled={busy || !syncClients.length} onClick={() => void previewSync(syncPlan.server, [], syncPlan.remove)}>重新预览</button></fieldset>
+      <ul>{syncPlan.targets.map((target) => <li key={target.client}><strong>{target.client}</strong> · {syncLabels[target.status] ?? target.status} <small>{target.path}</small>{!!target.changedFields?.length && <span> · 变更字段：{target.changedFields.map((field) => syncFields[field] ?? field).join("、")}（值已隐藏）</span>}{!syncPlan.remove && (target.status === "unmanaged" || target.status === "modified") && !syncPlan.results && <button type="button" className="secondary" disabled={busy} onClick={() => { if (window.confirm(`接管 ${target.client} 当前配置并重新预览？确认同步后将覆盖该服务条目。`)) void previewSync(syncPlan.server, [...takeoverClients, target.client]); }}>接管并预览</button>}</li>)}</ul>
       {syncPlan.results && <ul aria-live="polite">{syncPlan.results.map((result) => <li key={result.client}>{result.client}：{result.status === "restored" ? "已恢复同步前配置" : syncLabels[result.status] ?? result.status}{result.status === "complete" && result.operationId && <> <button type="button" className="secondary" disabled={busy} onClick={() => void restoreSync(syncPlan.server, result.client, result.operationId!)}>恢复同步前配置</button></>}</li>)}</ul>}
-      {syncPlan.token && <button type="button" disabled={busy} onClick={() => void applySync()}>确认同步</button>} <button type="button" className="secondary" disabled={busy} onClick={() => setSyncPlan(null)}>关闭</button>
+      {syncPlan.token && <button type="button" disabled={busy} onClick={() => void applySync()}>{syncPlan.remove ? "确认移除" : "确认同步"}</button>} <button type="button" className="secondary" disabled={busy} onClick={() => setSyncPlan(null)}>关闭</button>
     </section>}
     {syncHistory && <section className="mcp-test-result" aria-label="同步记录"><h2>{syncHistory.server.name} 的同步记录</h2><p>每次显示 50 条记录。恢复前会检查文件是否发生过后续更改；备份可能含明文凭据。</p>{syncHistory.operations.length === 0 ? <p>暂无同步记录。</p> : <ul>{syncHistory.operations.map((item) => <li key={item.operationId}><strong>{item.client}</strong> · {item.createTime} · {item.status === "complete" ? "已完成" : item.status === "conflict" ? "需要处理冲突" : item.status === "aborted" ? "已结束（未确认写入）" : "待恢复检查"} <small>{item.path}</small>{item.restoreAvailable && <> <button type="button" className="secondary" disabled={busy} onClick={() => void restoreSync(syncHistory.server, item.client, item.operationId)}>检查并恢复</button></>}{item.backupAvailable && <> <button type="button" className="secondary" disabled={busy} onClick={() => void deleteBackup(syncHistory.server, item.client, item.operationId)}>删除备份</button></>}{item.status === "conflict" && <> <button type="button" className="secondary" disabled={busy} onClick={() => void keepConflict(syncHistory.server, item.client, item.operationId)}>保留当前文件</button></>}</li>)}</ul>}{syncHistory.nextBeforeOperationId && <button type="button" className="secondary" disabled={busy} onClick={() => void showHistory(syncHistory.server, syncHistory.nextBeforeOperationId)}>加载更多</button>} <button type="button" className="secondary" onClick={() => setSyncHistory(null)}>关闭</button></section>}
     {testResult && <section className="mcp-test-result" aria-live="polite">
       <h2>{servers.find((server) => server.id === testResult.id)?.name}：{testResult.status === "ok" ? "连接成功" : "连接失败"}</h2>
+      <p>测试时间：{testResult.testedAt.toLocaleString()}</p>
       {testResult.status === "ok" ? <><p>测试时发现 {testResult.tools?.length ?? 0} 个工具；这不代表 Agent 当前已连接。</p><ul>{testResult.tools?.map((tool) => <li key={tool.name}><strong>{tool.name}</strong>{tool.description && <> — {tool.description}</>}</li>)}</ul></> : <p>{testResult.status === "timeout" ? "连接超时，请检查服务是否可用。" : testResult.status === "command_not_found" ? "找不到启动命令，请检查命令路径。" : testResult.status === "authentication_failed" ? "认证失败，请检查凭据及服务权限。" : "无法连接，请检查服务配置、网络及认证信息。"}</p>}
     </section>}
     {draft && <section className="mcp-editor" aria-labelledby="mcp-editor-title">
       <h2 id="mcp-editor-title">{draft.id ? "编辑服务" : "添加服务"}</h2>
       <form className="github-form" onSubmit={(event) => void save(event)}>
-        <label>名称<input required maxLength={128} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} /></label>
+        <label>名称<input required maxLength={128} readOnly={!!draft.id} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />{draft.id && <span className="skillhub-hint">名称创建后固定；需要新名称时请添加新服务。</span>}</label>
         <label>类型<select value={draft.transport} onChange={(e) => setDraft({ ...draft, transport: e.target.value, variables: [] })}><option value="stdio">本地命令（stdio）</option><option value="http">远程 HTTP</option></select></label>
         {draft.transport === "stdio" ? <><label>命令<input required value={draft.command} onChange={(e) => setDraft({ ...draft, command: e.target.value })} /></label><label>参数（每行一个）<textarea rows={3} value={draft.args} onChange={(e) => setDraft({ ...draft, args: e.target.value })} /></label></> : <label>服务 URL<input type="url" required value={draft.url} onChange={(e) => setDraft({ ...draft, url: e.target.value })} /></label>}
         <label>说明<input value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>

@@ -1376,7 +1376,7 @@ func (s skillhubServer) GetSkillhubMcp(ctx context.Context, in *pb.GetSkillhubMc
 	return &pb.GetSkillhubMcpResponse{Command: s.mcpCommand, Available: s.mcpCommand != "", SyncAvailable: s.mcp.SyncAvailable()}, nil
 }
 
-// PreviewMcpSync implements Interface. fino:req-fields 1=ServerId,2=Clients,3=TakeoverClients
+// PreviewMcpSync implements Interface. fino:req-fields 1=ServerId,2=Clients,3=TakeoverClients,4=Remove
 func (s skillhubServer) PreviewMcpSync(ctx context.Context, in *pb.PreviewMcpSyncRequest) (*pb.PreviewMcpSyncResponse, error) {
 	logs.Ctx(ctx).Debugw("PreviewMcpSync")
 	if in == nil {
@@ -1387,13 +1387,13 @@ func (s skillhubServer) PreviewMcpSync(ctx context.Context, in *pb.PreviewMcpSyn
 	if s.mcp == nil {
 		return nil, rpcError(ctx, "PreviewMcpSync", service.ErrInvalid)
 	}
-	token, targets, err := s.mcp.PreviewSync(ctx, in.GetServerId(), in.GetClients(), in.GetTakeoverClients())
+	token, targets, err := s.mcp.PreviewSync(ctx, in.GetServerId(), in.GetClients(), in.GetTakeoverClients(), in.GetRemove())
 	if err != nil {
 		return nil, rpcError(ctx, "PreviewMcpSync", err)
 	}
 	response := &pb.PreviewMcpSyncResponse{Token: token}
 	for _, target := range targets {
-		response.Targets = append(response.Targets, &pb.McpSyncPreviewView{Client: target.Client, Path: target.Path, Status: target.Status, ChangedFields: target.ChangedFields})
+		response.Targets = append(response.Targets, &pb.McpSyncPreviewView{Client: target.Client, Path: target.Path, Status: target.Status, ChangedFields: target.ChangedFields, BackupDirectory: target.BackupDirectory})
 	}
 	return response, nil
 }
@@ -1492,4 +1492,39 @@ func (s skillhubServer) DeleteMcpSyncBackup(ctx context.Context, in *pb.DeleteMc
 		return nil, rpcError(ctx, "DeleteMcpSyncBackup", err)
 	}
 	return &core.Null{}, nil
+}
+
+// GetMcpAccess implements Interface. fino:req-fields
+func (s skillhubServer) GetMcpAccess(ctx context.Context, in *pb.GetMcpAccessRequest) (*pb.McpAccessResponse, error) {
+	logs.Ctx(ctx).Debugw("GetMcpAccess")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid get_mcp_access request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcp == nil || s.library == nil {
+		return nil, rpcError(ctx, "GetMcpAccess", service.ErrInvalid)
+	}
+	enabled, err := s.library.McpMetadataWriteEnabled(ctx)
+	if err != nil {
+		return nil, rpcError(ctx, "GetMcpAccess", err)
+	}
+	return &pb.McpAccessResponse{MetadataWriteEnabled: enabled}, nil
+}
+
+// SetMcpAccess implements Interface. fino:req-fields 1=MetadataWriteEnabled
+func (s skillhubServer) SetMcpAccess(ctx context.Context, in *pb.SetMcpAccessRequest) (*pb.McpAccessResponse, error) {
+	logs.Ctx(ctx).Debugw("SetMcpAccess")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid set_mcp_access request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcp == nil || s.library == nil || in.MetadataWriteEnabled == nil {
+		return nil, rpcError(ctx, "SetMcpAccess", service.ErrInvalid)
+	}
+	if err := s.library.SetMcpMetadataWriteEnabled(ctx, in.GetMetadataWriteEnabled()); err != nil {
+		return nil, rpcError(ctx, "SetMcpAccess", err)
+	}
+	return &pb.McpAccessResponse{MetadataWriteEnabled: in.GetMetadataWriteEnabled()}, nil
 }
