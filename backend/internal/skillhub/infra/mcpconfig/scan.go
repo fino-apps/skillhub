@@ -1,0 +1,110 @@
+package mcpconfig
+
+import (
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"os"
+	"sync"
+	"time"
+
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
+)
+
+var ErrChanged = errors.New("MCP configuration changed; scan again")
+
+type Preview = service.McpImportPreview
+type ScanResult = service.McpScanResult
+
+type scannedCandidate struct {
+	source  Source
+	name    string
+	digest  [32]byte
+	expires time.Time
+}
+
+type Scanner struct {
+	sources []Source
+	mu      sync.Mutex
+	tokens  map[string]scannedCandidate
+}
+
+func NewScanner(home string) *Scanner {
+	return &Scanner{sources: Sources(home), tokens: make(map[string]scannedCandidate)}
+}
+
+// Scan replaces previous tokens. Only supported candidates receive a token.
+func (s *Scanner) Scan() ([]ScanResult, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.tokens = make(map[string]scannedCandidate)
+	results := make([]ScanResult, 0, len(s.sources))
+	for _, source := range s.sources {
+		result := ScanResult{Client: source.Client, Path: source.Path, Status: "ok"}
+		data, err := readFile(source)
+		if errors.Is(err, os.ErrNotExist) {
+			result.Status = "missing"
+			results = append(results, result)
+			continue
+		}
+		if err != nil {
+			result.Status = "unreadable"
+			results = append(results, result)
+			continue
+		}
+		candidates, err := Parse(source.Client, data)
+		if err != nil {
+			result.Status = "invalid"
+			results = append(results, result)
+			continue
+		}
+		digest := sha256.Sum256(data)
+		for _, candidate := range candidates {
+			input := candidate.Input
+			preview := Preview{Client: source.Client, Name: candidate.Name, Transport: input.Transport, Command: input.Command, URL: input.URL, ArgCount: len(input.Args), Unsupported: candidate.Unsupported}
+			for _, variable := range input.Env {
+				preview.EnvNames = append(preview.EnvNames, variable.Name)
+			}
+			for _, variable := range input.Headers {
+				preview.HeaderNames = append(preview.HeaderNames, variable.Name)
+			}
+			if len(preview.Unsupported) == 0 {
+				var id [32]byte
+				if _, err := rand.Read(id[:]); err != nil {
+					return nil, err
+				}
+				preview.Token = hex.EncodeToString(id[:])
+				s.tokens[preview.Token] = scannedCandidate{source: source, name: candidate.Name, digest: digest, expires: time.Now().Add(10 * time.Minute)}
+			}
+			result.Candidates = append(result.Candidates, preview)
+		}
+		results = append(results, result)
+	}
+	return results, nil
+}
+
+// Resolve rereads the source and rejects expired or stale previews. The token is one-use.
+func (s *Scanner) Resolve(token string) (service.McpInput, error) {
+	s.mu.Lock()
+	entry, ok := s.tokens[token]
+	delete(s.tokens, token)
+	s.mu.Unlock()
+	if !ok || time.Now().After(entry.expires) {
+		return service.McpInput{}, ErrChanged
+	}
+	data, err := readFile(entry.source)
+	if err != nil || sha256.Sum256(data) != entry.digest {
+		return service.McpInput{}, ErrChanged
+	}
+	candidates, err := Parse(entry.source.Client, data)
+	if err != nil {
+		return service.McpInput{}, ErrChanged
+	}
+	for _, candidate := range candidates {
+		if candidate.Name == entry.name && len(candidate.Unsupported) == 0 {
+			return candidate.Input, nil
+		}
+	}
+	return service.McpInput{}, ErrChanged
+}

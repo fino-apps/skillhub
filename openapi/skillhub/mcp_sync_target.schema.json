@@ -1,0 +1,33 @@
+{
+  "title": "skillhub.McpSyncTarget",
+  "description": "McpSyncTarget 记录目标配置条目的归属与最后写入的摘要。",
+  "type": "object",
+  "properties": {
+    "createTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "entryDigest": {
+      "type": "string"
+    },
+    "entryName": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "pathKey": {
+      "type": "string"
+    },
+    "serverId": {
+      "type": "string"
+    },
+    "targetPath": {
+      "type": "string"
+    },
+    "updateTime": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

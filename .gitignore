@@ -65,4 +65,5 @@ npm-debug.log*
 
 # Embedded desktop frontend build output
 /backend/cmd/skillhub-server/desktop-assets/
+/backend/resources/darwin-*/skillhub-mcp
 /.fino/desktop/

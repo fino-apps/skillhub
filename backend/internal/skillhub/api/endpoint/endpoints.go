@@ -34,6 +34,19 @@ import (
 // single type that implements the Service interface. For example, you might
 // construct individual endpoints using transport/http.NewClient, combine them into an Endpoints, and return it to the caller as a Service.
 type Endpoints struct {
+	DeleteMcpSyncBackupEndpoint      endpoint.Endpoint
+	KeepMcpSyncConflictEndpoint      endpoint.Endpoint
+	ListMcpSyncHistoryEndpoint       endpoint.Endpoint
+	RestoreMcpSyncEndpoint           endpoint.Endpoint
+	PreviewMcpSyncEndpoint           endpoint.Endpoint
+	ApplyMcpSyncEndpoint             endpoint.Endpoint
+	GetSkillhubMcpEndpoint           endpoint.Endpoint
+	ScanMcpClientsEndpoint           endpoint.Endpoint
+	ImportMcpCandidateEndpoint       endpoint.Endpoint
+	TestMcpServerEndpoint            endpoint.Endpoint
+	ListMcpServersEndpoint           endpoint.Endpoint
+	SaveMcpServerEndpoint            endpoint.Endpoint
+	DeleteMcpServerEndpoint          endpoint.Endpoint
 	GetGitHubUpdateSettingsEndpoint  endpoint.Endpoint
 	SetGitHubUpdateSettingsEndpoint  endpoint.Endpoint
 	GetGitHubUpdateEndpoint          endpoint.Endpoint
@@ -88,6 +101,19 @@ type Endpoints struct {
 // NewEndpoints adapts each service method to an endpoint.
 func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 	return Endpoints{
+		DeleteMcpSyncBackupEndpoint:      MakeDeleteMcpSyncBackupEndpoint(service),
+		KeepMcpSyncConflictEndpoint:      MakeKeepMcpSyncConflictEndpoint(service),
+		ListMcpSyncHistoryEndpoint:       MakeListMcpSyncHistoryEndpoint(service),
+		RestoreMcpSyncEndpoint:           MakeRestoreMcpSyncEndpoint(service),
+		PreviewMcpSyncEndpoint:           MakePreviewMcpSyncEndpoint(service),
+		ApplyMcpSyncEndpoint:             MakeApplyMcpSyncEndpoint(service),
+		GetSkillhubMcpEndpoint:           MakeGetSkillhubMcpEndpoint(service),
+		ScanMcpClientsEndpoint:           MakeScanMcpClientsEndpoint(service),
+		ImportMcpCandidateEndpoint:       MakeImportMcpCandidateEndpoint(service),
+		TestMcpServerEndpoint:            MakeTestMcpServerEndpoint(service),
+		ListMcpServersEndpoint:           MakeListMcpServersEndpoint(service),
+		SaveMcpServerEndpoint:            MakeSaveMcpServerEndpoint(service),
+		DeleteMcpServerEndpoint:          MakeDeleteMcpServerEndpoint(service),
 		GetGitHubUpdateSettingsEndpoint:  MakeGetGitHubUpdateSettingsEndpoint(service),
 		SetGitHubUpdateSettingsEndpoint:  MakeSetGitHubUpdateSettingsEndpoint(service),
 		GetGitHubUpdateEndpoint:          MakeGetGitHubUpdateEndpoint(service),
@@ -141,6 +167,227 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 }
 
 // Make Endpoints
+
+func MakeDeleteMcpSyncBackupEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint DeleteMcpSyncBackup")
+		}
+		req, ok := request.(*pb.DeleteMcpSyncBackupRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected DeleteMcpSyncBackup request type %T", request)
+		}
+		v, err := s.DeleteMcpSyncBackup(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeKeepMcpSyncConflictEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint KeepMcpSyncConflict")
+		}
+		req, ok := request.(*pb.KeepMcpSyncConflictRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected KeepMcpSyncConflict request type %T", request)
+		}
+		v, err := s.KeepMcpSyncConflict(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeListMcpSyncHistoryEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ListMcpSyncHistory")
+		}
+		req, ok := request.(*pb.ListMcpSyncHistoryRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ListMcpSyncHistory request type %T", request)
+		}
+		v, err := s.ListMcpSyncHistory(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeRestoreMcpSyncEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint RestoreMcpSync")
+		}
+		req, ok := request.(*pb.RestoreMcpSyncRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected RestoreMcpSync request type %T", request)
+		}
+		v, err := s.RestoreMcpSync(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakePreviewMcpSyncEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint PreviewMcpSync")
+		}
+		req, ok := request.(*pb.PreviewMcpSyncRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected PreviewMcpSync request type %T", request)
+		}
+		v, err := s.PreviewMcpSync(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeApplyMcpSyncEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ApplyMcpSync")
+		}
+		req, ok := request.(*pb.ApplyMcpSyncRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ApplyMcpSync request type %T", request)
+		}
+		v, err := s.ApplyMcpSync(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeGetSkillhubMcpEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint GetSkillhubMcp")
+		}
+		req, ok := request.(*pb.GetSkillhubMcpRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected GetSkillhubMcp request type %T", request)
+		}
+		v, err := s.GetSkillhubMcp(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeScanMcpClientsEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ScanMcpClients")
+		}
+		req, ok := request.(*pb.ScanMcpClientsRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ScanMcpClients request type %T", request)
+		}
+		v, err := s.ScanMcpClients(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeImportMcpCandidateEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ImportMcpCandidate")
+		}
+		req, ok := request.(*pb.ImportMcpCandidateRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ImportMcpCandidate request type %T", request)
+		}
+		v, err := s.ImportMcpCandidate(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeTestMcpServerEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint TestMcpServer")
+		}
+		req, ok := request.(*pb.TestMcpServerRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected TestMcpServer request type %T", request)
+		}
+		v, err := s.TestMcpServer(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeListMcpServersEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ListMcpServers")
+		}
+		req, ok := request.(*pb.ListMcpServersRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ListMcpServers request type %T", request)
+		}
+		v, err := s.ListMcpServers(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeSaveMcpServerEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint SaveMcpServer")
+		}
+		req, ok := request.(*pb.SaveMcpServerRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected SaveMcpServer request type %T", request)
+		}
+		v, err := s.SaveMcpServer(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeDeleteMcpServerEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint DeleteMcpServer")
+		}
+		req, ok := request.(*pb.DeleteMcpServerRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected DeleteMcpServer request type %T", request)
+		}
+		v, err := s.DeleteMcpServer(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
 
 func MakeGetGitHubUpdateSettingsEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
@@ -980,6 +1227,19 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	if e == nil || middleware == nil {
 		return
 	}
+	e.DeleteMcpSyncBackupEndpoint = middleware(e.DeleteMcpSyncBackupEndpoint)
+	e.KeepMcpSyncConflictEndpoint = middleware(e.KeepMcpSyncConflictEndpoint)
+	e.ListMcpSyncHistoryEndpoint = middleware(e.ListMcpSyncHistoryEndpoint)
+	e.RestoreMcpSyncEndpoint = middleware(e.RestoreMcpSyncEndpoint)
+	e.PreviewMcpSyncEndpoint = middleware(e.PreviewMcpSyncEndpoint)
+	e.ApplyMcpSyncEndpoint = middleware(e.ApplyMcpSyncEndpoint)
+	e.GetSkillhubMcpEndpoint = middleware(e.GetSkillhubMcpEndpoint)
+	e.ScanMcpClientsEndpoint = middleware(e.ScanMcpClientsEndpoint)
+	e.ImportMcpCandidateEndpoint = middleware(e.ImportMcpCandidateEndpoint)
+	e.TestMcpServerEndpoint = middleware(e.TestMcpServerEndpoint)
+	e.ListMcpServersEndpoint = middleware(e.ListMcpServersEndpoint)
+	e.SaveMcpServerEndpoint = middleware(e.SaveMcpServerEndpoint)
+	e.DeleteMcpServerEndpoint = middleware(e.DeleteMcpServerEndpoint)
 	e.GetGitHubUpdateSettingsEndpoint = middleware(e.GetGitHubUpdateSettingsEndpoint)
 	e.SetGitHubUpdateSettingsEndpoint = middleware(e.SetGitHubUpdateSettingsEndpoint)
 	e.GetGitHubUpdateEndpoint = middleware(e.GetGitHubUpdateEndpoint)
@@ -1039,6 +1299,19 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	if e == nil || middleware == nil {
 		return
 	}
+	e.DeleteMcpSyncBackupEndpoint = middleware("DeleteMcpSyncBackup", e.DeleteMcpSyncBackupEndpoint)
+	e.KeepMcpSyncConflictEndpoint = middleware("KeepMcpSyncConflict", e.KeepMcpSyncConflictEndpoint)
+	e.ListMcpSyncHistoryEndpoint = middleware("ListMcpSyncHistory", e.ListMcpSyncHistoryEndpoint)
+	e.RestoreMcpSyncEndpoint = middleware("RestoreMcpSync", e.RestoreMcpSyncEndpoint)
+	e.PreviewMcpSyncEndpoint = middleware("PreviewMcpSync", e.PreviewMcpSyncEndpoint)
+	e.ApplyMcpSyncEndpoint = middleware("ApplyMcpSync", e.ApplyMcpSyncEndpoint)
+	e.GetSkillhubMcpEndpoint = middleware("GetSkillhubMcp", e.GetSkillhubMcpEndpoint)
+	e.ScanMcpClientsEndpoint = middleware("ScanMcpClients", e.ScanMcpClientsEndpoint)
+	e.ImportMcpCandidateEndpoint = middleware("ImportMcpCandidate", e.ImportMcpCandidateEndpoint)
+	e.TestMcpServerEndpoint = middleware("TestMcpServer", e.TestMcpServerEndpoint)
+	e.ListMcpServersEndpoint = middleware("ListMcpServers", e.ListMcpServersEndpoint)
+	e.SaveMcpServerEndpoint = middleware("SaveMcpServer", e.SaveMcpServerEndpoint)
+	e.DeleteMcpServerEndpoint = middleware("DeleteMcpServer", e.DeleteMcpServerEndpoint)
 	e.GetGitHubUpdateSettingsEndpoint = middleware("GetGitHubUpdateSettings", e.GetGitHubUpdateSettingsEndpoint)
 	e.SetGitHubUpdateSettingsEndpoint = middleware("SetGitHubUpdateSettings", e.SetGitHubUpdateSettingsEndpoint)
 	e.GetGitHubUpdateEndpoint = middleware("GetGitHubUpdate", e.GetGitHubUpdateEndpoint)

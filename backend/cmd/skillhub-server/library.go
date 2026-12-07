@@ -2,10 +2,15 @@ package main
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/app"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/mcpclient"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/mcpconfig"
 	infrarepo "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/dao"
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 )
 
@@ -31,6 +36,29 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		PickDirectory: pickDirectory,
 	})
 
+	var mcp *service.McpManager
+	var mcpCommand string
+	if pickDirectory != nil {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return nil, nil, err
+		}
+		mcp = service.NewMcpManager(infrarepo.NewMcpServerRepo(infrarepo.McpServerRepoDeps{
+			McpServerDao: dao.NewMcpServerDaoImpl(deps.DB), PageTokenCodec: deps.Pagination,
+		}), mcpclient.Tester{}, mcpconfig.NewScanner(home))
+		// Automatic writes remain opt-in until the documented macOS client
+		// compatibility and recovery checks are complete.
+		if os.Getenv("SKILLHUB_MCP_SYNC_EXPERIMENTAL") == "1" {
+			mcp.SetSynchronizer(&mcpconfig.Planner{
+				Writer:  &mcpconfig.Writer{Journal: infrarepo.NewMcpSyncJournal(deps.DB), BackupDir: filepath.Join(filepath.Dir(paths.snapshots), "mcp-backups")},
+				Sources: mcpconfig.Sources(home),
+			})
+		}
+		if executable, err := os.Executable(); err == nil {
+			mcpCommand = desktopMcpCommand(executable)
+		}
+	}
+
 	workerCtx, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() {
@@ -38,10 +66,21 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		libraryService.RunGitHubUpdateChecks(workerCtx)
 	}()
 	return app.NewService(app.ServiceDeps{
-			Library: libraryService,
+			Library:    libraryService,
+			Mcp:        mcp,
+			McpCommand: mcpCommand,
 		}), func() {
 			cancel()
 			<-done
 			libraryService.Close()
 		}, nil
+}
+
+func desktopMcpCommand(executable string) string {
+	path := filepath.Clean(filepath.Join(filepath.Dir(executable), "..", "Resources", "skillhub-mcp"))
+	info, err := os.Stat(path)
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0111 == 0 {
+		return ""
+	}
+	return path
 }

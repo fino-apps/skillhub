@@ -50,6 +50,84 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 	}
 	// SkillhubService
 	return &grpcServer{
+		deleteMcpSyncBackup: grpctransport.NewServer(
+			endpoints.DeleteMcpSyncBackupEndpoint,
+			DecodeGRPCDeleteMcpSyncBackupRequest,
+			EncodeGRPCDeleteMcpSyncBackupResponse,
+			serverOptions...,
+		),
+		keepMcpSyncConflict: grpctransport.NewServer(
+			endpoints.KeepMcpSyncConflictEndpoint,
+			DecodeGRPCKeepMcpSyncConflictRequest,
+			EncodeGRPCKeepMcpSyncConflictResponse,
+			serverOptions...,
+		),
+		listMcpSyncHistory: grpctransport.NewServer(
+			endpoints.ListMcpSyncHistoryEndpoint,
+			DecodeGRPCListMcpSyncHistoryRequest,
+			EncodeGRPCListMcpSyncHistoryResponse,
+			serverOptions...,
+		),
+		restoreMcpSync: grpctransport.NewServer(
+			endpoints.RestoreMcpSyncEndpoint,
+			DecodeGRPCRestoreMcpSyncRequest,
+			EncodeGRPCRestoreMcpSyncResponse,
+			serverOptions...,
+		),
+		previewMcpSync: grpctransport.NewServer(
+			endpoints.PreviewMcpSyncEndpoint,
+			DecodeGRPCPreviewMcpSyncRequest,
+			EncodeGRPCPreviewMcpSyncResponse,
+			serverOptions...,
+		),
+		applyMcpSync: grpctransport.NewServer(
+			endpoints.ApplyMcpSyncEndpoint,
+			DecodeGRPCApplyMcpSyncRequest,
+			EncodeGRPCApplyMcpSyncResponse,
+			serverOptions...,
+		),
+		getSkillhubMcp: grpctransport.NewServer(
+			endpoints.GetSkillhubMcpEndpoint,
+			DecodeGRPCGetSkillhubMcpRequest,
+			EncodeGRPCGetSkillhubMcpResponse,
+			serverOptions...,
+		),
+		scanMcpClients: grpctransport.NewServer(
+			endpoints.ScanMcpClientsEndpoint,
+			DecodeGRPCScanMcpClientsRequest,
+			EncodeGRPCScanMcpClientsResponse,
+			serverOptions...,
+		),
+		importMcpCandidate: grpctransport.NewServer(
+			endpoints.ImportMcpCandidateEndpoint,
+			DecodeGRPCImportMcpCandidateRequest,
+			EncodeGRPCImportMcpCandidateResponse,
+			serverOptions...,
+		),
+		testMcpServer: grpctransport.NewServer(
+			endpoints.TestMcpServerEndpoint,
+			DecodeGRPCTestMcpServerRequest,
+			EncodeGRPCTestMcpServerResponse,
+			serverOptions...,
+		),
+		listMcpServers: grpctransport.NewServer(
+			endpoints.ListMcpServersEndpoint,
+			DecodeGRPCListMcpServersRequest,
+			EncodeGRPCListMcpServersResponse,
+			serverOptions...,
+		),
+		saveMcpServer: grpctransport.NewServer(
+			endpoints.SaveMcpServerEndpoint,
+			DecodeGRPCSaveMcpServerRequest,
+			EncodeGRPCSaveMcpServerResponse,
+			serverOptions...,
+		),
+		deleteMcpServer: grpctransport.NewServer(
+			endpoints.DeleteMcpServerEndpoint,
+			DecodeGRPCDeleteMcpServerRequest,
+			EncodeGRPCDeleteMcpServerResponse,
+			serverOptions...,
+		),
 		getGitHubUpdateSettings: grpctransport.NewServer(
 			endpoints.GetGitHubUpdateSettingsEndpoint,
 			DecodeGRPCGetGitHubUpdateSettingsRequest,
@@ -351,6 +429,19 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 type grpcServer struct {
 	pb.UnimplementedSkillhubServiceServer
 
+	deleteMcpSyncBackup      grpctransport.Handler
+	keepMcpSyncConflict      grpctransport.Handler
+	listMcpSyncHistory       grpctransport.Handler
+	restoreMcpSync           grpctransport.Handler
+	previewMcpSync           grpctransport.Handler
+	applyMcpSync             grpctransport.Handler
+	getSkillhubMcp           grpctransport.Handler
+	scanMcpClients           grpctransport.Handler
+	importMcpCandidate       grpctransport.Handler
+	testMcpServer            grpctransport.Handler
+	listMcpServers           grpctransport.Handler
+	saveMcpServer            grpctransport.Handler
+	deleteMcpServer          grpctransport.Handler
 	getGitHubUpdateSettings  grpctransport.Handler
 	setGitHubUpdateSettings  grpctransport.Handler
 	getGitHubUpdate          grpctransport.Handler
@@ -403,6 +494,110 @@ type grpcServer struct {
 }
 
 // Methods for grpcServer to implement SkillhubServiceServer interface
+
+func (s *grpcServer) DeleteMcpSyncBackup(ctx context.Context, req *pb.DeleteMcpSyncBackupRequest) (*core.Null, error) {
+	_, rep, err := s.deleteMcpSyncBackup.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*core.Null), nil
+}
+
+func (s *grpcServer) KeepMcpSyncConflict(ctx context.Context, req *pb.KeepMcpSyncConflictRequest) (*core.Null, error) {
+	_, rep, err := s.keepMcpSyncConflict.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*core.Null), nil
+}
+
+func (s *grpcServer) ListMcpSyncHistory(ctx context.Context, req *pb.ListMcpSyncHistoryRequest) (*pb.ListMcpSyncHistoryResponse, error) {
+	_, rep, err := s.listMcpSyncHistory.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ListMcpSyncHistoryResponse), nil
+}
+
+func (s *grpcServer) RestoreMcpSync(ctx context.Context, req *pb.RestoreMcpSyncRequest) (*pb.RestoreMcpSyncResponse, error) {
+	_, rep, err := s.restoreMcpSync.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.RestoreMcpSyncResponse), nil
+}
+
+func (s *grpcServer) PreviewMcpSync(ctx context.Context, req *pb.PreviewMcpSyncRequest) (*pb.PreviewMcpSyncResponse, error) {
+	_, rep, err := s.previewMcpSync.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.PreviewMcpSyncResponse), nil
+}
+
+func (s *grpcServer) ApplyMcpSync(ctx context.Context, req *pb.ApplyMcpSyncRequest) (*pb.ApplyMcpSyncResponse, error) {
+	_, rep, err := s.applyMcpSync.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ApplyMcpSyncResponse), nil
+}
+
+func (s *grpcServer) GetSkillhubMcp(ctx context.Context, req *pb.GetSkillhubMcpRequest) (*pb.GetSkillhubMcpResponse, error) {
+	_, rep, err := s.getSkillhubMcp.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetSkillhubMcpResponse), nil
+}
+
+func (s *grpcServer) ScanMcpClients(ctx context.Context, req *pb.ScanMcpClientsRequest) (*pb.ScanMcpClientsResponse, error) {
+	_, rep, err := s.scanMcpClients.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ScanMcpClientsResponse), nil
+}
+
+func (s *grpcServer) ImportMcpCandidate(ctx context.Context, req *pb.ImportMcpCandidateRequest) (*pb.SaveMcpServerResponse, error) {
+	_, rep, err := s.importMcpCandidate.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.SaveMcpServerResponse), nil
+}
+
+func (s *grpcServer) TestMcpServer(ctx context.Context, req *pb.TestMcpServerRequest) (*pb.TestMcpServerResponse, error) {
+	_, rep, err := s.testMcpServer.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.TestMcpServerResponse), nil
+}
+
+func (s *grpcServer) ListMcpServers(ctx context.Context, req *pb.ListMcpServersRequest) (*pb.ListMcpServersResponse, error) {
+	_, rep, err := s.listMcpServers.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ListMcpServersResponse), nil
+}
+
+func (s *grpcServer) SaveMcpServer(ctx context.Context, req *pb.SaveMcpServerRequest) (*pb.SaveMcpServerResponse, error) {
+	_, rep, err := s.saveMcpServer.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.SaveMcpServerResponse), nil
+}
+
+func (s *grpcServer) DeleteMcpServer(ctx context.Context, req *pb.DeleteMcpServerRequest) (*core.Null, error) {
+	_, rep, err := s.deleteMcpServer.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*core.Null), nil
+}
 
 func (s *grpcServer) GetGitHubUpdateSettings(ctx context.Context, req *pb.GetGitHubUpdateSettingsRequest) (*pb.GetGitHubUpdateSettingsResponse, error) {
 	_, rep, err := s.getGitHubUpdateSettings.ServeGRPC(ctx, req)
@@ -798,6 +993,97 @@ func (s *grpcServer) MergeSkill(ctx context.Context, req *pb.SkillMergeRequest) 
 
 // Server Decode
 
+// DecodeGRPCDeleteMcpSyncBackupRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC DeleteMcpSyncBackup request to a user-domain DeleteMcpSyncBackup request. Primarily useful in a server.
+func DecodeGRPCDeleteMcpSyncBackupRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.DeleteMcpSyncBackupRequest)
+	return req, nil
+}
+
+// DecodeGRPCKeepMcpSyncConflictRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC KeepMcpSyncConflict request to a user-domain KeepMcpSyncConflict request. Primarily useful in a server.
+func DecodeGRPCKeepMcpSyncConflictRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.KeepMcpSyncConflictRequest)
+	return req, nil
+}
+
+// DecodeGRPCListMcpSyncHistoryRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ListMcpSyncHistory request to a user-domain ListMcpSyncHistory request. Primarily useful in a server.
+func DecodeGRPCListMcpSyncHistoryRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ListMcpSyncHistoryRequest)
+	return req, nil
+}
+
+// DecodeGRPCRestoreMcpSyncRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC RestoreMcpSync request to a user-domain RestoreMcpSync request. Primarily useful in a server.
+func DecodeGRPCRestoreMcpSyncRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.RestoreMcpSyncRequest)
+	return req, nil
+}
+
+// DecodeGRPCPreviewMcpSyncRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC PreviewMcpSync request to a user-domain PreviewMcpSync request. Primarily useful in a server.
+func DecodeGRPCPreviewMcpSyncRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.PreviewMcpSyncRequest)
+	return req, nil
+}
+
+// DecodeGRPCApplyMcpSyncRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ApplyMcpSync request to a user-domain ApplyMcpSync request. Primarily useful in a server.
+func DecodeGRPCApplyMcpSyncRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ApplyMcpSyncRequest)
+	return req, nil
+}
+
+// DecodeGRPCGetSkillhubMcpRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC GetSkillhubMcp request to a user-domain GetSkillhubMcp request. Primarily useful in a server.
+func DecodeGRPCGetSkillhubMcpRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.GetSkillhubMcpRequest)
+	return req, nil
+}
+
+// DecodeGRPCScanMcpClientsRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ScanMcpClients request to a user-domain ScanMcpClients request. Primarily useful in a server.
+func DecodeGRPCScanMcpClientsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ScanMcpClientsRequest)
+	return req, nil
+}
+
+// DecodeGRPCImportMcpCandidateRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ImportMcpCandidate request to a user-domain ImportMcpCandidate request. Primarily useful in a server.
+func DecodeGRPCImportMcpCandidateRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ImportMcpCandidateRequest)
+	return req, nil
+}
+
+// DecodeGRPCTestMcpServerRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC TestMcpServer request to a user-domain TestMcpServer request. Primarily useful in a server.
+func DecodeGRPCTestMcpServerRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.TestMcpServerRequest)
+	return req, nil
+}
+
+// DecodeGRPCListMcpServersRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ListMcpServers request to a user-domain ListMcpServers request. Primarily useful in a server.
+func DecodeGRPCListMcpServersRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ListMcpServersRequest)
+	return req, nil
+}
+
+// DecodeGRPCSaveMcpServerRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC SaveMcpServer request to a user-domain SaveMcpServer request. Primarily useful in a server.
+func DecodeGRPCSaveMcpServerRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.SaveMcpServerRequest)
+	return req, nil
+}
+
+// DecodeGRPCDeleteMcpServerRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC DeleteMcpServer request to a user-domain DeleteMcpServer request. Primarily useful in a server.
+func DecodeGRPCDeleteMcpServerRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.DeleteMcpServerRequest)
+	return req, nil
+}
+
 // DecodeGRPCGetGitHubUpdateSettingsRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC GetGitHubUpdateSettings request to a user-domain GetGitHubUpdateSettings request. Primarily useful in a server.
 func DecodeGRPCGetGitHubUpdateSettingsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -1142,6 +1428,97 @@ func DecodeGRPCMergeSkillRequest(_ context.Context, grpcReq interface{}) (interf
 }
 
 // Server Encode
+
+// EncodeGRPCDeleteMcpSyncBackupResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain DeleteMcpSyncBackup response to a gRPC DeleteMcpSyncBackup reply. Primarily useful in a server.
+func EncodeGRPCDeleteMcpSyncBackupResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*core.Null)
+	return resp, nil
+}
+
+// EncodeGRPCKeepMcpSyncConflictResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain KeepMcpSyncConflict response to a gRPC KeepMcpSyncConflict reply. Primarily useful in a server.
+func EncodeGRPCKeepMcpSyncConflictResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*core.Null)
+	return resp, nil
+}
+
+// EncodeGRPCListMcpSyncHistoryResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ListMcpSyncHistory response to a gRPC ListMcpSyncHistory reply. Primarily useful in a server.
+func EncodeGRPCListMcpSyncHistoryResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ListMcpSyncHistoryResponse)
+	return resp, nil
+}
+
+// EncodeGRPCRestoreMcpSyncResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain RestoreMcpSync response to a gRPC RestoreMcpSync reply. Primarily useful in a server.
+func EncodeGRPCRestoreMcpSyncResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.RestoreMcpSyncResponse)
+	return resp, nil
+}
+
+// EncodeGRPCPreviewMcpSyncResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain PreviewMcpSync response to a gRPC PreviewMcpSync reply. Primarily useful in a server.
+func EncodeGRPCPreviewMcpSyncResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.PreviewMcpSyncResponse)
+	return resp, nil
+}
+
+// EncodeGRPCApplyMcpSyncResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ApplyMcpSync response to a gRPC ApplyMcpSync reply. Primarily useful in a server.
+func EncodeGRPCApplyMcpSyncResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ApplyMcpSyncResponse)
+	return resp, nil
+}
+
+// EncodeGRPCGetSkillhubMcpResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain GetSkillhubMcp response to a gRPC GetSkillhubMcp reply. Primarily useful in a server.
+func EncodeGRPCGetSkillhubMcpResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetSkillhubMcpResponse)
+	return resp, nil
+}
+
+// EncodeGRPCScanMcpClientsResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ScanMcpClients response to a gRPC ScanMcpClients reply. Primarily useful in a server.
+func EncodeGRPCScanMcpClientsResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ScanMcpClientsResponse)
+	return resp, nil
+}
+
+// EncodeGRPCImportMcpCandidateResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ImportMcpCandidate response to a gRPC ImportMcpCandidate reply. Primarily useful in a server.
+func EncodeGRPCImportMcpCandidateResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.SaveMcpServerResponse)
+	return resp, nil
+}
+
+// EncodeGRPCTestMcpServerResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain TestMcpServer response to a gRPC TestMcpServer reply. Primarily useful in a server.
+func EncodeGRPCTestMcpServerResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.TestMcpServerResponse)
+	return resp, nil
+}
+
+// EncodeGRPCListMcpServersResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ListMcpServers response to a gRPC ListMcpServers reply. Primarily useful in a server.
+func EncodeGRPCListMcpServersResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ListMcpServersResponse)
+	return resp, nil
+}
+
+// EncodeGRPCSaveMcpServerResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain SaveMcpServer response to a gRPC SaveMcpServer reply. Primarily useful in a server.
+func EncodeGRPCSaveMcpServerResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.SaveMcpServerResponse)
+	return resp, nil
+}
+
+// EncodeGRPCDeleteMcpServerResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain DeleteMcpServer response to a gRPC DeleteMcpServer reply. Primarily useful in a server.
+func EncodeGRPCDeleteMcpServerResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*core.Null)
+	return resp, nil
+}
 
 // EncodeGRPCGetGitHubUpdateSettingsResponse is a transport/grpc.EncodeResponseFunc that converts a
 // user-domain GetGitHubUpdateSettings response to a gRPC GetGitHubUpdateSettings reply. Primarily useful in a server.

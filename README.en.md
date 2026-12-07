@@ -29,4 +29,6 @@ The desktop app has user-directory presets for `~/.agents/skills`, Codex, Claude
 
 On macOS, the database and snapshots are stored in `~/Library/Application Support/SkillHub/`, and logs in `~/Library/Logs/SkillHub/app.log`. Docker uses a persistent volume; see the [deployment instructions](deploy/compose/README.md). Discovery, GitHub imports and upstream update checks require network access. Local skills and saved versions can be viewed and exported offline.
 
+The macOS desktop app can save and edit local or remote MCP service definitions, import supported user configurations from Codex, Claude Code and Cursor, and test connections on request. Entries that cannot be represented completely are marked unsupported. Testing a local server starts its configured command; a successful test does not mean another agent is connected. Environment variables and headers may be stored as plaintext in the local database; the interface shows their names without revealing saved values. Skill library backups do not currently include MCP definitions or credentials. Client synchronization is still under development.
+
 skillhub is built with [Fino](https://fino-apps.github.io/), which generates Go services, frontend application scaffolding and deployment configuration from Protobuf contracts.

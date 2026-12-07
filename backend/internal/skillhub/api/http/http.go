@@ -82,6 +82,266 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "DeleteMcpSyncBackup",
+			BindingName: "DeleteMcpSyncBackup",
+			Method:      "POST",
+			Path:        "/skillhub/v1/mcp-servers/{server_id}:delete-sync-backup",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.DeleteMcpSyncBackupEndpoint,
+					DecodeHTTPDeleteMcpSyncBackupRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "KeepMcpSyncConflict",
+			BindingName: "KeepMcpSyncConflict",
+			Method:      "POST",
+			Path:        "/skillhub/v1/mcp-servers/{server_id}:keep-sync-conflict",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.KeepMcpSyncConflictEndpoint,
+					DecodeHTTPKeepMcpSyncConflictRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "ListMcpSyncHistory",
+			BindingName: "ListMcpSyncHistory",
+			Method:      "GET",
+			Path:        "/skillhub/v1/mcp-servers/{server_id}/sync-history",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ListMcpSyncHistoryEndpoint,
+					DecodeHTTPListMcpSyncHistoryRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "RestoreMcpSync",
+			BindingName: "RestoreMcpSync",
+			Method:      "POST",
+			Path:        "/skillhub/v1/mcp-servers/{server_id}:restore-sync",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.RestoreMcpSyncEndpoint,
+					DecodeHTTPRestoreMcpSyncRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "PreviewMcpSync",
+			BindingName: "PreviewMcpSync",
+			Method:      "POST",
+			Path:        "/skillhub/v1/mcp-servers/{server_id}:preview-sync",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.PreviewMcpSyncEndpoint,
+					DecodeHTTPPreviewMcpSyncRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "ApplyMcpSync",
+			BindingName: "ApplyMcpSync",
+			Method:      "POST",
+			Path:        "/skillhub/v1/mcp-servers/{server_id}:apply-sync",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ApplyMcpSyncEndpoint,
+					DecodeHTTPApplyMcpSyncRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "GetSkillhubMcp",
+			BindingName: "GetSkillhubMcp",
+			Method:      "GET",
+			Path:        "/skillhub/v1/mcp-connection",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.GetSkillhubMcpEndpoint,
+					DecodeHTTPGetSkillhubMcpRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "ScanMcpClients",
+			BindingName: "ScanMcpClients",
+			Method:      "POST",
+			Path:        "/skillhub/v1/mcp-clients:scan",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ScanMcpClientsEndpoint,
+					DecodeHTTPScanMcpClientsRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "ImportMcpCandidate",
+			BindingName: "ImportMcpCandidate",
+			Method:      "POST",
+			Path:        "/skillhub/v1/mcp-servers:import",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ImportMcpCandidateEndpoint,
+					DecodeHTTPImportMcpCandidateRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "TestMcpServer",
+			BindingName: "TestMcpServer",
+			Method:      "POST",
+			Path:        "/skillhub/v1/mcp-servers/{server_id}:test",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.TestMcpServerEndpoint,
+					DecodeHTTPTestMcpServerRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "ListMcpServers",
+			BindingName: "ListMcpServers",
+			Method:      "GET",
+			Path:        "/skillhub/v1/mcp-servers",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ListMcpServersEndpoint,
+					DecodeHTTPListMcpServersRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "SaveMcpServer",
+			BindingName: "SaveMcpServer",
+			Method:      "POST",
+			Path:        "/skillhub/v1/mcp-servers:save",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.SaveMcpServerEndpoint,
+					DecodeHTTPSaveMcpServerRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "DeleteMcpServer",
+			BindingName: "DeleteMcpServer",
+			Method:      "DELETE",
+			Path:        "/skillhub/v1/mcp-servers/{server_id}",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.DeleteMcpServerEndpoint,
+					DecodeHTTPDeleteMcpServerRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "GetGitHubUpdateSettings",
 			BindingName: "GetGitHubUpdateSettings",
 			Method:      "GET",
@@ -1177,6 +1437,371 @@ func wrapHTTPBodyReadError(err error) error {
 	}
 
 	return nhttp.WrapError(err, status, message)
+}
+
+// DecodeHTTPDeleteMcpSyncBackupRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded deletemcpsyncbackup request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPDeleteMcpSyncBackupRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.DeleteMcpSyncBackupRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.ServerId, "server_id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the server_id path parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPKeepMcpSyncConflictRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded keepmcpsyncconflict request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPKeepMcpSyncConflictRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.KeepMcpSyncConflictRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.ServerId, "server_id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the server_id path parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPListMcpSyncHistoryRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded listmcpsynchistory request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPListMcpSyncHistoryRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ListMcpSyncHistoryRequest
+	var err error
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.ServerId, "server_id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the server_id path parameter")
+	}
+
+	err = unmarshalQueryParam(queryParams, &req.BeforeOperationId, "beforeOperationId")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the beforeOperationId query parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPRestoreMcpSyncRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded restoremcpsync request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPRestoreMcpSyncRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.RestoreMcpSyncRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.ServerId, "server_id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the server_id path parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPPreviewMcpSyncRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded previewmcpsync request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPPreviewMcpSyncRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.PreviewMcpSyncRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.ServerId, "server_id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the server_id path parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPApplyMcpSyncRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded applymcpsync request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPApplyMcpSyncRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ApplyMcpSyncRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.ServerId, "server_id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the server_id path parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPGetSkillhubMcpRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded getskillhubmcp request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPGetSkillhubMcpRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.GetSkillhubMcpRequest
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPScanMcpClientsRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded scanmcpclients request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPScanMcpClientsRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ScanMcpClientsRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPImportMcpCandidateRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded importmcpcandidate request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPImportMcpCandidateRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ImportMcpCandidateRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPTestMcpServerRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded testmcpserver request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPTestMcpServerRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.TestMcpServerRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.ServerId, "server_id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the server_id path parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPListMcpServersRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded listmcpservers request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPListMcpServersRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ListMcpServersRequest
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPSaveMcpServerRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded savemcpserver request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPSaveMcpServerRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.SaveMcpServerRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPDeleteMcpServerRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded deletemcpserver request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPDeleteMcpServerRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.DeleteMcpServerRequest
+	var err error
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.ServerId, "server_id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the server_id path parameter")
+	}
+
+	return &req, nil
 }
 
 // DecodeHTTPGetGitHubUpdateSettingsRequest is a transport/http.DecodeRequestFunc that

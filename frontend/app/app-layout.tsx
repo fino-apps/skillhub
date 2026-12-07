@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, Compass, Folder, FolderKanban, LibraryBig, Plus, Settings, UserRound } from "lucide-react";
+import { BookOpen, ChevronRight, Compass, Folder, FolderKanban, LibraryBig, Plug, Plus, Settings, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { ThemeToggle } from "@/app/theme-toggle";
@@ -55,7 +55,7 @@ export default function AppLayout() {
   }, []);
 
   useEffect(() => {
-    const pageTitle = pathname === "/issues" ? "Issues" : pathname === "/console" ? "API Console" : pathname === "/discover" ? "发现" : pathname.startsWith("/workspace") ? "工作区" : "";
+    const pageTitle = pathname === "/issues" ? "Issues" : pathname === "/console" ? "API Console" : pathname === "/mcp" ? "MCP 服务" : pathname === "/discover" ? "发现" : pathname.startsWith("/workspace") ? "工作区" : "";
     document.title = pageTitle ? `${pageTitle} | ${projectTitle}` : projectTitle;
   }, [pathname]);
 
@@ -67,6 +67,9 @@ export default function AppLayout() {
           <Link className="desktop-nav-link" to="/" aria-current={inLibrary ? "page" : undefined} title="技能库">
             <span className="desktop-nav-icon" aria-hidden="true"><BookOpen size={18} strokeWidth={1.7} /></span><span className="desktop-nav-label">技能库</span>
           </Link>
+          {isDesktop && <NavLink className="desktop-nav-link" to="/mcp" title="MCP 服务">
+            <span className="desktop-nav-icon" aria-hidden="true"><Plug size={18} strokeWidth={1.7} /></span><span className="desktop-nav-label">MCP 服务</span>
+          </NavLink>}
           <div className="workspace-nav">
             <div className="workspace-nav-heading">
               <NavLink className="desktop-nav-link" to="/discover" title="发现" onClick={() => setDiscoverOpen(true)}>

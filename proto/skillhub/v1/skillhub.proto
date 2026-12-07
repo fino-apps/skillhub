@@ -11,6 +11,58 @@ import "google/api/httpbody.proto";
 option go_package = "github.com/fino-apps/skillhub/go/skillhub/v1;skillhub";
 
 service SkillhubService {
+  rpc DeleteMcpSyncBackup(DeleteMcpSyncBackupRequest) returns (fino.core.Null) {
+    option (google.api.http) = {post: "/skillhub/v1/mcp-servers/{server_id}:delete-sync-backup" body: "*"};
+  }
+
+  rpc KeepMcpSyncConflict(KeepMcpSyncConflictRequest) returns (fino.core.Null) {
+    option (google.api.http) = {post: "/skillhub/v1/mcp-servers/{server_id}:keep-sync-conflict" body: "*"};
+  }
+
+  rpc ListMcpSyncHistory(ListMcpSyncHistoryRequest) returns (ListMcpSyncHistoryResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/mcp-servers/{server_id}/sync-history"};
+  }
+
+  rpc RestoreMcpSync(RestoreMcpSyncRequest) returns (RestoreMcpSyncResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/mcp-servers/{server_id}:restore-sync" body: "*"};
+  }
+
+  rpc PreviewMcpSync(PreviewMcpSyncRequest) returns (PreviewMcpSyncResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/mcp-servers/{server_id}:preview-sync" body: "*"};
+  }
+
+  rpc ApplyMcpSync(ApplyMcpSyncRequest) returns (ApplyMcpSyncResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/mcp-servers/{server_id}:apply-sync" body: "*"};
+  }
+
+  rpc GetSkillhubMcp(GetSkillhubMcpRequest) returns (GetSkillhubMcpResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/mcp-connection"};
+  }
+
+  rpc ScanMcpClients(ScanMcpClientsRequest) returns (ScanMcpClientsResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/mcp-clients:scan" body: "*"};
+  }
+
+  rpc ImportMcpCandidate(ImportMcpCandidateRequest) returns (SaveMcpServerResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/mcp-servers:import" body: "*"};
+  }
+
+  rpc TestMcpServer(TestMcpServerRequest) returns (TestMcpServerResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/mcp-servers/{server_id}:test" body: "*"};
+  }
+
+  rpc ListMcpServers(ListMcpServersRequest) returns (ListMcpServersResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/mcp-servers"};
+  }
+
+  rpc SaveMcpServer(SaveMcpServerRequest) returns (SaveMcpServerResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/mcp-servers:save" body: "*"};
+  }
+
+  rpc DeleteMcpServer(DeleteMcpServerRequest) returns (fino.core.Null) {
+    option (google.api.http) = {delete: "/skillhub/v1/mcp-servers/{server_id}"};
+  }
+
   rpc GetGitHubUpdateSettings(GetGitHubUpdateSettingsRequest) returns (GetGitHubUpdateSettingsResponse) {
     option (google.api.http) = {get: "/skillhub/v1/github-updates/settings"};
   }
@@ -892,3 +944,95 @@ message ListGitHubUpdatesRequest {
 message ListGitHubUpdatesResponse {
   repeated GitHubUpdateView updates = 1;
 }
+
+// MCP 配置值可包含凭据；读取时只返回键名和是否已保存。
+message McpVariableInput {
+  string name = 1;
+  optional string value = 2;
+}
+
+message McpServerInput {
+  string name = 1;
+  string transport = 2;
+  string command = 3;
+  repeated string args = 4;
+  string url = 5;
+  repeated McpVariableInput env = 6;
+  repeated McpVariableInput headers = 7;
+  string description = 8;
+}
+
+message McpServerView {
+  string id = 1;
+  string name = 2;
+  string transport = 3;
+  string command = 4;
+  repeated string args = 5;
+  string url = 6;
+  repeated string env_names = 7;
+  repeated string header_names = 8;
+  string description = 9;
+}
+
+message ListMcpServersRequest {}
+message ListMcpServersResponse { repeated McpServerView servers = 1; }
+message SaveMcpServerRequest {
+  string server_id = 1;
+  McpServerInput server = 2;
+}
+message SaveMcpServerResponse { McpServerView server = 1; }
+message DeleteMcpServerRequest { string server_id = 1; }
+
+message TestMcpServerRequest { string server_id = 1; }
+message McpToolView { string name = 1; string description = 2; }
+message TestMcpServerResponse {
+  repeated McpToolView tools = 1;
+  string status = 2;
+}
+
+message ScanMcpClientsRequest {}
+message McpImportCandidateView {
+  string token = 1;
+  string client = 2;
+  string name = 3;
+  string transport = 4;
+  string command = 5;
+  string url = 6;
+  int32 arg_count = 7;
+  repeated string env_names = 8;
+  repeated string header_names = 9;
+  repeated string unsupported = 10;
+}
+message McpScanSourceView {
+  string client = 1;
+  string path = 2;
+  string status = 3;
+  repeated McpImportCandidateView candidates = 4;
+}
+message ScanMcpClientsResponse { repeated McpScanSourceView sources = 1; }
+message ImportMcpCandidateRequest { string token = 1; }
+
+message GetSkillhubMcpRequest {}
+message GetSkillhubMcpResponse {
+  string command = 1;
+  bool available = 2;
+  bool sync_available = 3;
+}
+
+message PreviewMcpSyncRequest {
+  string server_id = 1;
+  repeated string clients = 2;
+  repeated string takeover_clients = 3;
+}
+message McpSyncPreviewView { string client = 1; string path = 2; string status = 3; repeated string changed_fields = 4; }
+message PreviewMcpSyncResponse { string token = 1; repeated McpSyncPreviewView targets = 2; }
+message ApplyMcpSyncRequest { string server_id = 1; string token = 2; }
+message McpSyncResultView { string client = 1; string status = 2; string operation_id = 3; }
+message ApplyMcpSyncResponse { repeated McpSyncResultView results = 1; }
+message RestoreMcpSyncRequest { string server_id = 1; string client = 2; string operation_id = 3; }
+message RestoreMcpSyncResponse { string operation_id = 1; }
+message ListMcpSyncHistoryRequest { string server_id = 1; string before_operation_id = 2; }
+message McpSyncHistoryView { string client = 1; string path = 2; string status = 3; string operation_id = 4; string create_time = 5; bool backup_available = 6; bool restore_available = 7; }
+message ListMcpSyncHistoryResponse { repeated McpSyncHistoryView operations = 1; string next_before_operation_id = 2; }
+message KeepMcpSyncConflictRequest { string server_id = 1; string client = 2; string operation_id = 3; }
+message DeleteMcpSyncBackupRequest { string server_id = 1; string client = 2; string operation_id = 3; }

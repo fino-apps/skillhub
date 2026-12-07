@@ -222,6 +222,230 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.PreviewLibraryImportResponse'
+  /skillhub/v1/mcp-clients:scan:
+    post:
+      operationId: ScanMcpClients
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.ScanMcpClientsRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ScanMcpClientsResponse'
+  /skillhub/v1/mcp-connection:
+    get:
+      operationId: GetSkillhubMcp
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetSkillhubMcpResponse'
+  /skillhub/v1/mcp-servers:
+    get:
+      operationId: ListMcpServers
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ListMcpServersResponse'
+  /skillhub/v1/mcp-servers/{server_id}:
+    delete:
+      operationId: DeleteMcpServer
+      parameters:
+        - name: server_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /skillhub/v1/mcp-servers/{server_id}/sync-history:
+    get:
+      operationId: ListMcpSyncHistory
+      parameters:
+        - name: server_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: beforeOperationId
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ListMcpSyncHistoryResponse'
+  /skillhub/v1/mcp-servers/{server_id}:apply-sync:
+    post:
+      operationId: ApplyMcpSync
+      parameters:
+        - name: server_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.ApplyMcpSyncRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ApplyMcpSyncResponse'
+  /skillhub/v1/mcp-servers/{server_id}:delete-sync-backup:
+    post:
+      operationId: DeleteMcpSyncBackup
+      parameters:
+        - name: server_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.DeleteMcpSyncBackupRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+  /skillhub/v1/mcp-servers/{server_id}:keep-sync-conflict:
+    post:
+      operationId: KeepMcpSyncConflict
+      parameters:
+        - name: server_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.KeepMcpSyncConflictRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+  /skillhub/v1/mcp-servers/{server_id}:preview-sync:
+    post:
+      operationId: PreviewMcpSync
+      parameters:
+        - name: server_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.PreviewMcpSyncRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.PreviewMcpSyncResponse'
+  /skillhub/v1/mcp-servers/{server_id}:restore-sync:
+    post:
+      operationId: RestoreMcpSync
+      parameters:
+        - name: server_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.RestoreMcpSyncRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.RestoreMcpSyncResponse'
+  /skillhub/v1/mcp-servers/{server_id}:test:
+    post:
+      operationId: TestMcpServer
+      parameters:
+        - name: server_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.TestMcpServerRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.TestMcpServerResponse'
+  /skillhub/v1/mcp-servers:import:
+    post:
+      operationId: ImportMcpCandidate
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.ImportMcpCandidateRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.SaveMcpServerResponse'
+  /skillhub/v1/mcp-servers:save:
+    post:
+      operationId: SaveMcpServer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.SaveMcpServerRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.SaveMcpServerResponse'
   /skillhub/v1/projects:scan:
     post:
       operationId: ScanProject
@@ -946,6 +1170,22 @@ components:
           type: array
           items:
             type: object
+    skillhub.v1.ApplyMcpSyncRequest:
+      title: skillhub.v1.ApplyMcpSyncRequest
+      type: object
+      properties:
+        serverId:
+          type: string
+        token:
+          type: string
+    skillhub.v1.ApplyMcpSyncResponse:
+      title: skillhub.v1.ApplyMcpSyncResponse
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.McpSyncResultView'
     skillhub.v1.ApplyWorkspaceVersionRequest:
       title: skillhub.v1.ApplyWorkspaceVersionRequest
       type: object
@@ -1181,6 +1421,22 @@ components:
       properties:
         version:
           $ref: '#/components/schemas/skillhub.v1.VersionView'
+    skillhub.v1.DeleteMcpServerRequest:
+      title: skillhub.v1.DeleteMcpServerRequest
+      type: object
+      properties:
+        serverId:
+          type: string
+    skillhub.v1.DeleteMcpSyncBackupRequest:
+      title: skillhub.v1.DeleteMcpSyncBackupRequest
+      type: object
+      properties:
+        client:
+          type: string
+        operationId:
+          type: string
+        serverId:
+          type: string
     skillhub.v1.DeleteSkillRequest:
       title: skillhub.v1.DeleteSkillRequest
       type: object
@@ -1401,6 +1657,19 @@ components:
       properties:
         skill:
           $ref: '#/components/schemas/skillhub.v1.SkillView'
+    skillhub.v1.GetSkillhubMcpRequest:
+      title: skillhub.v1.GetSkillhubMcpRequest
+      type: object
+    skillhub.v1.GetSkillhubMcpResponse:
+      title: skillhub.v1.GetSkillhubMcpResponse
+      type: object
+      properties:
+        available:
+          type: boolean
+        command:
+          type: string
+        syncAvailable:
+          type: boolean
     skillhub.v1.GetVersionContentRequest:
       title: skillhub.v1.GetVersionContentRequest
       type: object
@@ -1574,6 +1843,12 @@ components:
           type: string
         path:
           type: string
+    skillhub.v1.ImportMcpCandidateRequest:
+      title: skillhub.v1.ImportMcpCandidateRequest
+      type: object
+      properties:
+        token:
+          type: string
     skillhub.v1.ImportMetadata:
       title: skillhub.v1.ImportMetadata
       type: object
@@ -1636,6 +1911,16 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.ImportFailure'
+    skillhub.v1.KeepMcpSyncConflictRequest:
+      title: skillhub.v1.KeepMcpSyncConflictRequest
+      type: object
+      properties:
+        client:
+          type: string
+        operationId:
+          type: string
+        serverId:
+          type: string
     skillhub.v1.ListDiscoveryRequest:
       title: skillhub.v1.ListDiscoveryRequest
       type: object
@@ -1687,6 +1972,35 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.GitHubUpdateView'
+    skillhub.v1.ListMcpServersRequest:
+      title: skillhub.v1.ListMcpServersRequest
+      type: object
+    skillhub.v1.ListMcpServersResponse:
+      title: skillhub.v1.ListMcpServersResponse
+      type: object
+      properties:
+        servers:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.McpServerView'
+    skillhub.v1.ListMcpSyncHistoryRequest:
+      title: skillhub.v1.ListMcpSyncHistoryRequest
+      type: object
+      properties:
+        beforeOperationId:
+          type: string
+        serverId:
+          type: string
+    skillhub.v1.ListMcpSyncHistoryResponse:
+      title: skillhub.v1.ListMcpSyncHistoryResponse
+      type: object
+      properties:
+        nextBeforeOperationId:
+          type: string
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.McpSyncHistoryView'
     skillhub.v1.ListSkillsRequest:
       title: skillhub.v1.ListSkillsRequest
       type: object
@@ -1826,6 +2140,164 @@ components:
           type: string
         warning:
           type: string
+    skillhub.v1.McpImportCandidateView:
+      title: skillhub.v1.McpImportCandidateView
+      type: object
+      properties:
+        argCount:
+          type: integer
+          format: int32
+        client:
+          type: string
+        command:
+          type: string
+        envNames:
+          type: array
+          items:
+            type: string
+        headerNames:
+          type: array
+          items:
+            type: string
+        name:
+          type: string
+        token:
+          type: string
+        transport:
+          type: string
+        unsupported:
+          type: array
+          items:
+            type: string
+        url:
+          type: string
+    skillhub.v1.McpScanSourceView:
+      title: skillhub.v1.McpScanSourceView
+      type: object
+      properties:
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.McpImportCandidateView'
+        client:
+          type: string
+        path:
+          type: string
+        status:
+          type: string
+    skillhub.v1.McpServerInput:
+      title: skillhub.v1.McpServerInput
+      type: object
+      properties:
+        args:
+          type: array
+          items:
+            type: string
+        command:
+          type: string
+        description:
+          type: string
+        env:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.McpVariableInput'
+        headers:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.McpVariableInput'
+        name:
+          type: string
+        transport:
+          type: string
+        url:
+          type: string
+    skillhub.v1.McpServerView:
+      title: skillhub.v1.McpServerView
+      type: object
+      properties:
+        args:
+          type: array
+          items:
+            type: string
+        command:
+          type: string
+        description:
+          type: string
+        envNames:
+          type: array
+          items:
+            type: string
+        headerNames:
+          type: array
+          items:
+            type: string
+        id:
+          type: string
+        name:
+          type: string
+        transport:
+          type: string
+        url:
+          type: string
+    skillhub.v1.McpSyncHistoryView:
+      title: skillhub.v1.McpSyncHistoryView
+      type: object
+      properties:
+        backupAvailable:
+          type: boolean
+        client:
+          type: string
+        createTime:
+          type: string
+        operationId:
+          type: string
+        path:
+          type: string
+        restoreAvailable:
+          type: boolean
+        status:
+          type: string
+    skillhub.v1.McpSyncPreviewView:
+      title: skillhub.v1.McpSyncPreviewView
+      type: object
+      properties:
+        changedFields:
+          type: array
+          items:
+            type: string
+        client:
+          type: string
+        path:
+          type: string
+        status:
+          type: string
+    skillhub.v1.McpSyncResultView:
+      title: skillhub.v1.McpSyncResultView
+      type: object
+      properties:
+        client:
+          type: string
+        operationId:
+          type: string
+        status:
+          type: string
+    skillhub.v1.McpToolView:
+      title: skillhub.v1.McpToolView
+      type: object
+      properties:
+        description:
+          type: string
+        name:
+          type: string
+    skillhub.v1.McpVariableInput:
+      title: skillhub.v1.McpVariableInput
+      description: MCP 配置值可包含凭据；读取时只返回键名和是否已保存。
+      type: object
+      properties:
+        name:
+          type: string
+        value:
+          type: string
     skillhub.v1.MergeSkillEntry:
       title: skillhub.v1.MergeSkillEntry
       type: object
@@ -1886,6 +2358,30 @@ components:
             $ref: '#/components/schemas/skillhub.v1.MergeSkillEntry'
         uploadId:
           type: string
+    skillhub.v1.PreviewMcpSyncRequest:
+      title: skillhub.v1.PreviewMcpSyncRequest
+      type: object
+      properties:
+        clients:
+          type: array
+          items:
+            type: string
+        serverId:
+          type: string
+        takeoverClients:
+          type: array
+          items:
+            type: string
+    skillhub.v1.PreviewMcpSyncResponse:
+      title: skillhub.v1.PreviewMcpSyncResponse
+      type: object
+      properties:
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.McpSyncPreviewView'
+        token:
+          type: string
     skillhub.v1.PreviewSkillMergeRequest:
       title: skillhub.v1.PreviewSkillMergeRequest
       type: object
@@ -1939,6 +2435,36 @@ components:
       required:
         - skillId
         - versionId
+    skillhub.v1.RestoreMcpSyncRequest:
+      title: skillhub.v1.RestoreMcpSyncRequest
+      type: object
+      properties:
+        client:
+          type: string
+        operationId:
+          type: string
+        serverId:
+          type: string
+    skillhub.v1.RestoreMcpSyncResponse:
+      title: skillhub.v1.RestoreMcpSyncResponse
+      type: object
+      properties:
+        operationId:
+          type: string
+    skillhub.v1.SaveMcpServerRequest:
+      title: skillhub.v1.SaveMcpServerRequest
+      type: object
+      properties:
+        server:
+          $ref: '#/components/schemas/skillhub.v1.McpServerInput'
+        serverId:
+          type: string
+    skillhub.v1.SaveMcpServerResponse:
+      title: skillhub.v1.SaveMcpServerResponse
+      type: object
+      properties:
+        server:
+          $ref: '#/components/schemas/skillhub.v1.McpServerView'
     skillhub.v1.SaveWorkspaceVersionRequest:
       title: skillhub.v1.SaveWorkspaceVersionRequest
       type: object
@@ -1961,6 +2487,17 @@ components:
         - directory
         - expectedDigest
         - skillId
+    skillhub.v1.ScanMcpClientsRequest:
+      title: skillhub.v1.ScanMcpClientsRequest
+      type: object
+    skillhub.v1.ScanMcpClientsResponse:
+      title: skillhub.v1.ScanMcpClientsResponse
+      type: object
+      properties:
+        sources:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.McpScanSourceView'
     skillhub.v1.ScanProjectRequest:
       title: skillhub.v1.ScanProjectRequest
       type: object
@@ -2204,6 +2741,22 @@ components:
           type: string
         label:
           type: string
+    skillhub.v1.TestMcpServerRequest:
+      title: skillhub.v1.TestMcpServerRequest
+      type: object
+      properties:
+        serverId:
+          type: string
+    skillhub.v1.TestMcpServerResponse:
+      title: skillhub.v1.TestMcpServerResponse
+      type: object
+      properties:
+        status:
+          type: string
+        tools:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.McpToolView'
     skillhub.v1.UpdateSkillInput:
       title: skillhub.v1.UpdateSkillInput
       description: 替换本地分类、备注和标签。

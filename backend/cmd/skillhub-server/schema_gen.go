@@ -22,6 +22,15 @@ func migrateSchema(provider db.Provider) error {
 	if err := dao.AutoMigrateGitHubUpdateSettings(provider); err != nil {
 		return fmt.Errorf("migrate git_hub_update_settings schema: %w", err)
 	}
+	if err := dao.AutoMigrateMcpServer(provider); err != nil {
+		return fmt.Errorf("migrate mcp_server schema: %w", err)
+	}
+	if err := dao.AutoMigrateMcpSyncOperation(provider); err != nil {
+		return fmt.Errorf("migrate mcp_sync_operation schema: %w", err)
+	}
+	if err := dao.AutoMigrateMcpSyncTarget(provider); err != nil {
+		return fmt.Errorf("migrate mcp_sync_target schema: %w", err)
+	}
 	if err := dao.AutoMigrateSkill(provider); err != nil {
 		return fmt.Errorf("migrate skill schema: %w", err)
 	}

@@ -19,6 +19,15 @@ erDiagram
     "skillhub.GitHubUpdateSettings"["GitHubUpdateSettings"] {
         id string PK "固定设置标识"
     }
+    "skillhub.McpServer"["McpServer"] {
+        id string PK "主键"
+    }
+    "skillhub.McpSyncOperation"["McpSyncOperation"] {
+        id string PK "主键"
+    }
+    "skillhub.McpSyncTarget"["McpSyncTarget"] {
+        id string PK "主键"
+    }
     "skillhub.Skill"["Skill"] {
         id string PK "主键"
     }
@@ -53,6 +62,8 @@ erDiagram
 
 ## 关联诊断
 
+- skillhub.McpSyncOperation.server_id：目标模型缺失或存在歧义，未建立关联
+- skillhub.McpSyncTarget.server_id：目标模型缺失或存在歧义，未建立关联
 - skillhub.Skill.default_version_id：目标模型缺失或存在歧义，未建立关联
 
 ## 模型详情
@@ -86,6 +97,62 @@ erDiagram
 | `enabled` | `bool` |  | 是否自动检查 |
 | `interval_hours` | `int32` |  | 检查间隔小时数 |
 | `auto_save` | `bool` |  | 是否自动保存新版本 |
+
+### `skillhub.McpServer`
+
+来源：[skillhub/mcp.proto](../proto/skillhub/mcp.proto)
+
+| 字段 | 模型类型 | DB 标注 | 说明 |
+|---|---|---|---|
+| `id` | `string` | PK（默认约定）；长度 36 | 主键 |
+| `name` | `string` | 长度 128 | 服务名称 |
+| `transport` | `string` | 长度 16 | stdio 或 http |
+| `command` | `string` | 长度 2048 | 本地启动命令 |
+| `args_json` | `string` | 长度 65535 | 启动参数的 JSON 字符串数组 |
+| `url` | `string` | 长度 2048 | 远程服务 URL |
+| `env_json` | `string` | 长度 65535 | 环境变量 JSON 对象，可能包含明文凭据 |
+| `headers_json` | `string` | 长度 65535 | 请求头 JSON 对象，可能包含明文凭据 |
+| `description` | `string` | 长度 1024 | 服务说明 |
+| `create_time` | `timestamp` |  | 创建时间 |
+| `update_time` | `timestamp` |  | 更新时间 |
+
+### `skillhub.McpSyncOperation`
+
+来源：[skillhub/mcp.proto](../proto/skillhub/mcp.proto)
+
+| 字段 | 模型类型 | DB 标注 | 说明 |
+|---|---|---|---|
+| `id` | `string` | PK（默认约定）；长度 36 | 主键 |
+| `path_key` | `string` | 长度 64；唯一索引 `idx_mcp_sync_active,where:status = 'prepared' OR status = 'conflict'` | 规范化目标路径摘要 |
+| `target_path` | `string` | 长度 2048 | 规范化目标路径 |
+| `entry_name` | `string` | 长度 128 | 目标服务键 |
+| `server_id` | `string` | 长度 36 | 服务 ID |
+| `entry_digest` | `string` | 长度 64 | 待提交的服务条目摘要 |
+| `before_digest` | `string` | 长度 64 | 原文件摘要 |
+| `after_digest` | `string` | 长度 64 | 预期文件摘要 |
+| `backup_path` | `string` | 长度 2048 | 原文件备份路径 |
+| `before_exists` | `bool` |  | 写入前文件是否存在 |
+| `status` | `string` | 长度 16；索引 （自动命名） | prepared、complete、aborted 或 conflict |
+| `previous_entry_digest` | `string` | 长度 64 | 写入前已管理条目的摘要，空表示未管理 |
+| `after_missing` | `bool` |  | 操作完成后目标文件不存在 |
+| `baseline_recorded` | `bool` |  | 已记录写入前归属状态，旧记录不可自动恢复 |
+| `create_time` | `timestamp` |  | 创建时间 |
+| `update_time` | `timestamp` |  | 更新时间 |
+
+### `skillhub.McpSyncTarget`
+
+来源：[skillhub/mcp.proto](../proto/skillhub/mcp.proto)
+
+| 字段 | 模型类型 | DB 标注 | 说明 |
+|---|---|---|---|
+| `id` | `string` | PK（默认约定）；长度 36 | 主键 |
+| `path_key` | `string` | 长度 64；唯一索引 `idx_mcp_sync_target` | 规范化目标路径摘要 |
+| `entry_name` | `string` | 长度 128；唯一索引 `idx_mcp_sync_target` | 目标文件中的服务键 |
+| `target_path` | `string` | 长度 2048 | 规范化目标路径 |
+| `server_id` | `string` | 长度 36；索引 （自动命名） | 管理该条目的服务 ID |
+| `entry_digest` | `string` | 长度 64 | 上次同步的条目摘要 |
+| `create_time` | `timestamp` |  | 创建时间 |
+| `update_time` | `timestamp` |  | 更新时间 |
 
 ### `skillhub.Skill`
 

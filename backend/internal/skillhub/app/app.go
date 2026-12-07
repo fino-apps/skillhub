@@ -18,18 +18,24 @@ import (
 )
 
 type ServiceDeps struct {
-	Library *service.Library
+	Library    *service.Library
+	Mcp        *service.McpManager
+	McpCommand string
 }
 
 type skillhubServer struct {
 	pb.UnimplementedSkillhubServiceServer
 
-	library *service.Library
+	library    *service.Library
+	mcp        *service.McpManager
+	mcpCommand string
 }
 
 func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
 	return skillhubServer{
-		library: deps.Library,
+		library:    deps.Library,
+		mcp:        deps.Mcp,
+		mcpCommand: deps.McpCommand,
 	}
 }
 
@@ -1229,4 +1235,261 @@ func (s skillhubServer) ListGitHubUpdates(ctx context.Context, in *pb.ListGitHub
 		response.Updates = append(response.Updates, item.Update)
 	}
 	return response, nil
+}
+
+// ListMcpServers implements Interface. fino:req-fields
+func (s skillhubServer) ListMcpServers(ctx context.Context, in *pb.ListMcpServersRequest) (*pb.ListMcpServersResponse, error) {
+	logs.Ctx(ctx).Debugw("ListMcpServers")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid list_mcp_servers request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcp == nil {
+		return nil, rpcError(ctx, "ListMcpServers", service.ErrInvalid)
+	}
+	servers, err := s.mcp.List(ctx)
+	if err != nil {
+		return nil, rpcError(ctx, "ListMcpServers", err)
+	}
+	response := &pb.ListMcpServersResponse{}
+	for _, server := range servers {
+		response.Servers = append(response.Servers, mcpView(server))
+	}
+	return response, nil
+}
+
+// SaveMcpServer implements Interface. fino:req-fields 1=ServerId,2=Server
+func (s skillhubServer) SaveMcpServer(ctx context.Context, in *pb.SaveMcpServerRequest) (*pb.SaveMcpServerResponse, error) {
+	logs.Ctx(ctx).Debugw("SaveMcpServer")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid save_mcp_server request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcp == nil || in.GetServer() == nil {
+		return nil, rpcError(ctx, "SaveMcpServer", service.ErrInvalid)
+	}
+	input := in.GetServer()
+	server, err := s.mcp.Save(ctx, in.GetServerId(), service.McpInput{
+		Name: input.GetName(), Transport: input.GetTransport(), Command: input.GetCommand(),
+		Args: input.GetArgs(), URL: input.GetUrl(), Description: input.GetDescription(),
+		Env: mcpVariables(input.GetEnv()), Headers: mcpVariables(input.GetHeaders()),
+	})
+	if err != nil {
+		return nil, rpcError(ctx, "SaveMcpServer", err)
+	}
+	return &pb.SaveMcpServerResponse{Server: mcpView(server)}, nil
+}
+
+// DeleteMcpServer implements Interface. fino:req-fields 1=ServerId
+func (s skillhubServer) DeleteMcpServer(ctx context.Context, in *pb.DeleteMcpServerRequest) (*core.Null, error) {
+	logs.Ctx(ctx).Debugw("DeleteMcpServer")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid delete_mcp_server request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcp == nil {
+		return nil, rpcError(ctx, "DeleteMcpServer", service.ErrInvalid)
+	}
+	if err := s.mcp.Delete(ctx, in.GetServerId()); err != nil {
+		return nil, rpcError(ctx, "DeleteMcpServer", err)
+	}
+	return &core.Null{}, nil
+}
+
+// TestMcpServer implements Interface. fino:req-fields 1=ServerId
+func (s skillhubServer) TestMcpServer(ctx context.Context, in *pb.TestMcpServerRequest) (*pb.TestMcpServerResponse, error) {
+	logs.Ctx(ctx).Debugw("TestMcpServer")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid test_mcp_server request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcp == nil {
+		return nil, rpcError(ctx, "TestMcpServer", service.ErrInvalid)
+	}
+	tools, status, err := s.mcp.Test(ctx, in.GetServerId())
+	if err != nil {
+		return nil, rpcError(ctx, "TestMcpServer", err)
+	}
+	response := &pb.TestMcpServerResponse{Status: status}
+	for _, tool := range tools {
+		response.Tools = append(response.Tools, &pb.McpToolView{Name: tool.Name, Description: tool.Description})
+	}
+	return response, nil
+}
+
+// ScanMcpClients implements Interface. fino:req-fields
+func (s skillhubServer) ScanMcpClients(ctx context.Context, in *pb.ScanMcpClientsRequest) (*pb.ScanMcpClientsResponse, error) {
+	logs.Ctx(ctx).Debugw("ScanMcpClients")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid scan_mcp_clients request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcp == nil {
+		return nil, rpcError(ctx, "ScanMcpClients", service.ErrInvalid)
+	}
+	sources, err := s.mcp.Scan()
+	if err != nil {
+		return nil, rpcError(ctx, "ScanMcpClients", err)
+	}
+	response := &pb.ScanMcpClientsResponse{}
+	for _, source := range sources {
+		item := &pb.McpScanSourceView{Client: source.Client, Path: source.Path, Status: source.Status}
+		for _, candidate := range source.Candidates {
+			item.Candidates = append(item.Candidates, &pb.McpImportCandidateView{Token: candidate.Token, Client: candidate.Client, Name: candidate.Name, Transport: candidate.Transport, Command: candidate.Command, Url: candidate.URL, ArgCount: int32(candidate.ArgCount), EnvNames: candidate.EnvNames, HeaderNames: candidate.HeaderNames, Unsupported: candidate.Unsupported})
+		}
+		response.Sources = append(response.Sources, item)
+	}
+	return response, nil
+}
+
+// ImportMcpCandidate implements Interface. fino:req-fields 1=Token
+func (s skillhubServer) ImportMcpCandidate(ctx context.Context, in *pb.ImportMcpCandidateRequest) (*pb.SaveMcpServerResponse, error) {
+	logs.Ctx(ctx).Debugw("ImportMcpCandidate")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid import_mcp_candidate request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcp == nil {
+		return nil, rpcError(ctx, "ImportMcpCandidate", service.ErrInvalid)
+	}
+	server, err := s.mcp.Import(ctx, in.GetToken())
+	if err != nil {
+		return nil, rpcError(ctx, "ImportMcpCandidate", err)
+	}
+	return &pb.SaveMcpServerResponse{Server: mcpView(server)}, nil
+}
+
+// GetSkillhubMcp implements Interface. fino:req-fields
+func (s skillhubServer) GetSkillhubMcp(ctx context.Context, in *pb.GetSkillhubMcpRequest) (*pb.GetSkillhubMcpResponse, error) {
+	logs.Ctx(ctx).Debugw("GetSkillhubMcp")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid get_skillhub_mcp request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	return &pb.GetSkillhubMcpResponse{Command: s.mcpCommand, Available: s.mcpCommand != "", SyncAvailable: s.mcp.SyncAvailable()}, nil
+}
+
+// PreviewMcpSync implements Interface. fino:req-fields 1=ServerId,2=Clients,3=TakeoverClients
+func (s skillhubServer) PreviewMcpSync(ctx context.Context, in *pb.PreviewMcpSyncRequest) (*pb.PreviewMcpSyncResponse, error) {
+	logs.Ctx(ctx).Debugw("PreviewMcpSync")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid preview_mcp_sync request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcp == nil {
+		return nil, rpcError(ctx, "PreviewMcpSync", service.ErrInvalid)
+	}
+	token, targets, err := s.mcp.PreviewSync(ctx, in.GetServerId(), in.GetClients(), in.GetTakeoverClients())
+	if err != nil {
+		return nil, rpcError(ctx, "PreviewMcpSync", err)
+	}
+	response := &pb.PreviewMcpSyncResponse{Token: token}
+	for _, target := range targets {
+		response.Targets = append(response.Targets, &pb.McpSyncPreviewView{Client: target.Client, Path: target.Path, Status: target.Status, ChangedFields: target.ChangedFields})
+	}
+	return response, nil
+}
+
+// ApplyMcpSync implements Interface. fino:req-fields 1=ServerId,2=Token
+func (s skillhubServer) ApplyMcpSync(ctx context.Context, in *pb.ApplyMcpSyncRequest) (*pb.ApplyMcpSyncResponse, error) {
+	logs.Ctx(ctx).Debugw("ApplyMcpSync")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid apply_mcp_sync request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcp == nil {
+		return nil, rpcError(ctx, "ApplyMcpSync", service.ErrInvalid)
+	}
+	results, err := s.mcp.ApplySync(ctx, in.GetServerId(), in.GetToken())
+	if err != nil {
+		return nil, rpcError(ctx, "ApplyMcpSync", err)
+	}
+	response := &pb.ApplyMcpSyncResponse{}
+	for _, result := range results {
+		response.Results = append(response.Results, &pb.McpSyncResultView{Client: result.Client, Status: result.Status, OperationId: result.OperationID})
+	}
+	return response, nil
+}
+
+// RestoreMcpSync implements Interface. fino:req-fields 1=ServerId,2=Client,3=OperationId
+func (s skillhubServer) RestoreMcpSync(ctx context.Context, in *pb.RestoreMcpSyncRequest) (*pb.RestoreMcpSyncResponse, error) {
+	logs.Ctx(ctx).Debugw("RestoreMcpSync")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid restore_mcp_sync request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcp == nil {
+		return nil, rpcError(ctx, "RestoreMcpSync", service.ErrInvalid)
+	}
+	id, err := s.mcp.RestoreSync(ctx, in.GetServerId(), in.GetClient(), in.GetOperationId())
+	if err != nil {
+		return nil, rpcError(ctx, "RestoreMcpSync", err)
+	}
+	return &pb.RestoreMcpSyncResponse{OperationId: id}, nil
+}
+
+// ListMcpSyncHistory implements Interface. fino:req-fields 1=ServerId,2=BeforeOperationId
+func (s skillhubServer) ListMcpSyncHistory(ctx context.Context, in *pb.ListMcpSyncHistoryRequest) (*pb.ListMcpSyncHistoryResponse, error) {
+	logs.Ctx(ctx).Debugw("ListMcpSyncHistory")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid list_mcp_sync_history request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcp == nil {
+		return nil, rpcError(ctx, "ListMcpSyncHistory", service.ErrInvalid)
+	}
+	items, next, err := s.mcp.SyncHistory(ctx, in.GetServerId(), in.GetBeforeOperationId())
+	if err != nil {
+		return nil, rpcError(ctx, "ListMcpSyncHistory", err)
+	}
+	response := &pb.ListMcpSyncHistoryResponse{NextBeforeOperationId: next}
+	for _, item := range items {
+		response.Operations = append(response.Operations, &pb.McpSyncHistoryView{Client: item.Client, Path: item.Path, Status: item.Status, OperationId: item.OperationID, CreateTime: item.CreateTime, BackupAvailable: item.BackupAvailable, RestoreAvailable: item.RestoreAvailable})
+	}
+	return response, nil
+}
+
+// KeepMcpSyncConflict implements Interface. fino:req-fields 1=ServerId,2=Client,3=OperationId
+func (s skillhubServer) KeepMcpSyncConflict(ctx context.Context, in *pb.KeepMcpSyncConflictRequest) (*core.Null, error) {
+	logs.Ctx(ctx).Debugw("KeepMcpSyncConflict")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid keep_mcp_sync_conflict request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcp == nil {
+		return nil, rpcError(ctx, "KeepMcpSyncConflict", service.ErrInvalid)
+	}
+	if err := s.mcp.KeepSyncConflict(ctx, in.GetServerId(), in.GetClient(), in.GetOperationId()); err != nil {
+		return nil, rpcError(ctx, "KeepMcpSyncConflict", err)
+	}
+	return &core.Null{}, nil
+}
+
+// DeleteMcpSyncBackup implements Interface. fino:req-fields 1=ServerId,2=Client,3=OperationId
+func (s skillhubServer) DeleteMcpSyncBackup(ctx context.Context, in *pb.DeleteMcpSyncBackupRequest) (*core.Null, error) {
+	logs.Ctx(ctx).Debugw("DeleteMcpSyncBackup")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid delete_mcp_sync_backup request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcp == nil {
+		return nil, rpcError(ctx, "DeleteMcpSyncBackup", service.ErrInvalid)
+	}
+	if err := s.mcp.DeleteSyncBackup(ctx, in.GetServerId(), in.GetClient(), in.GetOperationId()); err != nil {
+		return nil, rpcError(ctx, "DeleteMcpSyncBackup", err)
+	}
+	return &core.Null{}, nil
 }

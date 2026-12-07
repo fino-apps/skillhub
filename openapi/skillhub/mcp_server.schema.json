@@ -1,0 +1,42 @@
+{
+  "title": "skillhub.McpServer",
+  "description": "McpServer 保存用户管理的 MCP 服务定义。",
+  "type": "object",
+  "properties": {
+    "argsJson": {
+      "type": "string"
+    },
+    "command": {
+      "type": "string"
+    },
+    "createTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "description": {
+      "type": "string"
+    },
+    "envJson": {
+      "type": "string"
+    },
+    "headersJson": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "transport": {
+      "type": "string"
+    },
+    "updateTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "url": {
+      "type": "string"
+    }
+  }
+}

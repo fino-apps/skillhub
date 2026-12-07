@@ -150,7 +150,7 @@
 :where(.fino-console) .route span {
   grid-row: span 2;
   align-self: center;
-  color: var(--accent);
+  color: var(--accent-strong);
   font-size: 0.78rem;
   font-weight: 800;
 }

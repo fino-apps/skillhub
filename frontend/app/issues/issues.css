@@ -1013,7 +1013,7 @@
   border: 1px solid var(--line);
   border-radius: 5px;
   padding: 8px 10px;
-  background: var(--surface-muted);
+  background: var(--surface-recessed, var(--surface-muted));
   white-space: pre;
 }
 

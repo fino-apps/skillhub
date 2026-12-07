@@ -209,6 +209,58 @@ function queryValue(value: unknown): string {
   return String(value);
 }
 
+export function deleteMcpSyncBackup<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.deleteMcpSyncBackup, payload, options);
+}
+
+export function keepMcpSyncConflict<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.keepMcpSyncConflict, payload, options);
+}
+
+export function listMcpSyncHistory<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.listMcpSyncHistory, payload, options);
+}
+
+export function restoreMcpSync<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.restoreMcpSync, payload, options);
+}
+
+export function previewMcpSync<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.previewMcpSync, payload, options);
+}
+
+export function applyMcpSync<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.applyMcpSync, payload, options);
+}
+
+export function getSkillhubMcp<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.getSkillhubMcp, payload, options);
+}
+
+export function scanMcpClients<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.scanMcpClients, payload, options);
+}
+
+export function importMcpCandidate<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.importMcpCandidate, payload, options);
+}
+
+export function testMcpServer<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.testMcpServer, payload, options);
+}
+
+export function listMcpServers<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.listMcpServers, payload, options);
+}
+
+export function saveMcpServer<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.saveMcpServer, payload, options);
+}
+
+export function deleteMcpServer<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.deleteMcpServer, payload, options);
+}
+
 export function getGitHubUpdateSettings<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.getGitHubUpdateSettings, payload, options);
 }

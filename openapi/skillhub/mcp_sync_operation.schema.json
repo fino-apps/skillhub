@@ -1,0 +1,57 @@
+{
+  "title": "skillhub.McpSyncOperation",
+  "description": "McpSyncOperation 保存单文件同步的崩溃恢复信息，不包含配置明文。",
+  "type": "object",
+  "properties": {
+    "afterDigest": {
+      "type": "string"
+    },
+    "afterMissing": {
+      "type": "boolean"
+    },
+    "backupPath": {
+      "type": "string"
+    },
+    "baselineRecorded": {
+      "type": "boolean"
+    },
+    "beforeDigest": {
+      "type": "string"
+    },
+    "beforeExists": {
+      "type": "boolean"
+    },
+    "createTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "entryDigest": {
+      "type": "string"
+    },
+    "entryName": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "pathKey": {
+      "type": "string"
+    },
+    "previousEntryDigest": {
+      "type": "string"
+    },
+    "serverId": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "targetPath": {
+      "type": "string"
+    },
+    "updateTime": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

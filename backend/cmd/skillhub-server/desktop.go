@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"log"
 	"net"
 	"net/http"
 	"net/url"
@@ -25,10 +26,12 @@ import (
 	skillhttp "github.com/fino-apps/skillhub/backend/internal/skillhub/api/http"
 	"github.com/fino-io/finokit/config"
 	"github.com/fino-io/finokit/config/source/memory"
+	"github.com/fino-io/finokit/db"
 	"github.com/fino-io/finokit/logs"
 	gokitmetrics "github.com/fino-io/gokit/metrics"
 	nserver "github.com/fino-io/gokit/server"
 	"go.opentelemetry.io/otel/trace/noop"
+	gormlogger "gorm.io/gorm/logger"
 )
 
 //go:embed all:desktop-assets
@@ -111,10 +114,11 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 		return err
 	}
 
-	for _, dir := range []string{data, logDir} {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return err
-		}
+	if err := secureDesktopData(data); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(logDir, 0o755); err != nil {
+		return err
 	}
 	if err := configureDesktop(data, logPath); err != nil {
 		return err
@@ -134,6 +138,9 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 	deps, err := newInfra()
 	if err != nil {
 		return err
+	}
+	if provider, ok := deps.DB.(*db.DB); ok {
+		provider.DB.Logger = gormlogger.New(log.New(os.Stderr, "", log.LstdFlags), gormlogger.Config{LogLevel: gormlogger.Warn, ParameterizedQueries: true})
 	}
 	defer func() {
 		err = errors.Join(err, deps.close())

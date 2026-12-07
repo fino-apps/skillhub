@@ -29,6 +29,363 @@
 
 HTTP 状态码与业务错误码分别表达传输状态和业务错误。
 
+## Delete Mcp Sync Backup
+
+### 请求路径
+
+```http
+POST /skillhub/v1/mcp-servers/{server_id}:delete-sync-backup
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `server_id` | `string` |  |  |
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `client` | `string` |  | 否 |  |  |
+| `operationId` | `string` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+对象为空
+
+
+## Keep Mcp Sync Conflict
+
+### 请求路径
+
+```http
+POST /skillhub/v1/mcp-servers/{server_id}:keep-sync-conflict
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `server_id` | `string` |  |  |
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `client` | `string` |  | 否 |  |  |
+| `operationId` | `string` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+对象为空
+
+
+## List Mcp Sync History
+
+### 请求路径
+
+```http
+GET /skillhub/v1/mcp-servers/{server_id}/sync-history
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `server_id` | `string` |  |  |
+
+#### Query 参数
+
+| 参数名 | 参数类型 | 格式类型 | 是否必须 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `beforeOperationId` | `string` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `operations` | `Array<skillhub.v1.McpSyncHistoryView>` |  | 否 |  |  |
+| `nextBeforeOperationId` | `string` |  | 否 |  |  |
+
+
+## Restore Mcp Sync
+
+### 请求路径
+
+```http
+POST /skillhub/v1/mcp-servers/{server_id}:restore-sync
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `server_id` | `string` |  |  |
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `client` | `string` |  | 否 |  |  |
+| `operationId` | `string` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `operationId` | `string` |  | 否 |  |  |
+
+
+## Preview Mcp Sync
+
+### 请求路径
+
+```http
+POST /skillhub/v1/mcp-servers/{server_id}:preview-sync
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `server_id` | `string` |  |  |
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `clients` | `Array<string>` |  | 否 |  |  |
+| `takeoverClients` | `Array<string>` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `token` | `string` |  | 否 |  |  |
+| `targets` | `Array<skillhub.v1.McpSyncPreviewView>` |  | 否 |  |  |
+
+
+## Apply Mcp Sync
+
+### 请求路径
+
+```http
+POST /skillhub/v1/mcp-servers/{server_id}:apply-sync
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `server_id` | `string` |  |  |
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `token` | `string` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `results` | `Array<skillhub.v1.McpSyncResultView>` |  | 否 |  |  |
+
+
+## Get Skillhub Mcp
+
+### 请求路径
+
+```http
+GET /skillhub/v1/mcp-connection
+```
+
+### 请求参数
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `command` | `string` |  | 否 |  |  |
+| `available` | `boolean` |  | 否 |  |  |
+| `syncAvailable` | `boolean` |  | 否 |  |  |
+
+
+## Scan Mcp Clients
+
+### 请求路径
+
+```http
+POST /skillhub/v1/mcp-clients:scan
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `sources` | `Array<skillhub.v1.McpScanSourceView>` |  | 否 |  |  |
+
+
+## Import Mcp Candidate
+
+### 请求路径
+
+```http
+POST /skillhub/v1/mcp-servers:import
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `token` | `string` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `server` | `skillhub.v1.McpServerView` |  | 否 |  |  |
+
+
+## Test Mcp Server
+
+### 请求路径
+
+```http
+POST /skillhub/v1/mcp-servers/{server_id}:test
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `server_id` | `string` |  |  |
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `tools` | `Array<skillhub.v1.McpToolView>` |  | 否 |  |  |
+| `status` | `string` |  | 否 |  |  |
+
+
+## List Mcp Servers
+
+### 请求路径
+
+```http
+GET /skillhub/v1/mcp-servers
+```
+
+### 请求参数
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `servers` | `Array<skillhub.v1.McpServerView>` |  | 否 |  |  |
+
+
+## Save Mcp Server
+
+### 请求路径
+
+```http
+POST /skillhub/v1/mcp-servers:save
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `serverId` | `string` |  | 否 |  |  |
+| `server` | `skillhub.v1.McpServerInput` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `server` | `skillhub.v1.McpServerView` |  | 否 |  |  |
+
+
+## Delete Mcp Server
+
+### 请求路径
+
+```http
+DELETE /skillhub/v1/mcp-servers/{server_id}
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `server_id` | `string` |  |  |
+
+### 返回值
+
+#### 返回对象
+
+对象为空
+
+
 ## Get Git Hub Update Settings
 
 ### 请求路径
@@ -1439,6 +1796,100 @@ POST /skillhub/v1/skills/{skill_id}:merge
 
 
 ## 数据模型
+
+### `skillhub.v1.McpSyncHistoryView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `client` | `string` |  | 否 |  |  |
+| `path` | `string` |  | 否 |  |  |
+| `status` | `string` |  | 否 |  |  |
+| `operationId` | `string` |  | 否 |  |  |
+| `createTime` | `string` |  | 否 |  |  |
+| `backupAvailable` | `boolean` |  | 否 |  |  |
+| `restoreAvailable` | `boolean` |  | 否 |  |  |
+
+### `skillhub.v1.McpSyncPreviewView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `client` | `string` |  | 否 |  |  |
+| `path` | `string` |  | 否 |  |  |
+| `status` | `string` |  | 否 |  |  |
+| `changedFields` | `Array<string>` |  | 否 |  |  |
+
+### `skillhub.v1.McpSyncResultView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `client` | `string` |  | 否 |  |  |
+| `status` | `string` |  | 否 |  |  |
+| `operationId` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.McpScanSourceView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `client` | `string` |  | 否 |  |  |
+| `path` | `string` |  | 否 |  |  |
+| `status` | `string` |  | 否 |  |  |
+| `candidates` | `Array<skillhub.v1.McpImportCandidateView>` |  | 否 |  |  |
+
+### `skillhub.v1.McpImportCandidateView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `token` | `string` |  | 否 |  |  |
+| `client` | `string` |  | 否 |  |  |
+| `name` | `string` |  | 否 |  |  |
+| `transport` | `string` |  | 否 |  |  |
+| `command` | `string` |  | 否 |  |  |
+| `url` | `string` |  | 否 |  |  |
+| `argCount` | `integer` | `Int32` | 否 |  |  |
+| `envNames` | `Array<string>` |  | 否 |  |  |
+| `headerNames` | `Array<string>` |  | 否 |  |  |
+| `unsupported` | `Array<string>` |  | 否 |  |  |
+
+### `skillhub.v1.McpServerView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  |  |
+| `name` | `string` |  | 否 |  |  |
+| `transport` | `string` |  | 否 |  |  |
+| `command` | `string` |  | 否 |  |  |
+| `args` | `Array<string>` |  | 否 |  |  |
+| `url` | `string` |  | 否 |  |  |
+| `envNames` | `Array<string>` |  | 否 |  |  |
+| `headerNames` | `Array<string>` |  | 否 |  |  |
+| `description` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.McpToolView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `name` | `string` |  | 否 |  |  |
+| `description` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.McpServerInput`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `name` | `string` |  | 否 |  |  |
+| `transport` | `string` |  | 否 |  |  |
+| `command` | `string` |  | 否 |  |  |
+| `args` | `Array<string>` |  | 否 |  |  |
+| `url` | `string` |  | 否 |  |  |
+| `env` | `Array<skillhub.v1.McpVariableInput>` |  | 否 |  |  |
+| `headers` | `Array<skillhub.v1.McpVariableInput>` |  | 否 |  |  |
+| `description` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.McpVariableInput`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `name` | `string` |  | 否 |  |  |
+| `value` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.GitHubUpdateView`
 
