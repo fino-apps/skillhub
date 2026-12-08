@@ -16,12 +16,12 @@ type SyncHistory = { server: Server; operations: { client: string; path: string;
 type McpConnection = { enabled: boolean; running: boolean; port: number; token: string; error?: string; codexConfigStatus?: string };
 const codexConfigLabels: Record<string, string> = {
   match: "配置匹配；在新 Codex 会话中使用。",
-  missing: "尚未配置；请复制配置并加入 Codex。",
-  mismatch: "配置不匹配；请检查地址和令牌。",
+  missing: "尚未配置；请复制配置并加入上述文件。",
+  mismatch: "配置不匹配；请用复制的配置更新同名条目。",
   invalid: "配置格式无效；请检查 Codex 配置文件。",
   unreadable: "无法读取配置；请检查文件路径和权限。",
   unsupported: "配置包含无法检查的设置；请手动检查。",
-  unavailable: "当前无法检查 Codex 配置。",
+  unavailable: "无法检查配置；请确认自定义目录使用绝对路径后重试。",
 };
 const syncLabels: Record<string, string> = { add: "新增", update: "更新", remove: "移除已管理配置", unchanged: "无需更改", takeover: "接管并写入", unmanaged: "已有同名配置，尚未接管", modified: "客户端配置已被修改", conflict: "配置归属冲突", unavailable: "路径不可用", unsupported: "格式或字段不支持安全修改", recovery_required: "存在待处理的恢复冲突", backup_full: "备份已达到 500 份，请在同步记录中清理", complete: "操作成功", failed: "操作失败" };
 const syncFields: Record<string, string> = { command: "命令", args: "参数", url: "服务地址", env: "环境变量", headers: "请求头" };
@@ -164,7 +164,7 @@ export default function McpPage() {
       const messages: Record<string, string> = {
         stopped: "服务未运行，请先启用 MCP 服务。",
         unavailable: "当前环境不支持 SkillHub MCP。",
-        authentication_failed: "服务认证失败，请检查服务配置。",
+        authentication_failed: "服务认证失败，请重新测试；仍失败时检查服务配置。",
         timeout: "连接超时，请检查本机服务状态。",
         failed: "连接失败，请检查本机服务状态和端口。",
       };
@@ -254,10 +254,10 @@ export default function McpPage() {
           <div className="mcp-service-header">
             <div className="mcp-service-icon"><Plug size={20} aria-hidden="true" /></div>
             <div className="mcp-service-heading">
-              <div className="mcp-service-title"><h2 id="skillhub-mcp-title">SkillHub MCP</h2>
+              <div className="mcp-service-title"><h2 id="skillhub-mcp-title">1. 启动并测试服务</h2>
                 <span className={`mcp-status${mcpConnection?.running ? " is-running" : ""}`}><span aria-hidden="true" />{mcpConnection ? (mcpConnection.running ? "运行中" : "已停止") : "不可用"}</span>
               </div>
-              <p>让 AI 客户端访问技能库</p>
+              <p>启动 SkillHub MCP，让 Codex 访问技能库。</p>
             </div>
           </div>
           {mcpConnection ? <>
@@ -267,21 +267,27 @@ export default function McpPage() {
               {mcpConnection.error && <p role="alert" className="mcp-error">{mcpConnection.error}</p>}
               <div className="mcp-setting"><div><strong>监听端口</strong><p>更改后需更新客户端配置。</p></div><div className="mcp-connection-row"><label><span className="mcp-control-label">监听端口</span><input type="number" min="1" max="65535" value={mcpPort || ""} onChange={(event) => setMcpPort(Number(event.target.value))} /></label><button type="button" className="secondary" disabled={busy || !Number.isInteger(mcpPort) || mcpPort < 1 || mcpPort > 65535 || mcpPort === mcpConnection.port} onClick={() => void changeMcp(mcpConnection.enabled, mcpPort)}>保存</button></div></div>
               {writeEnabled !== null && <div className="mcp-setting"><div><strong>允许修改技能信息</strong><p>客户端可修改分类、用途和标签，且可能不会逐次询问。</p></div><label><input type="checkbox" checked={writeEnabled} disabled={busy} onChange={(event) => void changeWriteAccess(event.target.checked)} /> <span className="mcp-control-label">允许修改技能信息</span></label></div>}
-              <div className="mcp-setting"><div><strong>服务连接</strong><p role="status">{connectionCheck || "检查本机服务及工具是否可用。"}</p></div><button type="button" className="secondary" disabled={busy} onClick={() => void checkConnection()}>测试连接</button></div>
+              <div className="mcp-setting"><div><strong>服务连接</strong><p role="status">{connectionCheck || "检查本机服务及工具是否可用。"}</p></div><button type="button" className="secondary" disabled={busy} onClick={() => void checkConnection()}>测试服务</button></div>
             </div>
           </> : <p className="skillhub-hint">无法读取 MCP 服务状态。</p>}
         </section>
         <aside className="mcp-connect-guide" aria-labelledby="mcp-codex-title">
-          <div className="mcp-guide-heading"><div><h2 id="mcp-codex-title">连接 Codex</h2><p>将技能库添加到 Codex</p></div></div>
-          <label>Codex 配置目录（留空使用 ~/.codex）<input type="text" value={codexDirectory} placeholder="请输入绝对路径" disabled={busy} onChange={(event) => setCodexDirectory(event.target.value)} /></label>
-          <p>检查文件：<code>{checkedDirectory ? `${checkedDirectory}/config.toml` : "~/.codex/config.toml"}</code></p>
-          <div className="mcp-config-status"><span>配置状态</span><p role="status">{codexDirectory.trim() !== checkedDirectory ? "目录已更改，请刷新状态。" : codexConfigLabels[mcpConnection?.codexConfigStatus ?? "unavailable"] ?? codexConfigLabels.unavailable}</p><button type="button" className="mcp-refresh" disabled={busy} aria-busy={refreshingCodex} onClick={() => void checkCodexConfig()}><RefreshCw key={refreshCount} className={`${refreshCount ? "is-rotating" : ""}${refreshingCodex ? " is-loading" : ""}`} size={14} aria-hidden="true" />{refreshingCodex ? "刷新中…" : "刷新状态"}</button></div>
+          <div className="mcp-guide-heading"><div><h2 id="mcp-codex-title">2. 配置 Codex</h2><p>将配置添加到 Codex 配置文件。</p></div></div>
           <div className="mcp-guide-steps">
-            <p>复制配置并加入 Codex 配置文件。已有同名配置时，请更新原配置。</p>
-            <p>然后在新 Codex 会话中搜索技能。自定义目录请填写绝对路径。</p>
+            <label className="mcp-directory">配置目录（留空使用 ~/.codex）<input type="text" value={codexDirectory} placeholder="自定义目录请填写绝对路径" disabled={busy} onChange={(event) => setCodexDirectory(event.target.value)} /></label>
+            <p>检查文件：<code>{checkedDirectory ? `${checkedDirectory}/config.toml` : "~/.codex/config.toml"}</code></p>
+            <div className="mcp-config-status"><span>配置状态</span><p role="status">{codexDirectory.trim() !== checkedDirectory ? "目录已更改，请刷新状态。" : codexConfigLabels[mcpConnection?.codexConfigStatus ?? "unavailable"] ?? codexConfigLabels.unavailable}</p><button type="button" className="mcp-refresh" disabled={busy} aria-busy={refreshingCodex} onClick={() => void checkCodexConfig()}><RefreshCw key={refreshCount} className={`${refreshCount ? "is-rotating" : ""}${refreshingCodex ? " is-loading" : ""}`} size={14} aria-hidden="true" />{refreshingCodex ? "刷新中…" : "刷新状态"}</button></div>
+            <p>复制配置并加入上述文件。已有同名配置时，请更新原条目。</p>
+            {mcpConnection && <button type="button" className="mcp-copy-button" disabled={!mcpConnection.token} onClick={() => void copyConfig("Codex", `[mcp_servers.skillhub]\nurl = "http://127.0.0.1:${mcpConnection.port}/mcp"\nhttp_headers = { Authorization = "Bearer ${mcpConnection.token}" }`)}>{copied === "Codex" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}{copied === "Codex" ? "已复制" : "复制 Codex 配置"}</button>}
+            <p className="mcp-guide-note">配置含访问令牌，请妥善保存。</p>
           </div>
-          {mcpConnection && <button type="button" className="mcp-copy-button" disabled={!mcpConnection.token} onClick={() => void copyConfig("Codex", `[mcp_servers.skillhub]\nurl = "http://127.0.0.1:${mcpConnection.port}/mcp"\nhttp_headers = { Authorization = "Bearer ${mcpConnection.token}" }`)}>{copied === "Codex" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}{copied === "Codex" ? "已复制" : "复制 Codex 配置"}</button>}
-          <p className="mcp-guide-note">配置含访问令牌，请妥善保存。配置匹配不代表客户端已连接。</p>
+          <div className="mcp-verify-step">
+            <h3>3. 验证实际调用</h3>
+            <p>打开新 Codex 会话，发送以下内容。确认 Codex 调用了 SkillHub 的搜索工具并返回结果，即可确认接入。</p>
+            <code>使用 SkillHub 搜索代码审查相关技能</code>
+            <button type="button" className="secondary mcp-copy-button" onClick={() => void copyConfig("验证语句", "使用 SkillHub 搜索代码审查相关技能")}>{copied === "验证语句" ? "已复制" : "复制验证语句"}</button>
+            <p>如果没有发现工具，请检查 Codex 使用的配置目录，并重新打开会话。配置匹配和服务测试不能证明 Codex 已连接。</p>
+          </div>
         </aside>
       </div>
     </div>
