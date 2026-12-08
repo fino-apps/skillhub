@@ -47,6 +47,10 @@ service SkillhubService {
     option (google.api.http) = {get: "/skillhub/v1/mcp-connection"};
   }
 
+  rpc SetSkillhubMcp(SetSkillhubMcpRequest) returns (GetSkillhubMcpResponse) {
+    option (google.api.http) = {put: "/skillhub/v1/mcp-connection" body: "*"};
+  }
+
   rpc ScanMcpClients(ScanMcpClientsRequest) returns (ScanMcpClientsResponse) {
     option (google.api.http) = {post: "/skillhub/v1/mcp-clients:scan" body: "*"};
   }
@@ -1023,10 +1027,14 @@ message ImportMcpCandidateRequest { string token = 1; }
 
 message GetSkillhubMcpRequest {}
 message GetSkillhubMcpResponse {
-  string command = 1;
-  bool available = 2;
+  bool enabled = 1;
+  int32 port = 2;
   bool sync_available = 3;
+  bool running = 4;
+  string token = 5;
+  string error = 6;
 }
+message SetSkillhubMcpRequest { bool enabled = 1; int32 port = 2; }
 
 message PreviewMcpSyncRequest {
   string server_id = 1;

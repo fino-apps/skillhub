@@ -48,6 +48,7 @@ func TestBuildServerUpdateLifecycle(t *testing.T) {
 
 func TestMcpServerPersistence(t *testing.T) {
 	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "mcp-settings.json"), []byte("{"), 0600))
 	provider, err := db.NewWithConfig(&db.Config{Driver: db.SqliteDriver, DSN: filepath.Join(dir, "library.db")})
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, provider.Close()) })
@@ -58,6 +59,9 @@ func TestMcpServerPersistence(t *testing.T) {
 	server, closeLibrary, err := buildServer(context.Background(), infra{DB: provider, Pagination: codec}, paths, func(context.Context) (string, error) { return "", nil })
 	require.NoError(t, err)
 	defer closeLibrary()
+	connection, err := server.GetSkillhubMcp(context.Background(), &pb.GetSkillhubMcpRequest{})
+	require.NoError(t, err)
+	require.Contains(t, connection.Error, "MCP 配置不可用")
 	secret := "private-value"
 	created, err := server.SaveMcpServer(context.Background(), &pb.SaveMcpServerRequest{Server: &pb.McpServerInput{Name: "test", Transport: "stdio", Command: "npx", Args: []string{"tool"}, Env: []*pb.McpVariableInput{{Name: "TOKEN", Value: &secret}}}})
 	require.NoError(t, err)
@@ -74,18 +78,6 @@ func TestMcpServerPersistence(t *testing.T) {
 	require.Equal(t, "test", listed.Servers[0].Name)
 	_, err = server.DeleteMcpServer(context.Background(), &pb.DeleteMcpServerRequest{ServerId: created.Server.Id})
 	require.NoError(t, err)
-}
-
-func TestDesktopMcpCommand(t *testing.T) {
-	root := filepath.Join(t.TempDir(), "Skill Hub.app", "Contents")
-	executable := filepath.Join(root, "MacOS", "skillhub")
-	helper := filepath.Join(root, "Resources", "skillhub-mcp")
-	require.Empty(t, desktopMcpCommand(executable))
-	require.NoError(t, os.MkdirAll(filepath.Dir(helper), 0700))
-	require.NoError(t, os.WriteFile(helper, []byte("test"), 0600))
-	require.Empty(t, desktopMcpCommand(executable))
-	require.NoError(t, os.Chmod(helper, 0700))
-	require.Equal(t, helper, desktopMcpCommand(executable))
 }
 
 func TestMcpDeleteReleasesOwnershipAndRejectsStaleSync(t *testing.T) {

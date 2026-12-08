@@ -9,10 +9,12 @@ import (
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/mcpserver"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/safecount"
 	"github.com/fino-apps/skillhub/backend/pkg/errcode"
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 	"github.com/fino-io/core/go/fino/core"
+	"github.com/fino-io/finokit/errorx"
 	"github.com/fino-io/finokit/logs"
 	"google.golang.org/genproto/googleapis/api/httpbody"
 )
@@ -20,7 +22,7 @@ import (
 type ServiceDeps struct {
 	Library    *service.Library
 	Mcp        *service.McpManager
-	McpCommand string
+	McpRuntime *mcpserver.Runtime
 }
 
 type skillhubServer struct {
@@ -28,14 +30,14 @@ type skillhubServer struct {
 
 	library    *service.Library
 	mcp        *service.McpManager
-	mcpCommand string
+	mcpRuntime *mcpserver.Runtime
 }
 
 func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
 	return skillhubServer{
 		library:    deps.Library,
 		mcp:        deps.Mcp,
-		mcpCommand: deps.McpCommand,
+		mcpRuntime: deps.McpRuntime,
 	}
 }
 
@@ -1373,7 +1375,14 @@ func (s skillhubServer) GetSkillhubMcp(ctx context.Context, in *pb.GetSkillhubMc
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	return &pb.GetSkillhubMcpResponse{Command: s.mcpCommand, Available: s.mcpCommand != "", SyncAvailable: s.mcp.SyncAvailable()}, nil
+	if s.mcpRuntime == nil {
+		return &pb.GetSkillhubMcpResponse{SyncAvailable: s.mcp.SyncAvailable()}, nil
+	}
+	return s.mcpStatus(s.mcpRuntime.Status()), nil
+}
+
+func (s skillhubServer) mcpStatus(status mcpserver.Status) *pb.GetSkillhubMcpResponse {
+	return &pb.GetSkillhubMcpResponse{Enabled: status.Enabled, Port: int32(status.Port), Running: status.Running, Token: status.Token, Error: status.Error, SyncAvailable: s.mcp.SyncAvailable()}
 }
 
 // PreviewMcpSync implements Interface. fino:req-fields 1=ServerId,2=Clients,3=TakeoverClients,4=Remove
@@ -1527,4 +1536,16 @@ func (s skillhubServer) SetMcpAccess(ctx context.Context, in *pb.SetMcpAccessReq
 		return nil, rpcError(ctx, "SetMcpAccess", err)
 	}
 	return &pb.McpAccessResponse{MetadataWriteEnabled: in.GetMetadataWriteEnabled()}, nil
+}
+
+// SetSkillhubMcp implements Interface. fino:req-fields 1=Enabled,2=Port
+func (s skillhubServer) SetSkillhubMcp(ctx context.Context, in *pb.SetSkillhubMcpRequest) (*pb.GetSkillhubMcpResponse, error) {
+	if in == nil || s.mcpRuntime == nil {
+		return nil, rpcError(ctx, "SetSkillhubMcp", service.ErrInvalid)
+	}
+	status, err := s.mcpRuntime.Update(in.GetEnabled(), int(in.GetPort()))
+	if err != nil {
+		return nil, errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(err.Error()))
+	}
+	return s.mcpStatus(status), nil
 }

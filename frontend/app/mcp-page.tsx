@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { applyMcpSync, deleteMcpServer, deleteMcpSyncBackup, getMcpAccess, getSkillhubMcp, importMcpCandidate, keepMcpSyncConflict, listMcpServers, listMcpSyncHistory, previewMcpSync, restoreMcpSync, saveMcpServer, scanMcpClients, setMcpAccess, testMcpServer } from "@/generated/api-client";
+import { applyMcpSync, deleteMcpServer, deleteMcpSyncBackup, getMcpAccess, getSkillhubMcp, importMcpCandidate, keepMcpSyncConflict, listMcpServers, listMcpSyncHistory, previewMcpSync, restoreMcpSync, saveMcpServer, scanMcpClients, setMcpAccess, setSkillhubMcp, testMcpServer } from "@/generated/api-client";
 import { message } from "./library-api";
 
 type Server = { id: string; name: string; transport: string; command?: string; args?: string[]; url?: string; description?: string; envNames?: string[]; headerNames?: string[] };
@@ -25,7 +25,8 @@ export default function McpPage() {
   const [notice, setNotice] = useState("");
   const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [sources, setSources] = useState<Source[] | null>(null);
-  const [skillhubCommand, setSkillhubCommand] = useState("");
+  const [mcpConnection, setMcpConnection] = useState<{ enabled: boolean; running: boolean; port: number; token: string; error?: string } | null>(null);
+  const [mcpPort, setMcpPort] = useState(31201);
   const [copied, setCopied] = useState("");
   const [syncPlan, setSyncPlan] = useState<SyncPlan | null>(null);
   const [syncClients, setSyncClients] = useState<string[]>(["codex", "claude", "cursor"]);
@@ -46,8 +47,8 @@ export default function McpPage() {
   useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]);
   useEffect(() => {
     const controller = new AbortController();
-    void getSkillhubMcp<{ command?: string; available?: boolean; syncAvailable?: boolean }>({}, { signal: controller.signal }).then((result) => {
-      if (!controller.signal.aborted) { if (result.available) setSkillhubCommand(result.command ?? ""); setSyncAvailable(!!result.syncAvailable); }
+    void getSkillhubMcp<{ enabled?: boolean; running?: boolean; port?: number; token?: string; error?: string; syncAvailable?: boolean }>({}, { signal: controller.signal }).then((result) => {
+      if (!controller.signal.aborted) { if (result.port) { setMcpConnection({ enabled: !!result.enabled, running: !!result.running, port: result.port, token: result.token ?? "", error: result.error }); setMcpPort(result.port); } setSyncAvailable(!!result.syncAvailable); }
     }).catch(() => {});
     return () => controller.abort();
   }, []);
@@ -105,6 +106,15 @@ export default function McpPage() {
   async function copyConfig(name: string, value: string) {
     try { await navigator.clipboard.writeText(value); setCopied(name); }
     catch { setError("复制失败，请手动选择配置内容。"); }
+  }
+  async function changeMcp(enabled: boolean) {
+    if (busy) return;
+    setBusy(true); setError("");
+    try {
+      const result = await setSkillhubMcp<{ enabled?: boolean; running?: boolean; port?: number; token?: string; error?: string }>({ enabled, port: mcpPort });
+      setMcpConnection({ enabled: !!result.enabled, running: !!result.running, port: result.port ?? mcpPort, token: result.token ?? "", error: result.error });
+    } catch (err) { setError(message(err)); }
+    finally { setBusy(false); }
   }
   async function changeWriteAccess(enabled: boolean) {
     if (busy || (enabled && !window.confirm("允许 MCP 客户端修改技能的分类、用途和标签？客户端可能不会逐次询问。"))) return;
@@ -178,9 +188,16 @@ export default function McpPage() {
     <div className="skillhub-heading"><h1>MCP 服务</h1><div className="library-actions"><button type="button" className="secondary" disabled={busy} onClick={() => void scan()}>从客户端导入</button><button type="button" onClick={() => { setDraft(emptyDraft()); setError(""); }}>添加服务</button></div></div>
     <p className="skillhub-hint">保存本机 MCP 服务配置，或主动测试连接。{!syncAvailable && "客户端自动同步正在验证，暂未启用。"}</p>
     <section className="mcp-test-result" aria-labelledby="skillhub-mcp-title"><h2 id="skillhub-mcp-title">让 AI 使用技能库</h2>
-      {skillhubCommand ? <><p>将配置合并到 Codex 的 <code>config.toml</code>（默认 <code>~/.codex/config.toml</code>，设置了 <code>CODEX_HOME</code> 时使用该目录）、Claude Code 的 <code>~/.claude.json</code> 或 Cursor 的 <code>~/.cursor/mcp.json</code> 后重启或重新连接，不要覆盖已有配置。默认提供读取权限，可按需开启元数据写入；移动或重新安装应用后需要更新路径。</p>
-        {[["Codex", `[mcp_servers.skillhub]\ncommand = ${JSON.stringify(skillhubCommand)}`], ["Claude Code / Cursor", JSON.stringify({ mcpServers: { skillhub: { command: skillhubCommand } } }, null, 2)]].map(([name, value]) => <div key={name}><h3>{name}</h3><pre className="mcp-config">{value}</pre><button type="button" className="secondary" onClick={() => void copyConfig(name, value)}>{copied === name ? "已复制" : "复制配置"}</button></div>)}
-      </> : <p>当前构建未包含 MCP 可执行程序，请使用桌面发行版。</p>}
+      {mcpConnection ? <>
+        <label><input type="checkbox" checked={mcpConnection.enabled} disabled={busy} onChange={(event) => void changeMcp(event.target.checked)} /> 启用 MCP 服务</label>
+        <span> {mcpConnection.running ? "运行中" : "已停止"}</span>
+        {mcpConnection.error && <p role="alert">{mcpConnection.error}</p>}
+        <div><label>端口 <input type="number" min="1" max="65535" value={mcpPort} onChange={(event) => setMcpPort(Number(event.target.value))} /></label> <button type="button" disabled={busy || mcpPort === mcpConnection.port} onClick={() => void changeMcp(mcpConnection.enabled)}>保存</button></div>
+        <p>SkillHub 关闭后服务停止。端口更改后需更新客户端配置。</p>
+        <p>地址：<code>http://127.0.0.1:{mcpConnection.port}/mcp</code></p>
+        <button type="button" className="secondary" disabled={!mcpConnection.token} onClick={() => void copyConfig("Codex", `[mcp_servers.skillhub]\nurl = "http://127.0.0.1:${mcpConnection.port}/mcp"\nhttp_headers = { Authorization = "Bearer ${mcpConnection.token}" }`)}>{copied === "Codex" ? "已复制" : "复制 Codex 配置"}</button>
+        <p>配置包含访问令牌，请妥善保存。</p>
+      </> : <p>内置 MCP 服务仅在桌面版可用。</p>}
       {writeEnabled !== null && <div><label><input type="checkbox" checked={writeEnabled} disabled={busy} onChange={(event) => void changeWriteAccess(event.target.checked)} /> 允许 MCP 修改技能分类、用途和标签</label><p>默认只读。开启后客户端可能直接应用修改；关闭后新请求将被拒绝。</p></div>}
     </section>
     {error && <p role="alert" className="mcp-error">{error}</p>}

@@ -273,6 +273,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.GetSkillhubMcpResponse'
+    put:
+      operationId: SetSkillhubMcp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.SetSkillhubMcpRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetSkillhubMcpResponse'
   /skillhub/v1/mcp-servers:
     get:
       operationId: ListMcpServers
@@ -1692,12 +1707,19 @@ components:
       title: skillhub.v1.GetSkillhubMcpResponse
       type: object
       properties:
-        available:
+        enabled:
           type: boolean
-        command:
+        error:
           type: string
+        port:
+          type: integer
+          format: int32
+        running:
+          type: boolean
         syncAvailable:
           type: boolean
+        token:
+          type: string
     skillhub.v1.GetVersionContentRequest:
       title: skillhub.v1.GetVersionContentRequest
       type: object
@@ -2626,6 +2648,15 @@ components:
       properties:
         metadataWriteEnabled:
           type: boolean
+    skillhub.v1.SetSkillhubMcpRequest:
+      title: skillhub.v1.SetSkillhubMcpRequest
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        port:
+          type: integer
+          format: int32
     skillhub.v1.SetWorkspaceLinkRequest:
       title: skillhub.v1.SetWorkspaceLinkRequest
       type: object

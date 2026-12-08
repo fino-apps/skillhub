@@ -29,6 +29,7 @@ const (
 	SkillhubService_PreviewMcpSync_FullMethodName           = "/skillhub.v1.SkillhubService/PreviewMcpSync"
 	SkillhubService_ApplyMcpSync_FullMethodName             = "/skillhub.v1.SkillhubService/ApplyMcpSync"
 	SkillhubService_GetSkillhubMcp_FullMethodName           = "/skillhub.v1.SkillhubService/GetSkillhubMcp"
+	SkillhubService_SetSkillhubMcp_FullMethodName           = "/skillhub.v1.SkillhubService/SetSkillhubMcp"
 	SkillhubService_ScanMcpClients_FullMethodName           = "/skillhub.v1.SkillhubService/ScanMcpClients"
 	SkillhubService_ImportMcpCandidate_FullMethodName       = "/skillhub.v1.SkillhubService/ImportMcpCandidate"
 	SkillhubService_TestMcpServer_FullMethodName            = "/skillhub.v1.SkillhubService/TestMcpServer"
@@ -99,6 +100,7 @@ type SkillhubServiceClient interface {
 	PreviewMcpSync(ctx context.Context, in *PreviewMcpSyncRequest, opts ...grpc.CallOption) (*PreviewMcpSyncResponse, error)
 	ApplyMcpSync(ctx context.Context, in *ApplyMcpSyncRequest, opts ...grpc.CallOption) (*ApplyMcpSyncResponse, error)
 	GetSkillhubMcp(ctx context.Context, in *GetSkillhubMcpRequest, opts ...grpc.CallOption) (*GetSkillhubMcpResponse, error)
+	SetSkillhubMcp(ctx context.Context, in *SetSkillhubMcpRequest, opts ...grpc.CallOption) (*GetSkillhubMcpResponse, error)
 	ScanMcpClients(ctx context.Context, in *ScanMcpClientsRequest, opts ...grpc.CallOption) (*ScanMcpClientsResponse, error)
 	ImportMcpCandidate(ctx context.Context, in *ImportMcpCandidateRequest, opts ...grpc.CallOption) (*SaveMcpServerResponse, error)
 	TestMcpServer(ctx context.Context, in *TestMcpServerRequest, opts ...grpc.CallOption) (*TestMcpServerResponse, error)
@@ -239,6 +241,15 @@ func (c *skillhubServiceClient) ApplyMcpSync(ctx context.Context, in *ApplyMcpSy
 func (c *skillhubServiceClient) GetSkillhubMcp(ctx context.Context, in *GetSkillhubMcpRequest, opts ...grpc.CallOption) (*GetSkillhubMcpResponse, error) {
 	out := new(GetSkillhubMcpResponse)
 	err := c.cc.Invoke(ctx, SkillhubService_GetSkillhubMcp_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) SetSkillhubMcp(ctx context.Context, in *SetSkillhubMcpRequest, opts ...grpc.CallOption) (*GetSkillhubMcpResponse, error) {
+	out := new(GetSkillhubMcpResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_SetSkillhubMcp_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -753,6 +764,7 @@ type SkillhubServiceServer interface {
 	PreviewMcpSync(context.Context, *PreviewMcpSyncRequest) (*PreviewMcpSyncResponse, error)
 	ApplyMcpSync(context.Context, *ApplyMcpSyncRequest) (*ApplyMcpSyncResponse, error)
 	GetSkillhubMcp(context.Context, *GetSkillhubMcpRequest) (*GetSkillhubMcpResponse, error)
+	SetSkillhubMcp(context.Context, *SetSkillhubMcpRequest) (*GetSkillhubMcpResponse, error)
 	ScanMcpClients(context.Context, *ScanMcpClientsRequest) (*ScanMcpClientsResponse, error)
 	ImportMcpCandidate(context.Context, *ImportMcpCandidateRequest) (*SaveMcpServerResponse, error)
 	TestMcpServer(context.Context, *TestMcpServerRequest) (*TestMcpServerResponse, error)
@@ -841,6 +853,9 @@ func (UnimplementedSkillhubServiceServer) ApplyMcpSync(context.Context, *ApplyMc
 }
 func (UnimplementedSkillhubServiceServer) GetSkillhubMcp(context.Context, *GetSkillhubMcpRequest) (*GetSkillhubMcpResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetSkillhubMcp not implemented")
+}
+func (UnimplementedSkillhubServiceServer) SetSkillhubMcp(context.Context, *SetSkillhubMcpRequest) (*GetSkillhubMcpResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetSkillhubMcp not implemented")
 }
 func (UnimplementedSkillhubServiceServer) ScanMcpClients(context.Context, *ScanMcpClientsRequest) (*ScanMcpClientsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ScanMcpClients not implemented")
@@ -1178,6 +1193,24 @@ func _SkillhubService_GetSkillhubMcp_Handler(srv interface{}, ctx context.Contex
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SkillhubServiceServer).GetSkillhubMcp(ctx, req.(*GetSkillhubMcpRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_SetSkillhubMcp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetSkillhubMcpRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).SetSkillhubMcp(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_SetSkillhubMcp_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).SetSkillhubMcp(ctx, req.(*SetSkillhubMcpRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -2214,6 +2247,10 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetSkillhubMcp",
 			Handler:    _SkillhubService_GetSkillhubMcp_Handler,
+		},
+		{
+			MethodName: "SetSkillhubMcp",
+			Handler:    _SkillhubService_SetSkillhubMcp_Handler,
 		},
 		{
 			MethodName: "ScanMcpClients",

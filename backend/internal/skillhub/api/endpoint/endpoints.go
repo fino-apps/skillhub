@@ -43,6 +43,7 @@ type Endpoints struct {
 	PreviewMcpSyncEndpoint           endpoint.Endpoint
 	ApplyMcpSyncEndpoint             endpoint.Endpoint
 	GetSkillhubMcpEndpoint           endpoint.Endpoint
+	SetSkillhubMcpEndpoint           endpoint.Endpoint
 	ScanMcpClientsEndpoint           endpoint.Endpoint
 	ImportMcpCandidateEndpoint       endpoint.Endpoint
 	TestMcpServerEndpoint            endpoint.Endpoint
@@ -112,6 +113,7 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		PreviewMcpSyncEndpoint:           MakePreviewMcpSyncEndpoint(service),
 		ApplyMcpSyncEndpoint:             MakeApplyMcpSyncEndpoint(service),
 		GetSkillhubMcpEndpoint:           MakeGetSkillhubMcpEndpoint(service),
+		SetSkillhubMcpEndpoint:           MakeSetSkillhubMcpEndpoint(service),
 		ScanMcpClientsEndpoint:           MakeScanMcpClientsEndpoint(service),
 		ImportMcpCandidateEndpoint:       MakeImportMcpCandidateEndpoint(service),
 		TestMcpServerEndpoint:            MakeTestMcpServerEndpoint(service),
@@ -318,6 +320,23 @@ func MakeGetSkillhubMcpEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 			return nil, fmt.Errorf("unexpected GetSkillhubMcp request type %T", request)
 		}
 		v, err := s.GetSkillhubMcp(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeSetSkillhubMcpEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint SetSkillhubMcp")
+		}
+		req, ok := request.(*pb.SetSkillhubMcpRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected SetSkillhubMcp request type %T", request)
+		}
+		v, err := s.SetSkillhubMcp(ctx, req)
 		if err != nil {
 			return nil, err
 		}
@@ -1274,6 +1293,7 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.PreviewMcpSyncEndpoint = middleware(e.PreviewMcpSyncEndpoint)
 	e.ApplyMcpSyncEndpoint = middleware(e.ApplyMcpSyncEndpoint)
 	e.GetSkillhubMcpEndpoint = middleware(e.GetSkillhubMcpEndpoint)
+	e.SetSkillhubMcpEndpoint = middleware(e.SetSkillhubMcpEndpoint)
 	e.ScanMcpClientsEndpoint = middleware(e.ScanMcpClientsEndpoint)
 	e.ImportMcpCandidateEndpoint = middleware(e.ImportMcpCandidateEndpoint)
 	e.TestMcpServerEndpoint = middleware(e.TestMcpServerEndpoint)
@@ -1348,6 +1368,7 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.PreviewMcpSyncEndpoint = middleware("PreviewMcpSync", e.PreviewMcpSyncEndpoint)
 	e.ApplyMcpSyncEndpoint = middleware("ApplyMcpSync", e.ApplyMcpSyncEndpoint)
 	e.GetSkillhubMcpEndpoint = middleware("GetSkillhubMcp", e.GetSkillhubMcpEndpoint)
+	e.SetSkillhubMcpEndpoint = middleware("SetSkillhubMcp", e.SetSkillhubMcpEndpoint)
 	e.ScanMcpClientsEndpoint = middleware("ScanMcpClients", e.ScanMcpClientsEndpoint)
 	e.ImportMcpCandidateEndpoint = middleware("ImportMcpCandidate", e.ImportMcpCandidateEndpoint)
 	e.TestMcpServerEndpoint = middleware("TestMcpServer", e.TestMcpServerEndpoint)

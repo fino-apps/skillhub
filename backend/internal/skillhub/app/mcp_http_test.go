@@ -19,7 +19,6 @@ import (
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/mcpconfig"
 	infrarepo "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/dao"
-	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 	"github.com/fino-io/finokit/db"
 	"github.com/fino-io/finokit/pagination"
 	nhttp "github.com/fino-io/gokit/transport/http"
@@ -223,17 +222,6 @@ func TestMcpHTTPScanImport(t *testing.T) {
 	response = httptest.NewRecorder()
 	router.ServeHTTP(response, httptest.NewRequest(http.MethodPost, "/skillhub/v1/mcp-servers:import", strings.NewReader(`{"token":"`+token+`"}`)))
 	require.NotEqual(t, http.StatusOK, response.Code)
-}
-
-func TestSkillhubMcpConnection(t *testing.T) {
-	server := NewService(ServiceDeps{McpCommand: "/Applications/Skill Hub.app/Contents/Resources/skillhub-mcp"})
-	response, err := server.GetSkillhubMcp(context.Background(), &pb.GetSkillhubMcpRequest{})
-	require.NoError(t, err)
-	require.True(t, response.Available)
-	require.Equal(t, "/Applications/Skill Hub.app/Contents/Resources/skillhub-mcp", response.Command)
-	without, err := NewService(ServiceDeps{}).GetSkillhubMcp(context.Background(), &pb.GetSkillhubMcpRequest{})
-	require.NoError(t, err)
-	require.False(t, without.Available)
 }
 
 func TestMcpAccessHTTP(t *testing.T) {

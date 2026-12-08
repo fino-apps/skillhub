@@ -15,22 +15,12 @@ VITE_SKILLHUB_DESKTOP=true VITE_DESKTOP_DIRECTORY_PICKER=true VITE_API_BASE='' \
 export GOTOOLCHAIN=go1.27.4 CGO_ENABLED=1 MACOSX_DEPLOYMENT_TARGET=13.0
 export GOFLAGS=-tags=skillhub_desktop
 
-helper_dir="backend/resources/darwin-$arch"
-helper="$helper_dir/skillhub-mcp"
-mkdir -p "$helper_dir"
-if [ -e "$helper" ]; then
-  echo "Refusing to overwrite existing $helper" >&2
-  exit 1
-fi
 tools_dir=''
 cleanup() {
-  rm -f "$helper"
-  rmdir "$helper_dir" 2>/dev/null || true
   if [ -n "$tools_dir" ]; then rm -rf "$tools_dir"; fi
 }
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
-GOOS=darwin GOARCH="$arch" go -C backend build -o "resources/darwin-$arch/skillhub-mcp" ./cmd/skillhub-mcp
 
 # Ventura needs plain ditto and MyGo's hdiutil conversion fallback.
 if LC_ALL=C /usr/bin/ditto --noclone 2>&1 | grep -q 'unrecognized option'; then

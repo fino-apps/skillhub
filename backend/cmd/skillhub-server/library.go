@@ -11,6 +11,7 @@ import (
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/mcpconfig"
 	infrarepo "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/dao"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/mcpserver"
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 )
 
@@ -37,7 +38,6 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 	})
 
 	var mcp *service.McpManager
-	var mcpCommand string
 	if pickDirectory != nil {
 		home, err := os.UserHomeDir()
 		if err != nil {
@@ -56,8 +56,15 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 				Sources: mcpconfig.Sources(home, codexHome),
 			})
 		}
-		if executable, err := os.Executable(); err == nil {
-			mcpCommand = desktopMcpCommand(executable)
+	}
+	var runtime *mcpserver.Runtime
+	if pickDirectory != nil {
+		libraryApp := app.NewService(app.ServiceDeps{Library: libraryService})
+		var err error
+		runtime, err = mcpserver.NewRuntime(filepath.Join(filepath.Dir(paths.snapshots), "mcp-settings.json"), mcpserver.New(libraryApp, libraryService))
+		if err != nil {
+			libraryService.Close()
+			return nil, nil, err
 		}
 	}
 
@@ -70,19 +77,13 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 	return app.NewService(app.ServiceDeps{
 			Library:    libraryService,
 			Mcp:        mcp,
-			McpCommand: mcpCommand,
+			McpRuntime: runtime,
 		}), func() {
 			cancel()
 			<-done
+			if runtime != nil {
+				runtime.Close()
+			}
 			libraryService.Close()
 		}, nil
-}
-
-func desktopMcpCommand(executable string) string {
-	path := filepath.Clean(filepath.Join(filepath.Dir(executable), "..", "Resources", "skillhub-mcp"))
-	info, err := os.Stat(path)
-	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0111 == 0 {
-		return ""
-	}
-	return path
 }
