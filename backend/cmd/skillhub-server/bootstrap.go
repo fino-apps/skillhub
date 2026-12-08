@@ -4,6 +4,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"net"
 	"os"
 
 	"github.com/fino-apps/skillhub/backend/infra/nacos"
@@ -13,9 +15,18 @@ import (
 	gokitmetrics "github.com/fino-io/gokit/metrics"
 	nserver "github.com/fino-io/gokit/server"
 	"github.com/fino-io/gokit/tracing"
+	"github.com/joho/godotenv"
 )
 
 func loadConfig() (nserver.Config, error) {
+	if err := godotenv.Load(); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nserver.Config{}, err
+	}
+	if _, ok := os.LookupEnv("SERVER_BIND_HOST"); !ok {
+		if err := os.Setenv("SERVER_BIND_HOST", "127.0.0.1"); err != nil {
+			return nserver.Config{}, err
+		}
+	}
 	if err := nacos.LoadServiceConfig("skillhub-server"); err != nil {
 		return nserver.Config{}, err
 	}
@@ -66,7 +77,11 @@ func serve(ctx context.Context, cfg nserver.Config) error {
 		}
 	}()
 
-	localWeb := os.Getenv("SKILLHUB_LOCAL_MCP") == "1"
+	host, _, err := net.SplitHostPort(cfg.HttpAddr)
+	if err != nil {
+		return err
+	}
+	localWeb := host == "127.0.0.1"
 	server, closeLibrary, err := buildServer(ctx, infra, paths, nil, localWeb)
 	if err != nil {
 		return err

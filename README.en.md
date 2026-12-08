@@ -31,6 +31,8 @@ On macOS, the database and snapshots are stored in `~/Library/Application Suppor
 
 The macOS desktop app can save and edit local or remote MCP service definitions, import supported user configurations from Codex, Claude Code and Cursor, and test connections on request. Entries that cannot be represented completely are marked unsupported. Testing a local server starts its configured command; a successful test does not mean another agent is connected. Environment variables and headers may be stored as plaintext in the local database; the interface shows their names without revealing saved values. Skill library backups do not currently include MCP definitions or credentials. Client synchronization is still under development.
 
+For local Web development, run `go run ./cmd/skillhub-server` in `backend/` and `npm run dev` in `frontend/`. The local backend binds loopback HTTP and supports MCP management; gRPC and debug listeners are disabled in this mode. Docker Compose binds to the container network and does not enable local MCP management.
+
 Enable the built-in MCP service in the desktop app, choose a local port, and copy the Codex configuration. The service stops when SkillHub closes; the configuration contains an access token. SkillHub MCP is read-only by default. Explicitly enabling metadata access in the desktop UI permits clients to update skill categories, purposes and tags. Clients may not confirm every change; new writes are rejected after access is revoked. Desktop runtime validation is pending.
 
 skillhub is built with [Fino](https://fino-apps.github.io/), which generates Go services, frontend application scaffolding and deployment configuration from Protobuf contracts.

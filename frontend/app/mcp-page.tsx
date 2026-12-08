@@ -188,7 +188,7 @@ export default function McpPage() {
 
   if (capabilityError) return <main className="skillhub-shell library-shell mcp-shell"><h1>MCP 服务</h1><p role="alert">无法读取 MCP 能力：{capabilityError}</p></main>;
   if (mcpSupport === null) return <main className="skillhub-shell library-shell mcp-shell"><h1>MCP 服务</h1><p>正在读取 MCP 能力…</p></main>;
-  if (!mcpSupport) return <main className="skillhub-shell library-shell mcp-shell"><h1>MCP 服务</h1><p>当前部署未启用 MCP 管理。本机 Web 可设置 SKILLHUB_LOCAL_MCP=1 后重启后端；远程 Web 暂不支持。</p></main>;
+  if (!mcpSupport) return <main className="skillhub-shell library-shell mcp-shell"><h1>MCP 服务</h1><p>当前服务未绑定本机回环地址，MCP 管理暂不可用。远程部署的 MCP 接入尚未支持。</p></main>;
   return <main className="skillhub-shell library-shell mcp-shell">
     <div className="skillhub-heading"><h1>MCP 服务</h1><div className="library-actions"><button type="button" className="secondary" disabled={busy} onClick={() => void scan()}>从客户端导入</button><button type="button" onClick={() => { setDraft(emptyDraft()); setError(""); }}>添加服务</button></div></div>
     <p className="skillhub-hint">保存本机 MCP 服务配置，或主动测试连接。{!syncAvailable && "客户端自动同步正在验证，暂未启用。"}</p>
@@ -202,7 +202,7 @@ export default function McpPage() {
         <p>地址：<code>http://127.0.0.1:{mcpConnection.port}/mcp</code></p>
         <button type="button" className="secondary" disabled={!mcpConnection.token} onClick={() => void copyConfig("Codex", `[mcp_servers.skillhub]\nurl = "http://127.0.0.1:${mcpConnection.port}/mcp"\nhttp_headers = { Authorization = "Bearer ${mcpConnection.token}" }`)}>{copied === "Codex" ? "已复制" : "复制 Codex 配置"}</button>
         <p>配置包含访问令牌，请妥善保存。</p>
-      </> : <p>本机 Web 模式需设置 SKILLHUB_LOCAL_MCP=1 后重新启动后端。</p>}
+      </> : <p>无法读取 MCP 服务状态。</p>}
       {writeEnabled !== null && <div><label><input type="checkbox" checked={writeEnabled} disabled={busy} onChange={(event) => void changeWriteAccess(event.target.checked)} /> 允许 MCP 修改技能分类、用途和标签</label><p>默认只读。开启后客户端可能直接应用修改；关闭后新请求将被拒绝。</p></div>}
     </section>
     {error && <p role="alert" className="mcp-error">{error}</p>}

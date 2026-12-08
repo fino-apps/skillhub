@@ -21,6 +21,7 @@ services:
       - skillhub_data:/app/skillhub-data
     environment:
       TZ: Asia/Shanghai
+      SERVER_BIND_HOST: "0.0.0.0"
       SERVER_HTTP_PORT: "${SERVER_HTTP_PORT}"
       SERVER_GRPC_PORT: "${SERVER_GRPC_PORT}"
       SERVER_DEBUG_PORT: "${SERVER_DEBUG_PORT}"

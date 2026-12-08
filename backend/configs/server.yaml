@@ -3,6 +3,6 @@ server:
   grpcAddr: ":30102"
   debugAddr: ":30103"
 skillhubServer:
-  httpAddr: ":${SERVER_HTTP_PORT}"
-  grpcAddr: ":${SERVER_GRPC_PORT}"
-  debugAddr: ":${SERVER_DEBUG_PORT}"
+  httpAddr: "${SERVER_BIND_HOST}:${SERVER_HTTP_PORT}"
+  grpcAddr: "${SERVER_BIND_HOST}:${SERVER_GRPC_PORT}"
+  debugAddr: "${SERVER_BIND_HOST}:${SERVER_DEBUG_PORT}"
