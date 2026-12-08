@@ -981,6 +981,24 @@ html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block
 @media (prefers-reduced-motion: reduce) { .loading-indicator > svg { animation: none; } }
 
 .mcp-shell .skillhub-hint { color: var(--muted); font-size: 13px; }
+.mcp-connection { max-width: 960px; padding: 20px 0 24px; border-top: 1px solid var(--line); font-size: 14px; }
+.mcp-connection h2, .mcp-list-heading h2 { margin: 0; font-size: 16px; }
+.mcp-connection h2 { margin-bottom: 18px; }
+.mcp-connection p { margin: 8px 0; line-height: 1.5; }
+.mcp-connection-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.mcp-connection-row label, .mcp-write-access label { display: inline-flex; align-items: center; gap: 8px; }
+.mcp-connection-row input[type="number"] { width: 100px; }
+.mcp-status { color: var(--muted); font-size: 13px; }
+.mcp-address { overflow-wrap: anywhere; }
+.mcp-write-access { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.mcp-list-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-top: 12px; padding-top: 20px; border-top: 1px solid var(--line); }
+.mcp-list-heading .github-form { width: min(100%, 280px); }
+.mcp-table-wrap { overflow-x: auto; }
+.mcp-table-wrap table { min-width: 600px; }
+.mcp-table-wrap th:nth-child(1) { width: 24%; }
+.mcp-table-wrap th:nth-child(2) { width: 15%; }
+.mcp-row-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.mcp-row-actions button { white-space: nowrap; }
 .mcp-editor { max-width: 720px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
 .mcp-editor h2 { font-size: 18px; }
 .mcp-variables { display: grid; gap: 8px; min-width: 0; border: 0; padding: 0; }
@@ -992,5 +1010,4 @@ html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block
 .mcp-test-result { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; overflow-wrap: anywhere; }
 .mcp-test-result h2 { font-size: 16px; }
 .mcp-config { max-width: 100%; padding: 10px; overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-muted); font-size: 12px; }
-.mcp-shell td button { margin-bottom: 4px; }
 @media (max-width: 600px) { .mcp-variable { grid-template-columns: minmax(0, 1fr); } }
