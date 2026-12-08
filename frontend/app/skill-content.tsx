@@ -6,7 +6,7 @@ import { getVersionContent, getVersionFile, getWorkspaceSkill } from "@/generate
 import { canPickDirectory, message } from "./library-api";
 import { Loading } from "./loading";
 import SkillCode, { fileLanguage } from "./skill-code";
-import { Failure } from "./skill-ui";
+import { CopyButton, Failure } from "./skill-ui";
 
 type Preview = { text?: string; size?: number; binary?: boolean; tooLarge?: boolean; imageData?: string; imageType?: string };
 type Contents = { description?: string; files?: string[] };
@@ -169,7 +169,10 @@ export default function SkillContent({
     } else if (moveToPreview.current) {
       const target = previewHeading.current ?? reader.current;
       target?.focus({ preventScroll: true });
-      target?.scrollIntoView({ block: "start" });
+      const rect = target?.getBoundingClientRect();
+      if (rect && (rect.top < 0 || rect.top > window.innerHeight * 0.6)) {
+        target?.scrollIntoView({ block: "start" });
+      }
     }
     moveToPreview.current = false;
   }, [preview, error]);
@@ -223,6 +226,15 @@ export default function SkillContent({
               <h2 className="skill-file-title" ref={previewHeading} tabIndex={-1}><code>{path}</code></h2>
               {contents.description && contents.description.trim() !== description.trim() && (
                 <details className="disclosure"><summary>原始描述</summary><p>{contents.description}</p></details>
+              )}
+              {preview && !preview.binary && !preview.tooLarge && markdown && (
+                <CopyButton
+                  value={preview.text ?? ""}
+                  variant="secondary"
+                  withIcon
+                  className="skill-content-copy"
+                  errorMessage="复制失败，请手动选择"
+                />
               )}
             </div>
             <Failure error={error} />

@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import { deleteSkill, deleteVersion, getSkill, listFacets, repairVersion, setDefaultVersion } from "@/generated/api-client";
 import { isDesktop } from "@/lib/config";
+import { formatDocumentTitle } from "./app-layout";
 import ComparePanel, { VersionCompare } from "./compare-panel";
 import { GitHubUpdateAction, type GitHubUpdate } from "./github-update";
 import InstallCommand from "./install-command";
@@ -13,7 +14,7 @@ import SkillContent from "./skill-content";
 import SkillDescription from "./skill-description";
 import SkillMerge, { mergeSummaryText } from "./skill-merge";
 import SkillMetadata from "./skill-metadata";
-import { Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, OverlayStack, SegmentedControl, Tabs, useConfirm, useSkillOperation } from "./skill-ui";
+import { CopyButton, Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, OverlayStack, SegmentedControl, Tabs, useConfirm, useSkillOperation } from "./skill-ui";
 import { shortVersion, versionDigest, versionLabel, type SkillVersion } from "./skill-version";
 import { useDetailTabScroll } from "./use-detail-tab-scroll";
 import { WorkspaceInstall } from "./workspace-install";
@@ -57,6 +58,10 @@ function Detail({ skillId }: { skillId: string }) {
       setParams(next, { replace: true, state: location.state });
     }
   }, [skill, skillId, params, setParams, location.state]);
+
+  useEffect(() => {
+    if (skill?.name) document.title = formatDocumentTitle(skill.name);
+  }, [skill?.name]);
 
   useEffect(() => {
     if (mergeNotice) setNotice(mergeNotice);
@@ -161,14 +166,20 @@ function Detail({ skillId }: { skillId: string }) {
   const repository = skill?.repositoryUrl?.trim() ?? "";
   const versionRepository = view?.upstreamRepository || (view?.commitSha ? repository : "");
   const versionPath = view?.upstreamRepository ? view.upstreamPath : view?.commitSha ? skill?.repositoryPath : "";
+  const commit = view?.upstreamCommit || view?.commitSha || "";
   const showRepository = repository && repository !== url;
   const showVersionSource = versionRepository && (versionRepository !== repository || (versionPath || "") !== (skill?.repositoryPath || ""));
   const hasAdditionalFacts = skill?.contributionProjects?.length || showRepository || skill?.repositoryPath || skill?.localPath
-    || showVersionSource || view?.upstreamCommit || view?.commitSha || skill?.category || skill?.tags?.length || skill?.importKind || skill?.notes || view?.createTime;
+    || showVersionSource || commit || skill?.category || skill?.tags?.length || skill?.importKind || skill?.notes || view?.createTime;
+  const versionsSearch = new URLSearchParams(params);
+  versionsSearch.set("tab", "versions");
 
   const skillInfo = skill && (
-    <aside className={`page-detail-sidebar${hasAdditionalFacts ? "" : " is-primary-only"}`} aria-label="技能信息">
-      <h2>技能信息</h2>
+    <section className={`page-detail-sidebar${hasAdditionalFacts ? "" : " is-primary-only"}`} aria-label="技能信息">
+      <div className="detail-sidebar-heading">
+        <h2>技能信息</h2>
+        <button type="button" className="text-button" onClick={() => setPanel({ kind: "metadata" })}>编辑</button>
+      </div>
       <dl className="detail-facts">
         {view && (
           <>
@@ -218,12 +229,20 @@ function Detail({ skillId }: { skillId: string }) {
             </dd>
           </>
         )}
-        {(view?.upstreamCommit || view?.commitSha) && <><dt>Git Commit</dt><dd><code className="git-commit">{view.upstreamCommit || view.commitSha}</code></dd></>}
+        {commit && (
+          <>
+            <dt>Git Commit</dt>
+            <dd className="detail-inline-value">
+              <code className="git-commit" title={commit}>{commit.length > 12 ? commit.slice(0, 12) : commit}</code>
+              <CopyButton value={commit} label="复制" errorMessage="复制失败，请手动复制" />
+            </dd>
+          </>
+        )}
         {skill.category && <><dt>分类</dt><dd>{skill.category}</dd></>}
         {skill.tags && skill.tags.length > 0 && <><dt>标签</dt><dd className="skill-tag-list">{skill.tags.map((tag) => <span key={tag}>{tag}</span>)}</dd></>}
         {skill.notes && <><dt>备注</dt><dd className="skill-fact-notes">{skill.notes}</dd></>}
       </dl>
-    </aside>
+    </section>
   );
 
   return (
@@ -273,9 +292,13 @@ function Detail({ skillId }: { skillId: string }) {
           {!versionsTab && (
             <div className="detail-compact-meta" aria-label="当前技能信息">
               {view && (
-                <span>
-                  {view.id === skill.defaultVersion?.id ? "默认版本" : "历史版本"}{" "}
-                  <code title={versionDigest(view)}>{shortVersion(view, versions)}</code>
+                <span className="detail-compact-version">
+                  <span className={`badge${view.id === skill.defaultVersion?.id ? " is-ok" : ""}`}>
+                    {view.id === skill.defaultVersion?.id ? "默认版本" : "历史版本"}
+                  </span>
+                  <Link className="version-content-link" to={{ search: versionsSearch.toString() }} state={location.state} title={versionDigest(view)}>
+                    <code>{shortVersion(view, versions)}</code>
+                  </Link>
                 </span>
               )}
               <span>{url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}</span>
@@ -285,7 +308,13 @@ function Detail({ skillId }: { skillId: string }) {
           <Tabs
             label="Skill 详情"
             value={versionsTab ? "versions" : "content"}
-            items={[{ value: "content", label: "内容" }, { value: "versions", label: "版本" }]}
+            items={[
+              { value: "content", label: "内容" },
+              {
+                value: "versions",
+                label: versions.length > 0 ? <>版本<span className="tab-count">{versions.length}</span></> : "版本",
+              },
+            ]}
             onChange={(next) => {
               const toVersions = next === "versions";
               if (toVersions === versionsTab) return;
@@ -356,19 +385,33 @@ function Detail({ skillId }: { skillId: string }) {
                               {version.notes && <p>{version.notes}</p>}
                             </div>
                             <time className="version-time" dateTime={version.createTime}>{versionLabel(version)}</time>
-                            {!isDefault && (
-                              <div className="version-row-actions">
-                                {version.available && skill.defaultVersion?.available && (
-                                  <button type="button" className="text-button" aria-label={`查看默认版本与版本 ${shortVersion(version, versions)} 的差异`} disabled={busy} onClick={() => setPanel({ kind: "version-compare", version })}>
-                                    查看差异
+                            <div className="version-row-actions">
+                              {isDefault ? (
+                                version.available ? (
+                                  <button type="button" className="text-button" disabled={busy} onClick={() => { operation.dismiss(); setPanel({ kind: "export", version }); }}>
+                                    导出
                                   </button>
-                                )}
-                                <Menu label={`版本 ${shortVersion(version, versions)} 更多操作`}>
-                                  {version.available && <button type="button" disabled={busy} onClick={() => makeDefault(version)}>设为默认</button>}
-                                  <button type="button" className="danger-text" disabled={busy} onClick={() => void removeVersion(version)}>删除</button>
-                                </Menu>
-                              </div>
-                            )}
+                                ) : (
+                                  <button type="button" className="text-button" disabled={busy} onClick={() => repair(version)}>
+                                    补齐版本
+                                  </button>
+                                )
+                              ) : (
+                                <>
+                                  {version.available && skill.defaultVersion?.available && (
+                                    <button type="button" className="text-button" aria-label={`查看默认版本与版本 ${shortVersion(version, versions)} 的差异`} disabled={busy} onClick={() => setPanel({ kind: "version-compare", version })}>
+                                      查看差异
+                                    </button>
+                                  )}
+                                  <Menu label={`版本 ${shortVersion(version, versions)} 更多操作`}>
+                                    {version.available && <button type="button" disabled={busy} onClick={() => makeDefault(version)}>设为默认</button>}
+                                    {version.available && <button type="button" disabled={busy} onClick={() => { operation.dismiss(); setPanel({ kind: "export", version }); }}>导出</button>}
+                                    {!version.available && <button type="button" disabled={busy} onClick={() => repair(version)}>补齐版本</button>}
+                                    <button type="button" className="danger-text" disabled={busy} onClick={() => void removeVersion(version)}>删除</button>
+                                  </Menu>
+                                </>
+                              )}
+                            </div>
                           </li>
                         );
                       })}
@@ -377,7 +420,7 @@ function Detail({ skillId }: { skillId: string }) {
                 </section>
               )}
             </div>
-            {versionsTab && skillInfo}
+            {versionsTab && <aside className="detail-aside">{skillInfo}</aside>}
           </div>
 
           {panel?.kind === "metadata" && (

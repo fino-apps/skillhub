@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { getWorkspaceSkill, listUserWorkspaces } from "@/generated/api-client";
+import { formatDocumentTitle } from "./app-layout";
 import { localCandidate, message } from "./library-api";
 import { Loading } from "./loading";
 import SkillContent from "./skill-content";
@@ -31,6 +32,10 @@ export default function WorkspaceSkillDetail() {
   const [retry, setRetry] = useState(0);
   const linkTab = params.get("tab") === "versions";
   const saveTabScroll = useDetailTabScroll(linkTab);
+
+  useEffect(() => {
+    if (skill?.name) document.title = formatDocumentTitle(skill.name);
+  }, [skill?.name]);
 
   useEffect(() => {
     if (workspace && state.selected !== workspace.id) setState((current) => ({ ...current, selected: workspace.id }));
@@ -84,7 +89,7 @@ export default function WorkspaceSkillDetail() {
   const project = workspace?.scope === "project" ? { name: workspace.name, path: workspace.path } : undefined;
   const scope = workspace?.scope === "user" ? "用户级" : "项目级";
   const skillInfo = (
-    <aside className="page-detail-sidebar" aria-label="技能信息">
+    <section className="page-detail-sidebar" aria-label="技能信息">
       <h2>技能信息</h2>
       <dl className="detail-facts">
         <dt className="detail-fact-primary">工作区</dt>
@@ -98,7 +103,7 @@ export default function WorkspaceSkillDetail() {
           </>
         )}
       </dl>
-    </aside>
+    </section>
   );
 
   return (
@@ -147,7 +152,7 @@ export default function WorkspaceSkillDetail() {
                 />
               </div>
             </div>
-            {linkTab && skillInfo}
+            {linkTab && <aside className="detail-aside">{skillInfo}</aside>}
           </div>
           {collecting && <WorkspaceImport project={project} directories={importDirectories} onClose={() => setCollecting(false)} onComplete={() => setRevision((value) => value + 1)} />}
         </>

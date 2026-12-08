@@ -422,6 +422,14 @@
   color: var(--accent-strong);
 }
 
+.tab-count {
+  margin-inline-start: 6px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
 .segmented-control {
   display: flex;
   flex-wrap: wrap;

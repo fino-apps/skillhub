@@ -12,6 +12,10 @@ import { readWorkspaces, storageKey, syncUserWorkspaces, type UserWorkspaceResul
 
 const projectTitle = isDesktop ? "skillhub" : "skillhub | fino";
 
+export function formatDocumentTitle(page?: string) {
+  return page ? `${page} | ${projectTitle}` : projectTitle;
+}
+
 function WorkspaceIcon({ item }: { item: Workspace }) {
   if (item.scope === "project" || item.icon?.startsWith("lucide:")) {
     return <span className="workspace-item-icon"><ProjectIcon icon={item.icon} color={item.iconColor} /></span>;
@@ -73,7 +77,7 @@ export default function AppLayout() {
       : pathname === "/mcp" ? "MCP 服务"
       : pathname === "/discover" ? "发现"
       : pathname.startsWith("/workspace") ? "工作区" : "";
-    document.title = pageTitle ? `${pageTitle} | ${projectTitle}` : projectTitle;
+    document.title = formatDocumentTitle(pageTitle);
   }, [pathname]);
 
   const inLibrary = pathname === "/" || pathname.startsWith("/skills/");

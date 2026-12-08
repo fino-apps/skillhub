@@ -350,7 +350,7 @@ export function Tabs<T extends string>({
   className = "",
 }: {
   label: string;
-  items: readonly { value: T; label: string }[];
+  items: readonly { value: T; label: ReactNode }[];
   value: T;
   onChange: (value: T) => void;
   className?: string;
