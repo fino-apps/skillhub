@@ -81,12 +81,99 @@ RPC 方法体在 `app/app.go` 直接调用领域用例，并负责请求适配�
 - **测试**：按准备、执行和场景切换分段，同一次调用及其断言保持相邻。清晰的表驱动用例可紧凑排列，不机械展开每行数据。
 - **避免机械调整**：搜索或脚本仅用于定位候选，结合完整函数体判断空行和换行；同一错误的特殊分支与通用检查、分页判断与游标更新等相关操作通常相邻。长 SQL、日志键值对和命令参数可按有意义的边界换行；不因行长强拆正则或易读的签名。保留表达式求值顺序、字符串内容和参数顺序。
 
+### 常见正反例
+
+```go
+// Bad：标准库与第三方混排，或按包强行拆成多组
+import (
+	"context"
+	"myproj/internal/book/domain/model"
+
+	"strings"
+
+	"github.com/example/pkg/logs"
+)
+
+// Good：标准库一组，其他依赖（含项目包）合为一组，组内按路径排序
+import (
+	"context"
+	"strings"
+
+	"github.com/example/pkg/logs"
+	"myproj/internal/book/domain/model"
+)
+```
+
+```go
+// Bad：多字段字面量挤在一行；不同校验粘连；调用与错误检查被空行拆开
+func (s *bookService) Create(ctx context.Context, in CreateInput) (*model.Book, error) {
+	if in.Title == "" {
+		return nil, ErrTitleRequired
+	}
+	if in.AuthorID == "" {
+		return nil, ErrAuthorRequired
+	}
+	book := &model.Book{Title: in.Title, AuthorID: in.AuthorID, Status: model.StatusDraft}
+	saved, err := s.repo.Create(ctx, book)
+
+	if err != nil {
+		return nil, err
+	}
+	return saved, nil
+}
+
+// Good：不同约束的校验留空行；多字段字面量逐字段换行；调用与错误检查相邻；按职责分段
+func (s *bookService) Create(ctx context.Context, in CreateInput) (*model.Book, error) {
+	if in.Title == "" {
+		return nil, ErrTitleRequired
+	}
+
+	if in.AuthorID == "" {
+		return nil, ErrAuthorRequired
+	}
+
+	book := &model.Book{
+		Title:    in.Title,
+		AuthorID: in.AuthorID,
+		Status:   model.StatusDraft,
+	}
+
+	saved, err := s.repo.Create(ctx, book)
+	if err != nil {
+		return nil, err
+	}
+
+	return saved, nil
+}
+```
+
+```go
+// Bad：短且单一职责的函数机械插空行
+func (s *bookService) Count(ctx context.Context, filter model.BookFilter) (int64, error) {
+	total, err := s.repo.Count(ctx, filter)
+	if err != nil {
+		return 0, err
+	}
+
+	return total, nil
+}
+
+// Good：短且单一职责的函数保持紧凑
+func (s *bookService) Count(ctx context.Context, filter model.BookFilter) (int64, error) {
+	total, err := s.repo.Count(ctx, filter)
+	if err != nil {
+		return 0, err
+	}
+	return total, nil
+}
+```
+
 ### 交付前排版复查
 
 1. 实现完成后，查看工作区 diff 和 `git status --short`，列出本次触及的手写 `.go` 文件。纳入未跟踪的新文件、测试和移动的辅助函数。结合文件头与合并标记确认归属，混合文件只整理本次触及的手写部分，保留用户已有修改。
 2. 重新打开这些文件，逐个检查改动的声明和完整函数体。按上面的规则调整 import 分组、职责间空行和多字段字面量的展开。调用与紧随其后的错误检查保持相邻，短函数保持紧凑。RPC 对照下节和项目骨架。只做等价排版，保留行为、签名、注释及 `fino:req-fields` 等标记。
 3. 按文件归属选择格式化方式，项目有指定工具时遵循项目约定。
-   - 整个文件都可格式化时，运行 `gofmt -w`，再用 `gofmt -l` 确认无输出。
+   - 整个文件都可格式化时，运行 `gofmt -w`，再用 `gofmt -l` 确认无输出；如需整理 import，可配合 `goimports` 后按“标准库 + 其他依赖”两组规则复核。
    - 混合文件或含用户已有修改的文件，用 `gofmt -d` 预览，只应用本次范围内的格式差异，再用 `gofmt -d` 确认范围内没有剩余差异。
 
 最后重读 diff 和新增文件，确认职责分段清晰、改动未越界。`gofmt` 不判断职责分段，也不负责建立标准库 import 分组，这两项必须在第 2 步检查。
