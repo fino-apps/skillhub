@@ -45,6 +45,7 @@ export default function McpPage() {
   const [copied, setCopied] = useState("");
   const [codexDirectory, setCodexDirectory] = useState("");
   const [checkedDirectory, setCheckedDirectory] = useState("");
+  const [configCheckError, setConfigCheckError] = useState("");
   const [refreshingCodex, setRefreshingCodex] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [connectionCheck, setConnectionCheck] = useState("");
@@ -138,14 +139,14 @@ export default function McpPage() {
     try {
       const result = await setSkillhubMcp<Partial<McpConnection>>({ enabled, port });
       setMcpConnection({ enabled: !!result.enabled, running: !!result.running, port: result.port ?? port, token: result.token ?? "", error: result.error, codexConfigStatus: result.codexConfigStatus });
-      setCopied(""); setCheckedDirectory("");
+      setCopied(""); setCheckedDirectory(""); setConfigCheckError("");
     } catch (err) { setError(message(err)); }
     finally { setBusy(false); }
   }
   async function checkCodexConfig() {
     if (busy || !mcpConnection) return;
     if (directoryInvalid) return;
-    setBusy(true); setRefreshingCodex(true); setRefreshCount((count) => count + 1); setError("");
+    setBusy(true); setRefreshingCodex(true); setRefreshCount((count) => count + 1); setConfigCheckError("");
     try {
       const result = await getSkillhubMcp<Partial<McpConnection>>({ codexDirectory: codexDirectory.trim() });
       setCheckedDirectory(codexDirectory.trim());
@@ -155,7 +156,7 @@ export default function McpPage() {
         setConnectionCheck("");
       }
       setMcpConnection((current) => current ? { ...current, enabled: !!result.enabled, running: !!result.running, port: result.port ?? current.port, token: result.token ?? "", error: result.error, codexConfigStatus: result.codexConfigStatus } : current);
-    } catch (err) { setError(message(err)); }
+    } catch (err) { setConfigCheckError(`检查失败：${message(err)}。请重试。`); }
     finally { setRefreshingCodex(false); setBusy(false); }
   }
   async function checkConnection() {
@@ -276,19 +277,19 @@ export default function McpPage() {
         <aside className="mcp-connect-guide" aria-labelledby="mcp-codex-title">
           <div className="mcp-guide-heading"><h2 id="mcp-codex-title">2. 配置 Codex</h2></div>
           <div className="mcp-guide-steps">
-            <details className="mcp-directory"><summary>使用自定义配置目录</summary><label>目录绝对路径<input type="text" value={codexDirectory} placeholder="留空使用 ~/.codex" disabled={busy} onChange={(event) => setCodexDirectory(event.target.value)} /></label></details>
+            <details className="mcp-directory"><summary>使用自定义配置目录</summary><label>目录绝对路径<input type="text" value={codexDirectory} placeholder="留空使用 ~/.codex" disabled={busy} onChange={(event) => { setCodexDirectory(event.target.value); setConfigCheckError(""); }} /></label></details>
             <p>检查文件：<code>{checkedDirectory ? `${checkedDirectory}/config.toml` : "~/.codex/config.toml"}</code></p>
-            <div className="mcp-config-status"><span>配置状态</span><p role="status">{directoryInvalid ? "请填写绝对路径。" : codexDirectory.trim() !== checkedDirectory ? "目录已更改，请刷新状态。" : codexConfigLabels[mcpConnection?.codexConfigStatus ?? "unavailable"] ?? codexConfigLabels.unavailable}</p><button type="button" className="mcp-refresh" disabled={busy || directoryInvalid} aria-busy={refreshingCodex} onClick={() => void checkCodexConfig()}><RefreshCw key={refreshCount} className={`${refreshCount ? "is-rotating" : ""}${refreshingCodex ? " is-loading" : ""}`} size={14} aria-hidden="true" />{refreshingCodex ? "刷新中…" : "刷新状态"}</button></div>
+            <div className="mcp-config-status"><span>配置状态</span><p role="status">{directoryInvalid ? "请填写绝对路径。" : configCheckError || (codexDirectory.trim() !== checkedDirectory ? "目录已更改，请刷新状态。" : (mcpConnection?.codexConfigStatus ? codexConfigLabels[mcpConnection.codexConfigStatus] ?? codexConfigLabels.unavailable : "当前服务未提供配置检查，请更新并重启 SkillHub。"))}</p><button type="button" className="mcp-refresh" disabled={busy || directoryInvalid} aria-busy={refreshingCodex} onClick={() => void checkCodexConfig()}><RefreshCw key={refreshCount} className={`${refreshCount ? "is-rotating" : ""}${refreshingCodex ? " is-loading" : ""}`} size={14} aria-hidden="true" />{refreshingCodex ? "刷新中…" : "刷新状态"}</button></div>
             <p>复制配置并加入上述文件。已有同名配置时，请更新原条目。</p>
             {mcpConnection && <button type="button" className="mcp-copy-button" disabled={!mcpConnection.token || codexDirectory.trim() !== checkedDirectory} onClick={() => void copyConfig("Codex", `[mcp_servers.skillhub]\nurl = "http://127.0.0.1:${mcpConnection.port}/mcp"\nhttp_headers = { Authorization = "Bearer ${mcpConnection.token}" }`)}>{copied === "Codex" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}{copied === "Codex" ? "已复制" : "复制 Codex 配置"}</button>}
             <p className="mcp-guide-note">配置含访问令牌，请妥善保存。</p>
           </div>
           <div className="mcp-verify-step">
             <h3>3. 验证实际调用</h3>
-            <p>打开新 Codex 会话，发送以下内容。确认 Codex 调用了 SkillHub 的搜索工具并返回结果，即可确认接入。</p>
+            <p>打开新 Codex 会话，发送以下内容。确认调用了 SkillHub 搜索工具并返回结果。</p>
             <code>使用 SkillHub 搜索代码审查相关技能</code>
             <button type="button" className="secondary mcp-copy-button" onClick={() => void copyConfig("验证语句", "使用 SkillHub 搜索代码审查相关技能")}>{copied === "验证语句" ? "已复制" : "复制验证语句"}</button>
-            <p>如果没有发现工具，请检查 Codex 使用的配置目录，并重新打开会话。配置匹配和服务测试不能证明 Codex 已连接。</p>
+            <p>未发现工具时，请检查 Codex 配置目录并重新打开会话。</p>
           </div>
         </aside>
       </div>
