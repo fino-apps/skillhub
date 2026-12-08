@@ -99,7 +99,7 @@ HTTP 解码/编码、OpenAPI、客户端/前端路由元数据和分页链接必
 | 分页 | 请求 `pageToken`，响应 `nextPageToken`；`Link` header 使用请求参数名并保留过滤/排序作用域 |
 | JSON/schema | 与实际序列化器的枚举名称、时间戳、optional 存在性、响应 envelope 内外行为一致 |
 
-修改共享 HTTP 模板时，既断言生成绑定，也测试最终传输行为。详情可组合较小 view、关联数据和只读摘要；同一 view 的写入响应与读取响应遵循相同投影，具体映射见后端参考。
+详情可组合较小 view、关联数据和只读摘要；同一 view 的写入响应与读取响应遵循相同投影，具体映射见[后端实现](implementation-patterns.md)。共享 HTTP 模板改动见[生成器与 Skill 维护](generator-maintenance.md)。
 
 ## 校验与分页
 

@@ -1,6 +1,6 @@
 # 构建与验证
 
-用于目标选择、生成、工具链、运行故障、发布及 skill 打包。按改动选择下面的检查，不把全部流程当作每次任务的门禁。
+用于目标选择、生成、工具链、运行故障和发布。按改动选择下面的检查，不把全部流程当作每次任务的门禁。Fino 生成器/模板维护、生成漂移和内置 skill 更新见[生成器与 Skill 维护](generator-maintenance.md)。
 
 ## 命令与目标
 
@@ -70,15 +70,13 @@ Nacos API 地址填写 `host:port`，SDK 的 gRPC 端口为 API 端口加 1000�
 | 改动 | 验证 |
 |---|---|
 | Proto/API | 构建所有已有且受影响目标，检查 diff，验证变化的契约/传输行为 |
-| 后端实现 | 完成 [Go 排版复查](implementation-patterns.md#交付前排版复查)后运行受影响包测试。跨包时在 `backend/` 执行 `go test ./...` |
+| 后端实现 | 完成 [Go 排版复查](go-style.md#交付前排版复查)后运行受影响包测试。跨包时在 `backend/` 执行 `go test ./...` |
 | 启动装配、生成签名、依赖组合 | 后端测试，并在 `backend/` 执行 `go vet ./...`、`go build ./cmd/<service>-server` |
 | Client 生成 | 构建 `client`，测试生成的 Go 模块或受影响消费者 |
 | 前端实现 | 按项目脚本检查。标准脚手架在 `frontend/` 执行 `npm run build`，首次生成或干净检出时先执行 `npm ci` |
 | 前端生成契约/模板 | 构建 `frontend` 及其他受影响目标，再做前端检查/构建 |
 | 设置/工具链 | 对相关目标运行 `doctor` |
-| 共享生成器/模板 | 聚焦包测试，在隔离输出目录生成小型代表项目并检查产物及扩展点保留 |
-| 共享运行时 | 在所属库运行边界测试并验证受影响调用链；仅当输出或依赖变化时重新生成 |
-| Skill 文本 | 本文末尾的 skill 校验与安装比较，无需生成或构建后端/前端 |
+| 共享生成器/模板与内置 skill | 见[生成器与 Skill 维护](generator-maintenance.md) |
 
 组合改动组合检查，复用现有测试/Make 目标，最后运行 `git diff --check`；报告实际结果及未验证边界。
 
@@ -98,33 +96,8 @@ Go 服务生成由 `build/gokit` 调用 `deploy/generator` 写入项目目录。
 
 发布变化要核对 `.fino/frontend`、`frontend/Dockerfile`、`.goreleaser.yaml` 与 `deploy/compose/compose.yaml` 的一致性；同时存在应用和基础设施 compose 时分别验证。
 
-## 生成漂移（按需）
-
-复用现有门禁和 Fino 命令；仅用户要求建设自动化时新增脚本或 CI，基础设施验证放集成目标。需要检查漂移时：
-
-1. 将当前契约、配置、必需输入（含相关未提交/新增文件）复制到临时目录，排除 `.git`、缓存、凭据和运行数据。工具及依赖版本保持一致。
-2. 执行 `fino build --output=<temporary-project> --targets=<owned-targets>`。
-3. 比较明确的受管清单：IR、protobuf/文档/OpenAPI/schema、生成客户端、`frontend/generated/` 和其他 `DO NOT EDIT` 文件。比较预期与现有路径的并集，暴露新增、变更、过期文件。
-4. 混合代码和项目自有文件只检查需协调的变化，不整体比较 `backend/` 或 `frontend/` 作为失败判据。报告首个不同路径及责任源，不明归属的过期文件先确认再删。
-
-无清单时结合目标路径与文件头界定范围，并报告限制。建立默认生成基线也使用这种隔离方式，不能覆盖已演进项目。
-
 ## 已发布契约的兼容性
 
 已发布契约变化必须检查兼容性，范围见[契约](contracts.md)。使用同一工具链，将 descriptor/IR 与指定 commit/tag 基线比较；缺少基线或比较器时检查源 diff，并明确未做自动兼容性验证。
 
 破坏性变更（含事件 subject/durable consumer）需要版本或迁移决策；descriptor 检查不能替代授权、错误映射、数据库或消息代理的运行测试。
-
-## 更新内置 skill
-
-事实源是 Fino 仓库的 `skills/generator/templates/skills/fino/`。先改模板；下游同步属于本次范围时，比较并保留项目定制，不因拿项目作参考就覆盖它的 skill。
-
-使用可用的 skill 校验器检查 frontmatter，并确认参考链接有效。然后从 Fino 仓库安装到临时项目并比较五份文件：
-
-```bash
-skill_output=$(mktemp -d)
-go run ./cmd/fino create skills --output="$skill_output"
-diff -r skills/generator/templates/skills/fino "$skill_output/skills/fino"
-```
-
-安装器默认保留已有文件；`--force` 覆盖所有内置 skill 的对应文件，不仅是 `fino`。更新单个 skill 时合并其差异，不能用全量强制覆盖替代同步。仅改 skill 文本不需要运行 `fino build`。

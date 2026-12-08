@@ -12,7 +12,7 @@
 | `router.tsx`、`app/app-layout.tsx`、`app/globals.css`、`app/theme-toggle.tsx` 等外壳 | 默认脚手架创建后保留，项目可定制 |
 | 页面、组件、`frontend/api/`、`frontend/lib/` | 项目代码，沿用实际目录，不强制把 `components/` 下的页面搬到 `app/` |
 
-直接定制上表中由项目维护的扩展点。项目导航、上下文、业务 API 和领域页面留在项目代码中，复用布局 class 时也遵循这个归属。跨项目的通用外壳修复归 Fino 模板，例如路由加载、主题 token、响应式导航和无障碍交互。验证代表性产物，并保留各项目已定制的外壳。
+直接定制上表中由项目维护的扩展点。项目导航、上下文、业务 API 和领域页面留在项目代码中，复用布局 class 时也遵循这个归属。从零搭建前端时，复用 Fino 默认页眉，仅替换天鹅 Logo 右侧的项目名称，保留原有标签、布局和样式。跨项目共享外壳模板改动见[生成器与 Skill 维护](generator-maintenance.md)。
 
 - 路由器组合路由、懒加载和兜底；应用外壳统一共享导航、主题和路由出口；页面组合完整工作流。
 - 请求协调、转换、复杂展示放功能旁的聚焦模块；多个调用方需要同一行为时才提取共享组件。不搭建空分层或通用页面/schema 引擎。
@@ -28,6 +28,32 @@
 - 优先复用现有依赖。路由、解析、表单、表格、图表等成熟能力优先评估维护良好的库；不为简单展示加库，不替换现有技术栈。
 
 按职责阶段用空行分段：局部常量/类型 → hook 与远程同步 → 事件处理 → 展示转换 → JSX return。保持相关语句相邻，不将请求、状态更新和渲染挤成连续大块，也不逐行插空行。多行 JSX 属性按可读性分行，复杂参数/展示计算先绑定局部变量。此约定用于项目自有组件与 helper；受管页面应改源模板，不手工格式化产物。
+
+```tsx
+export function BookDetail({ bookId }: BookDetailProps) {
+  const [editing, setEditing] = useState(false);
+  const { data: book, isLoading } = useQuery(bookDetailQueryOptions(bookId));
+
+  const handleToggleEdit = () => {
+    setEditing((prev) => !prev);
+  };
+
+  if (isLoading || !book) {
+    return <LoadingState />;
+  }
+  const updatedLabel = formatTimestamp(book.updateTime);
+
+  return (
+    <section className="book-detail">
+      <header>{book.title}</header>
+      <time>{updatedLabel}</time>
+      <button type="button" onClick={handleToggleEdit}>
+        {editing ? "取消" : "编辑"}
+      </button>
+    </section>
+  );
+}
+```
 
 ## 状态、请求与作用域
 
