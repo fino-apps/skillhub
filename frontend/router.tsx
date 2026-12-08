@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import { Link, Navigate, createBrowserRouter } from "react-router-dom";
 import AppLayout from "@/app/app-layout";
+import { Loading } from "@/app/loading";
 
 type PageModule = { default: ComponentType };
 
@@ -10,37 +11,31 @@ function lazyPage(load: () => Promise<PageModule>) {
 
 function RouteLoading() {
   return (
-    <main className="home-shell" aria-busy="true">
-      <section className="home-hero" aria-live="polite">
-        <p className="eyebrow">FINO</p>
-        <h1>Loading page</h1>
-        <p className="home-copy">Loading…</p>
-      </section>
+    <main className="route-fallback" aria-busy="true">
+      <p className="route-fallback-eyebrow">SKILLHUB</p>
+      <h1>正在加载页面</h1>
+      <p role="status"><Loading>请稍候…</Loading></p>
     </main>
   );
 }
 
 function NotFoundPage() {
   return (
-    <main className="home-shell">
-      <section className="home-hero" aria-labelledby="not-found-title">
-        <p className="eyebrow">404</p>
-        <h1 id="not-found-title">Page not found.</h1>
-        <p className="home-copy">The requested page does not exist.</p>
-        <Link className="home-link primary" to="/">Return home</Link>
-      </section>
+    <main className="route-fallback" aria-labelledby="not-found-title">
+      <p className="route-fallback-eyebrow">404</p>
+      <h1 id="not-found-title">页面不存在</h1>
+      <p>访问的地址无效或已被移除。</p>
+      <Link className="route-fallback-link" to="/">返回技能库</Link>
     </main>
   );
 }
 
 function RouteError() {
   return (
-    <main className="home-shell">
-      <section className="home-hero" role="alert">
-        <h1>页面加载失败</h1>
-        <p className="home-copy">请刷新页面后再试。</p>
-        <button type="button" onClick={() => window.location.reload()}>刷新页面</button>
-      </section>
+    <main className="route-fallback" role="alert">
+      <h1>页面加载失败</h1>
+      <p>请刷新页面后再试。</p>
+      <button type="button" onClick={() => window.location.reload()}>刷新页面</button>
     </main>
   );
 }

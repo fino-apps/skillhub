@@ -1,22 +1,26 @@
 import { BookOpen, ChevronRight, Compass, Folder, FolderKanban, LibraryBig, Plug, Plus, Settings, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { ThemeToggle } from "@/app/theme-toggle";
-import { isDesktop } from "@/lib/config";
-import { readWorkspaces, storageKey, syncUserWorkspaces, type UserWorkspaceResult, type Workspace } from "./workspace-state";
 import { listUserWorkspaces } from "@/generated/api-client";
+import { isDesktop } from "@/lib/config";
 import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import SettingsDialog from "./settings-dialog";
-import { findUserPreset } from "./workspace-presets";
+import { ThemeToggle } from "./theme-toggle";
 import { ProjectIcon } from "./workspace-icons";
+import { findUserPreset } from "./workspace-presets";
+import { readWorkspaces, storageKey, syncUserWorkspaces, type UserWorkspaceResult, type Workspace } from "./workspace-state";
 
 const projectTitle = isDesktop ? "skillhub" : "skillhub | fino";
 
 function WorkspaceIcon({ item }: { item: Workspace }) {
-  if (item.scope === "project" || item.icon?.startsWith("lucide:")) return <span className="workspace-item-icon"><ProjectIcon icon={item.icon} color={item.iconColor} /></span>;
+  if (item.scope === "project" || item.icon?.startsWith("lucide:")) {
+    return <span className="workspace-item-icon"><ProjectIcon icon={item.icon} color={item.iconColor} /></span>;
+  }
   if (item.icon) return <span className="workspace-item-icon" aria-hidden="true">{item.icon}</span>;
   const preset = findUserPreset(item);
-  if (preset) return <img className={`workspace-item-icon${"monochrome" in preset ? " workspace-brand-monochrome" : ""}`} src={preset.icon} alt="" />;
+  if (preset) {
+    return <img className={`workspace-item-icon${"monochrome" in preset ? " workspace-brand-monochrome" : ""}`} src={preset.icon} alt="" />;
+  }
   const Icon = item.id === "user-agents" ? LibraryBig : Folder;
   return <Icon className="workspace-item-icon" size={16} strokeWidth={1.7} aria-hidden="true" />;
 }
@@ -33,19 +37,28 @@ export default function AppLayout() {
   const [libraryRevision, setLibraryRevision] = useState(0);
 
   useEffect(() => {
-    try { localStorage.setItem(storageKey, JSON.stringify(state)); setStorageError(false); }
-    catch { setStorageError(true); }
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+      setStorageError(false);
+    } catch {
+      setStorageError(true);
+    }
   }, [state]);
 
   useEffect(() => {
     if (state.presetsScanned) return;
     const controller = new AbortController();
     void listUserWorkspaces<{ workspaces?: UserWorkspaceResult[] }>({}, { signal: controller.signal }).then((response) => {
-      if (!controller.signal.aborted && response.workspaces) setState((current) => syncUserWorkspaces(current, response.workspaces!));
+      if (!controller.signal.aborted && response.workspaces) {
+        setState((current) => syncUserWorkspaces(current, response.workspaces!));
+      }
     }).catch(() => {});
     const cancel = () => controller.abort();
     window.addEventListener("skillhub-settings-restored", cancel);
-    return () => { controller.abort(); window.removeEventListener("skillhub-settings-restored", cancel); };
+    return () => {
+      controller.abort();
+      window.removeEventListener("skillhub-settings-restored", cancel);
+    };
   }, [state.presetsScanned]);
 
   useEffect(() => {
@@ -55,67 +68,175 @@ export default function AppLayout() {
   }, []);
 
   useEffect(() => {
-    const pageTitle = pathname === "/issues" ? "Issues" : pathname === "/console" ? "API Console" : pathname === "/mcp" ? "MCP 服务" : pathname === "/discover" ? "发现" : pathname.startsWith("/workspace") ? "工作区" : "";
+    const pageTitle = pathname === "/issues" ? "Issues"
+      : pathname === "/console" ? "API Console"
+      : pathname === "/mcp" ? "MCP 服务"
+      : pathname === "/discover" ? "发现"
+      : pathname.startsWith("/workspace") ? "工作区" : "";
     document.title = pageTitle ? `${pageTitle} | ${projectTitle}` : projectTitle;
   }, [pathname]);
 
   const inLibrary = pathname === "/" || pathname.startsWith("/skills/");
-  return <div className="desktop-app">
+
+  return (
+    <div className="desktop-app">
       <aside className="desktop-sidebar">
-        <Link className="desktop-brand" to="/" aria-label="skillhub 首页"><span>skillhub</span><span aria-hidden="true">s</span></Link>
+        <Link className="desktop-brand" to="/" aria-label="skillhub 首页">
+          <span>skillhub</span>
+          <span aria-hidden="true">s</span>
+        </Link>
         <nav className="desktop-navigation" aria-label="主导航">
           <Link className="desktop-nav-link" to="/" aria-current={inLibrary ? "page" : undefined} title="技能库">
-            <span className="desktop-nav-icon" aria-hidden="true"><BookOpen size={18} strokeWidth={1.7} /></span><span className="desktop-nav-label">技能库</span>
+            <span className="desktop-nav-icon" aria-hidden="true"><BookOpen size={18} strokeWidth={1.7} /></span>
+            <span className="desktop-nav-label">技能库</span>
           </Link>
           <NavLink className="desktop-nav-link" to="/mcp" title="MCP 服务">
-            <span className="desktop-nav-icon" aria-hidden="true"><Plug size={18} strokeWidth={1.7} /></span><span className="desktop-nav-label">MCP 服务</span>
+            <span className="desktop-nav-icon" aria-hidden="true"><Plug size={18} strokeWidth={1.7} /></span>
+            <span className="desktop-nav-label">MCP 服务</span>
           </NavLink>
           <div className="workspace-nav">
             <div className="workspace-nav-heading">
               <NavLink className="desktop-nav-link" to="/discover" title="发现" onClick={() => setDiscoverOpen(true)}>
-                <span className="desktop-nav-icon" aria-hidden="true"><Compass size={18} strokeWidth={1.7} /></span><span className="desktop-nav-label">发现</span>
+                <span className="desktop-nav-icon" aria-hidden="true"><Compass size={18} strokeWidth={1.7} /></span>
+                <span className="desktop-nav-label">发现</span>
               </NavLink>
-              <button className="workspace-nav-toggle" type="button" aria-expanded={discoverOpen} aria-controls="discover-navigation" aria-label={discoverOpen ? "收起发现" : "展开发现"} onClick={() => setDiscoverOpen((open) => !open)}>
+              <button
+                className="workspace-nav-toggle"
+                type="button"
+                aria-expanded={discoverOpen}
+                aria-controls="discover-navigation"
+                aria-label={discoverOpen ? "收起发现" : "展开发现"}
+                onClick={() => setDiscoverOpen((open) => !open)}
+              >
                 <ChevronRight size={16} strokeWidth={1.7} aria-hidden="true" />
               </button>
             </div>
             <div className="workspace-nav-list" id="discover-navigation" hidden={!discoverOpen}>
-              {discoveryBoards.map((board) => <Link className="workspace-nav-item" key={board.value} to={`/discover?board=${board.value}`} aria-current={pathname === "/discover" && discoveryBoard(search) === board.value ? "page" : undefined}><board.icon className="workspace-nav-item-icon" size={16} strokeWidth={1.7} aria-hidden="true" />{board.label}</Link>)}
+              {discoveryBoards.map((board) => (
+                <Link
+                  className="workspace-nav-item"
+                  key={board.value}
+                  to={`/discover?board=${board.value}`}
+                  aria-current={pathname === "/discover" && discoveryBoard(search) === board.value ? "page" : undefined}
+                >
+                  <board.icon className="workspace-nav-item-icon" size={16} strokeWidth={1.7} aria-hidden="true" />
+                  {board.label}
+                </Link>
+              ))}
             </div>
           </div>
           <div className="workspace-nav">
             <div className="workspace-nav-heading">
               <NavLink className="desktop-nav-link" to="/workspace" title="工作区" onClick={() => setWorkspaceOpen(true)}>
-                <span className="desktop-nav-icon" aria-hidden="true"><FolderKanban size={18} strokeWidth={1.7} /></span><span className="desktop-nav-label">工作区</span>
+                <span className="desktop-nav-icon" aria-hidden="true"><FolderKanban size={18} strokeWidth={1.7} /></span>
+                <span className="desktop-nav-label">工作区</span>
               </NavLink>
-              <button className="workspace-nav-toggle" type="button" aria-expanded={workspaceOpen} aria-controls="workspace-navigation" aria-label={workspaceOpen ? "收起工作区" : "展开工作区"} onClick={() => setWorkspaceOpen((open) => !open)}>
+              <button
+                className="workspace-nav-toggle"
+                type="button"
+                aria-expanded={workspaceOpen}
+                aria-controls="workspace-navigation"
+                aria-label={workspaceOpen ? "收起工作区" : "展开工作区"}
+                onClick={() => setWorkspaceOpen((open) => !open)}
+              >
                 <ChevronRight size={16} strokeWidth={1.7} aria-hidden="true" />
               </button>
             </div>
             <div className="workspace-nav-list" id="workspace-navigation" hidden={!workspaceOpen}>
-              <div className="workspace-nav-group workspace-nav-group-project">
-                <button type="button" className="workspace-nav-group-toggle" aria-expanded={userWorkspacesOpen} aria-controls="user-workspace-navigation" onClick={() => setUserWorkspacesOpen((open) => !open)}><span className="workspace-nav-group-icon" aria-hidden="true"><UserRound size={14} strokeWidth={1.7} /><ChevronRight className="workspace-nav-group-arrow" size={14} strokeWidth={1.7} /></span>用户级</button>
-                <Link to="/workspace?add=user" aria-label="添加用户级工作区" title="添加用户级工作区"><Plus size={16} strokeWidth={1.7} aria-hidden="true" /></Link>
+              <div className="workspace-nav-group">
+                <button
+                  type="button"
+                  className="workspace-nav-group-toggle"
+                  aria-expanded={userWorkspacesOpen}
+                  aria-controls="user-workspace-navigation"
+                  onClick={() => setUserWorkspacesOpen((open) => !open)}
+                >
+                  <span className="workspace-nav-group-icon" aria-hidden="true">
+                    <UserRound size={14} strokeWidth={1.7} />
+                    <ChevronRight className="workspace-nav-group-arrow" size={14} strokeWidth={1.7} />
+                  </span>
+                  用户级
+                </button>
+                <Link className="workspace-nav-group-add" to="/workspace?add=user" aria-label="添加用户级工作区" title="添加用户级工作区">
+                  <Plus size={16} strokeWidth={1.7} aria-hidden="true" />
+                </Link>
               </div>
               <div id="user-workspace-navigation" hidden={!userWorkspacesOpen}>
-                {state.items.filter((item) => item.scope === "user").map((item) => <Link className="workspace-nav-item workspace-nav-child" key={item.id} to="/workspace" title={item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}><WorkspaceIcon item={item} />{item.name}</Link>)}
+                {state.items.filter((item) => item.scope === "user").map((item) => (
+                  <Link
+                    className="workspace-nav-item workspace-nav-child"
+                    key={item.id}
+                    to="/workspace"
+                    title={item.name}
+                    aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined}
+                    onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}
+                  >
+                    <WorkspaceIcon item={item} />
+                    {item.name}
+                  </Link>
+                ))}
               </div>
-              <div className="workspace-nav-group workspace-nav-group-project">
-                <button type="button" className="workspace-nav-group-toggle" aria-expanded={projectWorkspacesOpen} aria-controls="project-workspace-navigation" onClick={() => setProjectWorkspacesOpen((open) => !open)}><span className="workspace-nav-group-icon" aria-hidden="true"><Folder size={14} strokeWidth={1.7} /><ChevronRight className="workspace-nav-group-arrow" size={14} strokeWidth={1.7} /></span>项目</button>
-                <Link to="/workspace?add=project" aria-label="添加项目" title="添加项目"><Plus size={16} strokeWidth={1.7} aria-hidden="true" /></Link>
+              <div className="workspace-nav-group">
+                <button
+                  type="button"
+                  className="workspace-nav-group-toggle"
+                  aria-expanded={projectWorkspacesOpen}
+                  aria-controls="project-workspace-navigation"
+                  onClick={() => setProjectWorkspacesOpen((open) => !open)}
+                >
+                  <span className="workspace-nav-group-icon" aria-hidden="true">
+                    <Folder size={14} strokeWidth={1.7} />
+                    <ChevronRight className="workspace-nav-group-arrow" size={14} strokeWidth={1.7} />
+                  </span>
+                  项目
+                </button>
+                <Link className="workspace-nav-group-add" to="/workspace?add=project" aria-label="添加项目" title="添加项目">
+                  <Plus size={16} strokeWidth={1.7} aria-hidden="true" />
+                </Link>
               </div>
-              <div id="project-workspace-navigation" hidden={!projectWorkspacesOpen}>{state.items.filter((item) => item.scope === "project").map((item) => <Link className="workspace-nav-item workspace-nav-child" key={item.id} to="/workspace" title={item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}><WorkspaceIcon item={item} />{item.name}</Link>)}</div>
+              <div id="project-workspace-navigation" hidden={!projectWorkspacesOpen}>
+                {state.items.filter((item) => item.scope === "project").map((item) => (
+                  <Link
+                    className="workspace-nav-item workspace-nav-child"
+                    key={item.id}
+                    to="/workspace"
+                    title={item.name}
+                    aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined}
+                    onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}
+                  >
+                    <WorkspaceIcon item={item} />
+                    {item.name}
+                  </Link>
+                ))}
+              </div>
             </div>
           </div>
         </nav>
         <nav className="desktop-sidebar-bottom" aria-label="应用设置">
           <ThemeToggle />
-          <button className="desktop-nav-link desktop-settings-button" type="button" title="设置" aria-label="设置" aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(true)}>
-            <span className="desktop-nav-icon" aria-hidden="true"><Settings size={18} strokeWidth={1.7} /></span><span className="desktop-nav-label">设置</span>
+          <button
+            className="desktop-nav-link desktop-nav-button"
+            type="button"
+            title="设置"
+            aria-label="设置"
+            aria-haspopup="dialog"
+            aria-expanded={settingsOpen}
+            onClick={() => setSettingsOpen(true)}
+          >
+            <span className="desktop-nav-icon" aria-hidden="true"><Settings size={18} strokeWidth={1.7} /></span>
+            <span className="desktop-nav-label">设置</span>
           </button>
         </nav>
       </aside>
-      <div className="desktop-content"><Outlet context={{ state, setState, storageError, libraryRevision }} /></div>
-      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} onImported={() => setLibraryRevision((revision) => revision + 1)} />}
-    </div>;
+      <div className="desktop-content">
+        <Outlet context={{ state, setState, storageError, libraryRevision }} />
+      </div>
+      {settingsOpen && (
+        <SettingsDialog
+          onClose={() => setSettingsOpen(false)}
+          onImported={() => setLibraryRevision((revision) => revision + 1)}
+        />
+      )}
+    </div>
+  );
 }

@@ -1,11 +1,21 @@
-import { Loading } from "./loading";
 import { useState } from "react";
 import { compareSkills } from "@/generated/api-client";
 import { CompareResults, type Change } from "./compare-panel";
 import { message, type Candidate } from "./library-api";
-import { Dialog } from "./skill-ui";
+import { Loading } from "./loading";
+import { Dialog, Failure } from "./skill-ui";
 
-export default function DiscoveryCompare({ source, commit, candidates, onClose }: { source: string; commit: string; candidates: Candidate[]; onClose: () => void }) {
+export default function DiscoveryCompare({
+  source,
+  commit,
+  candidates,
+  onClose,
+}: {
+  source: string;
+  commit: string;
+  candidates: Candidate[];
+  onClose: () => void;
+}) {
   const [left, setLeft] = useState("0");
   const [right, setRight] = useState("1");
   const [files, setFiles] = useState<Change[] | null>(null);
@@ -20,21 +30,39 @@ export default function DiscoveryCompare({ source, commit, candidates, onClose }
     try {
       const result = await compareSkills<{ files?: Change[] }>({ left: { github: github(left) }, right: { github: github(right) } });
       setFiles(result.files ?? []);
-    } catch (err) { setError(message(err)); }
-    finally { setBusy(false); }
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusy(false);
+    }
   }
 
-  const options = candidates.map((candidate, index) => <option value={index} key={`${candidate.path}:${index}`}>{candidate.path || "仓库根目录"}</option>);
-  return <Dialog title="查看候选目录差异" onClose={onClose} disableClose={busy}>
-    <div className="workspace-import">
-      <div className="workspace-compare-sources">
-        <label className="workspace-compare-source">基准目录<select value={left} disabled={busy} onChange={(event) => { setLeft(event.target.value); setFiles(null); setError(""); }}>{options}</select></label>
-        <label className="workspace-compare-source">对比目录<select value={right} disabled={busy} onChange={(event) => { setRight(event.target.value); setFiles(null); setError(""); }}>{options}</select></label>
+  const options = candidates.map((candidate, index) => (
+    <option value={index} key={`${candidate.path}:${index}`}>{candidate.path || "仓库根目录"}</option>
+  ));
+
+  return (
+    <Dialog title="查看候选目录差异" onClose={onClose} disableClose={busy}>
+      <div className="form-stack">
+        <div className="compare-sources">
+          <label className="field-stack">
+            <span className="field-label">基准目录</span>
+            <select value={left} disabled={busy} onChange={(event) => { setLeft(event.target.value); setFiles(null); setError(""); }}>{options}</select>
+          </label>
+          <label className="field-stack">
+            <span className="field-label">对比目录</span>
+            <select value={right} disabled={busy} onChange={(event) => { setRight(event.target.value); setFiles(null); setError(""); }}>{options}</select>
+          </label>
+        </div>
+        <p className="hint">固定 Git Commit：<code className="git-commit">{commit}</code> · 删除：基准目录 · 新增：对比目录</p>
+        <div className="dialog-actions">
+          <button type="button" disabled={busy || left === right} onClick={() => void compare()}>
+            {busy ? <Loading>正在比较…</Loading> : "比较文件差异"}
+          </button>
+        </div>
+        <Failure error={error} />
+        {files && <CompareResults files={files} />}
       </div>
-      <p className="skillhub-hint">固定 Git Commit：<code className="git-commit">{commit}</code> · 删除：基准目录 · 新增：对比目录</p>
-      <button type="button" disabled={busy || left === right} onClick={() => void compare()}>{busy ? <Loading>正在比较…</Loading> : "比较文件差异"}</button>
-      {error && <p className="skillhub-alert" role="alert">{error}</p>}
-      {files && <CompareResults files={files} />}
-    </div>
-  </Dialog>;
+    </Dialog>
+  );
 }

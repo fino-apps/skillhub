@@ -15,9 +15,19 @@ export default function SkillDescription({ description }: { description: string 
     return () => observer.disconnect();
   }, [description, expanded]);
 
-  return <>
-    <p ref={paragraph} className={`skill-detail-purpose${expanded ? "" : " is-collapsed"}`}>{description}</p>
-    {(truncated || expanded) && <button type="button" className="skillhub-text-button skill-description-toggle"
-      aria-expanded={expanded} onClick={() => setExpanded((value) => !value)}>{expanded ? "收起简介" : "展开简介"}</button>}
-  </>;
+  return (
+    <>
+      <p ref={paragraph} className={`detail-purpose${expanded ? "" : " is-collapsed"}`}>{description}</p>
+      {(truncated || expanded) && (
+        <button
+          type="button"
+          className="text-button skill-description-toggle"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {expanded ? "收起简介" : "展开简介"}
+        </button>
+      )}
+    </>
+  );
 }

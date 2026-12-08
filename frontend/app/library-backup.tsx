@@ -1,7 +1,7 @@
-import { Loading } from "./loading";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { commitLibraryImport, exportLibrary, previewLibraryImport, previewSkillMerge } from "@/generated/api-client";
 import { sourceNames } from "./library-api";
+import { Loading } from "./loading";
 import { MergeVersionDetails, mergeSummaryText, type VersionMergeSummary } from "./skill-merge";
 import { Failure, useSkillOperation } from "./skill-ui";
 import { shortVersion } from "./skill-version";
@@ -36,26 +36,58 @@ function defaultChoice(item: ImportItem): Choice {
   return { action: item.candidates?.length ? "" : "add" };
 }
 
-export default function LibraryBackup({ onImported, prepareFile, appBackup = false }: { onImported: (result: BackupResult) => void; prepareFile?: (file: File) => Promise<File>; appBackup?: boolean }) {
-  const operation = useSkillOperation();
+export default function LibraryBackup({
+  onImported,
+  prepareFile,
+  appBackup = false,
+  onBusyChange,
+}: {
+  onImported: (result: BackupResult) => void;
+  prepareFile?: (file: File) => Promise<File>;
+  appBackup?: boolean;
+  onBusyChange?: (busy: boolean) => void;
+}) {
+  const operation = useSkillOperation(0);
   const [preview, setPreview] = useState<BackupPreview>();
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [estimates, setEstimates] = useState<Record<string, VersionMergeSummary>>({});
+  const busy = !!operation.busy;
 
-  if (!preview) return <form className="github-form" onSubmit={(event) => {
-    event.preventDefault();
-    const file = new FormData(event.currentTarget).get("backup");
-    void operation.run("preview", async () => {
-      if (!(file instanceof File) || !file.size) throw new Error("请选择非空的技能库备份 ZIP。");
-      if (file.size > 256 * 1024 * 1024) throw new Error("技能库备份超过 256 MiB。");
-      setPreview(await previewLibraryImport<BackupPreview>({ file: prepareFile ? await prepareFile(file) : file }));
-    });
-  }}>
-    <p className="skillhub-hint">{appBackup ? "包含技能库、工作区关联、工作区列表和主题。已有目录关联会保留；跳过的技能不恢复关联。不会备份外部工作区文件，迁移后路径可能失效，需要重新关联。" : "请选择 skillhub 导出的 ZIP，最大 256 MiB。预览后可选择如何处理重复条目。"}</p>
-    <label>{appBackup ? "应用备份（ZIP）" : "技能库备份（ZIP）"}<input type="file" name="backup" accept=".zip,application/zip" required disabled={!!operation.busy} /></label>
-    <button type="submit" disabled={!!operation.busy}>{operation.busy ? <Loading>正在读取备份…</Loading> : "预览导入"}</button>
-    <Failure error={operation.error} />
-  </form>;
+  useEffect(() => {
+    onBusyChange?.(busy);
+    return () => onBusyChange?.(false);
+  }, [busy, onBusyChange]);
+
+  if (!preview) {
+    return (
+      <form
+        className="form-stack"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const file = new FormData(event.currentTarget).get("backup");
+          void operation.run("preview", async () => {
+            if (!(file instanceof File) || !file.size) throw new Error("请选择非空的技能库备份 ZIP。");
+            if (file.size > 256 * 1024 * 1024) throw new Error("技能库备份超过 256 MiB。");
+            setPreview(await previewLibraryImport<BackupPreview>({ file: prepareFile ? await prepareFile(file) : file }));
+          });
+        }}
+      >
+        <p className="hint">
+          {appBackup
+            ? "包含技能库、工作区关联、工作区列表和主题。已有目录关联会保留；跳过的技能不恢复关联。不会备份外部工作区文件，迁移后路径可能失效，需要重新关联。"
+            : "请选择 skillhub 导出的 ZIP，最大 256 MiB。预览后可选择如何处理重复条目。"}
+        </p>
+        <label>
+          {appBackup ? "应用备份（ZIP）" : "技能库备份（ZIP）"}
+          <input type="file" name="backup" accept=".zip,application/zip" required disabled={busy} />
+        </label>
+        <Failure error={operation.error} />
+        <div className="dialog-actions">
+          <button type="submit" disabled={busy}>{busy ? <Loading>正在读取备份…</Loading> : "预览导入"}</button>
+        </div>
+      </form>
+    );
+  }
 
   const items = preview.items ?? [];
   const targets = preview.targets ?? [];
@@ -64,13 +96,12 @@ export default function LibraryBackup({ onImported, prepareFile, appBackup = fal
   const selection = (item: ImportItem) => choices[item.skill.id] ?? defaultChoice(item);
   const estimateKey = (skillId: string, targetId: string) => `${skillId}/${targetId}`;
   const estimateFor = (item: ImportItem, targetId: string) =>
-    estimates[estimateKey(item.skill.id, targetId)] ??
-    item.candidates?.find(({ targetSkillId }) => targetSkillId === targetId)?.summary;
+    estimates[estimateKey(item.skill.id, targetId)]
+    ?? item.candidates?.find(({ targetSkillId }) => targetSkillId === targetId)?.summary;
   const unresolved = items.filter((item) => {
     const choice = selection(item);
     return !choice.action || (choice.action === "merge" && (!choice.targetSkillId || !estimateFor(item, choice.targetSkillId)));
   }).length;
-  const busy = !!operation.busy;
 
   function setChoice(id: string, choice: Choice) {
     setChoices((current) => ({ ...current, [id]: choice }));
@@ -96,75 +127,103 @@ export default function LibraryBackup({ onImported, prepareFile, appBackup = fal
       <option key={entry.id} value={entry.id}>{entry.name} · {entryDetails(entry)} · {entry.id.slice(-8)}</option>
     ));
 
-    return <fieldset key={skill.id} className="backup-import-item" disabled={busy}>
-      <legend>{skill.name}</legend>
-      <p className="skillhub-hint">{entryDetails(skill)}</p>
-      <label>处理方式
-        <select value={choice.action} onChange={(event) => {
-          const action = event.target.value;
-          setChoice(skill.id, {
-            action,
-            targetSkillId: action === "merge" && candidates.length === 1 ? candidates[0].targetSkillId : undefined,
-          });
-        }}>
-          <option value="" disabled>选择处理方式</option>
-          <option value="add">作为独立条目导入</option>
-          {targets.length > 0 && <option value="merge">合并到已有 Skill</option>}
-          <option value="skip">跳过</option>
-        </select>
-      </label>
-      {choice.action === "merge" && <label>保留的主条目
-        <select value={choice.targetSkillId ?? ""} onChange={(event) => {
-          const targetId = event.target.value;
-          setChoice(skill.id, { action: "merge", targetSkillId: targetId });
-          if (!estimateFor(item, targetId)) estimateMerge(item, targetId);
-        }}>
-          <option value="">选择要保留的 Skill</option>
-          {candidates.length > 0 && <optgroup label="可能重复">{options(targets.filter(({ id }) => similar.has(id)))}</optgroup>}
-          {similar.size < targets.length && <optgroup label="其他 Skill">{options(targets.filter(({ id }) => !similar.has(id)))}</optgroup>}
-        </select>
-      </label>}
-      {selected && <p className="skillhub-hint">{entryDetails(selected)}</p>}
-      {estimate && <p className="skillhub-hint">预计{mergeSummaryText(estimate)}</p>}
-      {selected && !detailsLoaded && !!skill.versionCount && <button type="button" className="secondary" onClick={() => estimateMerge(item, selected.id)}>
-        {busy ? <Loading>正在计算…</Loading> : "查看版本明细"}
-      </button>}
-      <MergeVersionDetails changes={estimate?.changes} />
-    </fieldset>;
+    return (
+      <fieldset key={skill.id} className="backup-import-item" disabled={busy}>
+        <legend>{skill.name}</legend>
+        <p className="hint">{entryDetails(skill)}</p>
+        <label>
+          处理方式
+          <select value={choice.action} onChange={(event) => {
+            const action = event.target.value;
+            setChoice(skill.id, {
+              action,
+              targetSkillId: action === "merge" && candidates.length === 1 ? candidates[0].targetSkillId : undefined,
+            });
+          }}>
+            <option value="" disabled>选择处理方式</option>
+            <option value="add">作为独立条目导入</option>
+            {targets.length > 0 && <option value="merge">合并到已有 Skill</option>}
+            <option value="skip">跳过</option>
+          </select>
+        </label>
+        {choice.action === "merge" && (
+          <label>
+            保留的主条目
+            <select value={choice.targetSkillId ?? ""} onChange={(event) => {
+              const targetId = event.target.value;
+              setChoice(skill.id, { action: "merge", targetSkillId: targetId });
+              if (!estimateFor(item, targetId)) estimateMerge(item, targetId);
+            }}>
+              <option value="">选择要保留的 Skill</option>
+              {candidates.length > 0 && <optgroup label="可能重复">{options(targets.filter(({ id }) => similar.has(id)))}</optgroup>}
+              {similar.size < targets.length && <optgroup label="其他 Skill">{options(targets.filter(({ id }) => !similar.has(id)))}</optgroup>}
+            </select>
+          </label>
+        )}
+        {selected && <p className="hint">{entryDetails(selected)}</p>}
+        {estimate && <p className="hint">预计{mergeSummaryText(estimate)}</p>}
+        {selected && !detailsLoaded && !!skill.versionCount && (
+          <div>
+            <button type="button" className="secondary" onClick={() => estimateMerge(item, selected.id)}>
+              {busy ? <Loading>正在计算…</Loading> : "查看版本明细"}
+            </button>
+          </div>
+        )}
+        <MergeVersionDetails changes={estimate?.changes} />
+      </fieldset>
+    );
   }
 
-  return <form className="github-form backup-import-form" onSubmit={(event) => {
-    event.preventDefault();
-    if (unresolved || (!items.length && !appBackup)) return;
-    const decisions = items.flatMap((item) => {
-      if (!item.candidates?.length && !choices[item.skill.id]) return [];
-      return [{ skillId: item.skill.id, ...selection(item) }];
-    });
-    void operation.run("import", async () => {
-      onImported(await commitLibraryImport<BackupResult>({ uploadId: preview.uploadId, choices: decisions }));
-    });
-  }}>
-    {items.length === 0 && <p>备份中没有 Skill。</p>}
-    {duplicates.length > 0 && <section className="backup-import-list" aria-label="可能重复的 Skill">
-      <h3>可能重复（{duplicates.length}）</h3>
-      <p className="skillhub-hint">合并会补充版本历史，保留主条目的来源、默认版本和整理信息。</p>
-      {duplicates.map(itemOptions)}
-    </section>}
-    {newItems.length > 0 && <details className="backup-import-list">
-      <summary>其他条目（{newItems.length}）</summary>
-      <p className="skillhub-hint">默认作为独立条目导入，可展开调整。</p>
-      {newItems.map(itemOptions)}
-    </details>}
-    {unresolved > 0 && <p role="status">还有 {unresolved} 项需要完成选择或预览。</p>}
-    <Failure error={operation.error} />
-    <section className="library-actions">
-      <button type="submit" disabled={busy || !!unresolved || (!items.length && !appBackup)}>{busy ? <Loading>正在导入…</Loading> : "确认导入"}</button>
-      <button type="button" className="secondary" disabled={busy} onClick={() => {
-        setPreview(undefined);
-        setChoices({});
-        setEstimates({});
-        operation.dismiss();
-      }}>更换备份</button>
-    </section>
-  </form>;
+  return (
+    <form
+      className="form-stack"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (unresolved || (!items.length && !appBackup)) return;
+        const decisions = items.flatMap((item) => {
+          if (!item.candidates?.length && !choices[item.skill.id]) return [];
+          return [{ skillId: item.skill.id, ...selection(item) }];
+        });
+        void operation.run("import", async () => {
+          onImported(await commitLibraryImport<BackupResult>({ uploadId: preview.uploadId, choices: decisions }));
+        });
+      }}
+    >
+      {items.length === 0 && <p>备份中没有 Skill。</p>}
+      {duplicates.length > 0 && (
+        <section className="backup-import-list" aria-label="可能重复的 Skill">
+          <h3>可能重复（{duplicates.length}）</h3>
+          <p className="hint">合并会补充版本历史，保留主条目的来源、默认版本和整理信息。</p>
+          {duplicates.map(itemOptions)}
+        </section>
+      )}
+      {newItems.length > 0 && (
+        <details className="backup-import-list">
+          <summary>其他条目（{newItems.length}）</summary>
+          <p className="hint">默认作为独立条目导入，可展开调整。</p>
+          {newItems.map(itemOptions)}
+        </details>
+      )}
+      {unresolved > 0 && <p className="hint" role="status">还有 {unresolved} 项需要完成选择或预览。</p>}
+      <Failure error={operation.error} />
+      <div className="dialog-actions">
+        <button
+          type="button"
+          className="secondary"
+          disabled={busy}
+          onClick={() => {
+            setPreview(undefined);
+            setChoices({});
+            setEstimates({});
+            operation.dismiss();
+          }}
+        >
+          更换备份
+        </button>
+        <button type="submit" disabled={busy || !!unresolved || (!items.length && !appBackup)}>
+          {busy ? <Loading>正在导入…</Loading> : "确认导入"}
+        </button>
+      </div>
+    </form>
+  );
 }

@@ -1,7 +1,7 @@
-import { Loading } from "./loading";
 import { useEffect, useState } from "react";
 import { mergeSkill, previewSkillMerge } from "@/generated/api-client";
 import { fetchAllSkills, message, sourceLabel, type Skill } from "./library-api";
+import { Loading } from "./loading";
 import { Failure, useSkillOperation } from "./skill-ui";
 import { shortVersion } from "./skill-version";
 
@@ -37,33 +37,50 @@ export function MergeVersionDetails({ changes }: { changes?: VersionMergeChange[
   if (!changes?.length) return null;
   const versions = changes.map((item) => ({ id: item.versionId, contentDigest: item.contentDigest }));
 
-  return <details className="merge-version-details" open>
-    <summary>版本变动明细（{changes.length}）</summary>
-    <ul>
-      {changes.map((change, index) => {
-        const version = versions[index];
-        return <li key={change.versionId}>
-          <span>{changeLabels[change.action]} · <code title={version.contentDigest}>{shortVersion(version, versions)}</code></span>
-          {change.source && <small>{change.source}</small>}
-          {change.notes && <small>版本备注 · {change.notes}</small>}
-          {!!change.restoredVersionIds?.length && <small>补齐版本 · {change.restoredVersionIds.map((id) => id.slice(-8)).join("、")}</small>}
-        </li>;
-      })}
-    </ul>
-  </details>;
+  return (
+    <details className="merge-version-details" open>
+      <summary>版本变动明细（{changes.length}）</summary>
+      <ul>
+        {changes.map((change, index) => {
+          const version = versions[index];
+          return (
+            <li key={change.versionId}>
+              <span>{changeLabels[change.action]} · <code title={version.contentDigest}>{shortVersion(version, versions)}</code></span>
+              {change.source && <small>{change.source}</small>}
+              {change.notes && <small>版本备注 · {change.notes}</small>}
+              {!!change.restoredVersionIds?.length && <small>补齐版本 · {change.restoredVersionIds.map((id) => id.slice(-8)).join("、")}</small>}
+            </li>
+          );
+        })}
+      </ul>
+    </details>
+  );
 }
 
-export default function SkillMerge({ skill, onMerged }: {
+export default function SkillMerge({
+  skill,
+  onMerged,
+  onCancel,
+  onBusyChange,
+}: {
   skill: Skill;
   onMerged: (targetId: string, summary: VersionMergeSummary) => void;
+  onCancel?: () => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
-  const operation = useSkillOperation();
+  const operation = useSkillOperation(0);
   const [targets, setTargets] = useState<Skill[]>([]);
   const [pending, setPending] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [targetId, setTargetId] = useState("");
   const [summary, setSummary] = useState<VersionMergeSummary>();
+  const busy = !!operation.busy;
+
+  useEffect(() => {
+    onBusyChange?.(busy);
+    return () => onBusyChange?.(false);
+  }, [busy, onBusyChange]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -93,53 +110,80 @@ export default function SkillMerge({ skill, onMerged }: {
   ));
 
   if (pending) return <p role="status"><Loading>正在读取技能库…</Loading></p>;
-  if (loadError) return <><Failure error={loadError} /><button type="button" onClick={() => setAttempt((value) => value + 1)}>重试</button></>;
-  if (!targets.length) return <p>技能库里没有其他 Skill 可以合并。</p>;
+  if (loadError) {
+    return (
+      <div className="form-stack">
+        <Failure error={loadError} />
+        <div className="dialog-actions">
+          <button type="button" className="secondary" onClick={() => setAttempt((value) => value + 1)}>重试</button>
+        </div>
+      </div>
+    );
+  }
+  if (!targets.length) return <p className="hint">技能库里没有其他 Skill 可以合并。</p>;
 
-  return <form className="github-form" onSubmit={(event) => {
-    event.preventDefault();
-    if (!target) return;
-    const input = { skillId: skill.id, targetSkillId: target.id };
-    if (summary?.revision) {
-      const revision = summary.revision;
-      void operation.run("merge", async () => {
-        let stale = false;
-        try {
-          const result = await mergeSkill<VersionMergeSummary>({ ...input, revision }, {
-            onResponseMeta: ({ status }) => { stale = status === 409; },
+  return (
+    <form
+      className="form-stack"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (!target) return;
+        const input = { skillId: skill.id, targetSkillId: target.id };
+        if (summary?.revision) {
+          const revision = summary.revision;
+          void operation.run("merge", async () => {
+            let stale = false;
+            try {
+              const result = await mergeSkill<VersionMergeSummary>({ ...input, revision }, {
+                onResponseMeta: ({ status }) => { stale = status === 409; },
+              });
+              onMerged(target.id, result);
+            } catch (error) {
+              if (stale) {
+                setSummary(undefined);
+                throw new Error("Skill 已变化，请重新预览合并。");
+              }
+              throw error;
+            }
           });
-          onMerged(target.id, result);
-        } catch (error) {
-          if (stale) {
-            setSummary(undefined);
-            throw new Error("Skill 已变化，请重新预览合并。");
-          }
-          throw error;
+        } else {
+          void operation.run("preview", async () => setSummary(await previewSkillMerge<VersionMergeSummary>(input)));
         }
-      });
-    } else {
-      void operation.run("preview", async () => setSummary(await previewSkillMerge<VersionMergeSummary>(input)));
-    }
-  }}>
-    <label>保留的主条目
-      <select value={targetId} required disabled={!!operation.busy} onChange={(event) => {
-        setTargetId(event.target.value);
-        setSummary(undefined);
-        operation.dismiss();
-      }}>
-        <option value="">选择要保留的 Skill</option>
-        {sameName.length > 0 && <optgroup label="同名 Skill">{options(sameName)}</optgroup>}
-        {otherTargets.length > 0 && <optgroup label="其他 Skill">{options(otherTargets)}</optgroup>}
-      </select>
-    </label>
-    {summary && target && <section className="skill-merge-preview">
-      <p role="status">{mergeSummaryText(summary)}</p>
-      <p>合并后将移除当前条目「{skill.name}」，保留所选主条目的来源、默认版本和整理信息。</p>
-      <MergeVersionDetails changes={summary.changes} />
-    </section>}
-    <button type="submit" disabled={!target || !!operation.busy}>
-      {operation.busy === "preview" ? <Loading>正在预览…</Loading> : operation.busy === "merge" ? <Loading>正在合并…</Loading> : summary ? "确认合并" : "预览合并"}
-    </button>
-    <Failure error={operation.error} />
-  </form>;
+      }}
+    >
+      <label>
+        保留的主条目
+        <select
+          value={targetId}
+          required
+          disabled={busy}
+          onChange={(event) => {
+            setTargetId(event.target.value);
+            setSummary(undefined);
+            operation.dismiss();
+          }}
+        >
+          <option value="">选择要保留的 Skill</option>
+          {sameName.length > 0 && <optgroup label="同名 Skill">{options(sameName)}</optgroup>}
+          {otherTargets.length > 0 && <optgroup label="其他 Skill">{options(otherTargets)}</optgroup>}
+        </select>
+      </label>
+      {summary && target && (
+        <section className="merge-preview">
+          <p role="status">{mergeSummaryText(summary)}</p>
+          <p className="hint">合并后将移除当前条目「{skill.name}」，保留所选主条目的来源、默认版本和整理信息。</p>
+          <MergeVersionDetails changes={summary.changes} />
+        </section>
+      )}
+      <Failure error={operation.error} />
+      <div className="dialog-actions">
+        {onCancel && <button type="button" className="secondary" disabled={busy} onClick={onCancel}>取消</button>}
+        <button type="submit" disabled={!target || busy}>
+          {operation.busy === "preview" ? <Loading>正在预览…</Loading>
+            : operation.busy === "merge" ? <Loading>正在合并…</Loading>
+            : summary ? "确认合并" : "预览合并"}
+        </button>
+      </div>
+    </form>
+  );
 }

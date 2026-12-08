@@ -1,14 +1,42 @@
-import { Loading } from "./loading";
-import { Ellipsis, X } from "lucide-react";
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { Check, Copy, Ellipsis, Search, X } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { exportVersionToDirectory } from "@/generated/api-client";
 import { archiveURL, backendDirectoryLabel, canPickDirectory, message } from "./library-api";
+import { Loading } from "./loading";
 
-export function Dialog({ title, children, onClose, compact, className = "", disableClose = false, dismissOnBackdrop = false, focusDialog = false, style }: {
-  title: string; children: ReactNode; onClose: () => void; compact?: boolean; className?: string; disableClose?: boolean; dismissOnBackdrop?: boolean; focusDialog?: boolean; style?: CSSProperties;
+export function Dialog({
+  title,
+  children,
+  onClose,
+  compact,
+  workflow,
+  className = "",
+  disableClose = false,
+  dismissOnBackdrop = false,
+  focusDialog = false,
+  style,
+}: {
+  title: string;
+  children: ReactNode;
+  onClose: () => void;
+  compact?: boolean;
+  workflow?: boolean;
+  className?: string;
+  disableClose?: boolean;
+  dismissOnBackdrop?: boolean;
+  focusDialog?: boolean;
+  style?: CSSProperties;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const classes = [
+    "app-dialog",
+    compact ? "app-dialog-compact" : "",
+    workflow ? "app-dialog-workflow" : "",
+    className,
+  ].filter(Boolean).join(" ");
+
   useEffect(() => {
     const dialog = ref.current;
     const trigger = document.activeElement;
@@ -18,25 +46,123 @@ export function Dialog({ title, children, onClose, compact, className = "", disa
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
   }, []);
-  return <dialog ref={ref} style={style} className={`skillhub-dialog${compact ? " skillhub-dialog-compact" : ""} ${className}`} onClose={(event) => { event.stopPropagation(); onClose(); }} onClick={(event) => {
-    if (disableClose || !dismissOnBackdrop || event.target !== event.currentTarget) return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close();
-  }} onCancel={(event) => { event.stopPropagation(); if (disableClose) event.preventDefault(); }} aria-labelledby={titleId}>
-    <div className="dialog-header">
-      <h2 id={titleId} tabIndex={focusDialog ? -1 : undefined}>{title}</h2>
-      <button className="dialog-close" type="button" disabled={disableClose} onClick={() => ref.current?.close()} aria-label="关闭"><X size={17} strokeWidth={1.7} aria-hidden="true" /></button>
-    </div>
-    <div className="dialog-body">{children}</div>
-  </dialog>;
+
+  return (
+    <dialog
+      ref={ref}
+      style={style}
+      className={classes}
+      onClose={(event) => {
+        event.stopPropagation();
+        onClose();
+      }}
+      onClick={(event) => {
+        if (disableClose || !dismissOnBackdrop || event.target !== event.currentTarget) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) {
+          event.currentTarget.close();
+        }
+      }}
+      onCancel={(event) => {
+        event.stopPropagation();
+        if (disableClose) event.preventDefault();
+      }}
+      aria-labelledby={titleId}
+    >
+      <div className="dialog-header">
+        <h2 id={titleId} tabIndex={focusDialog ? -1 : undefined}>{title}</h2>
+        <button className="dialog-close" type="button" disabled={disableClose} onClick={() => ref.current?.close()} aria-label="关闭">
+          <X size={17} strokeWidth={1.7} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="dialog-body">{children}</div>
+    </dialog>
+  );
 }
 
-export function Popover({ summary, label, className, children, closeOnSelect = false }: {
-  summary: ReactNode; label?: string; className: string; children: ReactNode; closeOnSelect?: boolean;
+export type ConfirmOptions = {
+  title: string;
+  message: ReactNode;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  danger?: boolean;
+};
+
+export function ConfirmDialog({
+  title,
+  message: content,
+  confirmLabel = "确认",
+  cancelLabel = "取消",
+  danger = false,
+  busy = false,
+  onConfirm,
+  onCancel,
+}: ConfirmOptions & {
+  busy?: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <Dialog title={title} compact disableClose={busy} onClose={onCancel}>
+      <div className="confirm-body">
+        <div className="confirm-message">{content}</div>
+        <div className="dialog-actions">
+          <button type="button" className="secondary" disabled={busy} onClick={onCancel}>{cancelLabel}</button>
+          <button type="button" className={danger ? "danger" : undefined} disabled={busy} onClick={onConfirm}>{confirmLabel}</button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}
+
+export function useConfirm() {
+  const [pending, setPending] = useState<(ConfirmOptions & { resolve: (accepted: boolean) => void }) | null>(null);
+
+  const confirm = useCallback((options: ConfirmOptions) => {
+    return new Promise<boolean>((resolve) => {
+      setPending({ ...options, resolve });
+    });
+  }, []);
+
+  function settle(accepted: boolean) {
+    setPending((current) => {
+      current?.resolve(accepted);
+      return null;
+    });
+  }
+
+  const dialog = pending ? (
+    <ConfirmDialog
+      title={pending.title}
+      message={pending.message}
+      confirmLabel={pending.confirmLabel}
+      cancelLabel={pending.cancelLabel}
+      danger={pending.danger}
+      onConfirm={() => settle(true)}
+      onCancel={() => settle(false)}
+    />
+  ) : null;
+
+  return { confirm, dialog };
+}
+
+export function Popover({
+  summary,
+  label,
+  className,
+  children,
+  closeOnSelect = false,
+}: {
+  summary: ReactNode;
+  label?: string;
+  className: string;
+  children: ReactNode;
+  closeOnSelect?: boolean;
 }) {
   const details = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
+  const [placement, setPlacement] = useState<"bottom" | "top">("bottom");
 
   useEffect(() => {
     if (!open) return;
@@ -55,48 +181,268 @@ export function Popover({ summary, label, className, children, closeOnSelect = f
     details.current.open = false;
   }
 
-  return <details ref={details} className={className}
-    onToggle={(event) => setOpen(event.currentTarget.open)}
-    onBlur={(event) => {
-      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
-    }}
-    onKeyDown={(event) => {
-      if (event.key === "Escape" && details.current?.open) {
-        event.preventDefault();
-        close();
-      }
-    }}
-    onClick={(event) => {
-      if (closeOnSelect && event.target instanceof Element && event.target.closest("button, a")) close();
-    }}>
-    <summary ref={trigger} aria-label={label} title={label}>{summary}</summary>
-    {children}
-  </details>;
+  return (
+    <details
+      ref={details}
+      className={className}
+      data-placement={placement === "top" ? "top" : undefined}
+      onToggle={(event) => {
+        const nextOpen = event.currentTarget.open;
+        if (nextOpen && trigger.current) {
+          const rect = trigger.current.getBoundingClientRect();
+          const spaceBelow = window.innerHeight - rect.bottom;
+          setPlacement(spaceBelow < 220 && rect.top > spaceBelow ? "top" : "bottom");
+        }
+        setOpen(nextOpen);
+      }}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+          event.currentTarget.open = false;
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && details.current?.open) {
+          event.preventDefault();
+          close();
+        }
+      }}
+      onClick={(event) => {
+        if (closeOnSelect && event.target instanceof Element && event.target.closest("button, a")) close();
+      }}
+    >
+      <summary ref={trigger} aria-label={label} title={label}>{summary}</summary>
+      {children}
+    </details>
+  );
 }
 
 export function Menu({ label, children }: { label: string; children: ReactNode }) {
-  return <Popover className="skill-menu" summary={<Ellipsis size={18} strokeWidth={1.7} aria-hidden="true" />} label={label} closeOnSelect>
-    <div className="skill-menu-items">{children}</div>
-  </Popover>;
+  return (
+    <Popover className="popover-menu" summary={<Ellipsis size={18} strokeWidth={1.7} aria-hidden="true" />} label={label} closeOnSelect>
+      <div className="menu-items">{children}</div>
+    </Popover>
+  );
+}
+
+export function SearchInput({
+  value,
+  onChange,
+  placeholder,
+  label,
+  name,
+  className = "",
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  label: string;
+  name?: string;
+  className?: string;
+}) {
+  const [composition, setComposition] = useState<string | null>(null);
+  const composing = useRef(false);
+
+  return (
+    <label className={`search-field${className ? ` ${className}` : ""}`}>
+      <Search size={17} strokeWidth={1.7} aria-hidden="true" />
+      <span className="sr-only">{label}</span>
+      <input
+        type="search"
+        name={name}
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        placeholder={placeholder}
+        value={composition ?? value}
+        onCompositionStart={(event) => {
+          composing.current = true;
+          setComposition(event.currentTarget.value);
+        }}
+        onCompositionEnd={(event) => {
+          composing.current = false;
+          setComposition(null);
+          if (event.currentTarget.value !== value) onChange(event.currentTarget.value);
+        }}
+        onChange={(event) => {
+          const next = event.currentTarget.value;
+          if (composing.current) setComposition(next);
+          else if (next !== value) onChange(next);
+        }}
+      />
+    </label>
+  );
+}
+
+export function useCopyFeedback(resetMs = 2000) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const timer = useRef<number>(0);
+
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const copy = useCallback(async (text: string) => {
+    window.clearTimeout(timer.current);
+    try {
+      await navigator.clipboard.writeText(text);
+      setState("copied");
+      timer.current = window.setTimeout(() => setState("idle"), resetMs);
+      return true;
+    } catch {
+      setState("failed");
+      return false;
+    }
+  }, [resetMs]);
+
+  const reset = useCallback(() => {
+    window.clearTimeout(timer.current);
+    setState("idle");
+  }, []);
+
+  return { state, copy, reset };
+}
+
+export function CopyButton({
+  value,
+  label = "复制",
+  copiedLabel = "已复制",
+  errorMessage = "无法复制，请手动选择复制",
+  variant = "text",
+  withIcon = false,
+  className = "",
+  disabled = false,
+}: {
+  value: string;
+  label?: string;
+  copiedLabel?: string;
+  errorMessage?: string;
+  variant?: "text" | "secondary" | "primary";
+  withIcon?: boolean;
+  className?: string;
+  disabled?: boolean;
+}) {
+  const { state, copy, reset } = useCopyFeedback();
+  useEffect(() => { reset(); }, [value, reset]);
+
+  const variantClass = variant === "text" ? "text-button" : variant === "secondary" ? "secondary" : "";
+  const classes = [variantClass, withIcon ? "icon-button" : "", className].filter(Boolean).join(" ");
+
+  return (
+    <>
+      <button type="button" className={classes || undefined} disabled={disabled} onClick={() => void copy(value)}>
+        {withIcon && (state === "copied" ? <Check size={15} strokeWidth={1.7} aria-hidden="true" /> : <Copy size={15} strokeWidth={1.7} aria-hidden="true" />)}
+        {state === "copied" ? copiedLabel : label}
+      </button>
+      <span role="status" className={state === "failed" ? "hint" : "sr-only"}>
+        {state === "copied" ? copiedLabel : state === "failed" ? errorMessage : ""}
+      </span>
+    </>
+  );
+}
+
+export function Tabs<T extends string>({
+  label,
+  items,
+  value,
+  onChange,
+  className = "",
+}: {
+  label: string;
+  items: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  className?: string;
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    const index = items.findIndex((item) => item.value === value);
+    if (index < 0) return;
+    let next = -1;
+    if (event.key === "ArrowRight") next = (index + 1) % items.length;
+    else if (event.key === "ArrowLeft") next = (index - 1 + items.length) % items.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = items.length - 1;
+    if (next < 0) return;
+    event.preventDefault();
+    onChange(items[next].value);
+    refs.current[next]?.focus();
+  }
+
+  return (
+    <div className={`page-tabs${className ? ` ${className}` : ""}`} role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+      {items.map((item, index) => {
+        const active = item.value === value;
+        return (
+          <button
+            key={item.value}
+            ref={(el) => { refs.current[index] = el; }}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            tabIndex={active ? 0 : -1}
+            onClick={() => onChange(item.value)}
+          >
+            {item.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export function SegmentedControl<T extends string>({
+  label,
+  items,
+  value,
+  onChange,
+  disabled = false,
+  className = "",
+}: {
+  label: string;
+  items: readonly { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+  disabled?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={`segmented-control${className ? ` ${className}` : ""}`} role="group" aria-label={label}>
+      {items.map((item) => (
+        <button key={item.value} type="button" disabled={disabled} aria-pressed={item.value === value} onClick={() => onChange(item.value)}>
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 export function Failure({ error }: { error: string }) {
-  return error ? <p role="alert" className="intake-error">{error}</p> : null;
+  return error ? <p role="alert" className="error-text">{error}</p> : null;
 }
 
-export function useSkillOperation() {
+export function OverlayStack({ children }: { children: ReactNode }) {
+  return createPortal(<div className="overlay-stack">{children}</div>, document.body);
+}
+
+export function useSkillOperation(autoDismissMs = 4000) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [savedPath, setSavedPath] = useState("");
 
-  function dismiss() {
+  useEffect(() => {
+    if (!autoDismissMs || !notice || error || savedPath) return;
+    const timer = window.setTimeout(() => setNotice(""), autoDismissMs);
+    return () => window.clearTimeout(timer);
+  }, [autoDismissMs, notice, error, savedPath]);
+
+  const dismiss = useCallback(() => {
     setError("");
     setNotice("");
     setSavedPath("");
-  }
+  }, []);
 
-  async function run(key: string, action: () => Promise<void>) {
+  const run = useCallback(async (key: string, action: () => Promise<void>) => {
     setBusy(key);
     dismiss();
     try {
@@ -106,63 +452,97 @@ export function useSkillOperation() {
     } finally {
       setBusy("");
     }
-  }
+  }, [dismiss]);
 
-  function save(skillId: string, versionId: string, chooseDirectory = false, directory?: string) {
+  const save = useCallback((skillId: string, versionId: string, chooseDirectory = false, directory?: string) => {
     return run(versionId, async () => {
       const result = await exportVersionToDirectory<{ path?: string }>({ skillId, versionId, chooseDirectory, directory });
       setSavedPath(result.path ?? "");
     });
-  }
+  }, [run]);
 
   return { busy, error, notice, savedPath, setNotice, run, save, dismiss };
 }
 
-export function OperationFeedback({ error, notice, savedPath, floating, dismiss }: {
-  error: string; notice: string; savedPath: string; floating?: boolean; dismiss: () => void;
+export function OperationFeedback({
+  error = "",
+  notice = "",
+  savedPath = "",
+  action,
+  floating = false,
+  dismiss,
+}: {
+  error?: string;
+  notice?: string;
+  savedPath?: string;
+  action?: ReactNode;
+  floating?: boolean;
+  dismiss: () => void;
 }) {
-  const [copyStatus, setCopyStatus] = useState("");
-  useEffect(() => setCopyStatus(""), [savedPath]);
-  const visible = error || notice || savedPath;
+  const visible = Boolean(error || notice || savedPath);
 
-  async function copyPath() {
-    try {
-      await navigator.clipboard.writeText(savedPath);
-      setCopyStatus("已复制");
-    } catch {
-      setCopyStatus("无法复制，请选择路径后手动复制");
-    }
-  }
-
-  return <div className={floating ? "operation-feedback operation-feedback-floating" : "operation-feedback"} hidden={!visible}>
-    <div className="operation-feedback-content">
-      <Failure error={error} />
-      {notice && <p role="status">{notice}</p>}
-      {savedPath && <p role="status">已导出到 <code>{savedPath}</code></p>}
-      <span role="status" className={!copyStatus || copyStatus === "已复制" ? "sr-only" : "skillhub-hint"}>{copyStatus}</span>
+  return (
+    <div className={floating ? "operation-feedback operation-feedback-floating" : "operation-feedback"} hidden={!visible}>
+      <div className="operation-feedback-content">
+        <Failure error={error} />
+        {notice && <p role="status">{notice}</p>}
+        {savedPath && <p role="status">已导出到 <code>{savedPath}</code></p>}
+        {action}
+      </div>
+      {savedPath && <CopyButton value={savedPath} label="复制路径" errorMessage="无法复制，请选择路径后手动复制" />}
+      {floating && (
+        <button type="button" className="dialog-close" aria-label="关闭操作提示" onClick={dismiss}>
+          <X size={16} strokeWidth={1.7} aria-hidden="true" />
+        </button>
+      )}
     </div>
-    {savedPath && <button type="button" className="skillhub-text-button" onClick={() => void copyPath()}>{copyStatus === "已复制" ? "已复制" : "复制路径"}</button>}
-    {floating && <button type="button" className="dialog-close" aria-label="关闭操作提示" onClick={dismiss}><X size={16} strokeWidth={1.7} aria-hidden="true" /></button>}
-  </div>;
+  );
 }
 
-export function ExportVersionDialog({ skillId, versionId, operation, onClose }: {
-  skillId: string; versionId: string; operation: ReturnType<typeof useSkillOperation>; onClose: () => void;
+export function ExportVersionDialog({
+  skillId,
+  versionId,
+  operation,
+  onClose,
+}: {
+  skillId: string;
+  versionId: string;
+  operation: ReturnType<typeof useSkillOperation>;
+  onClose: () => void;
 }) {
   const busy = !!operation.busy;
-  return <Dialog title="导出 Skill" compact onClose={onClose}>
-    <p className="skillhub-hint">下载 ZIP 到当前设备，解压后得到 Skill 文件夹。</p>
-    <a href={archiveURL(skillId, versionId)}>下载 Skill ZIP</a>
-    <form className="github-form" onSubmit={(event) => {
-      event.preventDefault();
-      const values = new FormData(event.currentTarget);
-      void operation.save(skillId, versionId, false, String(values.get("directory")).trim());
-    }}>
-      <p className="skillhub-hint">{canPickDirectory ? "也可以直接导出到本机目录。" : "也可以导出到后端所在机器的目录。"}</p>
-      {canPickDirectory && <button type="button" className="secondary" disabled={busy} onClick={() => void operation.save(skillId, versionId, true)}>选择本机目录并导出</button>}
-      <label>{backendDirectoryLabel}<input name="directory" disabled={busy} required pattern=".*\S.*" title="请输入目录路径" /></label>
-      <button type="submit" disabled={busy}>{busy ? <Loading>导出中…</Loading> : "导出到此目录"}</button>
-    </form>
-    <OperationFeedback {...operation} floating />
-  </Dialog>;
+  return (
+    <Dialog title="导出 Skill" compact disableClose={busy} onClose={onClose}>
+      <div className="form-stack">
+        <p className="hint">下载 ZIP 到当前设备，解压后得到 Skill 文件夹。</p>
+        <div><a href={archiveURL(skillId, versionId)}>下载 Skill ZIP</a></div>
+        <form
+          className="form-stack"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const values = new FormData(event.currentTarget);
+            void operation.save(skillId, versionId, false, String(values.get("directory")).trim());
+          }}
+        >
+          <p className="hint">{canPickDirectory ? "也可以直接导出到本机目录。" : "也可以导出到后端所在机器的目录。"}</p>
+          {canPickDirectory && (
+            <div>
+              <button type="button" className="secondary" disabled={busy} onClick={() => void operation.save(skillId, versionId, true)}>
+                选择本机目录并导出
+              </button>
+            </div>
+          )}
+          <label>
+            {backendDirectoryLabel}
+            <input name="directory" disabled={busy} required pattern=".*\S.*" title="请输入目录路径" />
+          </label>
+          <OperationFeedback {...operation} />
+          <div className="dialog-actions">
+            <button type="button" className="secondary" disabled={busy} onClick={onClose}>取消</button>
+            <button type="submit" disabled={busy}>{busy ? <Loading>导出中…</Loading> : "导出到此目录"}</button>
+          </div>
+        </form>
+      </div>
+    </Dialog>
+  );
 }

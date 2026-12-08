@@ -1,12 +1,30 @@
-import { Loading } from "./loading";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { batchUpdateSkillMetadata, updateSkill } from "@/generated/api-client";
 import { isWebURL, message, sourceLabel, tagsFrom, type Skill } from "./library-api";
+import { Loading } from "./loading";
 import { Failure } from "./skill-ui";
 
-export default function SkillMetadata({ skill, categories, onSaved }: { skill: Skill; categories: string[]; onSaved: () => void }) {
+export default function SkillMetadata({
+  skill,
+  categories,
+  onSaved,
+  onCancel,
+  onBusyChange,
+}: {
+  skill: Skill;
+  categories: string[];
+  onSaved: () => void;
+  onCancel?: () => void;
+  onBusyChange?: (busy: boolean) => void;
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const categoriesId = useId();
+
+  useEffect(() => {
+    onBusyChange?.(busy);
+    return () => onBusyChange?.(false);
+  }, [busy, onBusyChange]);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,20 +46,27 @@ export default function SkillMetadata({ skill, categories, onSaved }: { skill: S
     }
   }
 
-  return <form className="github-form" onSubmit={save}>
-    <fieldset disabled={busy} className="skill-fields">
-      <label>短用途<input name="purpose" defaultValue={skill.purpose} maxLength={240} /></label>
-      <label>来源名称<input name="upstreamName" defaultValue={skill.upstreamName}
-        placeholder={sourceLabel({ ...skill, upstreamName: "" })} maxLength={120} /></label>
-      <label>来源链接<input name="upstreamUrl" defaultValue={skill.upstreamUrl} type="url" maxLength={2048} /></label>
-      <label>分类<input name="category" defaultValue={skill.category} maxLength={128} list="existing-categories" /></label>
-      <datalist id="existing-categories">{categories.map((name) => <option key={name} value={name} />)}</datalist>
-      <label>标签<input name="tags" defaultValue={skill.tags?.join(", ")} placeholder="用逗号分隔" /></label>
-      <label>备注<textarea name="notes" defaultValue={skill.notes} rows={3} maxLength={4096} /></label>
-    </fieldset>
-    <Failure error={error} />
-    <button type="submit" disabled={busy}>{busy ? <Loading>保存中…</Loading> : "保存"}</button>
-  </form>;
+  return (
+    <form className="form-stack" onSubmit={save}>
+      <fieldset disabled={busy} className="field-group">
+        <label>短用途<input name="purpose" defaultValue={skill.purpose} maxLength={240} /></label>
+        <label>
+          来源名称
+          <input name="upstreamName" defaultValue={skill.upstreamName} placeholder={sourceLabel({ ...skill, upstreamName: "" })} maxLength={120} />
+        </label>
+        <label>来源链接<input name="upstreamUrl" defaultValue={skill.upstreamUrl} type="url" maxLength={2048} /></label>
+        <label>分类<input name="category" defaultValue={skill.category} maxLength={128} list={categoriesId} /></label>
+        <datalist id={categoriesId}>{categories.map((name) => <option key={name} value={name} />)}</datalist>
+        <label>标签<input name="tags" defaultValue={skill.tags?.join(", ")} placeholder="用逗号分隔" /></label>
+        <label>备注<textarea name="notes" defaultValue={skill.notes} rows={3} maxLength={4096} /></label>
+      </fieldset>
+      <Failure error={error} />
+      <div className="dialog-actions">
+        {onCancel && <button type="button" className="secondary" disabled={busy} onClick={onCancel}>取消</button>}
+        <button type="submit" disabled={busy}>{busy ? <Loading>保存中…</Loading> : "保存"}</button>
+      </div>
+    </form>
+  );
 }
 
 function tagLimitError(tags: string[]) {
@@ -50,7 +75,19 @@ function tagLimitError(tags: string[]) {
     : "";
 }
 
-export function BatchMetadata({ skills, categories, onSaved }: { skills: Skill[]; categories: string[]; onSaved: () => void }) {
+export function BatchMetadata({
+  skills,
+  categories,
+  onSaved,
+  onCancel,
+  onBusyChange,
+}: {
+  skills: Skill[];
+  categories: string[];
+  onSaved: () => void;
+  onCancel?: () => void;
+  onBusyChange?: (busy: boolean) => void;
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [categoryMode, setCategoryMode] = useState("keep");
@@ -61,6 +98,11 @@ export function BatchMetadata({ skills, categories, onSaved }: { skills: Skill[]
   const removeSuggestionsId = useId();
   const addErrorId = useId();
   const removeErrorId = useId();
+
+  useEffect(() => {
+    onBusyChange?.(busy);
+    return () => onBusyChange?.(false);
+  }, [busy, onBusyChange]);
 
   const category = categoryMode === "keep" ? undefined : categoryMode === "clear" ? "" : categoryName.trim();
   const addTags = tagsFrom(addText);
@@ -91,31 +133,54 @@ export function BatchMetadata({ skills, categories, onSaved }: { skills: Skill[]
     }
   }
 
-  return <form className="github-form batch-metadata" onSubmit={save} onChange={() => setError("")}>
-    <details className="skill-disclosure batch-metadata-scope">
-      <summary>已选 {skills.length} 项 Skill</summary>
-      <ul>{skills.map(({ id, name }) => <li key={id}>{name}</li>)}</ul>
-    </details>
-    <fieldset disabled={busy} className="skill-fields">
-      <label>分类<select value={categoryMode} onChange={(event) => setCategoryMode(event.target.value)}>
-        <option value="keep">保持原值</option>
-        <option value="set">设为指定分类</option>
-        <option value="clear">设为未分类</option>
-      </select></label>
-      {categoryMode === "set" && <label>分类名称<input value={categoryName}
-        onChange={(event) => setCategoryName(event.target.value)} list={categoriesId} maxLength={128} required /></label>}
-      <datalist id={categoriesId}>{categories.map((name) => <option key={name} value={name} />)}</datalist>
-      <label>添加标签<input value={addText} onChange={(event) => setAddText(event.target.value)} placeholder="用逗号分隔"
-        aria-invalid={!!addError} aria-describedby={addError ? addErrorId : undefined} /></label>
-      {addError && <p id={addErrorId} className="intake-error" role="alert">{addError}</p>}
-      <label>移除标签<input value={removeText} onChange={(event) => setRemoveText(event.target.value)} placeholder="选择或输入标签，用逗号分隔"
-        list={removeSuggestionsId} aria-invalid={!!removeError} aria-describedby={removeError ? removeErrorId : undefined} /></label>
-      <datalist id={removeSuggestionsId}>{existingTags.map((tag) =>
-        <option key={tag} value={removePrefix ? `${removePrefix} ${tag}` : tag} />,
-      )}</datalist>
-      {removeError && <p id={removeErrorId} className="intake-error" role="alert">{removeError}</p>}
-    </fieldset>
-    <Failure error={error} />
-    <button type="submit" disabled={busy || !canSave}>{busy ? <Loading>保存中…</Loading> : `应用到 ${skills.length} 项`}</button>
-  </form>;
+  return (
+    <form className="form-stack" onSubmit={save} onChange={() => setError("")}>
+      <details className="disclosure batch-scope">
+        <summary>已选 {skills.length} 项 Skill</summary>
+        <ul>{skills.map(({ id, name }) => <li key={id}>{name}</li>)}</ul>
+      </details>
+      <fieldset disabled={busy} className="field-group">
+        <label>
+          分类
+          <select value={categoryMode} onChange={(event) => setCategoryMode(event.target.value)}>
+            <option value="keep">保持原值</option>
+            <option value="set">设为指定分类</option>
+            <option value="clear">设为未分类</option>
+          </select>
+        </label>
+        {categoryMode === "set" && (
+          <label>
+            分类名称
+            <input value={categoryName} onChange={(event) => setCategoryName(event.target.value)} list={categoriesId} maxLength={128} required />
+          </label>
+        )}
+        <datalist id={categoriesId}>{categories.map((name) => <option key={name} value={name} />)}</datalist>
+        <label>
+          添加标签
+          <input value={addText} onChange={(event) => setAddText(event.target.value)} placeholder="用逗号分隔" aria-invalid={!!addError} aria-describedby={addError ? addErrorId : undefined} />
+        </label>
+        {addError && <p id={addErrorId} className="error-text" role="alert">{addError}</p>}
+        <label>
+          移除标签
+          <input
+            value={removeText}
+            onChange={(event) => setRemoveText(event.target.value)}
+            placeholder="选择或输入标签，用逗号分隔"
+            list={removeSuggestionsId}
+            aria-invalid={!!removeError}
+            aria-describedby={removeError ? removeErrorId : undefined}
+          />
+        </label>
+        <datalist id={removeSuggestionsId}>
+          {existingTags.map((tag) => <option key={tag} value={removePrefix ? `${removePrefix} ${tag}` : tag} />)}
+        </datalist>
+        {removeError && <p id={removeErrorId} className="error-text" role="alert">{removeError}</p>}
+      </fieldset>
+      <Failure error={error} />
+      <div className="dialog-actions">
+        {onCancel && <button type="button" className="secondary" disabled={busy} onClick={onCancel}>取消</button>}
+        <button type="submit" disabled={busy || !canSave}>{busy ? <Loading>保存中…</Loading> : `应用到 ${skills.length} 项`}</button>
+      </div>
+    </form>
+  );
 }

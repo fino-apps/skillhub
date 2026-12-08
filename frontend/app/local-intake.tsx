@@ -1,56 +1,117 @@
-import { Loading } from "./loading";
+import { FileArchive, FolderPlus } from "lucide-react";
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { FolderPlus, FileArchive } from "lucide-react";
 import { commitUpload } from "@/generated/api-client";
 import { fetchAllSkills, fetchAllVersions, isWebURL, message, sourceLabel, sourceNames, stageZip, tagsFrom, type Candidate, type ImportResult, type Skill } from "./library-api";
+import { Loading } from "./loading";
 import { Failure } from "./skill-ui";
 import { shortVersion, versionLabel } from "./skill-version";
 
 const importLimit = 100;
 
-export function CandidatePicker({ items, selected, onChange, disabled, single, showPath, detail }: {
-  items: Candidate[]; selected: string[]; onChange: (selection: string[]) => void; disabled?: boolean; single?: boolean; showPath?: boolean;
+export function CandidatePicker({
+  items,
+  selected,
+  onChange,
+  disabled,
+  single,
+  showPath,
+  detail,
+}: {
+  items: Candidate[];
+  selected: string[];
+  onChange: (selection: string[]) => void;
+  disabled?: boolean;
+  single?: boolean;
+  showPath?: boolean;
   detail?: (item: Candidate) => ReactNode;
 }) {
   const group = useId();
   const available = items.filter((item) => !item.problem);
-  return <fieldset className="candidate-picker">
-    <legend className="sr-only">选择要收录的技能</legend>
-    {!single && <div className="library-actions candidate-selection">
-      <span role="status">已选 <span className="candidate-selection-count">{selected.length}</span> / {available.length} 项{available.length > importLimit && "（每次最多 100 项）"}</span>
-      <button type="button" className="skillhub-text-button" disabled={disabled || selected.length === Math.min(available.length, importLimit)}
-        onClick={() => onChange(available.slice(0, importLimit).map(({ path }) => path ?? ""))}>
-        {available.length > importLimit ? "选择前 100 项" : "全选"}
-      </button>
-      <button type="button" className="skillhub-text-button" disabled={disabled || !selected.length} onClick={() => onChange([])}>清空</button>
-    </div>}
-    <ul className="github-candidates">
-      {items.map((item) => {
-        const path = item.path ?? "";
-        const checked = selected.includes(path);
-        return <li key={path}><label className="github-checkbox">
-          <input type={single ? "radio" : "checkbox"} name={group} checked={checked}
-            disabled={disabled || !!item.problem || (!checked && selected.length >= importLimit)}
-            onChange={() => onChange(single ? [path] : checked ? selected.filter((value) => value !== path) : [...selected, path])} />
-          <span><strong>{item.name}</strong><span className="candidate-description">{item.problem || item.description}</span>{(showPath || item.problem) && <small>{path || "仓库根目录"}</small>}</span>
-        </label>{checked && detail?.(item)}</li>;
-      })}
-    </ul>
-  </fieldset>;
+
+  return (
+    <fieldset className="candidate-picker">
+      <legend className="sr-only">选择要收录的技能</legend>
+      {!single && (
+        <div className="action-row candidate-selection">
+          <span role="status">
+            已选 <span className="candidate-selection-count">{selected.length}</span> / {available.length} 项
+            {available.length > importLimit && "（每次最多 100 项）"}
+          </span>
+          <button
+            type="button"
+            className="text-button"
+            disabled={disabled || selected.length === Math.min(available.length, importLimit)}
+            onClick={() => onChange(available.slice(0, importLimit).map(({ path }) => path ?? ""))}
+          >
+            {available.length > importLimit ? "选择前 100 项" : "全选"}
+          </button>
+          <button type="button" className="text-button" disabled={disabled || !selected.length} onClick={() => onChange([])}>清空</button>
+        </div>
+      )}
+      <ul className="candidate-list">
+        {items.map((item) => {
+          const path = item.path ?? "";
+          const checked = selected.includes(path);
+          return (
+            <li key={path}>
+              <label className="checkbox-row">
+                <input
+                  type={single ? "radio" : "checkbox"}
+                  name={group}
+                  checked={checked}
+                  disabled={disabled || !!item.problem || (!checked && selected.length >= importLimit)}
+                  onChange={() => onChange(single ? [path] : checked ? selected.filter((value) => value !== path) : [...selected, path])}
+                />
+                <span>
+                  <strong>{item.name}</strong>
+                  <span className="candidate-description">{item.problem || item.description}</span>
+                  {(showPath || item.problem) && <small>{path || "仓库根目录"}</small>}
+                </span>
+              </label>
+              {checked && detail?.(item)}
+            </li>
+          );
+        })}
+      </ul>
+    </fieldset>
+  );
 }
 
 export function ImportFeedback({ result }: { result: ImportResult | null }) {
   if (!result) return null;
-  return <div className="skill-import-feedback">
-    <p role="status">新增 {result.addedCount ?? 0} 项，已有 {result.existingCount ?? 0} 项{result.failures?.length ? `，失败 ${result.failures.length} 项` : ""}。</p>
-    {result.failures && result.failures.length > 0 && <ul>{result.failures.map((failure) =>
-      <li key={failure.path}>{failure.path} · {failure.message}</li>,
-    )}</ul>}
-  </div>;
+  return (
+    <div className="import-feedback">
+      <p role="status">
+        新增 {result.addedCount ?? 0} 项，已有 {result.existingCount ?? 0} 项
+        {result.failures?.length ? `，失败 ${result.failures.length} 项` : ""}。
+      </p>
+      {result.failures && result.failures.length > 0 && (
+        <ul>
+          {result.failures.map((failure) => (
+            <li key={failure.path}>{failure.path} · {failure.message}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
-export function ImportMetadataFields({ categories, existingTags, defaultSource, initialSource, defaultUrl, disabled, initiallyOpen = false }: {
-  categories: string[]; existingTags: string[]; defaultSource: string; initialSource?: string; defaultUrl?: string; disabled: boolean; initiallyOpen?: boolean;
+export function ImportMetadataFields({
+  categories,
+  existingTags,
+  defaultSource,
+  initialSource,
+  defaultUrl,
+  disabled,
+  initiallyOpen = false,
+}: {
+  categories: string[];
+  existingTags: string[];
+  defaultSource: string;
+  initialSource?: string;
+  defaultUrl?: string;
+  disabled: boolean;
+  initiallyOpen?: boolean;
 }) {
   const hintId = useId();
   const categoriesId = useId();
@@ -61,28 +122,42 @@ export function ImportMetadataFields({ categories, existingTags, defaultSource, 
   const enteredTags = new Set(tagsFrom(tagPrefix));
   const suggestedTags = existingTags.filter((tag) => !enteredTags.has(tag) && !/[,，\n]/.test(tag));
 
-  return <details className="skill-disclosure file-import-metadata" open={open} onToggle={(event) => setOpen(event.currentTarget.open)} onChange={(event) => {
-    const form = event.currentTarget.closest("form");
-    if (!form) return;
-    const { category, tags, purpose, upstreamName, upstreamUrl, notes } = importMetadataValues(form);
-    const classification = [category, tags.length ? `${tags.length} 个标签` : ""].filter(Boolean).join(" · ");
-    setSummary(classification || (purpose || upstreamName || upstreamUrl || notes ? "已填写" : ""));
-  }}>
-    <summary>整理信息{summary ? <span title={summary}>{summary}</span> : "（选填）"}</summary>
-    <fieldset className="skill-fields" disabled={disabled} aria-describedby={hintId}>
-      <legend className="sr-only">整理信息</legend>
-      <span className="skillhub-hint" id={hintId}>应用到本批新收录的 Skill</span>
-      <label>短用途<input name="purpose" maxLength={240} /></label>
-      <label>来源名称<input name="upstreamName" maxLength={120} placeholder={defaultSource} defaultValue={initialSource} /></label>
-      <label>来源链接<input name="upstreamUrl" type="url" maxLength={2048} defaultValue={defaultUrl} /></label>
-      <label>分类<input name="category" maxLength={128} list={categoriesId} /></label>
-      <datalist id={categoriesId}>{categories.map((name) => <option key={name} value={name} />)}</datalist>
-      <label>标签<input name="tags" list={tagsId} placeholder="选择或输入标签，用逗号分隔"
-        onChange={(event) => setTagPrefix(event.target.value.match(/^.*[,，]\s*/)?.[0] ?? "")} /></label>
-      <datalist id={tagsId}>{suggestedTags.map((tag) => <option key={tag} value={tagPrefix + tag} />)}</datalist>
-      <label>备注<textarea name="notes" rows={3} maxLength={4096} /></label>
-    </fieldset>
-  </details>;
+  return (
+    <details
+      className="disclosure file-import-metadata"
+      open={open}
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+      onChange={(event) => {
+        const form = event.currentTarget.closest("form");
+        if (!form) return;
+        const { category, tags, purpose, upstreamName, upstreamUrl, notes } = importMetadataValues(form);
+        const classification = [category, tags.length ? `${tags.length} 个标签` : ""].filter(Boolean).join(" · ");
+        setSummary(classification || (purpose || upstreamName || upstreamUrl || notes ? "已填写" : ""));
+      }}
+    >
+      <summary>整理信息{summary ? <span title={summary}>{summary}</span> : "（选填）"}</summary>
+      <fieldset className="field-group" disabled={disabled} aria-describedby={hintId}>
+        <legend className="sr-only">整理信息</legend>
+        <span className="hint" id={hintId}>应用到本批新收录的 Skill</span>
+        <label>短用途<input name="purpose" maxLength={240} /></label>
+        <label>来源名称<input name="upstreamName" maxLength={120} placeholder={defaultSource} defaultValue={initialSource} /></label>
+        <label>来源链接<input name="upstreamUrl" type="url" maxLength={2048} defaultValue={defaultUrl} /></label>
+        <label>分类<input name="category" maxLength={128} list={categoriesId} /></label>
+        <datalist id={categoriesId}>{categories.map((name) => <option key={name} value={name} />)}</datalist>
+        <label>
+          标签
+          <input
+            name="tags"
+            list={tagsId}
+            placeholder="选择或输入标签，用逗号分隔"
+            onChange={(event) => setTagPrefix(event.target.value.match(/^.*[,，]\s*/)?.[0] ?? "")}
+          />
+        </label>
+        <datalist id={tagsId}>{suggestedTags.map((tag) => <option key={tag} value={tagPrefix + tag} />)}</datalist>
+        <label>备注<textarea name="notes" rows={3} maxLength={4096} /></label>
+      </fieldset>
+    </details>
+  );
 }
 
 function importMetadataValues(form: HTMLFormElement) {
@@ -129,9 +204,9 @@ async function archiveDirectory(files: FileList) {
   }
 
   const { zip } = await import("fflate");
-  const contents = Object.fromEntries(await Promise.all(entries.map(async (file) =>
-    [file.webkitRelativePath, new Uint8Array(await file.arrayBuffer())] as const,
-  )));
+  const contents = Object.fromEntries(await Promise.all(entries.map(async (file) => (
+    [file.webkitRelativePath, new Uint8Array(await file.arrayBuffer())] as const
+  ))));
   const archive = await new Promise<Uint8Array>((resolve, reject) => {
     zip(contents, (error, data) => error ? reject(error) : resolve(data));
   });
@@ -142,8 +217,20 @@ async function archiveDirectory(files: FileList) {
   return new File([archive], `${root}.zip`, { type: "application/zip" });
 }
 
-export function UploadIntake({ skillId, directory: initialDirectory = false, categories = [], existingTags = [], onComplete, onBusyChange }: {
-  skillId?: string; directory?: boolean; categories?: string[]; existingTags?: string[]; onComplete: (result: ImportResult, pending?: boolean) => void; onBusyChange?: (busy: boolean) => void;
+export function UploadIntake({
+  skillId,
+  directory: initialDirectory = false,
+  categories = [],
+  existingTags = [],
+  onComplete,
+  onBusyChange,
+}: {
+  skillId?: string;
+  directory?: boolean;
+  categories?: string[];
+  existingTags?: string[];
+  onComplete: (result: ImportResult, pending?: boolean) => void;
+  onBusyChange?: (busy: boolean) => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const zipInput = useRef<HTMLInputElement>(null);
@@ -179,10 +266,16 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
       const candidates = reply.skills ?? [];
       const matches = skills.filter((skill) => candidates.some((item) => skill.name.trim().toLocaleLowerCase() === item.name.trim().toLocaleLowerCase()));
       const versionIds = skillId ? [skillId] : matches.map((skill) => skill.id);
-      const versions = await Promise.all(versionIds.map(async (id) => [id, (await fetchAllVersions(id)).flatMap((version) => version.contentDigest ? [version.contentDigest] : [])] as const));
+      const versions = await Promise.all(versionIds.map(async (id) => [
+        id,
+        (await fetchAllVersions(id)).flatMap((version) => version.contentDigest ? [version.contentDigest] : []),
+      ] as const));
       const existingDigests = Object.fromEntries(versions);
-      const checkedCandidates = skillId ? candidates.map((item) => item.contentDigest && existingDigests[skillId]?.includes(item.contentDigest)
-        ? { ...item, problem: "版本一致，内容已存在，无法重复导入。" } : item) : candidates;
+      const checkedCandidates = skillId
+        ? candidates.map((item) => item.contentDigest && existingDigests[skillId]?.includes(item.contentDigest)
+          ? { ...item, problem: "版本一致，内容已存在，无法重复导入。" }
+          : item)
+        : candidates;
       setDigests(existingDigests);
       setExistingSkills(skills);
       setUploadId(reply.uploadId);
@@ -210,7 +303,15 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
       const reply = { addedCount: 0, existingCount: 0, failures: [] as NonNullable<ImportResult["failures"]> };
       for (const path of selected) {
         try {
-          const part = await commitUpload<ImportResult>({ uploadId, skillPaths: [path], targetSkillId: skillId || targets[path] || undefined, makeDefault: !!skillId && makeDefault, createSeparate: !skillId && !targets[path], directoryUpload: directory, metadata });
+          const part = await commitUpload<ImportResult>({
+            uploadId,
+            skillPaths: [path],
+            targetSkillId: skillId || targets[path] || undefined,
+            makeDefault: !!skillId && makeDefault,
+            createSeparate: !skillId && !targets[path],
+            directoryUpload: directory,
+            metadata,
+          });
           reply.addedCount += part.addedCount ?? 0;
           reply.existingCount += part.existingCount ?? 0;
           reply.failures.push(...(part.failures ?? []));
@@ -218,7 +319,7 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
           reply.failures.push({ path, message: message(err) });
         }
       }
-      const failed = new Set(reply.failures?.map(({ path }) => path ?? "") ?? []);
+      const failed = new Set(reply.failures.map(({ path }) => path ?? ""));
       const remaining = items.filter((item) => !selected.includes(item.path ?? "") || failed.has(item.path ?? ""));
       setItems(remaining);
       setSelected(remaining.filter((item) => !item.problem).slice(0, skillId ? 1 : importLimit).map((item) => item.path ?? ""));
@@ -237,61 +338,127 @@ export function UploadIntake({ skillId, directory: initialDirectory = false, cat
     }
   }
 
-  return <div className="skill-fields">
-    <div className="intake-source-field">
-      <span className="intake-source-label">来源文件</span>
-      <div className="project-directory-card intake-source-card">
-        <div className="project-directory-heading">
-          {directory ? <FolderPlus size={19} strokeWidth={1.7} aria-hidden="true" /> : <FileArchive size={19} strokeWidth={1.7} aria-hidden="true" />}
-          <span>{directory ? "本机文件夹" : "ZIP 文件"}</span>
-          <button type="button" className="secondary" disabled={busy} onClick={() => (directory ? fileInput : zipInput).current?.click()}>
-            {sourceName ? "更换" : directory ? "添加文件夹" : "选择 ZIP 文件"}
-          </button>
-          {initialDirectory && <button type="button" className="secondary" disabled={busy} onClick={() => directory ? zipInput.current?.click() : fileInput.current?.click()}>
-            {directory ? "导入 ZIP 文件" : "导入本机文件夹"}
-          </button>}
+  return (
+    <div className="form-stack">
+      <div className="field-stack">
+        <span className="field-label">来源文件</span>
+        <div className="field-card">
+          <div className="field-card-heading">
+            {directory ? <FolderPlus size={19} strokeWidth={1.7} aria-hidden="true" /> : <FileArchive size={19} strokeWidth={1.7} aria-hidden="true" />}
+            <span>{directory ? "本机文件夹" : "ZIP 文件"}</span>
+            <button type="button" className="secondary" disabled={busy} onClick={() => (directory ? fileInput : zipInput).current?.click()}>
+              {sourceName ? "更换" : directory ? "添加文件夹" : "选择 ZIP 文件"}
+            </button>
+            {initialDirectory && (
+              <button type="button" className="secondary" disabled={busy} onClick={() => (directory ? zipInput : fileInput).current?.click()}>
+                {directory ? "导入 ZIP 文件" : "导入本机文件夹"}
+              </button>
+            )}
+          </div>
+          <div className="field-card-value" title={sourceName || undefined}>
+            {sourceName || (directory ? "选择包含 SKILL.md 的文件夹" : "选择包含 Skill 的 ZIP 文件")}
+          </div>
+          <input
+            type="file"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+            disabled={busy}
+            ref={(input) => { fileInput.current = input; directoryInput(input); }}
+            onChange={(event) => void read(event.currentTarget, true)}
+          />
+          <input
+            type="file"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden="true"
+            accept=".zip,application/zip"
+            disabled={busy}
+            ref={zipInput}
+            onChange={(event) => void read(event.currentTarget, false)}
+          />
         </div>
-        <div className="intake-source-value" title={sourceName || undefined}>
-          {sourceName || (directory ? "选择包含 SKILL.md 的文件夹" : "选择包含 Skill 的 ZIP 文件")}
-        </div>
-        <input type="file" className="sr-only" tabIndex={-1} aria-hidden="true" disabled={busy}
-          ref={(input) => { fileInput.current = input; directoryInput(input); }} onChange={(event) => void read(event.currentTarget, true)} />
-        <input type="file" className="sr-only" tabIndex={-1} aria-hidden="true" accept=".zip,application/zip" disabled={busy}
-          ref={zipInput} onChange={(event) => void read(event.currentTarget, false)} />
       </div>
+      <Failure error={error} />
+      <ImportFeedback result={result} />
+      {busy && !uploadId && <p role="status"><Loading>正在读取{directory ? "目录" : "ZIP 文件"}…</Loading></p>}
+      {uploadId && items.length === 0 && !result && <p className="hint" role="status">未找到 Skill，请检查目录或 ZIP 中是否包含 SKILL.md。</p>}
+      {items.length > 0 && (
+        <form key={uploadId} className="form-stack intake-preview" onSubmit={commit}>
+          <div className="intake-results-heading">
+            <h3>{skillId ? "选择要导入的版本内容" : "选择要收录的技能"}</h3>
+          </div>
+          <CandidatePicker
+            items={items}
+            selected={selected}
+            disabled={busy}
+            single={!!skillId}
+            onChange={setSelected}
+            detail={skillId ? undefined : (item) => {
+              const matches = existingSkills.filter((skill) => skill.name.trim().toLocaleLowerCase() === item.name.trim().toLocaleLowerCase());
+              if (!matches.length) return null;
+              const path = item.path ?? "";
+              return (
+                <fieldset className="import-matches" disabled={busy}>
+                  <legend>发现同名 Skill，选择导入方式</legend>
+                  <label className="radio-row">
+                    <input type="radio" name={`target-${path}`} checked={!targets[path]} onChange={() => setTargets((current) => ({ ...current, [path]: "" }))} />
+                    <span>作为新 Skill 导入</span>
+                  </label>
+                  {matches.map((skill) => (
+                    <label className="radio-row" key={skill.id}>
+                      <input
+                        type="radio"
+                        name={`target-${path}`}
+                        checked={targets[path] === skill.id}
+                        disabled={!!item.contentDigest && digests[skill.id]?.includes(item.contentDigest)}
+                        onChange={() => setTargets((current) => ({ ...current, [path]: skill.id }))}
+                      />
+                      <span>
+                        作为新版本导入{" "}
+                        {item.contentDigest && digests[skill.id]?.includes(item.contentDigest) && (
+                          <span className="import-match-notice">版本一致，内容已存在，无法重复导入。</span>
+                        )}
+                        <small>
+                          来源：{sourceLabel(skill) === "未标注" ? sourceNames[skill.importKind ?? ""] || "未标注" : sourceLabel(skill)}
+                          {skill.localPath ? ` · ${skill.localPath}` : skill.repositoryPath ? ` · ${skill.repositoryPath}` : ""}
+                        </small>
+                        {skill.defaultVersion && (
+                          <small>
+                            当前版本：{skill.defaultVersion.contentDigest ? "内容摘要 " : ""}
+                            {shortVersion(skill.defaultVersion)} · {versionLabel(skill.defaultVersion)}
+                          </small>
+                        )}
+                        {skill.description && <small>{skill.description}</small>}
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+              );
+            }}
+          />
+          {!skillId && (
+            <ImportMetadataFields
+              categories={categories}
+              existingTags={existingTags}
+              defaultSource={directory ? "本机目录" : "ZIP 文件"}
+              initialSource={directory ? "本机目录" : "ZIP 文件"}
+              disabled={busy}
+            />
+          )}
+          {skillId && (
+            <label className="checkbox-row">
+              <input type="checkbox" checked={makeDefault} disabled={busy} onChange={(event) => setMakeDefault(event.target.checked)} />
+              <span>同时设为默认</span>
+            </label>
+          )}
+          <div className="dialog-actions">
+            <button type="submit" disabled={busy || !selected.length}>
+              {busy ? (skillId ? <Loading>导入中…</Loading> : <Loading>收录中…</Loading>) : skillId ? "导入版本" : `收录 ${selected.length} 项`}
+            </button>
+          </div>
+        </form>
+      )}
     </div>
-    <Failure error={error} />
-    <ImportFeedback result={result} />
-    {busy && !uploadId && <p role="status"><Loading>正在读取{directory ? "目录" : "ZIP 文件"}…</Loading></p>}
-    {uploadId && items.length === 0 && !result && <p className="skillhub-hint" role="status">未找到 Skill，请检查目录或 ZIP 中是否包含 SKILL.md。</p>}
-    {items.length > 0 && <form key={uploadId} className="github-form intake-results" onSubmit={commit}>
-      <h3>{skillId ? "选择要导入的版本内容" : "选择要收录的技能"}</h3>
-      <CandidatePicker items={items} selected={selected} disabled={busy} single={!!skillId} onChange={setSelected} detail={skillId ? undefined : (item) => {
-        const matches = existingSkills.filter((skill) => skill.name.trim().toLocaleLowerCase() === item.name.trim().toLocaleLowerCase());
-        if (!matches.length) return null;
-        const path = item.path ?? "";
-        return <fieldset className="import-matches" disabled={busy}>
-          <legend>发现同名 Skill，选择导入方式</legend>
-          <label><input type="radio" name={`target-${path}`} checked={!targets[path]}
-            onChange={() => setTargets((current) => ({ ...current, [path]: "" }))} />作为新 Skill 导入</label>
-          {matches.map((skill) => <label key={skill.id}>
-            <input type="radio" name={`target-${path}`} checked={targets[path] === skill.id}
-              disabled={!!item.contentDigest && digests[skill.id]?.includes(item.contentDigest)}
-              onChange={() => setTargets((current) => ({ ...current, [path]: skill.id }))} />
-            <span>作为新版本导入 {item.contentDigest && digests[skill.id]?.includes(item.contentDigest) && <span className="import-match-notice">版本一致，内容已存在，无法重复导入。</span>}
-              <small>来源：{sourceLabel(skill) === "未标注" ? sourceNames[skill.importKind ?? ""] || "未标注" : sourceLabel(skill)}{skill.localPath ? ` · ${skill.localPath}` : skill.repositoryPath ? ` · ${skill.repositoryPath}` : ""}</small>
-              {skill.defaultVersion && <small>当前版本：{skill.defaultVersion.contentDigest ? "内容摘要 " : ""}{shortVersion(skill.defaultVersion)} · {versionLabel(skill.defaultVersion)}</small>}
-              {skill.description && <small>{skill.description}</small>}
-            </span>
-          </label>)}
-        </fieldset>;
-      }} />
-      {!skillId && <ImportMetadataFields categories={categories} existingTags={existingTags}
-        defaultSource={directory ? "本机目录" : "ZIP 文件"} initialSource={directory ? "本机目录" : "ZIP 文件"} disabled={busy} />}
-      {skillId && <label className="github-checkbox"><input type="checkbox" checked={makeDefault} disabled={busy} onChange={(event) => setMakeDefault(event.target.checked)} />同时设为默认</label>}
-      <button type="submit" disabled={busy || !selected.length}>
-        {busy ? skillId ? <Loading>导入中…</Loading> : <Loading>收录中…</Loading> : skillId ? "导入版本" : `收录 ${selected.length} 项`}
-      </button>
-    </form>}
-  </div>;
+  );
 }

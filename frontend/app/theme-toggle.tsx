@@ -49,10 +49,22 @@ export function ThemeToggle() {
     setTheme(nextTheme);
   }
 
+  const label = theme === "dark" ? "浅色模式" : "深色模式";
+  const shortLabel = theme === "dark" ? "浅色" : "深色";
+
   return (
-    <button className="theme-toggle" type="button" onClick={toggleTheme} aria-pressed={theme === "dark"}>
-      <span aria-hidden="true">{theme === "dark" ? <Sun size={18} strokeWidth={1.7} /> : <Moon size={18} strokeWidth={1.7} />}</span>
-      <span>{theme === "dark" ? "Light" : "Dark"}</span>
+    <button
+      className="desktop-nav-link desktop-nav-button"
+      type="button"
+      onClick={toggleTheme}
+      title={`切换到${label}`}
+      aria-label={`切换到${label}`}
+      aria-pressed={theme === "dark"}
+    >
+      <span className="desktop-nav-icon" aria-hidden="true">
+        {theme === "dark" ? <Sun size={18} strokeWidth={1.7} /> : <Moon size={18} strokeWidth={1.7} />}
+      </span>
+      <span className="desktop-nav-label">{shortLabel}</span>
     </button>
   );
 }
