@@ -35,7 +35,15 @@ func TestHelperProcess(t *testing.T) {
 }
 
 func TestStdioConnection(t *testing.T) {
-	tools, err := (Tester{}).Test(context.Background(), service.McpConnection{Transport: "stdio", Command: os.Args[0], Args: []string{"-test.run=^TestHelperProcess$"}, Env: map[string]string{"SKILLHUB_TEST_MCP": "yes", "SKILLHUB_TEST_TOOL": "example"}})
+	tools, err := (Tester{}).Test(context.Background(), service.McpConnection{
+		Transport: "stdio",
+		Command:   os.Args[0],
+		Args:      []string{"-test.run=^TestHelperProcess$"},
+		Env: map[string]string{
+			"SKILLHUB_TEST_MCP":  "yes",
+			"SKILLHUB_TEST_TOOL": "example",
+		},
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,7 +55,13 @@ func TestStdioConnection(t *testing.T) {
 func TestStdioCancellation(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
-	_, err := (Tester{}).Test(ctx, service.McpConnection{Transport: "stdio", Command: os.Args[0], Args: []string{"-test.run=^TestHelperProcess$"}, Env: map[string]string{"SKILLHUB_TEST_MCP": "hang"}})
+
+	_, err := (Tester{}).Test(ctx, service.McpConnection{
+		Transport: "stdio",
+		Command:   os.Args[0],
+		Args:      []string{"-test.run=^TestHelperProcess$"},
+		Env:       map[string]string{"SKILLHUB_TEST_MCP": "hang"},
+	})
 	if !errors.Is(err, context.DeadlineExceeded) {
 		t.Fatalf("expected deadline, got %v", err)
 	}
@@ -55,7 +69,9 @@ func TestStdioCancellation(t *testing.T) {
 
 type roundTripFunc func(*http.Request) (*http.Response, error)
 
-func (fn roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) { return fn(req) }
+func (fn roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return fn(req)
+}
 
 func TestHTTPConnection(t *testing.T) {
 	server := mcp.NewServer(&mcp.Implementation{Name: "test", Version: "1"}, nil)

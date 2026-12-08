@@ -131,7 +131,11 @@ func (s *Library) details(ctx context.Context, rows []model.SkillSnapshot) ([]Sk
 		if version != nil && version.SkillId != string(row.ID) {
 			version = nil
 		}
-		result = append(result, SkillDetails{Skill: row, Tags: tags[string(row.ID)], Default: version})
+		result = append(result, SkillDetails{
+			Skill:   row,
+			Tags:    tags[string(row.ID)],
+			Default: version,
+		})
 	}
 	return result, nil
 }

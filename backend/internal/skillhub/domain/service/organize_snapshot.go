@@ -17,14 +17,17 @@ func organizeSnapshot(tx repo.LibraryTx, id string) (SkillDetails, error) {
 	if err != nil {
 		return SkillDetails{}, err
 	}
+
 	tags, err := tx.SkillTags(id)
 	if err != nil {
 		return SkillDetails{}, err
 	}
+
 	versions, err := tx.SkillVersions(id)
 	if err != nil {
 		return SkillDetails{}, err
 	}
+
 	slices.Sort(tags)
 	slices.SortFunc(versions, func(a, b model.SkillVersionSnapshot) int {
 		if a.ID < b.ID {
@@ -41,21 +44,32 @@ func organizeSnapshot(tx repo.LibraryTx, id string) (SkillDetails, error) {
 	if versions == nil {
 		versions = []model.SkillVersionSnapshot{}
 	}
+
 	data, err := json.Marshal(struct {
 		Skill    model.SkillSnapshot
 		Tags     []string
 		Versions []model.SkillVersionSnapshot
-	}{skill, tags, versions})
+	}{
+		Skill:    skill,
+		Tags:     tags,
+		Versions: versions,
+	})
 	if err != nil {
 		return SkillDetails{}, err
 	}
+
 	sum := sha256.Sum256(data)
-	details := SkillDetails{Skill: skill, Tags: tags, Revision: hex.EncodeToString(sum[:])}
+	details := SkillDetails{
+		Skill:    skill,
+		Tags:     tags,
+		Revision: hex.EncodeToString(sum[:]),
+	}
 	for i := range versions {
 		if string(versions[i].ID) == skill.DefaultVersionId {
 			details.Default = &versions[i]
 			break
 		}
 	}
+
 	return details, nil
 }

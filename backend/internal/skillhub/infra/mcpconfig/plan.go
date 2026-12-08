@@ -20,10 +20,12 @@ type SyncPreview = service.McpSyncPreview
 type SyncResult = service.McpSyncResult
 
 type syncPlan struct {
-	expires               time.Time
-	serverID, inputDigest string
-	changes               []plannedChange
+	expires     time.Time
+	serverID    string
+	inputDigest string
+	changes     []plannedChange
 }
+
 type plannedChange struct {
 	client   string
 	change   FileChange
@@ -107,7 +109,11 @@ func (p *Planner) preview(ctx context.Context, serverID string, input service.Mc
 		requested[client] = true
 	}
 
-	plan := syncPlan{expires: time.Now().Add(10 * time.Minute), serverID: serverID, inputDigest: desired}
+	plan := syncPlan{
+		expires:     time.Now().Add(10 * time.Minute),
+		serverID:    serverID,
+		inputDigest: desired,
+	}
 	var previews []SyncPreview
 	paths := map[string]int{}
 	for _, source := range p.Sources {
@@ -115,7 +121,12 @@ func (p *Planner) preview(ctx context.Context, serverID string, input service.Mc
 			continue
 		}
 		delete(requested, source.Client)
-		preview := SyncPreview{Client: source.Client, Path: source.Path, Status: "unavailable", BackupDirectory: p.Writer.BackupDir}
+		preview := SyncPreview{
+			Client:          source.Client,
+			Path:            source.Path,
+			Status:          "unavailable",
+			BackupDirectory: p.Writer.BackupDir,
+		}
 
 		path, err := canonicalTarget(source.Path)
 		if err != nil {
@@ -254,7 +265,24 @@ func (p *Planner) preview(ctx context.Context, serverID string, input service.Mc
 			if err != nil {
 				preview.Status = "unsupported"
 			} else {
-				plan.changes = append(plan.changes, plannedChange{client: source.Client, change: FileChange{Path: path, ServerID: serverID, EntryName: input.Name, EntryDigest: entryDigest, BeforeExists: exists, Before: before, After: after, Expectation: &repo.McpSyncExpectation{Owned: owned, Baseline: target.EntryDigest}}, owned: owned, baseline: target.EntryDigest})
+				plan.changes = append(plan.changes, plannedChange{
+					client: source.Client,
+					change: FileChange{
+						Path:         path,
+						ServerID:     serverID,
+						EntryName:    input.Name,
+						EntryDigest:  entryDigest,
+						BeforeExists: exists,
+						Before:       before,
+						After:        after,
+						Expectation: &repo.McpSyncExpectation{
+							Owned:    owned,
+							Baseline: target.EntryDigest,
+						},
+					},
+					owned:    owned,
+					baseline: target.EntryDigest,
+				})
 			}
 		}
 		previews = append(previews, preview)
@@ -298,23 +326,33 @@ func (p *Planner) preview(ctx context.Context, serverID string, input service.Mc
 func (p *Planner) Apply(ctx context.Context, token, serverID string, input service.McpInput) ([]SyncResult, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+
 	plan, ok := p.plans[token]
 	delete(p.plans, token)
 	fingerprint, err := inputFingerprint(input)
 	if !ok || err != nil || time.Now().After(plan.expires) || plan.serverID != serverID || plan.inputDigest != fingerprint {
 		return nil, service.ErrConflict
 	}
+
 	results := make([]SyncResult, 0, len(plan.changes))
 	for _, change := range plan.changes {
 		target, lookupErr := p.Writer.Journal.Target(ctx, digest([]byte(change.change.Path)), change.change.EntryName)
-		if (lookupErr == nil && (!change.owned || target.ServerId != serverID || target.EntryDigest != change.baseline)) || (errors.Is(lookupErr, repo.ErrNotFound) && change.owned) {
-			results = append(results, SyncResult{Client: change.client, Status: "conflict"})
+		if (lookupErr == nil && (!change.owned || target.ServerId != serverID || target.EntryDigest != change.baseline)) ||
+			(errors.Is(lookupErr, repo.ErrNotFound) && change.owned) {
+			results = append(results, SyncResult{
+				Client: change.client,
+				Status: "conflict",
+			})
 			continue
 		}
 		if lookupErr != nil && !errors.Is(lookupErr, repo.ErrNotFound) {
-			results = append(results, SyncResult{Client: change.client, Status: "failed"})
+			results = append(results, SyncResult{
+				Client: change.client,
+				Status: "failed",
+			})
 			continue
 		}
+
 		id, err := p.Writer.Apply(ctx, change.change)
 		status := "complete"
 		if err != nil {
@@ -325,8 +363,14 @@ func (p *Planner) Apply(ctx context.Context, token, serverID string, input servi
 				status = "backup_full"
 			}
 		}
-		results = append(results, SyncResult{Client: change.client, Status: status, OperationID: id})
+
+		results = append(results, SyncResult{
+			Client:      change.client,
+			Status:      status,
+			OperationID: id,
+		})
 	}
+
 	return results, nil
 }
 
@@ -386,7 +430,12 @@ func (p *Planner) History(ctx context.Context, serverID, before string) ([]servi
 		if !ok || digest([]byte(row.TargetPath)) != row.PathKey {
 			continue
 		}
-		item := service.McpSyncHistory{Client: client, Path: row.TargetPath, Status: row.Status, OperationID: string(row.ID)}
+		item := service.McpSyncHistory{
+			Client:      client,
+			Path:        row.TargetPath,
+			Status:      row.Status,
+			OperationID: string(row.ID),
+		}
 		backupExists := false
 		if backup, err := p.Writer.backupPath(row); err == nil && (row.Status == "complete" || row.Status == "aborted") {
 			item.BackupAvailable = true

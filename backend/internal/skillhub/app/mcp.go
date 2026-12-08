@@ -7,9 +7,15 @@ import (
 
 func mcpView(server service.McpView) *pb.McpServerView {
 	return &pb.McpServerView{
-		Id: server.ID, Name: server.Name, Transport: server.Transport, Command: server.Command,
-		Args: server.Args, Url: server.URL, Description: server.Description,
-		EnvNames: server.EnvNames, HeaderNames: server.HeaderNames,
+		Id:          server.ID,
+		Name:        server.Name,
+		Transport:   server.Transport,
+		Command:     server.Command,
+		Args:        server.Args,
+		Url:         server.URL,
+		Description: server.Description,
+		EnvNames:    server.EnvNames,
+		HeaderNames: server.HeaderNames,
 	}
 }
 
@@ -20,7 +26,11 @@ func mcpVariables(values []*pb.McpVariableInput) []service.McpVariable {
 			result = append(result, service.McpVariable{})
 			continue
 		}
-		result = append(result, service.McpVariable{Name: value.GetName(), Value: value.Value})
+
+		result = append(result, service.McpVariable{
+			Name:  value.GetName(),
+			Value: value.Value,
+		})
 	}
 	return result
 }

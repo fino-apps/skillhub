@@ -140,7 +140,13 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 		return err
 	}
 	if provider, ok := deps.DB.(*db.DB); ok {
-		provider.DB.Logger = gormlogger.New(log.New(os.Stderr, "", log.LstdFlags), gormlogger.Config{LogLevel: gormlogger.Warn, ParameterizedQueries: true})
+		provider.DB.Logger = gormlogger.New(
+			log.New(os.Stderr, "", log.LstdFlags),
+			gormlogger.Config{
+				LogLevel:             gormlogger.Warn,
+				ParameterizedQueries: true,
+			},
+		)
 	}
 	defer func() {
 		err = errors.Join(err, deps.close())
@@ -222,6 +228,7 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 			startupErr = err
 			showDesktopStartupError(err, logPath)
 		}
+
 		page := win.Page()
 		page.OnDidFinishLoad(func() {
 			if strings.HasPrefix(page.URL(), origin+"/") {
@@ -271,6 +278,7 @@ func attachDesktopNavigation(win *mygo.Window, origin string) {
 			}()
 		}
 	}
+
 	win.Page().OnWillNavigate(func(event *mygo.NavigateEvent) {
 		if strings.HasPrefix(event.URL, origin+"/") || strings.HasPrefix(event.URL, "blob:"+origin+"/") {
 			return

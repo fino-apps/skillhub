@@ -55,7 +55,10 @@ func readFile(source Source) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer func() { _ = file.Close() }()
+	defer func() {
+		_ = file.Close()
+	}()
+
 	data, err := io.ReadAll(io.LimitReader(file, maxConfigBytes+1))
 	if err != nil {
 		return nil, err
@@ -63,6 +66,7 @@ func readFile(source Source) ([]byte, error) {
 	if len(data) > maxConfigBytes {
 		return nil, ErrInvalid
 	}
+
 	return data, nil
 }
 
@@ -91,6 +95,7 @@ func Parse(client string, data []byte) ([]Candidate, error) {
 	if root == nil {
 		return nil, ErrInvalid
 	}
+
 	raw, ok := root[key]
 	if !ok {
 		return nil, nil
@@ -99,14 +104,19 @@ func Parse(client string, data []byte) ([]Candidate, error) {
 	if !ok || len(entries) > 1000 {
 		return nil, ErrInvalid
 	}
+
 	names := make([]string, 0, len(entries))
 	for name := range entries {
 		names = append(names, name)
 	}
 	sort.Strings(names)
+
 	result := make([]Candidate, 0, len(names))
 	for _, name := range names {
-		candidate := Candidate{Client: client, Name: name}
+		candidate := Candidate{
+			Client: client,
+			Name:   name,
+		}
 		entry, ok := entries[name].(map[string]any)
 		if !ok || strings.TrimSpace(name) == "" || len(name) > 128 {
 			candidate.Unsupported = []string{"无效的服务配置"}
@@ -115,6 +125,7 @@ func Parse(client string, data []byte) ([]Candidate, error) {
 		}
 		result = append(result, candidate)
 	}
+
 	return result, nil
 }
 
@@ -171,7 +182,13 @@ func uniqueJSONKeys(data []byte) bool {
 func parseEntry(client, name string, entry map[string]any) (service.McpInput, []string) {
 	input := service.McpInput{Name: name}
 	var unsupported []string
-	allowed := map[string]bool{"command": true, "args": true, "env": true, "url": true}
+
+	allowed := map[string]bool{
+		"command": true,
+		"args":    true,
+		"env":     true,
+		"url":     true,
+	}
 	headerKey := "headers"
 	if client == "codex" {
 		headerKey = "http_headers"
@@ -184,6 +201,7 @@ func parseEntry(client, name string, entry map[string]any) (service.McpInput, []
 			unsupported = append(unsupported, key)
 		}
 	}
+
 	getString := func(key string) string {
 		value, exists := entry[key]
 		if !exists {
@@ -196,7 +214,9 @@ func parseEntry(client, name string, entry map[string]any) (service.McpInput, []
 		}
 		return str
 	}
-	input.Command, input.URL = getString("command"), getString("url")
+
+	input.Command = getString("command")
+	input.URL = getString("url")
 	kind := getString("type")
 	if input.Command != "" && input.URL == "" && (kind == "" || kind == "stdio") {
 		input.Transport = "stdio"
@@ -205,6 +225,7 @@ func parseEntry(client, name string, entry map[string]any) (service.McpInput, []
 	} else {
 		unsupported = append(unsupported, "transport")
 	}
+
 	if value, exists := entry["args"]; exists {
 		args, ok := value.([]any)
 		if !ok {
@@ -220,6 +241,7 @@ func parseEntry(client, name string, entry map[string]any) (service.McpInput, []
 			}
 		}
 	}
+
 	parseVars := func(key string) []service.McpVariable {
 		value, exists := entry[key]
 		if !exists {
@@ -230,11 +252,13 @@ func parseEntry(client, name string, entry map[string]any) (service.McpInput, []
 			unsupported = append(unsupported, key)
 			return nil
 		}
+
 		keys := make([]string, 0, len(values))
 		for key := range values {
 			keys = append(keys, key)
 		}
 		sort.Strings(keys)
+
 		result := make([]service.McpVariable, 0, len(keys))
 		for _, k := range keys {
 			str, ok := values[k].(string)
@@ -243,23 +267,36 @@ func parseEntry(client, name string, entry map[string]any) (service.McpInput, []
 				return nil
 			}
 			v := str
-			result = append(result, service.McpVariable{Name: k, Value: &v})
+			result = append(result, service.McpVariable{
+				Name:  k,
+				Value: &v,
+			})
 		}
 		return result
 	}
-	input.Env, input.Headers = parseVars("env"), parseVars(headerKey)
+
+	input.Env = parseVars("env")
+	input.Headers = parseVars(headerKey)
+
 	if input.Transport == "http" {
 		parsed, err := url.Parse(input.URL)
-		if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" || parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		if err != nil ||
+			(parsed.Scheme != "http" && parsed.Scheme != "https") ||
+			parsed.Host == "" ||
+			parsed.User != nil ||
+			parsed.RawQuery != "" ||
+			parsed.Fragment != "" {
 			unsupported = append(unsupported, "url")
 		}
 	}
-	if input.Transport == "stdio" && len(input.Headers) > 0 || input.Transport == "http" && (len(input.Env) > 0 || len(input.Args) > 0) {
+	if input.Transport == "stdio" && len(input.Headers) > 0 ||
+		input.Transport == "http" && (len(input.Env) > 0 || len(input.Args) > 0) {
 		unsupported = append(unsupported, "transport fields")
 	}
 	if len(unsupported) == 0 && service.ValidateMcpInput(input) != nil {
 		unsupported = append(unsupported, "配置字段无效")
 	}
+
 	sort.Strings(unsupported)
 	return input, compact(unsupported)
 }

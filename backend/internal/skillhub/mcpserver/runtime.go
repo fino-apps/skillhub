@@ -42,7 +42,17 @@ type Runtime struct {
 }
 
 func NewRuntime(path string, server *mcp.Server) (*Runtime, error) {
-	r := &Runtime{path: path, settings: Settings{Enabled: true, Port: 31201}, mcp: server, handler: mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, nil)}
+	r := &Runtime{
+		path: path,
+		settings: Settings{
+			Enabled: true,
+			Port:    31201,
+		},
+		mcp: server,
+		handler: mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server {
+			return server
+		}, nil),
+	}
 
 	invalid := func(err error) (*Runtime, error) {
 		r.settings = Settings{Port: 31201}
@@ -50,6 +60,7 @@ func NewRuntime(path string, server *mcp.Server) (*Runtime, error) {
 		r.failure = r.configError
 		return r, nil
 	}
+
 	data, err := os.ReadFile(path) // #nosec G304 -- path is the application-configured MCP settings file.
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return invalid(err)
@@ -88,7 +99,9 @@ func (r *Runtime) save(s Settings) error {
 		return err
 	}
 	name := f.Name()
-	defer func() { _ = os.Remove(name) }()
+	defer func() {
+		_ = os.Remove(name)
+	}()
 
 	if err := f.Chmod(0600); err != nil {
 		_ = f.Close()
@@ -129,7 +142,10 @@ func (r *Runtime) start(s Settings) error {
 		}
 		r.handler.ServeHTTP(w, req)
 	})
-	srv := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second}
+	srv := &http.Server{
+		Handler:           handler,
+		ReadHeaderTimeout: 5 * time.Second,
+	}
 	r.server = srv
 	go func() {
 		err := srv.Serve(listener)
@@ -148,8 +164,13 @@ func (r *Runtime) start(s Settings) error {
 func (r *Runtime) Status() Status {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return Status{Settings: r.settings, Running: r.server != nil, Error: r.failure}
+	return Status{
+		Settings: r.settings,
+		Running:  r.server != nil,
+		Error:    r.failure,
+	}
 }
+
 func (r *Runtime) Update(enabled bool, port int) (Status, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -187,7 +208,11 @@ func (r *Runtime) Update(enabled bool, port int) (Status, error) {
 	}
 	r.settings = next
 	r.failure = ""
-	return Status{Settings: next, Running: r.server != nil}, nil
+
+	return Status{
+		Settings: next,
+		Running:  r.server != nil,
+	}, nil
 }
 
 func (r *Runtime) Close() {
@@ -199,11 +224,14 @@ func (r *Runtime) Close() {
 	if server == nil {
 		return
 	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
 	done := make(chan error, 1)
-	go func() { done <- server.Shutdown(ctx) }()
+	go func() {
+		done <- server.Shutdown(ctx)
+	}()
 	go func() {
 		for session := range r.mcp.Sessions() {
 			_ = session.Close()

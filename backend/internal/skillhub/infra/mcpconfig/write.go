@@ -25,14 +25,21 @@ type Writer struct {
 }
 
 type FileChange struct {
-	Path, ServerID, EntryName, EntryDigest string
-	BeforeExists                           bool
-	AfterMissing                           bool
-	Before, After                          []byte
-	Expectation                            *repo.McpSyncExpectation
+	Path         string
+	ServerID     string
+	EntryName    string
+	EntryDigest  string
+	BeforeExists bool
+	AfterMissing bool
+	Before       []byte
+	After        []byte
+	Expectation  *repo.McpSyncExpectation
 }
 
-func digest(data []byte) string { sum := sha256.Sum256(data); return hex.EncodeToString(sum[:]) }
+func digest(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
 
 func canonicalTarget(path string) (string, error) {
 	if !filepath.IsAbs(path) {
@@ -70,7 +77,9 @@ func readTarget(path string) ([]byte, os.FileMode, bool, error) {
 	if err != nil {
 		return nil, 0, false, err
 	}
-	defer func() { _ = file.Close() }()
+	defer func() {
+		_ = file.Close()
+	}()
 	info, err := file.Stat()
 	if err != nil {
 		return nil, 0, false, err
@@ -182,7 +191,19 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 		}
 	}
 
-	operation := model.McpSyncOperationSnapshot{ID: model.McpSyncOperationID(id.String()), PathKey: digest([]byte(path)), TargetPath: path, EntryName: change.EntryName, ServerId: change.ServerID, EntryDigest: change.EntryDigest, BeforeExists: exists, BeforeDigest: digest(before), AfterDigest: digest(change.After), AfterMissing: change.AfterMissing, BackupPath: backup}
+	operation := model.McpSyncOperationSnapshot{
+		ID:           model.McpSyncOperationID(id.String()),
+		PathKey:      digest([]byte(path)),
+		TargetPath:   path,
+		EntryName:    change.EntryName,
+		ServerId:     change.ServerID,
+		EntryDigest:  change.EntryDigest,
+		BeforeExists: exists,
+		BeforeDigest: digest(before),
+		AfterDigest:  digest(change.After),
+		AfterMissing: change.AfterMissing,
+		BackupPath:   backup,
+	}
 	expectation := change.Expectation
 	if w.VerifyServer {
 		copy := *expectation
@@ -206,7 +227,9 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 			return id.String(), err
 		}
 		tempPath = temp.Name()
-		defer func() { _ = os.Remove(tempPath) }()
+		defer func() {
+			_ = os.Remove(tempPath)
+		}()
 		if err = temp.Chmod(mode); err == nil {
 			_, err = temp.Write(change.After)
 		}
@@ -251,31 +274,42 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 	return id.String(), nil
 }
 
-type Recovery struct{ ID, Status string }
+type Recovery struct {
+	ID     string
+	Status string
+}
 
 // Recover resolves interrupted operations only when the file and backup match
 // recorded digests. Any uncertainty remains a blocking conflict.
 func (w *Writer) Recover(ctx context.Context) ([]Recovery, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+
 	if w.Journal == nil || !filepath.IsAbs(w.BackupDir) {
 		return nil, ErrInvalid
 	}
+
 	unlock, err := lockJournal(w.BackupDir)
 	if err != nil {
 		return nil, err
 	}
 	defer unlock()
+
 	pending, err := w.Journal.Pending(ctx)
 	if err != nil {
 		return nil, err
 	}
+
 	results := make([]Recovery, 0, len(pending))
 	for _, operation := range pending {
 		if operation.Status == "conflict" {
-			results = append(results, Recovery{ID: string(operation.ID), Status: "conflict"})
+			results = append(results, Recovery{
+				ID:     string(operation.ID),
+				Status: "conflict",
+			})
 			continue
 		}
+
 		status := "conflict"
 		path, pathErr := canonicalTarget(operation.TargetPath)
 		backupValid := !operation.BeforeExists && operation.BackupPath == ""
@@ -287,6 +321,7 @@ func (w *Writer) Recover(ctx context.Context) ([]Recovery, error) {
 				backupValid = backupErr == nil && exists && digest(backup) == operation.BeforeDigest
 			}
 		}
+
 		if pathErr == nil && path == operation.TargetPath && digest([]byte(path)) == operation.PathKey && backupValid {
 			current, _, exists, readErr := readTarget(path)
 			if readErr == nil {
@@ -298,10 +333,15 @@ func (w *Writer) Recover(ctx context.Context) ([]Recovery, error) {
 				}
 			}
 		}
+
 		if err := w.Journal.Finish(ctx, string(operation.ID), status); err != nil {
 			return results, err
 		}
-		results = append(results, Recovery{ID: string(operation.ID), Status: status})
+		results = append(results, Recovery{
+			ID:     string(operation.ID),
+			Status: status,
+		})
 	}
+
 	return results, nil
 }

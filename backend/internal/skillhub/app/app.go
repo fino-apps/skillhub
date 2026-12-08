@@ -1286,14 +1286,22 @@ func (s skillhubServer) SaveMcpServer(ctx context.Context, in *pb.SaveMcpServerR
 	input := in.GetServer()
 
 	server, err := s.mcp.Save(ctx, in.GetServerId(), service.McpInput{
-		Name: input.GetName(), Transport: input.GetTransport(), Command: input.GetCommand(),
-		Args: input.GetArgs(), URL: input.GetUrl(), Description: input.GetDescription(),
-		Env: mcpVariables(input.GetEnv()), Headers: mcpVariables(input.GetHeaders()),
+		Name:        input.GetName(),
+		Transport:   input.GetTransport(),
+		Command:     input.GetCommand(),
+		Args:        input.GetArgs(),
+		URL:         input.GetUrl(),
+		Description: input.GetDescription(),
+		Env:         mcpVariables(input.GetEnv()),
+		Headers:     mcpVariables(input.GetHeaders()),
 	})
 	if err != nil {
 		return nil, rpcError(ctx, "SaveMcpServer", err)
 	}
-	return &pb.SaveMcpServerResponse{Server: mcpView(server)}, nil
+
+	return &pb.SaveMcpServerResponse{
+		Server: mcpView(server),
+	}, nil
 }
 
 // DeleteMcpServer implements Interface. fino:req-fields 1=ServerId
@@ -1330,10 +1338,15 @@ func (s skillhubServer) TestMcpServer(ctx context.Context, in *pb.TestMcpServerR
 	if err != nil {
 		return nil, rpcError(ctx, "TestMcpServer", err)
 	}
+
 	response := &pb.TestMcpServerResponse{Status: status}
 	for _, tool := range tools {
-		response.Tools = append(response.Tools, &pb.McpToolView{Name: tool.Name, Description: tool.Description})
+		response.Tools = append(response.Tools, &pb.McpToolView{
+			Name:        tool.Name,
+			Description: tool.Description,
+		})
 	}
+
 	return response, nil
 }
 
@@ -1353,14 +1366,31 @@ func (s skillhubServer) ScanMcpClients(ctx context.Context, in *pb.ScanMcpClient
 	if err != nil {
 		return nil, rpcError(ctx, "ScanMcpClients", err)
 	}
+
 	response := &pb.ScanMcpClientsResponse{}
 	for _, source := range sources {
-		item := &pb.McpScanSourceView{Client: source.Client, Path: source.Path, Status: source.Status}
+		item := &pb.McpScanSourceView{
+			Client: source.Client,
+			Path:   source.Path,
+			Status: source.Status,
+		}
 		for _, candidate := range source.Candidates {
-			item.Candidates = append(item.Candidates, &pb.McpImportCandidateView{Token: candidate.Token, Client: candidate.Client, Name: candidate.Name, Transport: candidate.Transport, Command: candidate.Command, Url: candidate.URL, ArgCount: safecount.Int32(int64(candidate.ArgCount)), EnvNames: candidate.EnvNames, HeaderNames: candidate.HeaderNames, Unsupported: candidate.Unsupported})
+			item.Candidates = append(item.Candidates, &pb.McpImportCandidateView{
+				Token:       candidate.Token,
+				Client:      candidate.Client,
+				Name:        candidate.Name,
+				Transport:   candidate.Transport,
+				Command:     candidate.Command,
+				Url:         candidate.URL,
+				ArgCount:    safecount.Int32(int64(candidate.ArgCount)),
+				EnvNames:    candidate.EnvNames,
+				HeaderNames: candidate.HeaderNames,
+				Unsupported: candidate.Unsupported,
+			})
 		}
 		response.Sources = append(response.Sources, item)
 	}
+
 	return response, nil
 }
 
@@ -1399,7 +1429,16 @@ func (s skillhubServer) GetSkillhubMcp(ctx context.Context, in *pb.GetSkillhubMc
 }
 
 func (s skillhubServer) mcpStatus(status mcpserver.Status, directory string) *pb.GetSkillhubMcpResponse {
-	response := &pb.GetSkillhubMcpResponse{Enabled: status.Enabled, Port: safecount.Int32(int64(status.Port)), Running: status.Running, Token: status.Token, Error: status.Error, SyncAvailable: s.mcp.SyncAvailable(), Supported: true, CodexConfigStatus: "unavailable"}
+	response := &pb.GetSkillhubMcpResponse{
+		Enabled:           status.Enabled,
+		Port:              safecount.Int32(int64(status.Port)),
+		Running:           status.Running,
+		Token:             status.Token,
+		Error:             status.Error,
+		SyncAvailable:     s.mcp.SyncAvailable(),
+		Supported:         true,
+		CodexConfigStatus: "unavailable",
+	}
 	if s.codexConfig != nil {
 		response.CodexConfigStatus = s.codexConfig.CheckSkillhub(directory, "http://127.0.0.1:"+strconv.Itoa(status.Port)+"/mcp", status.Token)
 	}
@@ -1422,10 +1461,18 @@ func (s skillhubServer) PreviewMcpSync(ctx context.Context, in *pb.PreviewMcpSyn
 	if err != nil {
 		return nil, rpcError(ctx, "PreviewMcpSync", err)
 	}
+
 	response := &pb.PreviewMcpSyncResponse{Token: token}
 	for _, target := range targets {
-		response.Targets = append(response.Targets, &pb.McpSyncPreviewView{Client: target.Client, Path: target.Path, Status: target.Status, ChangedFields: target.ChangedFields, BackupDirectory: target.BackupDirectory})
+		response.Targets = append(response.Targets, &pb.McpSyncPreviewView{
+			Client:          target.Client,
+			Path:            target.Path,
+			Status:          target.Status,
+			ChangedFields:   target.ChangedFields,
+			BackupDirectory: target.BackupDirectory,
+		})
 	}
+
 	return response, nil
 }
 
@@ -1445,10 +1492,16 @@ func (s skillhubServer) ApplyMcpSync(ctx context.Context, in *pb.ApplyMcpSyncReq
 	if err != nil {
 		return nil, rpcError(ctx, "ApplyMcpSync", err)
 	}
+
 	response := &pb.ApplyMcpSyncResponse{}
 	for _, result := range results {
-		response.Results = append(response.Results, &pb.McpSyncResultView{Client: result.Client, Status: result.Status, OperationId: result.OperationID})
+		response.Results = append(response.Results, &pb.McpSyncResultView{
+			Client:      result.Client,
+			Status:      result.Status,
+			OperationId: result.OperationID,
+		})
 	}
+
 	return response, nil
 }
 
@@ -1487,10 +1540,20 @@ func (s skillhubServer) ListMcpSyncHistory(ctx context.Context, in *pb.ListMcpSy
 	if err != nil {
 		return nil, rpcError(ctx, "ListMcpSyncHistory", err)
 	}
+
 	response := &pb.ListMcpSyncHistoryResponse{NextBeforeOperationId: next}
 	for _, item := range items {
-		response.Operations = append(response.Operations, &pb.McpSyncHistoryView{Client: item.Client, Path: item.Path, Status: item.Status, OperationId: item.OperationID, CreateTime: item.CreateTime, BackupAvailable: item.BackupAvailable, RestoreAvailable: item.RestoreAvailable})
+		response.Operations = append(response.Operations, &pb.McpSyncHistoryView{
+			Client:           item.Client,
+			Path:             item.Path,
+			Status:           item.Status,
+			OperationId:      item.OperationID,
+			CreateTime:       item.CreateTime,
+			BackupAvailable:  item.BackupAvailable,
+			RestoreAvailable: item.RestoreAvailable,
+		})
 	}
+
 	return response, nil
 }
 
@@ -1612,7 +1675,11 @@ func (s skillhubServer) TestSkillhubMcp(ctx context.Context, in *pb.TestSkillhub
 	}
 	response := &pb.TestMcpServerResponse{Status: "ok"}
 	for _, tool := range tools {
-		response.Tools = append(response.Tools, &pb.McpToolView{Name: tool.Name, Description: tool.Description})
+		response.Tools = append(response.Tools, &pb.McpToolView{
+			Name:        tool.Name,
+			Description: tool.Description,
+		})
 	}
+
 	return response, nil
 }

@@ -71,6 +71,7 @@ func RenderTOML(data []byte, name string, input *service.McpInput) ([]byte, erro
 			node = node.Next()
 		}
 	}
+
 	for parser.NextExpression() {
 		node := parser.Expression()
 		collectComments(node)
@@ -94,7 +95,11 @@ func RenderTOML(data []byte, name string, input *service.McpInput) ([]byte, erro
 		if start < 0 {
 			return nil, ErrInvalid
 		}
-		tables = append(tables, tomlTable{start: start, keys: keys, array: node.Kind == unstable.ArrayTable})
+		tables = append(tables, tomlTable{
+			start: start,
+			keys:  keys,
+			array: node.Kind == unstable.ArrayTable,
+		})
 	}
 	if parser.Error() != nil {
 		return nil, ErrInvalid

@@ -41,8 +41,10 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 	if err != nil {
 		return nil, nil, err
 	}
+
 	store := infrarepo.NewMcpServerRepo(infrarepo.McpServerRepoDeps{
-		McpServerDao: dao.NewMcpServerDaoImpl(deps.DB), PageTokenCodec: deps.Pagination,
+		McpServerDao:   dao.NewMcpServerDaoImpl(deps.DB),
+		PageTokenCodec: deps.Pagination,
 	})
 	scanner := mcpconfig.NewScanner(home)
 	mcp := service.NewMcpManager(infrarepo.WithMcpServerLifecycle(store, deps.DB), mcpclient.Tester{}, scanner)
@@ -50,12 +52,20 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 	// compatibility and recovery checks are complete.
 	if os.Getenv("SKILLHUB_MCP_SYNC_EXPERIMENTAL") == "1" {
 		mcp.SetSynchronizer(&mcpconfig.Planner{
-			Writer:  &mcpconfig.Writer{Journal: infrarepo.NewMcpSyncJournal(deps.DB), VerifyServer: true, BackupDir: filepath.Join(filepath.Dir(paths.snapshots), "mcp-backups")},
+			Writer: &mcpconfig.Writer{
+				Journal:      infrarepo.NewMcpSyncJournal(deps.DB),
+				VerifyServer: true,
+				BackupDir:    filepath.Join(filepath.Dir(paths.snapshots), "mcp-backups"),
+			},
 			Sources: mcpconfig.Sources(home),
 		})
 	}
+
 	libraryApp := app.NewService(app.ServiceDeps{Library: libraryService})
-	runtime, err := mcpserver.NewRuntime(filepath.Join(filepath.Dir(paths.snapshots), "mcp-settings.json"), mcpserver.New(libraryApp, libraryService))
+	runtime, err := mcpserver.NewRuntime(
+		filepath.Join(filepath.Dir(paths.snapshots), "mcp-settings.json"),
+		mcpserver.New(libraryApp, libraryService),
+	)
 	if err != nil {
 		libraryService.Close()
 		return nil, nil, err
@@ -67,6 +77,7 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		defer close(done)
 		libraryService.RunGitHubUpdateChecks(workerCtx)
 	}()
+
 	return app.NewService(app.ServiceDeps{
 			Library:     libraryService,
 			Mcp:         mcp,
