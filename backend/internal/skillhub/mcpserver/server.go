@@ -34,6 +34,7 @@ type metadataChange struct {
 	AddTags    []string `json:"addTags,omitempty"`
 	RemoveTags []string `json:"removeTags,omitempty"`
 }
+
 type organizeInput struct {
 	Changes []metadataChange `json:"changes"`
 }

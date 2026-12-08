@@ -94,6 +94,7 @@ func (w *Writer) Apply(ctx context.Context, change FileChange) (string, error) {
 	if w.Journal == nil || !filepath.IsAbs(w.BackupDir) || change.ServerID == "" || change.EntryName == "" || len(change.After) > maxConfigBytes {
 		return "", ErrInvalid
 	}
+
 	unlock, err := lockJournal(w.BackupDir)
 	if err != nil {
 		return "", err
@@ -110,6 +111,7 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 	if w.VerifyServer && change.Expectation == nil {
 		return "", ErrInvalid
 	}
+
 	path, err := canonicalTarget(change.Path)
 	if err != nil {
 		return "", err
@@ -124,6 +126,7 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 	if exists != change.BeforeExists || digest(before) != digest(change.Before) {
 		return "", ErrChanged
 	}
+
 	if change.AfterMissing && (!exists || len(change.After) != 0) {
 		return "", ErrInvalid
 	}
@@ -137,6 +140,7 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 	if err := os.Chmod(w.BackupDir, 0700); err != nil {
 		return "", err
 	}
+
 	backup := ""
 	if exists {
 		entries, err := os.ReadDir(w.BackupDir)
@@ -177,6 +181,7 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 			return "", err
 		}
 	}
+
 	operation := model.McpSyncOperationSnapshot{ID: model.McpSyncOperationID(id.String()), PathKey: digest([]byte(path)), TargetPath: path, EntryName: change.EntryName, ServerId: change.ServerID, EntryDigest: change.EntryDigest, BeforeExists: exists, BeforeDigest: digest(before), AfterDigest: digest(change.After), AfterMissing: change.AfterMissing, BackupPath: backup}
 	expectation := change.Expectation
 	if w.VerifyServer {
@@ -190,6 +195,7 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 		}
 		return "", err
 	}
+
 	if !exists {
 		mode = 0600
 	}
@@ -212,6 +218,7 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 			return id.String(), err
 		}
 	}
+
 	current, _, stillExists, err := readTarget(path)
 	if err != nil || stillExists != exists || digest(current) != operation.BeforeDigest {
 		return id.String(), ErrChanged
@@ -224,6 +231,7 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 	if err != nil {
 		return id.String(), err
 	}
+
 	dir, err := os.Open(filepath.Dir(path))
 	if err != nil {
 		return id.String(), err
@@ -236,6 +244,7 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 	if err != nil || stillExists == operation.AfterMissing || digest(current) != operation.AfterDigest {
 		return id.String(), ErrChanged
 	}
+
 	if err := w.Journal.Finish(ctx, id.String(), "complete"); err != nil {
 		return id.String(), err
 	}

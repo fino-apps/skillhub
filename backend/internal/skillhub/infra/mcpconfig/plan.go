@@ -18,6 +18,7 @@ import (
 // SyncPreview never exposes configuration values or fingerprints.
 type SyncPreview = service.McpSyncPreview
 type SyncResult = service.McpSyncResult
+
 type syncPlan struct {
 	expires               time.Time
 	serverID, inputDigest string
@@ -70,6 +71,7 @@ func (p *Planner) preview(ctx context.Context, serverID string, input service.Mc
 	if p.Writer == nil || p.Writer.Journal == nil || serverID == "" || len(clients) == 0 || len(clients) > len(p.Sources) {
 		return "", nil, ErrInvalid
 	}
+
 	desired, err := inputFingerprint(input)
 	if err != nil {
 		return "", nil, err
@@ -81,6 +83,7 @@ func (p *Planner) preview(ctx context.Context, serverID string, input service.Mc
 	if remove {
 		desiredEntry = nil
 	}
+
 	if _, err := p.Writer.Recover(ctx); err != nil {
 		return "", nil, err
 	}
@@ -103,6 +106,7 @@ func (p *Planner) preview(ctx context.Context, serverID string, input service.Mc
 		}
 		requested[client] = true
 	}
+
 	plan := syncPlan{expires: time.Now().Add(10 * time.Minute), serverID: serverID, inputDigest: desired}
 	var previews []SyncPreview
 	paths := map[string]int{}
@@ -112,12 +116,14 @@ func (p *Planner) preview(ctx context.Context, serverID string, input service.Mc
 		}
 		delete(requested, source.Client)
 		preview := SyncPreview{Client: source.Client, Path: source.Path, Status: "unavailable", BackupDirectory: p.Writer.BackupDir}
+
 		path, err := canonicalTarget(source.Path)
 		if err != nil {
 			previews = append(previews, preview)
 			continue
 		}
 		preview.Path = path
+
 		if i, ok := paths[path]; ok {
 			previews[i].Status = "conflict"
 			preview.Status = "conflict"
@@ -125,11 +131,13 @@ func (p *Planner) preview(ctx context.Context, serverID string, input service.Mc
 			continue
 		}
 		paths[path] = len(previews)
+
 		if blocked[digest([]byte(path))] {
 			preview.Status = "recovery_required"
 			previews = append(previews, preview)
 			continue
 		}
+
 		before, _, exists, err := readTarget(path)
 		if err != nil {
 			previews = append(previews, preview)
@@ -145,6 +153,7 @@ func (p *Planner) preview(ctx context.Context, serverID string, input service.Mc
 			previews = append(previews, preview)
 			continue
 		}
+
 		var current *Candidate
 		for i := range candidates {
 			if candidates[i].Name == input.Name {
@@ -157,6 +166,7 @@ func (p *Planner) preview(ctx context.Context, serverID string, input service.Mc
 			previews = append(previews, preview)
 			continue
 		}
+
 		var actualEntry map[string]any
 		if current != nil {
 			actualEntry, err = jsonEntry("cursor", current.Input)
@@ -171,11 +181,13 @@ func (p *Planner) preview(ctx context.Context, serverID string, input service.Mc
 				preview.ChangedFields = append(preview.ChangedFields, field)
 			}
 		}
+
 		target, err := p.Writer.Journal.Target(ctx, digest([]byte(path)), input.Name)
 		owned := err == nil
 		if err != nil && !errors.Is(err, repo.ErrNotFound) {
 			return "", nil, err
 		}
+
 		if remove {
 			switch {
 			case owned && target.ServerId != serverID:
@@ -225,6 +237,7 @@ func (p *Planner) preview(ctx context.Context, serverID string, input service.Mc
 				preview.Status = "add"
 			}
 		}
+
 		if preview.Status == "add" || preview.Status == "update" || preview.Status == "takeover" || preview.Status == "remove" {
 			var after []byte
 			var entry *service.McpInput
@@ -249,6 +262,7 @@ func (p *Planner) preview(ctx context.Context, serverID string, input service.Mc
 	if len(requested) != 0 {
 		return "", nil, ErrInvalid
 	}
+
 	filtered := plan.changes[:0]
 	for _, change := range plan.changes {
 		if previews[paths[change.change.Path]].Status != "conflict" {
@@ -259,6 +273,7 @@ func (p *Planner) preview(ctx context.Context, serverID string, input service.Mc
 	if len(plan.changes) == 0 {
 		return "", previews, nil
 	}
+
 	var raw [32]byte
 	if _, err := rand.Read(raw[:]); err != nil {
 		return "", nil, err

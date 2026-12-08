@@ -23,6 +23,7 @@ type Settings struct {
 	Port    int    `json:"port"`
 	Token   string `json:"token"`
 }
+
 type Status struct {
 	Settings
 	Running bool
@@ -42,6 +43,7 @@ type Runtime struct {
 
 func NewRuntime(path string, server *mcp.Server) (*Runtime, error) {
 	r := &Runtime{path: path, settings: Settings{Enabled: true, Port: 31201}, mcp: server, handler: mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, nil)}
+
 	invalid := func(err error) (*Runtime, error) {
 		r.settings = Settings{Port: 31201}
 		r.configError = fmt.Sprintf("MCP 配置不可用，请检查或备份后修复 %s，然后重启 SkillHub：%v", path, err)
@@ -57,6 +59,7 @@ func NewRuntime(path string, server *mcp.Server) (*Runtime, error) {
 			return invalid(err)
 		}
 	}
+
 	if r.settings.Port < 1 || r.settings.Port > 65535 {
 		return invalid(errors.New("MCP 端口无效"))
 	}
@@ -66,6 +69,7 @@ func NewRuntime(path string, server *mcp.Server) (*Runtime, error) {
 			return invalid(err)
 		}
 	}
+
 	if r.settings.Enabled {
 		if err := r.start(r.settings); err != nil {
 			r.failure = err.Error()
@@ -85,6 +89,7 @@ func (r *Runtime) save(s Settings) error {
 	}
 	name := f.Name()
 	defer os.Remove(name)
+
 	if err := f.Chmod(0600); err != nil {
 		f.Close()
 		return err
@@ -96,6 +101,7 @@ func (r *Runtime) save(s Settings) error {
 	if err := f.Close(); err != nil {
 		return err
 	}
+
 	return os.Rename(name, r.path)
 }
 
@@ -105,15 +111,18 @@ func (r *Runtime) start(s Settings) error {
 	if err != nil {
 		return fmt.Errorf("MCP 端口无法监听: %w", err)
 	}
+
 	handler := http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		if req.Host != host || (req.Header.Get("Origin") != "" && req.Header.Get("Origin") != "http://"+host) {
 			http.Error(w, "Forbidden", http.StatusForbidden)
 			return
 		}
+
 		if subtle.ConstantTimeCompare([]byte(req.Header.Get("Authorization")), []byte("Bearer "+s.Token)) != 1 {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
+
 		if req.URL.Path != "/mcp" {
 			http.NotFound(w, req)
 			return
@@ -135,6 +144,7 @@ func (r *Runtime) start(s Settings) error {
 	}()
 	return nil
 }
+
 func (r *Runtime) Status() Status {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -146,6 +156,7 @@ func (r *Runtime) Update(enabled bool, port int) (Status, error) {
 	if r.configError != "" {
 		return Status{}, errors.New(r.configError)
 	}
+
 	if port < 1 || port > 65535 {
 		return Status{}, errors.New("端口必须在 1 到 65535 之间")
 	}
@@ -153,11 +164,13 @@ func (r *Runtime) Update(enabled bool, port int) (Status, error) {
 	next.Enabled = enabled
 	next.Port = port
 	old := r.server
+
 	if enabled && (old == nil || port != r.settings.Port) {
 		if err := r.start(next); err != nil {
 			return Status{}, err
 		}
 	}
+
 	if err := r.save(next); err != nil {
 		if r.server != old && r.server != nil {
 			r.server.Close()
@@ -165,6 +178,7 @@ func (r *Runtime) Update(enabled bool, port int) (Status, error) {
 		}
 		return Status{}, err
 	}
+
 	if old != nil && (!enabled || old != r.server) {
 		old.Close()
 		if old == r.server {
@@ -175,16 +189,19 @@ func (r *Runtime) Update(enabled bool, port int) (Status, error) {
 	r.failure = ""
 	return Status{Settings: next, Running: r.server != nil}, nil
 }
+
 func (r *Runtime) Close() {
 	r.mu.Lock()
 	server := r.server
 	r.server = nil
 	r.mu.Unlock()
+
 	if server == nil {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+
 	done := make(chan error, 1)
 	go func() { done <- server.Shutdown(ctx) }()
 	go func() {

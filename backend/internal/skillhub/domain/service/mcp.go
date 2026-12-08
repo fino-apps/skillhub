@@ -69,7 +69,9 @@ type McpSyncPreview struct {
 	BackupDirectory      string
 	ChangedFields        []string
 }
+
 type McpSyncResult struct{ Client, Status, OperationID string }
+
 type McpSyncHistory struct {
 	Client, Path, Status, OperationID, CreateTime string
 	BackupAvailable                               bool

@@ -33,6 +33,7 @@ func (trashHTTPStore) WorkspaceLink(_ context.Context, directory string) (repo.W
 func (trashHTTPStore) DeleteWorkspaceLink(context.Context, string) error {
 	return nil
 }
+
 func (trashHTTPStore) PutWorkspaceLink(context.Context, repo.WorkspaceLink) error {
 	return errors.New("link write failed")
 }

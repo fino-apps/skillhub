@@ -34,6 +34,7 @@ func (f *fakeLibrary) GetVersionFile(_ context.Context, req *pb.GetVersionFileRe
 	}
 	return &pb.GetVersionFileResponse{Text: "skill content", Size: 13}, nil
 }
+
 func TestMCPTools(t *testing.T) {
 	ctx := context.Background()
 	library := &fakeLibrary{}
@@ -104,6 +105,7 @@ func (w *testWriter) OrganizeFromMCP(_ context.Context, changes []service.Metada
 	w.changes = changes
 	return nil
 }
+
 func TestMCPWriteToolRequiresPermission(t *testing.T) {
 	ctx := context.Background()
 	writer := &testWriter{}

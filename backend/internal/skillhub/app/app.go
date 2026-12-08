@@ -1259,6 +1259,7 @@ func (s skillhubServer) ListMcpServers(ctx context.Context, in *pb.ListMcpServer
 	if s.mcp == nil {
 		return nil, rpcError(ctx, "ListMcpServers", service.ErrInvalid)
 	}
+
 	servers, err := s.mcp.List(ctx)
 	if err != nil {
 		return nil, rpcError(ctx, "ListMcpServers", err)
@@ -1281,7 +1282,9 @@ func (s skillhubServer) SaveMcpServer(ctx context.Context, in *pb.SaveMcpServerR
 	if s.mcp == nil || in.GetServer() == nil {
 		return nil, rpcError(ctx, "SaveMcpServer", service.ErrInvalid)
 	}
+
 	input := in.GetServer()
+
 	server, err := s.mcp.Save(ctx, in.GetServerId(), service.McpInput{
 		Name: input.GetName(), Transport: input.GetTransport(), Command: input.GetCommand(),
 		Args: input.GetArgs(), URL: input.GetUrl(), Description: input.GetDescription(),
@@ -1304,6 +1307,7 @@ func (s skillhubServer) DeleteMcpServer(ctx context.Context, in *pb.DeleteMcpSer
 	if s.mcp == nil {
 		return nil, rpcError(ctx, "DeleteMcpServer", service.ErrInvalid)
 	}
+
 	if err := s.mcp.Delete(ctx, in.GetServerId()); err != nil {
 		return nil, rpcError(ctx, "DeleteMcpServer", err)
 	}
@@ -1321,6 +1325,7 @@ func (s skillhubServer) TestMcpServer(ctx context.Context, in *pb.TestMcpServerR
 	if s.mcp == nil {
 		return nil, rpcError(ctx, "TestMcpServer", service.ErrInvalid)
 	}
+
 	tools, status, err := s.mcp.Test(ctx, in.GetServerId())
 	if err != nil {
 		return nil, rpcError(ctx, "TestMcpServer", err)
@@ -1343,6 +1348,7 @@ func (s skillhubServer) ScanMcpClients(ctx context.Context, in *pb.ScanMcpClient
 	if s.mcp == nil {
 		return nil, rpcError(ctx, "ScanMcpClients", service.ErrInvalid)
 	}
+
 	sources, err := s.mcp.Scan()
 	if err != nil {
 		return nil, rpcError(ctx, "ScanMcpClients", err)
@@ -1369,6 +1375,7 @@ func (s skillhubServer) ImportMcpCandidate(ctx context.Context, in *pb.ImportMcp
 	if s.mcp == nil {
 		return nil, rpcError(ctx, "ImportMcpCandidate", service.ErrInvalid)
 	}
+
 	server, err := s.mcp.Import(ctx, in.GetToken())
 	if err != nil {
 		return nil, rpcError(ctx, "ImportMcpCandidate", err)
@@ -1387,6 +1394,7 @@ func (s skillhubServer) GetSkillhubMcp(ctx context.Context, in *pb.GetSkillhubMc
 	if s.mcpRuntime == nil {
 		return &pb.GetSkillhubMcpResponse{SyncAvailable: s.mcp.SyncAvailable()}, nil
 	}
+
 	return s.mcpStatus(s.mcpRuntime.Status(), in.GetCodexDirectory()), nil
 }
 
@@ -1409,6 +1417,7 @@ func (s skillhubServer) PreviewMcpSync(ctx context.Context, in *pb.PreviewMcpSyn
 	if s.mcp == nil {
 		return nil, rpcError(ctx, "PreviewMcpSync", service.ErrInvalid)
 	}
+
 	token, targets, err := s.mcp.PreviewSync(ctx, in.GetServerId(), in.GetClients(), in.GetTakeoverClients(), in.GetRemove())
 	if err != nil {
 		return nil, rpcError(ctx, "PreviewMcpSync", err)
@@ -1431,6 +1440,7 @@ func (s skillhubServer) ApplyMcpSync(ctx context.Context, in *pb.ApplyMcpSyncReq
 	if s.mcp == nil {
 		return nil, rpcError(ctx, "ApplyMcpSync", service.ErrInvalid)
 	}
+
 	results, err := s.mcp.ApplySync(ctx, in.GetServerId(), in.GetToken())
 	if err != nil {
 		return nil, rpcError(ctx, "ApplyMcpSync", err)
@@ -1453,6 +1463,7 @@ func (s skillhubServer) RestoreMcpSync(ctx context.Context, in *pb.RestoreMcpSyn
 	if s.mcp == nil {
 		return nil, rpcError(ctx, "RestoreMcpSync", service.ErrInvalid)
 	}
+
 	id, err := s.mcp.RestoreSync(ctx, in.GetServerId(), in.GetClient(), in.GetOperationId())
 	if err != nil {
 		return nil, rpcError(ctx, "RestoreMcpSync", err)
@@ -1471,6 +1482,7 @@ func (s skillhubServer) ListMcpSyncHistory(ctx context.Context, in *pb.ListMcpSy
 	if s.mcp == nil {
 		return nil, rpcError(ctx, "ListMcpSyncHistory", service.ErrInvalid)
 	}
+
 	items, next, err := s.mcp.SyncHistory(ctx, in.GetServerId(), in.GetBeforeOperationId())
 	if err != nil {
 		return nil, rpcError(ctx, "ListMcpSyncHistory", err)
@@ -1493,6 +1505,7 @@ func (s skillhubServer) KeepMcpSyncConflict(ctx context.Context, in *pb.KeepMcpS
 	if s.mcp == nil {
 		return nil, rpcError(ctx, "KeepMcpSyncConflict", service.ErrInvalid)
 	}
+
 	if err := s.mcp.KeepSyncConflict(ctx, in.GetServerId(), in.GetClient(), in.GetOperationId()); err != nil {
 		return nil, rpcError(ctx, "KeepMcpSyncConflict", err)
 	}
@@ -1510,6 +1523,7 @@ func (s skillhubServer) DeleteMcpSyncBackup(ctx context.Context, in *pb.DeleteMc
 	if s.mcp == nil {
 		return nil, rpcError(ctx, "DeleteMcpSyncBackup", service.ErrInvalid)
 	}
+
 	if err := s.mcp.DeleteSyncBackup(ctx, in.GetServerId(), in.GetClient(), in.GetOperationId()); err != nil {
 		return nil, rpcError(ctx, "DeleteMcpSyncBackup", err)
 	}
@@ -1527,6 +1541,7 @@ func (s skillhubServer) GetMcpAccess(ctx context.Context, in *pb.GetMcpAccessReq
 	if s.mcp == nil || s.library == nil {
 		return nil, rpcError(ctx, "GetMcpAccess", service.ErrInvalid)
 	}
+
 	enabled, err := s.library.McpMetadataWriteEnabled(ctx)
 	if err != nil {
 		return nil, rpcError(ctx, "GetMcpAccess", err)
@@ -1545,6 +1560,7 @@ func (s skillhubServer) SetMcpAccess(ctx context.Context, in *pb.SetMcpAccessReq
 	if s.mcp == nil || s.library == nil || in.MetadataWriteEnabled == nil {
 		return nil, rpcError(ctx, "SetMcpAccess", service.ErrInvalid)
 	}
+
 	if err := s.library.SetMcpMetadataWriteEnabled(ctx, in.GetMetadataWriteEnabled()); err != nil {
 		return nil, rpcError(ctx, "SetMcpAccess", err)
 	}
@@ -1556,6 +1572,7 @@ func (s skillhubServer) SetSkillhubMcp(ctx context.Context, in *pb.SetSkillhubMc
 	if in == nil || s.mcpRuntime == nil {
 		return nil, rpcError(ctx, "SetSkillhubMcp", service.ErrInvalid)
 	}
+
 	status, err := s.mcpRuntime.Update(in.GetEnabled(), int(in.GetPort()))
 	if err != nil {
 		return nil, errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(err.Error()))
@@ -1574,6 +1591,7 @@ func (s skillhubServer) TestSkillhubMcp(ctx context.Context, in *pb.TestSkillhub
 	if s.mcpRuntime == nil {
 		return &pb.TestMcpServerResponse{Status: "unavailable"}, nil
 	}
+
 	status := s.mcpRuntime.Status()
 	if !status.Running {
 		return &pb.TestMcpServerResponse{Status: "stopped"}, nil

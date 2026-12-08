@@ -21,6 +21,7 @@ type mcpServerLifecycle struct {
 func WithMcpServerLifecycle(store port.IMcpServerRepo, provider db.Provider) port.IMcpServerRepo {
 	return &mcpServerLifecycle{IMcpServerRepo: store, db: provider}
 }
+
 func (r *mcpServerLifecycle) DeleteMcpServer(ctx context.Context, id model.McpServerID) error {
 	return r.db.Transaction(ctx, func(tx *gorm.DB) error {
 		var count int64
