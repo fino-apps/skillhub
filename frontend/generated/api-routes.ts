@@ -135,9 +135,11 @@ export const apiRoutes = {
     method: "GET",
     path: "/skillhub/v1/mcp-connection",
     pathParams: [],
-    queryParams: [],
+    queryParams: ["codexDirectory"],
     body: "",
-    defaultPayload: {},
+    defaultPayload: {
+      codexDirectory: "",
+    },
   },
   setSkillhubMcp: {
     service: "SkillhubService",

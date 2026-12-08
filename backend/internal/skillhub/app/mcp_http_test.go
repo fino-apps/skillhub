@@ -190,7 +190,7 @@ func TestMcpHTTPScanImport(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(home, ".cursor", "mcp.json"), []byte(`{"mcpServers":{"example":{"command":"npx","env":{"TOKEN":"private-value"}}}}`), 0600))
 	codec, err := pagination.NewCursorCodec([]byte("0123456789abcdef0123456789abcdef"))
 	require.NoError(t, err)
-	server := NewService(ServiceDeps{Mcp: service.NewMcpManager(infrarepo.NewMemoryMcpServerRepo(codec), nil, mcpconfig.NewScanner(home, ""))})
+	server := NewService(ServiceDeps{Mcp: service.NewMcpManager(infrarepo.NewMemoryMcpServerRepo(codec), nil, mcpconfig.NewScanner(home))})
 	router := mux.NewRouter()
 	apihttp.RegisterHttpHandler(router, endpoint.Endpoints{ScanMcpClientsEndpoint: endpoint.MakeScanMcpClientsEndpoint(server), ImportMcpCandidateEndpoint: endpoint.MakeImportMcpCandidateEndpoint(server)}, nhttp.NewConfig())
 	response := httptest.NewRecorder()

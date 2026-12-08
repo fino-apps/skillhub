@@ -18,7 +18,7 @@ func TestScanResolveChecksSourceAndHidesSecrets(t *testing.T) {
 	if err := os.WriteFile(file, []byte(content), 0600); err != nil {
 		t.Fatal(err)
 	}
-	scanner := NewScanner(home, "")
+	scanner := NewScanner(home)
 	results, err := scanner.Scan()
 	if err != nil || len(results) != 3 || results[0].Status != "missing" || results[2].Status != "ok" || len(results[2].Candidates) != 1 {
 		t.Fatalf("scan: %#v %v", results, err)
@@ -28,7 +28,7 @@ func TestScanResolveChecksSourceAndHidesSecrets(t *testing.T) {
 	if err != nil || preview.Token == "" || strings.Contains(string(serialized), "private-value") {
 		t.Fatalf("unsafe preview: %s %v", serialized, err)
 	}
-	if got := scanner.CheckSkillhub("http://127.0.0.1:31201/mcp", "secret"); got != "missing" {
+	if got := scanner.CheckSkillhub("", "http://127.0.0.1:31201/mcp", "secret"); got != "missing" {
 		t.Fatalf("codex check: %s", got)
 	}
 	input, err := scanner.Resolve(preview.Token)
@@ -57,11 +57,11 @@ func TestCheckSkillhubCodexConfig(t *testing.T) {
 	if err := os.Mkdir(codexHome, 0700); err != nil {
 		t.Fatal(err)
 	}
-	scanner := NewScanner(home, codexHome)
+	scanner := NewScanner(home)
 	const url = "http://127.0.0.1:31201/mcp"
 	const token = "private-token"
 	path := filepath.Join(codexHome, "config.toml")
-	if got := scanner.CheckSkillhub(url, token); got != "missing" {
+	if got := scanner.CheckSkillhub(codexHome, url, token); got != "missing" {
 		t.Fatalf("missing file: %s", got)
 	}
 	tests := []struct{ name, config, want string }{
@@ -77,7 +77,7 @@ func TestCheckSkillhubCodexConfig(t *testing.T) {
 			if err := os.WriteFile(path, []byte(tt.config), 0600); err != nil {
 				t.Fatal(err)
 			}
-			if got := scanner.CheckSkillhub(url, token); got != tt.want {
+			if got := scanner.CheckSkillhub(codexHome, url, token); got != tt.want {
 				t.Fatalf("got %q, want %q", got, tt.want)
 			}
 		})

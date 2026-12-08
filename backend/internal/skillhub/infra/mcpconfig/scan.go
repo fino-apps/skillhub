@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -31,15 +32,21 @@ type Scanner struct {
 	tokens  map[string]scannedCandidate
 }
 
-func NewScanner(home, codexHome string) *Scanner {
-	return &Scanner{sources: Sources(home, codexHome), tokens: make(map[string]scannedCandidate)}
+func NewScanner(home string) *Scanner {
+	return &Scanner{sources: Sources(home), tokens: make(map[string]scannedCandidate)}
 }
 
 // CheckSkillhub compares the Codex entry without exposing or modifying credentials.
-func (s *Scanner) CheckSkillhub(url, token string) string {
+func (s *Scanner) CheckSkillhub(directory, url, token string) string {
 	for _, source := range s.sources {
 		if source.Client != "codex" {
 			continue
+		}
+		if directory != "" {
+			if !filepath.IsAbs(directory) {
+				return "unavailable"
+			}
+			source.Path = filepath.Join(directory, "config.toml")
 		}
 		data, err := readFile(source)
 		if errors.Is(err, os.ErrNotExist) && source.Path != "" {

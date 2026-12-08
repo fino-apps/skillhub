@@ -59,17 +59,9 @@ func TestParseRejectsDuplicateJSONKeys(t *testing.T) {
 	}
 }
 
-func TestSourcesUseExplicitCodexHome(t *testing.T) {
+func TestSourcesUseDefaultCodexDirectory(t *testing.T) {
 	home := t.TempDir()
-	custom := filepath.Join(home, "custom-codex")
-	sources := Sources(home, custom)
-	if sources[0].Path != filepath.Join(custom, "config.toml") {
-		t.Fatalf("custom path: %q", sources[0].Path)
-	}
-	if Sources(home, "")[0].Path != filepath.Join(home, ".codex", "config.toml") {
+	if Sources(home)[0].Path != filepath.Join(home, ".codex", "config.toml") {
 		t.Fatal("unexpected default path")
-	}
-	if Sources(home, "relative")[0].Path != "" {
-		t.Fatal("relative codex home must not target another file")
 	}
 }

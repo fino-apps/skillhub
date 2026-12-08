@@ -266,6 +266,11 @@ paths:
   /skillhub/v1/mcp-connection:
     get:
       operationId: GetSkillhubMcp
+      parameters:
+        - name: codexDirectory
+          in: query
+          schema:
+            type: string
       responses:
         "200":
           description: OK
@@ -1719,6 +1724,9 @@ components:
     skillhub.v1.GetSkillhubMcpRequest:
       title: skillhub.v1.GetSkillhubMcpRequest
       type: object
+      properties:
+        codexDirectory:
+          type: string
     skillhub.v1.GetSkillhubMcpResponse:
       title: skillhub.v1.GetSkillhubMcpResponse
       type: object

@@ -44,15 +44,14 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 	store := infrarepo.NewMcpServerRepo(infrarepo.McpServerRepoDeps{
 		McpServerDao: dao.NewMcpServerDaoImpl(deps.DB), PageTokenCodec: deps.Pagination,
 	})
-	codexHome := os.Getenv("CODEX_HOME")
-	scanner := mcpconfig.NewScanner(home, codexHome)
+	scanner := mcpconfig.NewScanner(home)
 	mcp := service.NewMcpManager(infrarepo.WithMcpServerLifecycle(store, deps.DB), mcpclient.Tester{}, scanner)
 	// Automatic writes remain opt-in until the documented macOS client
 	// compatibility and recovery checks are complete.
 	if os.Getenv("SKILLHUB_MCP_SYNC_EXPERIMENTAL") == "1" {
 		mcp.SetSynchronizer(&mcpconfig.Planner{
 			Writer:  &mcpconfig.Writer{Journal: infrarepo.NewMcpSyncJournal(deps.DB), VerifyServer: true, BackupDir: filepath.Join(filepath.Dir(paths.snapshots), "mcp-backups")},
-			Sources: mcpconfig.Sources(home, codexHome),
+			Sources: mcpconfig.Sources(home),
 		})
 	}
 	libraryApp := app.NewService(app.ServiceDeps{Library: libraryService})

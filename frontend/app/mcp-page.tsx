@@ -43,6 +43,8 @@ export default function McpPage() {
   const [mcpSupport, setMcpSupport] = useState<boolean | null>(null);
   const [capabilityError, setCapabilityError] = useState("");
   const [copied, setCopied] = useState("");
+  const [codexDirectory, setCodexDirectory] = useState("");
+  const [checkedDirectory, setCheckedDirectory] = useState("");
   const [refreshingCodex, setRefreshingCodex] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [connectionCheck, setConnectionCheck] = useState("");
@@ -135,7 +137,7 @@ export default function McpPage() {
     try {
       const result = await setSkillhubMcp<Partial<McpConnection>>({ enabled, port });
       setMcpConnection({ enabled: !!result.enabled, running: !!result.running, port: result.port ?? port, token: result.token ?? "", error: result.error, codexConfigStatus: result.codexConfigStatus });
-      setCopied("");
+      setCopied(""); setCheckedDirectory("");
     } catch (err) { setError(message(err)); }
     finally { setBusy(false); }
   }
@@ -143,7 +145,8 @@ export default function McpPage() {
     if (busy || !mcpConnection) return;
     setBusy(true); setRefreshingCodex(true); setRefreshCount((count) => count + 1); setError("");
     try {
-      const result = await getSkillhubMcp<Partial<McpConnection>>({});
+      const result = await getSkillhubMcp<Partial<McpConnection>>({ codexDirectory: codexDirectory.trim() });
+      setCheckedDirectory(codexDirectory.trim());
       const port = result.port ?? mcpConnection.port;
       setMcpPort((current) => current === mcpConnection.port ? port : current);
       if (port !== mcpConnection.port || !!result.running !== mcpConnection.running || !!result.enabled !== mcpConnection.enabled || (result.token ?? "") !== mcpConnection.token) {
@@ -270,11 +273,12 @@ export default function McpPage() {
         </section>
         <aside className="mcp-connect-guide" aria-labelledby="mcp-codex-title">
           <div className="mcp-guide-heading"><div><h2 id="mcp-codex-title">连接 Codex</h2><p>将技能库添加到 Codex</p></div></div>
-          <div className="mcp-config-status"><span>配置状态</span><p role="status">{codexConfigLabels[mcpConnection?.codexConfigStatus ?? "unavailable"] ?? codexConfigLabels.unavailable}</p><button type="button" className="mcp-refresh" disabled={busy} aria-busy={refreshingCodex} onClick={() => void checkCodexConfig()}><RefreshCw key={refreshCount} className={`${refreshCount ? "is-rotating" : ""}${refreshingCodex ? " is-loading" : ""}`} size={14} aria-hidden="true" />{refreshingCodex ? "刷新中…" : "刷新状态"}</button></div>
+          <label>Codex 配置目录（留空使用 ~/.codex）<input type="text" value={codexDirectory} placeholder="请输入绝对路径" disabled={busy} onChange={(event) => setCodexDirectory(event.target.value)} /></label>
+          <p>检查文件：<code>{checkedDirectory ? `${checkedDirectory}/config.toml` : "~/.codex/config.toml"}</code></p>
+          <div className="mcp-config-status"><span>配置状态</span><p role="status">{codexDirectory.trim() !== checkedDirectory ? "目录已更改，请刷新状态。" : codexConfigLabels[mcpConnection?.codexConfigStatus ?? "unavailable"] ?? codexConfigLabels.unavailable}</p><button type="button" className="mcp-refresh" disabled={busy} aria-busy={refreshingCodex} onClick={() => void checkCodexConfig()}><RefreshCw key={refreshCount} className={`${refreshCount ? "is-rotating" : ""}${refreshingCodex ? " is-loading" : ""}`} size={14} aria-hidden="true" />{refreshingCodex ? "刷新中…" : "刷新状态"}</button></div>
           <div className="mcp-guide-steps">
             <p>复制配置并加入 Codex 配置文件。已有同名配置时，请更新原配置。</p>
-            <code>~/.codex/config.toml</code>
-            <p>然后在新 Codex 会话中搜索技能。配置位置可由 <code>CODEX_HOME</code> 指定。</p>
+            <p>然后在新 Codex 会话中搜索技能。自定义目录请填写绝对路径。</p>
           </div>
           {mcpConnection && <button type="button" className="mcp-copy-button" disabled={!mcpConnection.token} onClick={() => void copyConfig("Codex", `[mcp_servers.skillhub]\nurl = "http://127.0.0.1:${mcpConnection.port}/mcp"\nhttp_headers = { Authorization = "Bearer ${mcpConnection.token}" }`)}>{copied === "Codex" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}{copied === "Codex" ? "已复制" : "复制 Codex 配置"}</button>}
           <p className="mcp-guide-note">配置含访问令牌，请妥善保存。配置匹配不代表客户端已连接。</p>

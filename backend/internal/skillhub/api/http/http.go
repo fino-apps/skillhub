@@ -1763,12 +1763,19 @@ func DecodeHTTPApplyMcpSyncRequest(_ context.Context, r *http.Request) (interfac
 // body. Primarily useful in a server.
 func DecodeHTTPGetSkillhubMcpRequest(_ context.Context, r *http.Request) (interface{}, error) {
 	var req pb.GetSkillhubMcpRequest
+	var err error
 
 	pathParams := mux.Vars(r)
 	_ = pathParams
 
 	queryParams := core.NewUrlQueryFrom(r.URL.Query())
 	_ = queryParams
+
+	err = unmarshalQueryParam(queryParams, &req.CodexDirectory, "codexDirectory")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the codexDirectory query parameter")
+	}
+
 	return &req, nil
 }
 

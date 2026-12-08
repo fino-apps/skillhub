@@ -5,6 +5,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -58,21 +59,27 @@ func TestCodexConfigStatusHTTP(t *testing.T) {
 	runtime, err := mcpserver.NewRuntime(path, mcp.NewServer(&mcp.Implementation{Name: "test", Version: "1"}, nil))
 	require.NoError(t, err)
 	t.Cleanup(runtime.Close)
-	scanner := mcpconfig.NewScanner(dir, dir)
+	require.NoError(t, os.Mkdir(filepath.Join(dir, ".codex"), 0700))
+	scanner := mcpconfig.NewScanner(dir)
 	server := NewService(ServiceDeps{McpRuntime: runtime, CodexConfig: scanner})
 	router := mux.NewRouter()
 	apihttp.RegisterHttpHandler(router, endpoint.Endpoints{GetSkillhubMcpEndpoint: endpoint.MakeGetSkillhubMcpEndpoint(server)}, nhttp.NewConfig())
-	check := func(want string) {
+	check := func(directory, want string) {
 		response := httptest.NewRecorder()
-		router.ServeHTTP(response, localHTTPRequest(http.MethodGet, "/skillhub/v1/mcp-connection", nil))
+		router.ServeHTTP(response, localHTTPRequest(http.MethodGet, "/skillhub/v1/mcp-connection?codexDirectory="+url.QueryEscape(directory), nil))
 		require.Equal(t, http.StatusOK, response.Code, response.Body.String())
 		require.Contains(t, response.Body.String(), `"codexConfigStatus":"`+want+`"`)
 	}
-	check("missing")
+	check("", "missing")
 	config := `[mcp_servers.skillhub]
 url = "http://127.0.0.1:31201/mcp"
 http_headers = { Authorization = "Bearer test-token" }
 `
-	require.NoError(t, os.WriteFile(filepath.Join(dir, "config.toml"), []byte(config), 0600))
-	check("match")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, ".codex", "config.toml"), []byte(config), 0600))
+	check("", "match")
+	custom := t.TempDir()
+	check(custom, "missing")
+	require.NoError(t, os.WriteFile(filepath.Join(custom, "config.toml"), []byte(config), 0600))
+	check(custom, "match")
+	check("relative", "unavailable")
 }
