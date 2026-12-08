@@ -1011,7 +1011,9 @@ html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block
 @media (prefers-reduced-motion: reduce) { .mcp-refresh .is-rotating { animation: none; } }
 .mcp-guide-steps { padding: 15px 0; font-size: 13px; line-height: 1.6; }
 .mcp-guide-steps p { margin: 0 0 10px; color: var(--muted); }
-.mcp-directory { display: grid; gap: 6px; margin-bottom: 12px; color: var(--muted); }
+.mcp-directory { margin-bottom: 12px; color: var(--muted); }
+.mcp-directory summary { cursor: pointer; }
+.mcp-directory label { display: grid; gap: 6px; margin-top: 10px; }
 .mcp-directory input { width: 100%; min-width: 0; }
 .mcp-guide-steps code, .mcp-verify-step code { overflow-wrap: anywhere; }
 .mcp-guide-steps .mcp-config-status { margin-bottom: 15px; }
