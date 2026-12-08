@@ -1007,7 +1007,9 @@ html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block
 .mcp-server-info p { margin: 6px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
 .mcp-row-actions { display: flex; flex: none; align-items: center; gap: 6px; }
 .mcp-row-actions button { white-space: nowrap; }
-.mcp-dialog .github-form > .library-actions { display: flex; justify-content: flex-end; }
+.mcp-dialog .github-form { gap: 14px; }
+.mcp-dialog .github-form > .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+.mcp-dialog textarea { min-height: 80px; }
 .mcp-import-dialog .dialog-body > .skillhub-hint { margin: 0; }
 .mcp-import-list, .mcp-import-details ul { list-style: none; margin: 16px 0 0; padding: 0; border-top: 1px solid var(--line); }
 .mcp-import-list li { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
@@ -1021,7 +1023,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block
 .mcp-import-details code { font-size: 12px; overflow-wrap: anywhere; }
 .mcp-import-actions { display: flex; justify-content: flex-end; margin-top: 20px; }
 .mcp-variables { display: grid; gap: 8px; min-width: 0; border: 0; padding: 0; }
-.mcp-variables legend { font-size: 13px; font-weight: 700; }
+.mcp-variables legend { margin-bottom: 6px; font-size: 13px; font-weight: 700; }
 .mcp-variables > button { justify-self: start; }
 .mcp-variable { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; }
 .mcp-variable input { width: 100%; min-width: 0; }

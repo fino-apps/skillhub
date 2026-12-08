@@ -240,7 +240,7 @@ export default function McpPage() {
     </section>}
     </div><aside className="skill-detail-sidebar" aria-label="服务信息"><h2>服务信息</h2><dl className="skill-facts"><dt>已保存</dt><dd>{servers.length} 个服务</dd><dt>支持类型</dt><dd>本地命令、远程 HTTP</dd><dt>客户端同步</dt><dd>{syncAvailable ? "可用" : "暂未启用"}</dd></dl><p className="skillhub-hint">测试连接可查看服务提供的工具，不代表客户端已连接。</p></aside></div>
     </div>
-    {sources && <Dialog title="从客户端导入" className="mcp-import-dialog" compact disableClose={busy} onClose={() => { setSources(null); setError(""); }}>
+    {sources && <Dialog title="从客户端导入" className="skill-workflow-dialog mcp-import-dialog" disableClose={busy} onClose={() => { setSources(null); setError(""); }}>
       <p className="skillhub-hint">以下服务来自本机客户端配置。选择后可导入 SkillHub；扫描不会启动服务。</p>
       {error && <p role="alert" className="mcp-error">{error}</p>}
       {importable.length === 0
@@ -250,7 +250,7 @@ export default function McpPage() {
       <details className="mcp-import-details"><summary>查看扫描来源</summary><ul>{sources.map((source) => <li key={source.client}><strong>{source.client}</strong><span>{source.status === "ok" ? (source.candidates?.length ? `发现 ${source.candidates.length} 个服务` : "没有服务") : source.status === "missing" ? "未发现配置文件" : source.status === "invalid" ? "配置格式无效" : "无法读取配置"}</span><code>{source.path}</code></li>)}</ul></details>
       <div className="mcp-import-actions"><button type="button" className="secondary" disabled={busy} onClick={() => { setSources(null); setError(""); }}>关闭</button></div>
     </Dialog>}
-    {draft && <Dialog title={draft.id ? "编辑服务" : "添加服务"} className="mcp-dialog" compact disableClose={busy} onClose={() => setDraft(null)}>
+    {draft && <Dialog title={draft.id ? "编辑服务" : "添加服务"} className="skill-workflow-dialog mcp-dialog" disableClose={busy} onClose={() => setDraft(null)}>
       <form className="github-form" onSubmit={(event) => void save(event)}>
         {error && <p role="alert" className="mcp-error">{error}</p>}
         <label>名称<input required maxLength={128} readOnly={!!draft.id} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />{draft.id && <span className="skillhub-hint">名称创建后固定；需要新名称时请添加新服务。</span>}</label>
@@ -262,7 +262,7 @@ export default function McpPage() {
           <button type="button" className="secondary" onClick={() => setDraft({ ...draft, variables: [...draft.variables, { name: "", value: "" }] })}>添加</button>
           <p className="skillhub-hint">值保存在本机数据库中，可能包含明文凭据。已有值留空可保持不变。</p>
         </fieldset>
-        <div className="library-actions"><button type="submit" disabled={busy}>{busy ? "正在保存…" : "保存"}</button><button type="button" className="secondary" disabled={busy} onClick={() => setDraft(null)}>取消</button></div>
+        <div className="workspace-link-actions dialog-actions"><button type="button" className="secondary" disabled={busy} onClick={() => setDraft(null)}>取消</button><button type="submit" disabled={busy}>{busy ? "正在保存…" : "保存"}</button></div>
       </form>
     </Dialog>}
   </main>;
