@@ -195,4 +195,3 @@ app 返回 `errcode.New/Wrap`；跨 RPC 的取消/超时观测放 `api/endpoint/
 - repo/DAO：过滤、排序、分页、未找到/唯一性错误、mask、软删除。复合谓词和可选条件需验证组合及占位参数绑定，编译不证明 SQL 正确。
 - 内存与持久化适配器：同一端口的查询、唯一性、删除、错误语义一致，不能用宽松替身掩盖约束。
 - 跨服务认证/错误：分别验证 domain/app、gRPC 转换、下游规范化、HTTP status/业务码。错误重构按受影响路径覆盖外层业务错误包裹 gRPC/core 错误、公开消息不含诊断前缀、错误链与 response 保留、包装后的取消/超时、存活请求的下游取消及 envelope 兼容性；客户端已取消时确认没有写 header/body。单点单测不能代替整条边界。
-- 生成器与共享模板改动验证见[生成器与 Skill 维护](generator-maintenance.md)。

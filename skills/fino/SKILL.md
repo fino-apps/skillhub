@@ -20,8 +20,7 @@ description: 实现、调试和维护 Fino 生成的项目，涵盖 Proto 数据
 | RPC、领域、仓储、映射、认证、错误处理、下游调用 | [后端实现](references/implementation-patterns.md) |
 | Go 代码排版规则、正反例与交付前排版复查 | [Go 代码排版](references/go-style.md) |
 | 页面、路由、状态、API 集成 | [前端实现](references/frontend-implementation.md) |
-| 生成、Go 依赖、工具链、启动、发布、兼容性验证 | [构建与验证](references/build-and-verify.md) |
-| Fino 生成器/模板维护、生成漂移与内置 skill 更新 | [生成器与 Skill 维护](references/generator-maintenance.md) |
+| 生成、Go 依赖、工具链、启动、发布、漂移与兼容性验证 | [构建与验证](references/build-and-verify.md) |
 
 只读本次涉及的参考。需要布局设计时使用可用的 `frontend-design`；浏览器自动化仅在用户明确要求时使用 `playwright`；安全审查按需使用匹配的 skill。
 
@@ -40,7 +39,7 @@ description: 实现、调试和维护 Fino 生成的项目，涵盖 Proto 数据
 - 脚手架首次创建后交给项目维护的文件可直接修改，例如 `backend/cmd/<service>-server/bootstrap.go`。`app/app.go` 的 RPC 方法体可扩展，保留生成签名、合并标记和已有用户逻辑。其他路径的编辑方式见[后端实现](references/implementation-patterns.md)和[前端实现](references/frontend-implementation.md)。
 - 项目维护自己的 `README.md`、`AGENTS.md` 和请求示例。运行或调用方式变化时同步 README 和请求示例，项目特有的代码归属和验证要求记录在 `AGENTS.md`。
 - 归属不明时先查项目 `AGENTS.md`、文件头和合并标记。仍无法确认时，用项目所用 Fino 版本在临时副本中按相同契约、配置和目标重建并比较。重建前后内容一致时，文件可能是被保留，也可能是生成内容相同。证据不足时，将归属留待确认。
-- 通用修复放生成器或运行时，详见[生成器与 Skill 维护](references/generator-maintenance.md)；业务策略、服务名、端口及事故记录留项目。
+- 通用修复提交给 Fino 生成器或共享运行时，不在项目中用临时变通掩盖生成缺陷；业务策略、服务名、端口及事故记录留项目。
 
 ## 约定与工作项
 

@@ -1,6 +1,6 @@
 # 构建与验证
 
-用于目标选择、生成、工具链、运行故障和发布。按改动选择下面的检查，不把全部流程当作每次任务的门禁。Fino 生成器/模板维护、生成漂移和内置 skill 更新见[生成器与 Skill 维护](generator-maintenance.md)。
+用于目标选择、生成、工具链、运行故障、发布与生成漂移排查。按改动选择下面的检查，不把全部流程当作每次任务的门禁。
 
 ## 命令与目标
 
@@ -76,7 +76,6 @@ Nacos API 地址填写 `host:port`，SDK 的 gRPC 端口为 API 端口加 1000�
 | 前端实现 | 按项目脚本检查。标准脚手架在 `frontend/` 执行 `npm run build`，首次生成或干净检出时先执行 `npm ci` |
 | 前端生成契约/模板 | 构建 `frontend` 及其他受影响目标，再做前端检查/构建 |
 | 设置/工具链 | 对相关目标运行 `doctor` |
-| 共享生成器/模板与内置 skill | 见[生成器与 Skill 维护](generator-maintenance.md) |
 
 组合改动组合检查，复用现有测试/Make 目标，最后运行 `git diff --check`；报告实际结果及未验证边界。
 
@@ -95,6 +94,17 @@ Nacos API 地址填写 `host:port`，SDK 的 gRPC 端口为 API 端口加 1000�
 Go 服务生成由 `build/gokit` 调用 `deploy/generator` 写入项目目录。`deploy/compose/compose.yaml` 和 `backend/build/` 下的构建文件在首次生成后由项目维护，不会被覆盖；其他部署资产按生成规则刷新。部署资产与版本发布产物 `.fino/release/` 分开管理。
 
 发布变化要核对 `.fino/frontend`、`frontend/Dockerfile`、`.goreleaser.yaml` 与 `deploy/compose/compose.yaml` 的一致性；同时存在应用和基础设施 compose 时分别验证。
+
+## 生成漂移（按需）
+
+复用现有门禁和 Fino 命令；仅用户要求建设自动化时新增脚本或 CI，基础设施验证放集成目标。需要检查漂移时：
+
+1. 将当前契约、配置、必需输入（含相关未提交/新增文件）复制到临时目录，排除 `.git`、缓存、凭据和运行数据。工具及依赖版本保持一致。
+2. 执行 `fino build --output=<temporary-project> --targets=<owned-targets>`。
+3. 比较明确的受管清单：IR、protobuf/文档/OpenAPI/schema、生成客户端、`frontend/generated/` 和其他 `DO NOT EDIT` 文件。比较预期与现有路径的并集，暴露新增、变更、过期文件。
+4. 混合代码和项目自有文件只检查需协调的变化，不整体比较 `backend/` 或 `frontend/` 作为失败判据。报告首个不同路径及责任源，不明归属的过期文件先确认再删。
+
+无清单时结合目标路径与文件头界定范围，并报告限制。建立默认生成基线也使用这种隔离方式，不能覆盖已演进项目。
 
 ## 已发布契约的兼容性
 
