@@ -222,7 +222,7 @@ export default function McpPage() {
     <div hidden={view !== "skillhub"}>
       <div className="skill-detail-layout is-versions mcp-layout">
         <section className="skill-detail-main workspace-link mcp-settings" aria-labelledby="skillhub-mcp-title">
-          <div className="workspace-link-heading"><div><h2 id="skillhub-mcp-title">SkillHub MCP</h2><p className="skillhub-hint">将技能库连接到 Codex 等 AI 客户端</p></div>
+          <div className="workspace-link-heading"><div><h2 id="skillhub-mcp-title">SkillHub MCP</h2><p className="skillhub-hint">让 AI 客户端访问技能库</p></div>
             {mcpConnection && <button type="button" className="secondary" disabled={!mcpConnection.token} onClick={() => void copyConfig("Codex", `[mcp_servers.skillhub]\nurl = "http://127.0.0.1:${mcpConnection.port}/mcp"\nhttp_headers = { Authorization = "Bearer ${mcpConnection.token}" }`)}>{copied === "Codex" ? "已复制" : "复制 Codex 配置"}</button>}
           </div>
           {mcpConnection ? <div className="mcp-settings-list">
@@ -230,17 +230,15 @@ export default function McpPage() {
             {mcpConnection.error && <p role="alert" className="mcp-error">{mcpConnection.error}</p>}
             <div className="mcp-setting"><div><strong>监听端口</strong><p>更改后需更新客户端配置。</p></div><div className="mcp-connection-row"><label><span className="mcp-control-label">监听端口</span><input type="number" min="1" max="65535" value={mcpPort || ""} onChange={(event) => setMcpPort(Number(event.target.value))} /></label><button type="button" className="secondary" disabled={busy || !Number.isInteger(mcpPort) || mcpPort < 1 || mcpPort > 65535 || mcpPort === mcpConnection.port} onClick={() => void changeMcp(mcpConnection.enabled, mcpPort)}>保存</button></div></div>
             {writeEnabled !== null && <div className="mcp-setting"><div><strong>允许修改技能信息</strong><p>客户端可修改分类、用途和标签，且可能不会逐次询问。</p></div><label><input type="checkbox" checked={writeEnabled} disabled={busy} onChange={(event) => void changeWriteAccess(event.target.checked)} /> <span className="mcp-control-label">允许修改技能信息</span></label></div>}
+            <div className="mcp-setting"><div>
+              <strong>服务连接</strong>
+              <p role="status">{connectionCheck || "检查本机服务及工具是否可用。"}</p>
+            </div><button type="button" className="secondary" disabled={busy} onClick={() => void checkConnection()}>测试连接</button></div>
           </div> : <p className="skillhub-hint">无法读取 MCP 服务状态。</p>}
           <div className="mcp-setting"><div>
-            <strong>服务连接检查</strong>
-            <p>使用当前服务地址和令牌进行 MCP 握手并读取工具列表。</p>
-            {connectionCheck && <p role="status">{connectionCheck}</p>}
-          </div><button type="button" className="secondary" disabled={busy} onClick={() => void checkConnection()}>测试连接</button></div>
-          <div className="mcp-setting"><div>
             <strong>连接 Codex</strong>
-            <p>启用服务后，将复制的配置加入 <code>~/.codex/config.toml</code>。如已有同名配置，请更新原有配置，避免重复。</p>
-            <p>在终端运行 <code>codex mcp list</code>，确认 skillhub 已启用；再打开新的 Codex 会话，尝试搜索技能。服务运行中只表示本机正在监听，不代表客户端已连接。</p>
-            <p>连接失败时，先确认 SkillHub 正在运行、端口与配置一致；认证失败时重新复制配置。需要整理技能时，请开启上方的修改权限；Codex 也可能要求批准工具调用。</p>
+            <p>将配置加入 <code>~/.codex/config.toml</code>（已有同名配置时更新原配置），然后在新 Codex 会话中搜索技能。可运行 <code>codex mcp list</code> 检查配置。</p>
+            <p>连接失败时检查服务和端口，认证失败时重新复制配置。修改技能需开启权限，Codex 也可能要求批准。</p>
           </div></div>
         </section>
         <aside className="skill-detail-sidebar" aria-label="连接信息"><h2>连接信息</h2><dl className="skill-facts">
