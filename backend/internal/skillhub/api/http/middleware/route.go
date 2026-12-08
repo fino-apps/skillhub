@@ -18,7 +18,7 @@ func WrapRoute(route Route, next http.Handler) http.Handler {
 }
 
 func RouteMiddlewares(route Route) []Middleware {
-	return route.Use(bindingMiddleware)
+	return route.Use(localProtectionMiddleware, bindingMiddleware)
 }
 
 func (route Route) Use(groups ...RouteMiddleware) []Middleware {

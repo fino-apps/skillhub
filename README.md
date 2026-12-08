@@ -55,7 +55,7 @@ skillhub 是一个本地优先的 AI Agent Skills 图形化管理工具。它帮
 
 ### MCP 服务配置
 
-本机 Web 开发可在 `backend/` 目录运行 `go run ./cmd/skillhub-server`，并在 `frontend/` 运行 `npm run dev`；打开页面中的「MCP 服务」即可管理 MCP。本机模式默认仅监听回环 HTTP，不启动 gRPC 和调试监听；浏览器请求须与 Web 页面同源，扫描和命令测试操作的是后端所在机器。Compose 显式绑定容器网络地址，远程 Web 暂不提供 MCP 管理。
+本机 Web 开发可在 `backend/` 目录运行 `go run ./cmd/skillhub-server`，并在 `frontend/` 运行 `npm run dev`；打开页面中的「MCP 服务」即可管理 MCP。本机模式的 HTTP、gRPC 和调试服务均绑定回环地址；HTTP API 浏览器请求须与 Web 页面同源，扫描和命令测试操作的是后端所在机器。Compose 显式绑定容器网络地址，远程 Web 暂不提供 MCP 管理。
 
 macOS 桌面版可在「MCP 服务」中保存、编辑和删除本地命令或远程 HTTP 服务定义，扫描并导入 Codex、Claude Code 和 Cursor 的用户级配置，也可主动测试连接和查看工具列表。无法完整表达的配置会标为不支持；测试本地服务会启动所选命令，测试结果不代表其他 Agent 已连接。环境变量和请求头的值可能以明文存储在本机数据库中；界面只显示已保存的变量名。当前技能库备份不包含这些 MCP 服务配置或凭据。配置同步到其他 Agent 仍在开发中。
 

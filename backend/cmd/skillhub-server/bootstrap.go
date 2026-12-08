@@ -83,11 +83,19 @@ func serve(ctx context.Context, cfg nserver.Config) error {
 	}
 
 	localWeb := host == "127.0.0.1"
+	if localWeb {
+		for _, address := range []string{cfg.GrpcAddr, cfg.DebugAddr} {
+			host, _, err := net.SplitHostPort(address)
+			if err != nil || host != "127.0.0.1" {
+				return errors.New("本机 Web 的 gRPC 和调试服务必须绑定 127.0.0.1")
+			}
+		}
+	}
 	server, closeLibrary, err := buildServer(ctx, infra, paths, nil, localWeb)
 	if err != nil {
 		return err
 	}
 	defer closeLibrary()
 
-	return api.RunWebContext(ctx, cfg, server, tracer, instrumentation, localWeb)
+	return api.RunContext(ctx, cfg, server, tracer, instrumentation)
 }

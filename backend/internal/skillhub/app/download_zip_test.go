@@ -59,12 +59,12 @@ func TestDownloadZipRootDirectory(t *testing.T) {
 	path := "/skillhub/v1/skills/" + skillID + "/versions/" + versionID + "/archive"
 
 	raw := httptest.NewRecorder()
-	router.ServeHTTP(raw, httptest.NewRequest(http.MethodGet, path, nil))
+	router.ServeHTTP(raw, localHTTPRequest(http.MethodGet, path, nil))
 	require.Equal(t, http.StatusOK, raw.Code)
 	require.Equal(t, snapshot, raw.Body.Bytes())
 
 	download := httptest.NewRecorder()
-	router.ServeHTTP(download, httptest.NewRequest(http.MethodGet, path+"?includeRootDirectory=true", nil))
+	router.ServeHTTP(download, localHTTPRequest(http.MethodGet, path+"?includeRootDirectory=true", nil))
 	require.Equal(t, http.StatusOK, download.Code)
 	require.Contains(t, download.Header().Get("Content-Disposition"), "example-skill.zip")
 	archive, err := zip.NewReader(bytes.NewReader(download.Body.Bytes()), int64(download.Body.Len()))

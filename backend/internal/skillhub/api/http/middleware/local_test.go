@@ -1,24 +1,39 @@
-package api
+package middleware
 
 import (
-	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
-	nserver "github.com/fino-io/gokit/server"
+	"github.com/fino-io/finokit/config"
+	"github.com/fino-io/finokit/config/source/memory"
 	"github.com/stretchr/testify/require"
-	"go.opentelemetry.io/otel/trace/noop"
 )
 
-func TestLocalWebRejectsNonLoopbackAddress(t *testing.T) {
-	err := RunWebContext(context.Background(), nserver.Config{HttpAddr: "0.0.0.0:31101"}, &pb.UnimplementedSkillhubServiceServer{}, noop.NewTracerProvider().Tracer("test"), nil, true)
-	require.ErrorContains(t, err, "127.0.0.1")
+func TestRouteProtectionFollowsServiceAddress(t *testing.T) {
+	for _, test := range []struct {
+		address string
+		status  int
+	}{
+		{"127.0.0.1:31101", http.StatusForbidden},
+		{"0.0.0.0:31101", http.StatusNoContent},
+	} {
+		t.Run(test.address, func(t *testing.T) {
+			settings := []byte(fmt.Sprintf(`{"skillhubServer":{"httpAddr":%q}}`, test.address))
+			require.NoError(t, config.InitDefault(config.WithWatcherDisabled(), config.WithSource(memory.NewSource(memory.WithJSON(settings)))))
+			handler := WrapRoute(Route{BindingName: "GetSkillhubMcp"}, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+			req := httptest.NewRequest(http.MethodGet, "http://127.0.0.1:31101/", nil)
+			req.Header.Set("Origin", "http://127.0.0.1:9999")
+			resp := httptest.NewRecorder()
+			handler.ServeHTTP(resp, req)
+			require.Equal(t, test.status, resp.Code)
+		})
+	}
 }
 
 func TestLocalWebHandler(t *testing.T) {
-	handler := localWebHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
+	handler := protectLocalHTTP(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))
 	for _, test := range []struct {
 		host, origin string
 		status       int
@@ -42,7 +57,7 @@ func TestLocalWebHandler(t *testing.T) {
 
 func TestLocalWebRejectsCrossOriginMutation(t *testing.T) {
 	called := false
-	handler := localWebHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { called = true }))
+	handler := protectLocalHTTP(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { called = true }))
 	req := httptest.NewRequest(http.MethodPost, "http://127.0.0.1:31101/skillhub/v1/mcp-servers:save", nil)
 	req.Header.Set("Origin", "http://127.0.0.1:9999")
 	req.Header.Set("Content-Type", "text/plain")
