@@ -982,29 +982,22 @@ html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block
 
 .mcp-shell .skillhub-hint { color: var(--muted); font-size: 13px; }
 .mcp-shell > .mcp-tabs { margin: 0 0 24px; }
-.mcp-connection { max-width: 960px; padding: 24px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 14px; }
-.mcp-section-intro { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 12px; }
-.mcp-connection h2, .mcp-list-heading h2 { margin: 0; font-size: 16px; }
-.mcp-section-intro p, .mcp-list-heading p { color: var(--muted); font-size: 13px; line-height: 1.5; }
-.mcp-connection-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, .7fr); gap: 28px; margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line); }
-.mcp-connection-main, .mcp-connection-options { min-width: 0; }
-.mcp-connection-options { padding-left: 24px; border-left: 1px solid var(--line); }
-.mcp-connection p { margin: 8px 0; line-height: 1.5; }
+.mcp-settings-list { border-block: 1px solid var(--line); }
+.mcp-setting { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 12px; font-size: 13px; }
+.mcp-setting + .mcp-setting { border-top: 1px solid var(--line); }
+.mcp-setting > div:first-child { min-width: 0; }
+.mcp-setting strong { font-weight: 600; }
+.mcp-setting input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+.mcp-control-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mcp-connection-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.mcp-connection-row label, .mcp-setting-label { display: inline-flex; align-items: center; gap: 8px; }
 .mcp-connection-row input[type="number"] { width: 100px; }
 .mcp-status { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 13px; white-space: nowrap; }
 .mcp-status > span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
 .mcp-status.is-running > span { background: var(--ok); }
-.mcp-address { display: grid; gap: 6px; margin: 18px 0 14px; overflow-wrap: anywhere; }
-.mcp-address > span { color: var(--muted); font-size: 12px; }
-.mcp-address code { font-size: 13px; }
-.mcp-write-access { margin-top: 20px; }
-.mcp-list-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
-.mcp-list-heading p { margin: 6px 0 0; }
-.mcp-search { width: min(100%, 320px); margin-top: 24px; }
-.mcp-server-list { list-style: none; margin: 16px 0 0; padding: 0; border-top: 1px solid var(--line); }
-.mcp-server-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.mcp-search { width: min(100%, 320px); }
+.mcp-server-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.mcp-server-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px; border-bottom: 1px solid var(--line); }
+.mcp-server-row:is(:hover, :focus-within) { background: var(--surface-muted); }
 .mcp-server-info { min-width: 0; }
 .mcp-server-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; overflow-wrap: anywhere; }
 .mcp-server-name span { padding: 3px 7px; border-radius: 4px; background: var(--surface-muted); color: var(--muted); font-size: 12px; }
@@ -1022,9 +1015,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block
 .mcp-test-result h2 { font-size: 16px; }
 .mcp-config { max-width: 100%; padding: 10px; overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-muted); font-size: 12px; }
 @media (max-width: 600px) {
-  .mcp-connection { padding: 16px; }
-  .mcp-connection-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
-  .mcp-connection-options { padding: 18px 0 0; border-top: 1px solid var(--line); border-left: 0; }
+  .mcp-setting { flex-wrap: wrap; }
   .mcp-server-row { align-items: start; flex-wrap: wrap; }
   .mcp-server-info { flex-basis: 100%; }
   .mcp-variable { grid-template-columns: minmax(0, 1fr); }
