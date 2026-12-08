@@ -284,6 +284,7 @@ GET /skillhub/v1/mcp-connection
 | `running` | `boolean` |  | 否 |  |  |
 | `token` | `string` |  | 否 |  |  |
 | `error` | `string` |  | 否 |  |  |
+| `supported` | `boolean` |  | 否 |  |  |
 
 
 ## Set Skillhub Mcp
@@ -315,6 +316,7 @@ PUT /skillhub/v1/mcp-connection
 | `running` | `boolean` |  | 否 |  |  |
 | `token` | `string` |  | 否 |  |  |
 | `error` | `string` |  | 否 |  |  |
+| `supported` | `boolean` |  | 否 |  |  |
 
 
 ## Scan Mcp Clients

@@ -27,6 +27,8 @@ export default function McpPage() {
   const [sources, setSources] = useState<Source[] | null>(null);
   const [mcpConnection, setMcpConnection] = useState<{ enabled: boolean; running: boolean; port: number; token: string; error?: string } | null>(null);
   const [mcpPort, setMcpPort] = useState(31201);
+  const [mcpSupport, setMcpSupport] = useState<boolean | null>(null);
+  const [capabilityError, setCapabilityError] = useState("");
   const [copied, setCopied] = useState("");
   const [syncPlan, setSyncPlan] = useState<SyncPlan | null>(null);
   const [syncClients, setSyncClients] = useState<string[]>(["codex", "claude", "cursor"]);
@@ -44,15 +46,15 @@ export default function McpPage() {
     } catch (err) { if (!signal?.aborted) setError(message(err)); }
     finally { if (!signal?.aborted) setLoading(false); }
   }, []);
-  useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]);
+  useEffect(() => { if (!mcpSupport) return; const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load, mcpSupport]);
   useEffect(() => {
     const controller = new AbortController();
-    void getSkillhubMcp<{ enabled?: boolean; running?: boolean; port?: number; token?: string; error?: string; syncAvailable?: boolean }>({}, { signal: controller.signal }).then((result) => {
-      if (!controller.signal.aborted) { if (result.port) { setMcpConnection({ enabled: !!result.enabled, running: !!result.running, port: result.port, token: result.token ?? "", error: result.error }); setMcpPort(result.port); } setSyncAvailable(!!result.syncAvailable); }
-    }).catch(() => {});
+    void getSkillhubMcp<{ supported?: boolean; enabled?: boolean; running?: boolean; port?: number; token?: string; error?: string; syncAvailable?: boolean }>({}, { signal: controller.signal }).then((result) => {
+      if (!controller.signal.aborted) { setMcpSupport(!!result.supported); if (result.supported && result.port) { setMcpConnection({ enabled: !!result.enabled, running: !!result.running, port: result.port, token: result.token ?? "", error: result.error }); setMcpPort(result.port); } setSyncAvailable(!!result.syncAvailable); }
+    }).catch((err) => { if (!controller.signal.aborted) setCapabilityError(message(err)); });
     return () => controller.abort();
   }, []);
-  useEffect(() => { const controller = new AbortController(); void getMcpAccess<{ metadataWriteEnabled?: boolean }>({}, { signal: controller.signal }).then((result) => { if (!controller.signal.aborted) setWriteEnabled(!!result.metadataWriteEnabled); }).catch(() => {}); return () => controller.abort(); }, []);
+  useEffect(() => { if (!mcpSupport) return; const controller = new AbortController(); void getMcpAccess<{ metadataWriteEnabled?: boolean }>({}, { signal: controller.signal }).then((result) => { if (!controller.signal.aborted) setWriteEnabled(!!result.metadataWriteEnabled); }).catch((err) => { if (!controller.signal.aborted) setError(message(err)); }); return () => controller.abort(); }, [mcpSupport]);
 
   function edit(server: Server) {
     const names = server.transport === "stdio" ? server.envNames : server.headerNames;
@@ -184,6 +186,9 @@ export default function McpPage() {
     finally { setBusy(false); }
   }
 
+  if (capabilityError) return <main className="skillhub-shell library-shell mcp-shell"><h1>MCP 服务</h1><p role="alert">无法读取 MCP 能力：{capabilityError}</p></main>;
+  if (mcpSupport === null) return <main className="skillhub-shell library-shell mcp-shell"><h1>MCP 服务</h1><p>正在读取 MCP 能力…</p></main>;
+  if (!mcpSupport) return <main className="skillhub-shell library-shell mcp-shell"><h1>MCP 服务</h1><p>当前部署未启用 MCP 管理。本机 Web 可设置 SKILLHUB_LOCAL_MCP=1 后重启后端；远程 Web 暂不支持。</p></main>;
   return <main className="skillhub-shell library-shell mcp-shell">
     <div className="skillhub-heading"><h1>MCP 服务</h1><div className="library-actions"><button type="button" className="secondary" disabled={busy} onClick={() => void scan()}>从客户端导入</button><button type="button" onClick={() => { setDraft(emptyDraft()); setError(""); }}>添加服务</button></div></div>
     <p className="skillhub-hint">保存本机 MCP 服务配置，或主动测试连接。{!syncAvailable && "客户端自动同步正在验证，暂未启用。"}</p>
@@ -193,11 +198,11 @@ export default function McpPage() {
         <span> {mcpConnection.running ? "运行中" : "已停止"}</span>
         {mcpConnection.error && <p role="alert">{mcpConnection.error}</p>}
         <div><label>端口 <input type="number" min="1" max="65535" value={mcpPort} onChange={(event) => setMcpPort(Number(event.target.value))} /></label> <button type="button" disabled={busy || mcpPort === mcpConnection.port} onClick={() => void changeMcp(mcpConnection.enabled)}>保存</button></div>
-        <p>SkillHub 关闭后服务停止。端口更改后需更新客户端配置。</p>
+        <p>SkillHub 服务关闭后 MCP 停止。端口更改后需更新客户端配置。</p>
         <p>地址：<code>http://127.0.0.1:{mcpConnection.port}/mcp</code></p>
         <button type="button" className="secondary" disabled={!mcpConnection.token} onClick={() => void copyConfig("Codex", `[mcp_servers.skillhub]\nurl = "http://127.0.0.1:${mcpConnection.port}/mcp"\nhttp_headers = { Authorization = "Bearer ${mcpConnection.token}" }`)}>{copied === "Codex" ? "已复制" : "复制 Codex 配置"}</button>
         <p>配置包含访问令牌，请妥善保存。</p>
-      </> : <p>内置 MCP 服务仅在桌面版可用。</p>}
+      </> : <p>本机 Web 模式需设置 SKILLHUB_LOCAL_MCP=1 后重新启动后端。</p>}
       {writeEnabled !== null && <div><label><input type="checkbox" checked={writeEnabled} disabled={busy} onChange={(event) => void changeWriteAccess(event.target.checked)} /> 允许 MCP 修改技能分类、用途和标签</label><p>默认只读。开启后客户端可能直接应用修改；关闭后新请求将被拒绝。</p></div>}
     </section>
     {error && <p role="alert" className="mcp-error">{error}</p>}

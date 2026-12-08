@@ -1716,6 +1716,8 @@ components:
           format: int32
         running:
           type: boolean
+        supported:
+          type: boolean
         syncAvailable:
           type: boolean
         token:

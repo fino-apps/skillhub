@@ -67,9 +67,9 @@ export default function AppLayout() {
           <Link className="desktop-nav-link" to="/" aria-current={inLibrary ? "page" : undefined} title="技能库">
             <span className="desktop-nav-icon" aria-hidden="true"><BookOpen size={18} strokeWidth={1.7} /></span><span className="desktop-nav-label">技能库</span>
           </Link>
-          {isDesktop && <NavLink className="desktop-nav-link" to="/mcp" title="MCP 服务">
+          <NavLink className="desktop-nav-link" to="/mcp" title="MCP 服务">
             <span className="desktop-nav-icon" aria-hidden="true"><Plug size={18} strokeWidth={1.7} /></span><span className="desktop-nav-label">MCP 服务</span>
-          </NavLink>}
+          </NavLink>
           <div className="workspace-nav">
             <div className="workspace-nav-heading">
               <NavLink className="desktop-nav-link" to="/discover" title="发现" onClick={() => setDiscoverOpen(true)}>

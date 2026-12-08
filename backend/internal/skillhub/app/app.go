@@ -1382,7 +1382,7 @@ func (s skillhubServer) GetSkillhubMcp(ctx context.Context, in *pb.GetSkillhubMc
 }
 
 func (s skillhubServer) mcpStatus(status mcpserver.Status) *pb.GetSkillhubMcpResponse {
-	return &pb.GetSkillhubMcpResponse{Enabled: status.Enabled, Port: int32(status.Port), Running: status.Running, Token: status.Token, Error: status.Error, SyncAvailable: s.mcp.SyncAvailable()}
+	return &pb.GetSkillhubMcpResponse{Enabled: status.Enabled, Port: int32(status.Port), Running: status.Running, Token: status.Token, Error: status.Error, SyncAvailable: s.mcp.SyncAvailable(), Supported: true}
 }
 
 // PreviewMcpSync implements Interface. fino:req-fields 1=ServerId,2=Clients,3=TakeoverClients,4=Remove

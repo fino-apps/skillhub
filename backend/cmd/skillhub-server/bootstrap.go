@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"os"
 
 	"github.com/fino-apps/skillhub/backend/infra/nacos"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/api"
@@ -65,11 +66,15 @@ func serve(ctx context.Context, cfg nserver.Config) error {
 		}
 	}()
 
-	server, closeLibrary, err := buildServer(ctx, infra, paths, nil)
+	localWeb := os.Getenv("SKILLHUB_LOCAL_MCP") == "1"
+	server, closeLibrary, err := buildServer(ctx, infra, paths, nil, localWeb)
 	if err != nil {
 		return err
 	}
 	defer closeLibrary()
 
+	if localWeb {
+		return serveLocalWeb(ctx, cfg, server, tracer, instrumentation)
+	}
 	return api.RunContext(ctx, cfg, server, tracer, instrumentation)
 }
