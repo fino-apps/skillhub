@@ -100,7 +100,7 @@ func (tester Tester) Test(ctx context.Context, config service.McpConnection) ([]
 		}
 		return nil, err
 	}
-	defer session.Close()
+	defer func() { _ = session.Close() }()
 	var tools []service.McpTool
 	for tool, err := range session.Tools(ctx, nil) {
 		if err != nil {

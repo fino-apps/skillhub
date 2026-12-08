@@ -88,14 +88,14 @@ func (r *Runtime) save(s Settings) error {
 		return err
 	}
 	name := f.Name()
-	defer os.Remove(name)
+	defer func() { _ = os.Remove(name) }()
 
 	if err := f.Chmod(0600); err != nil {
-		f.Close()
+		_ = f.Close()
 		return err
 	}
 	if _, err := f.Write(data); err != nil {
-		f.Close()
+		_ = f.Close()
 		return err
 	}
 	if err := f.Close(); err != nil {
@@ -173,14 +173,14 @@ func (r *Runtime) Update(enabled bool, port int) (Status, error) {
 
 	if err := r.save(next); err != nil {
 		if r.server != old && r.server != nil {
-			r.server.Close()
+			_ = r.server.Close()
 			r.server = old
 		}
 		return Status{}, err
 	}
 
 	if old != nil && (!enabled || old != r.server) {
-		old.Close()
+		_ = old.Close()
 		if old == r.server {
 			r.server = nil
 		}
@@ -210,6 +210,6 @@ func (r *Runtime) Close() {
 		}
 	}()
 	if err := <-done; err != nil {
-		server.Close()
+		_ = server.Close()
 	}
 }

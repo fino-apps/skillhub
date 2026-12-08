@@ -62,7 +62,7 @@ func TestRuntimeLifecycle(t *testing.T) {
 	url := "http://127.0.0.1:" + strconv.Itoa(port) + "/mcp"
 	response, err := http.Get(url)
 	require.NoError(t, err)
-	response.Body.Close()
+	_ = response.Body.Close()
 	require.Equal(t, http.StatusUnauthorized, response.StatusCode)
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	require.NoError(t, err)
@@ -70,7 +70,7 @@ func TestRuntimeLifecycle(t *testing.T) {
 	req.Header.Set("Origin", "https://example.com")
 	response, err = http.DefaultClient.Do(req)
 	require.NoError(t, err)
-	response.Body.Close()
+	_ = response.Body.Close()
 	require.Equal(t, http.StatusForbidden, response.StatusCode)
 	client, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil).Connect(context.Background(), &mcp.StreamableClientTransport{Endpoint: url, HTTPClient: &http.Client{Transport: bearerTransport{token: status.Token}}}, nil)
 	require.NoError(t, err)
@@ -140,7 +140,7 @@ func TestCloseWithActiveStream(t *testing.T) {
 	connected := make(chan struct{}, 1)
 	client, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil).Connect(context.Background(), &mcp.StreamableClientTransport{Endpoint: "http://127.0.0.1:" + strconv.Itoa(port) + "/mcp", HTTPClient: &http.Client{Transport: bearerTransport{token: status.Token, connected: connected}}}, nil)
 	require.NoError(t, err)
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 	select {
 	case <-connected:
 	case <-time.After(2 * time.Second):

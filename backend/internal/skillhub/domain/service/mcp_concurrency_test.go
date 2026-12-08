@@ -43,7 +43,7 @@ func TestMcpPermissionRevokeWorker(t *testing.T) {
 	}
 	provider, err := db.NewWithConfig(&db.Config{Driver: db.SqliteDriver, DSN: dsn})
 	require.NoError(t, err)
-	defer provider.Close()
+	defer func() { _ = provider.Close() }()
 	library := NewLibrary(LibraryDeps{Store: infra.NewLibrary(infra.LibraryDeps{DB: provider})})
 	require.NoError(t, library.SetMcpMetadataWriteEnabled(context.Background(), false))
 }

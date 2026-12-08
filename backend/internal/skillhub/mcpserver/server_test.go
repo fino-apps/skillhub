@@ -43,12 +43,12 @@ func TestMCPTools(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer server.Close()
+	defer func() { _ = server.Close() }()
 	client, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil).Connect(ctx, clientTransport, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 	tools, err := client.ListTools(ctx, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -114,12 +114,12 @@ func TestMCPWriteToolRequiresPermission(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer session.Close()
+	defer func() { _ = session.Close() }()
 	client, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil).Connect(ctx, clientTransport, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 	args := map[string]any{"changes": []any{map[string]any{"skillId": skillID, "revision": strings.Repeat("a", 64), "category": "docs"}}}
 	response, err := client.CallTool(ctx, &mcp.CallToolParams{Name: "organize_skill_metadata", Arguments: args})
 	if err != nil || !response.IsError {

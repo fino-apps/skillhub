@@ -20,7 +20,7 @@ func TestMcpSyncJournal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer provider.Close()
+	defer func() { _ = provider.Close() }()
 	if err := dao.AutoMigrateMcpSyncOperation(provider); err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestMcpSyncJournalDeletionAndAbort(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer provider.Close()
+	defer func() { _ = provider.Close() }()
 	if err := dao.AutoMigrateMcpSyncOperation(provider); err != nil {
 		t.Fatal(err)
 	}

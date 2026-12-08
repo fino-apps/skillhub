@@ -87,7 +87,7 @@ func TestLocalWebMcp(t *testing.T) {
 	dir := t.TempDir()
 	provider, err := db.NewWithConfig(&db.Config{Driver: db.SqliteDriver, DSN: filepath.Join(dir, "library.db")})
 	require.NoError(t, err)
-	defer provider.Close()
+	defer func() { _ = provider.Close() }()
 	codec, err := pagination.NewCursorCodec([]byte("0123456789abcdef0123456789abcdef"))
 	require.NoError(t, err)
 	paths := libraryPaths{snapshots: filepath.Join(dir, "snapshots"), uploads: filepath.Join(dir, "uploads"), exports: filepath.Join(dir, "exports")}

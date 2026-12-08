@@ -70,7 +70,7 @@ func readTarget(path string) ([]byte, os.FileMode, bool, error) {
 	if err != nil {
 		return nil, 0, false, err
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	info, err := file.Stat()
 	if err != nil {
 		return nil, 0, false, err
@@ -206,7 +206,7 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 			return id.String(), err
 		}
 		tempPath = temp.Name()
-		defer os.Remove(tempPath)
+		defer func() { _ = os.Remove(tempPath) }()
 		if err = temp.Chmod(mode); err == nil {
 			_, err = temp.Write(change.After)
 		}

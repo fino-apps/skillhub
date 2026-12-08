@@ -50,12 +50,12 @@ func RenderJSON(client string, data []byte, name string, input *service.McpInput
 		delete(entries, name)
 		output, err = sjson.DeleteBytes(data, path)
 	} else {
-		entry, err := jsonEntry(client, *input)
-		if err != nil {
-			return nil, err
+		entry, entryErr := jsonEntry(client, *input)
+		if entryErr != nil {
+			return nil, entryErr
 		}
-		value, err := json.Marshal(entry)
-		if err != nil {
+		value, marshalErr := json.Marshal(entry)
+		if marshalErr != nil {
 			return nil, ErrInvalid
 		}
 		var normalized map[string]any
