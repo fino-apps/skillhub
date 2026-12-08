@@ -12,6 +12,7 @@ import (
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/api/endpoint"
 	apihttp "github.com/fino-apps/skillhub/backend/internal/skillhub/api/http"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/mcpconfig"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/mcpserver"
 	nhttp "github.com/fino-io/gokit/transport/http"
 	"github.com/gorilla/mux"
@@ -48,4 +49,30 @@ func TestSkillhubMcpConnectionHTTP(t *testing.T) {
 	require.Contains(t, check(), `"status":"stopped"`)
 	_, err = server.TestSkillhubMcp(context.Background(), nil)
 	require.Error(t, err)
+}
+
+func TestCodexConfigStatusHTTP(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "settings.json")
+	require.NoError(t, os.WriteFile(path, []byte(`{"enabled":false,"port":31201,"token":"test-token"}`), 0600))
+	runtime, err := mcpserver.NewRuntime(path, mcp.NewServer(&mcp.Implementation{Name: "test", Version: "1"}, nil))
+	require.NoError(t, err)
+	t.Cleanup(runtime.Close)
+	scanner := mcpconfig.NewScanner(dir, dir)
+	server := NewService(ServiceDeps{McpRuntime: runtime, CodexConfig: scanner})
+	router := mux.NewRouter()
+	apihttp.RegisterHttpHandler(router, endpoint.Endpoints{GetSkillhubMcpEndpoint: endpoint.MakeGetSkillhubMcpEndpoint(server)}, nhttp.NewConfig())
+	check := func(want string) {
+		response := httptest.NewRecorder()
+		router.ServeHTTP(response, localHTTPRequest(http.MethodGet, "/skillhub/v1/mcp-connection", nil))
+		require.Equal(t, http.StatusOK, response.Code, response.Body.String())
+		require.Contains(t, response.Body.String(), `"codexConfigStatus":"`+want+`"`)
+	}
+	check("missing")
+	config := `[mcp_servers.skillhub]
+url = "http://127.0.0.1:31201/mcp"
+http_headers = { Authorization = "Bearer test-token" }
+`
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "config.toml"), []byte(config), 0600))
+	check("match")
 }

@@ -13,6 +13,16 @@ type Source = { client: string; path: string; status: string; candidates?: Candi
 type SyncTarget = { client: string; path: string; status: string; changedFields?: string[]; backupDirectory?: string };
 type SyncPlan = { server: Server; remove: boolean; token?: string; targets: SyncTarget[]; results?: { client: string; status: string; operationId?: string }[] };
 type SyncHistory = { server: Server; operations: { client: string; path: string; status: string; operationId: string; createTime?: string; backupAvailable?: boolean; restoreAvailable?: boolean }[]; nextBeforeOperationId?: string };
+type McpConnection = { enabled: boolean; running: boolean; port: number; token: string; error?: string; codexConfigStatus?: string };
+const codexConfigLabels: Record<string, string> = {
+  match: "配置匹配；在新 Codex 会话中使用。",
+  missing: "尚未配置；请复制配置并加入 Codex。",
+  mismatch: "配置不匹配；请检查地址和令牌。",
+  invalid: "配置格式无效；请检查 Codex 配置文件。",
+  unreadable: "无法读取配置；请检查文件路径和权限。",
+  unsupported: "配置包含无法检查的设置；请手动检查。",
+  unavailable: "当前无法检查 Codex 配置。",
+};
 const syncLabels: Record<string, string> = { add: "新增", update: "更新", remove: "移除已管理配置", unchanged: "无需更改", takeover: "接管并写入", unmanaged: "已有同名配置，尚未接管", modified: "客户端配置已被修改", conflict: "配置归属冲突", unavailable: "路径不可用", unsupported: "格式或字段不支持安全修改", recovery_required: "存在待处理的恢复冲突", backup_full: "备份已达到 500 份，请在同步记录中清理", complete: "操作成功", failed: "操作失败" };
 const syncFields: Record<string, string> = { command: "命令", args: "参数", url: "服务地址", env: "环境变量", headers: "请求头" };
 const unsupportedLabels: Record<string, string> = { env_http_headers: "通过环境变量读取请求头", env_vars: "继承指定环境变量", startup_timeout_sec: "自定义启动超时", transport: "连接类型", "transport fields": "连接配置", args: "命令参数", url: "服务地址" };
@@ -28,7 +38,7 @@ export default function McpPage() {
   const [notice, setNotice] = useState("");
   const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [sources, setSources] = useState<Source[] | null>(null);
-  const [mcpConnection, setMcpConnection] = useState<{ enabled: boolean; running: boolean; port: number; token: string; error?: string } | null>(null);
+  const [mcpConnection, setMcpConnection] = useState<McpConnection | null>(null);
   const [mcpPort, setMcpPort] = useState(31201);
   const [mcpSupport, setMcpSupport] = useState<boolean | null>(null);
   const [capabilityError, setCapabilityError] = useState("");
@@ -57,8 +67,8 @@ export default function McpPage() {
   useEffect(() => { if (!mcpSupport) return; const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load, mcpSupport]);
   useEffect(() => {
     const controller = new AbortController();
-    void getSkillhubMcp<{ supported?: boolean; enabled?: boolean; running?: boolean; port?: number; token?: string; error?: string; syncAvailable?: boolean }>({}, { signal: controller.signal }).then((result) => {
-      if (!controller.signal.aborted) { setMcpSupport(!!result.supported); if (result.supported && result.port) { setMcpConnection({ enabled: !!result.enabled, running: !!result.running, port: result.port, token: result.token ?? "", error: result.error }); setMcpPort(result.port); } setSyncAvailable(!!result.syncAvailable); }
+    void getSkillhubMcp<Partial<McpConnection> & { supported?: boolean; syncAvailable?: boolean }>({}, { signal: controller.signal }).then((result) => {
+      if (!controller.signal.aborted) { setMcpSupport(!!result.supported); if (result.supported && result.port) { setMcpConnection({ enabled: !!result.enabled, running: !!result.running, port: result.port, token: result.token ?? "", error: result.error, codexConfigStatus: result.codexConfigStatus }); setMcpPort(result.port); } setSyncAvailable(!!result.syncAvailable); }
     }).catch((err) => { if (!controller.signal.aborted) setCapabilityError(message(err)); });
     return () => controller.abort();
   }, []);
@@ -121,9 +131,18 @@ export default function McpPage() {
     if (busy) return;
     setBusy(true); setError(""); setConnectionCheck("");
     try {
-      const result = await setSkillhubMcp<{ enabled?: boolean; running?: boolean; port?: number; token?: string; error?: string }>({ enabled, port });
-      setMcpConnection({ enabled: !!result.enabled, running: !!result.running, port: result.port ?? port, token: result.token ?? "", error: result.error });
+      const result = await setSkillhubMcp<Partial<McpConnection>>({ enabled, port });
+      setMcpConnection({ enabled: !!result.enabled, running: !!result.running, port: result.port ?? port, token: result.token ?? "", error: result.error, codexConfigStatus: result.codexConfigStatus });
       setCopied("");
+    } catch (err) { setError(message(err)); }
+    finally { setBusy(false); }
+  }
+  async function checkCodexConfig() {
+    if (busy) return;
+    setBusy(true); setError("");
+    try {
+      const result = await getSkillhubMcp<Partial<McpConnection>>({});
+      setMcpConnection((current) => current ? { ...current, enabled: !!result.enabled, running: !!result.running, port: result.port ?? current.port, token: result.token ?? "", error: result.error, codexConfigStatus: result.codexConfigStatus } : current);
     } catch (err) { setError(message(err)); }
     finally { setBusy(false); }
   }
@@ -237,9 +256,10 @@ export default function McpPage() {
           </div> : <p className="skillhub-hint">无法读取 MCP 服务状态。</p>}
           <div className="mcp-setting"><div>
             <strong>连接 Codex</strong>
-            <p>将配置加入 <code>~/.codex/config.toml</code>（已有同名配置时更新原配置），然后在新 Codex 会话中搜索技能。可运行 <code>codex mcp list</code> 检查配置。</p>
+            <p role="status">{codexConfigLabels[mcpConnection?.codexConfigStatus ?? "unavailable"] ?? codexConfigLabels.unavailable} 配置检查不代表客户端已连接。</p>
+            <p>将配置加入 Codex 配置文件（默认 <code>~/.codex/config.toml</code>，可由 <code>CODEX_HOME</code> 指定），已有同名配置时更新原配置。然后在新 Codex 会话中搜索技能。</p>
             <p>连接失败时检查服务和端口，认证失败时重新复制配置。修改技能需开启权限，Codex 也可能要求批准。</p>
-          </div></div>
+          </div><button type="button" className="secondary" disabled={busy} onClick={() => void checkCodexConfig()}>刷新状态</button></div>
         </section>
         <aside className="skill-detail-sidebar" aria-label="连接信息"><h2>连接信息</h2><dl className="skill-facts">
           <dt>服务状态</dt><dd>{mcpConnection ? <span className={`mcp-status${mcpConnection.running ? " is-running" : ""}`}><span aria-hidden="true" />{mcpConnection.running ? "运行中" : "已停止"}</span> : "不可用"}</dd>

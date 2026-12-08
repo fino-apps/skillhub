@@ -285,6 +285,7 @@ GET /skillhub/v1/mcp-connection
 | `token` | `string` |  | 否 |  |  |
 | `error` | `string` |  | 否 |  |  |
 | `supported` | `boolean` |  | 否 |  |  |
+| `codexConfigStatus` | `string` |  | 否 |  |  |
 
 
 ## Set Skillhub Mcp
@@ -317,6 +318,7 @@ PUT /skillhub/v1/mcp-connection
 | `token` | `string` |  | 否 |  |  |
 | `error` | `string` |  | 否 |  |  |
 | `supported` | `boolean` |  | 否 |  |  |
+| `codexConfigStatus` | `string` |  | 否 |  |  |
 
 
 ## Test Skillhub Mcp

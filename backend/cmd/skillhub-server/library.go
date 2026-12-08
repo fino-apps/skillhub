@@ -45,7 +45,8 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		McpServerDao: dao.NewMcpServerDaoImpl(deps.DB), PageTokenCodec: deps.Pagination,
 	})
 	codexHome := os.Getenv("CODEX_HOME")
-	mcp := service.NewMcpManager(infrarepo.WithMcpServerLifecycle(store, deps.DB), mcpclient.Tester{}, mcpconfig.NewScanner(home, codexHome))
+	scanner := mcpconfig.NewScanner(home, codexHome)
+	mcp := service.NewMcpManager(infrarepo.WithMcpServerLifecycle(store, deps.DB), mcpclient.Tester{}, scanner)
 	// Automatic writes remain opt-in until the documented macOS client
 	// compatibility and recovery checks are complete.
 	if os.Getenv("SKILLHUB_MCP_SYNC_EXPERIMENTAL") == "1" {
@@ -68,9 +69,10 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		libraryService.RunGitHubUpdateChecks(workerCtx)
 	}()
 	return app.NewService(app.ServiceDeps{
-			Library:    libraryService,
-			Mcp:        mcp,
-			McpRuntime: runtime,
+			Library:     libraryService,
+			Mcp:         mcp,
+			McpRuntime:  runtime,
+			CodexConfig: scanner,
 		}), func() {
 			cancel()
 			<-done

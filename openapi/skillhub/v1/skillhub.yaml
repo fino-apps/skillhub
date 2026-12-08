@@ -1723,6 +1723,8 @@ components:
       title: skillhub.v1.GetSkillhubMcpResponse
       type: object
       properties:
+        codexConfigStatus:
+          type: string
         enabled:
           type: boolean
         error:

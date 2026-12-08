@@ -22,24 +22,27 @@ import (
 )
 
 type ServiceDeps struct {
-	Library    *service.Library
-	Mcp        *service.McpManager
-	McpRuntime *mcpserver.Runtime
+	Library     *service.Library
+	Mcp         *service.McpManager
+	McpRuntime  *mcpserver.Runtime
+	CodexConfig interface{ CheckSkillhub(string, string) string }
 }
 
 type skillhubServer struct {
 	pb.UnimplementedSkillhubServiceServer
 
-	library    *service.Library
-	mcp        *service.McpManager
-	mcpRuntime *mcpserver.Runtime
+	library     *service.Library
+	mcp         *service.McpManager
+	mcpRuntime  *mcpserver.Runtime
+	codexConfig interface{ CheckSkillhub(string, string) string }
 }
 
 func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
 	return skillhubServer{
-		library:    deps.Library,
-		mcp:        deps.Mcp,
-		mcpRuntime: deps.McpRuntime,
+		library:     deps.Library,
+		mcp:         deps.Mcp,
+		mcpRuntime:  deps.McpRuntime,
+		codexConfig: deps.CodexConfig,
 	}
 }
 
@@ -1384,7 +1387,11 @@ func (s skillhubServer) GetSkillhubMcp(ctx context.Context, in *pb.GetSkillhubMc
 }
 
 func (s skillhubServer) mcpStatus(status mcpserver.Status) *pb.GetSkillhubMcpResponse {
-	return &pb.GetSkillhubMcpResponse{Enabled: status.Enabled, Port: int32(status.Port), Running: status.Running, Token: status.Token, Error: status.Error, SyncAvailable: s.mcp.SyncAvailable(), Supported: true}
+	response := &pb.GetSkillhubMcpResponse{Enabled: status.Enabled, Port: int32(status.Port), Running: status.Running, Token: status.Token, Error: status.Error, SyncAvailable: s.mcp.SyncAvailable(), Supported: true, CodexConfigStatus: "unavailable"}
+	if s.codexConfig != nil {
+		response.CodexConfigStatus = s.codexConfig.CheckSkillhub("http://127.0.0.1:"+strconv.Itoa(status.Port)+"/mcp", status.Token)
+	}
+	return response
 }
 
 // PreviewMcpSync implements Interface. fino:req-fields 1=ServerId,2=Clients,3=TakeoverClients,4=Remove

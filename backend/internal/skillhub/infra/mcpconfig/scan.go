@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -32,6 +33,45 @@ type Scanner struct {
 
 func NewScanner(home, codexHome string) *Scanner {
 	return &Scanner{sources: Sources(home, codexHome), tokens: make(map[string]scannedCandidate)}
+}
+
+// CheckSkillhub compares the Codex entry without exposing or modifying credentials.
+func (s *Scanner) CheckSkillhub(url, token string) string {
+	for _, source := range s.sources {
+		if source.Client != "codex" {
+			continue
+		}
+		data, err := readFile(source)
+		if errors.Is(err, os.ErrNotExist) && source.Path != "" {
+			return "missing"
+		}
+		if err != nil {
+			return "unreadable"
+		}
+		candidates, err := Parse(source.Client, data)
+		if err != nil {
+			return "invalid"
+		}
+		for _, candidate := range candidates {
+			if candidate.Name != "skillhub" {
+				continue
+			}
+			if len(candidate.Unsupported) != 0 {
+				return "unsupported"
+			}
+			if candidate.Input.Transport != "http" || candidate.Input.URL != url {
+				return "mismatch"
+			}
+			for _, header := range candidate.Input.Headers {
+				if strings.EqualFold(header.Name, "Authorization") && header.Value != nil && *header.Value == "Bearer "+token {
+					return "match"
+				}
+			}
+			return "mismatch"
+		}
+		return "missing"
+	}
+	return "unavailable"
 }
 
 // Scan replaces previous tokens. Only supported candidates receive a token.

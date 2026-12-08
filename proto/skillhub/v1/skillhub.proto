@@ -1038,6 +1038,7 @@ message GetSkillhubMcpResponse {
   string token = 5;
   string error = 6;
   bool supported = 7;
+  string codex_config_status = 8;
 }
 message SetSkillhubMcpRequest { bool enabled = 1; int32 port = 2; }
 message TestSkillhubMcpRequest {}
