@@ -14,6 +14,7 @@ type SyncPlan = { server: Server; remove: boolean; token?: string; targets: Sync
 type SyncHistory = { server: Server; operations: { client: string; path: string; status: string; operationId: string; createTime?: string; backupAvailable?: boolean; restoreAvailable?: boolean }[]; nextBeforeOperationId?: string };
 const syncLabels: Record<string, string> = { add: "新增", update: "更新", remove: "移除已管理配置", unchanged: "无需更改", takeover: "接管并写入", unmanaged: "已有同名配置，尚未接管", modified: "客户端配置已被修改", conflict: "配置归属冲突", unavailable: "路径不可用", unsupported: "格式或字段不支持安全修改", recovery_required: "存在待处理的恢复冲突", backup_full: "备份已达到 500 份，请在同步记录中清理", complete: "操作成功", failed: "操作失败" };
 const syncFields: Record<string, string> = { command: "命令", args: "参数", url: "服务地址", env: "环境变量", headers: "请求头" };
+const unsupportedLabels: Record<string, string> = { env_http_headers: "通过环境变量读取请求头", env_vars: "继承指定环境变量", startup_timeout_sec: "自定义启动超时", transport: "连接类型", "transport fields": "连接配置", args: "命令参数", url: "服务地址" };
 const emptyDraft = (): Draft => ({ id: "", name: "", transport: "stdio", command: "", args: "", url: "", description: "", variables: [] });
 
 export default function McpPage() {
@@ -40,6 +41,9 @@ export default function McpPage() {
   const [view, setView] = useState<"skillhub" | "servers">("skillhub");
   const query = keyword.trim().toLocaleLowerCase();
   const visibleServers = servers.filter((server) => `${server.name} ${server.description ?? ""}`.toLocaleLowerCase().includes(query));
+  const scanned = (sources ?? []).flatMap((source) => (source.candidates ?? []).map((candidate) => ({ source, candidate })));
+  const importable = scanned.filter(({ candidate }) => !candidate.unsupported?.length);
+  const unsupported = scanned.filter(({ candidate }) => candidate.unsupported?.length);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -195,7 +199,7 @@ export default function McpPage() {
   return <main className="skillhub-shell skill-detail-shell mcp-shell">
     <div className="skillhub-heading skill-detail-heading"><div className="skill-identity"><h1>MCP 服务</h1><p className="skill-detail-purpose">连接技能库，管理本机和远程 MCP 服务。</p></div></div>
     <nav className="skill-tabs mcp-tabs" aria-label="MCP 服务"><button type="button" aria-pressed={view === "skillhub"} onClick={() => setView("skillhub")}>连接技能库</button><button type="button" aria-pressed={view === "servers"} onClick={() => setView("servers")}>管理服务</button></nav>
-    {error && !draft && <p role="alert" className="mcp-error">{error}</p>}
+    {error && !draft && !sources && <p role="alert" className="mcp-error">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     <div hidden={view !== "skillhub"}>
       <div className="skill-detail-layout is-versions mcp-layout">
@@ -220,7 +224,6 @@ export default function McpPage() {
     <div hidden={view !== "servers"}>
     <div className="skill-detail-layout is-versions mcp-layout"><div className="skill-detail-main workspace-link">
     <div className="workspace-link-heading"><div><h2>已保存的服务 {!loading && <span className="workspace-version-count">{servers.length} 个</span>}</h2></div><div className="library-actions workspace-link-toolbar"><button type="button" className="secondary" disabled={busy} onClick={() => void scan()}>从客户端导入</button><button type="button" className="secondary" disabled={busy} onClick={() => { setDraft(emptyDraft()); setError(""); }}>添加服务</button></div></div>
-    {sources && <section className="mcp-test-result" aria-label="客户端配置扫描结果"><h2>选择要导入的服务</h2><p>仅扫描配置文件，不会启动服务；参数和凭据不在此处显示。</p>{sources.map((source) => <div key={source.client}><h3>{source.client} <small>{source.path}</small></h3>{source.status !== "ok" ? <p>{source.status === "missing" ? "未发现配置文件" : source.status === "invalid" ? "配置格式无效" : "无法读取配置"}</p> : !source.candidates?.length ? <p>没有发现 MCP 服务</p> : <ul>{source.candidates.map((candidate) => <li key={candidate.name}><strong>{candidate.name}</strong> · {candidate.transport || "不支持"} {candidate.command || candidate.url} {candidate.unsupported?.length ? <span>（不支持：{candidate.unsupported.join("、")}）</span> : <button type="button" className="secondary" disabled={busy} onClick={() => void importCandidate(candidate)}>导入</button>}</li>)}</ul>}</div>)}<button type="button" className="secondary" onClick={() => setSources(null)}>关闭</button></section>}
     {servers.length > 0 && <div className="mcp-search github-form"><label>搜索服务<input type="search" placeholder="按名称或说明搜索" value={keyword} onChange={(event) => setKeyword(event.target.value)} /></label></div>}
     {loading ? <p role="status">正在读取服务…</p> : servers.length === 0 ? <div className="skillhub-empty"><strong>还没有 MCP 服务</strong><p>添加一个本地命令或远程服务。</p></div> : visibleServers.length === 0 ? <div className="skillhub-empty"><strong>没有匹配的服务</strong><p>试试其他关键词，或清除搜索条件。</p><button type="button" className="secondary" onClick={() => setKeyword("")}>清除搜索</button></div> :
       <ul className="mcp-server-list">{visibleServers.map((server) => <li className="mcp-server-row" key={server.id}><div className="mcp-server-info"><div className="mcp-server-name"><strong>{server.name}</strong><span>{server.transport === "stdio" ? "本地命令" : "远程 HTTP"}</span></div><p>{server.description || (server.transport === "stdio" ? server.command : server.url)}</p></div><div className="mcp-row-actions"><button type="button" className="secondary" disabled={busy} onClick={() => void test(server)}>测试连接</button><Menu label={`${server.name} 更多操作`}><button type="button" onClick={() => edit(server)}>编辑</button><button type="button" disabled={busy || !syncAvailable} onClick={() => void previewSync(server)}>预览同步</button><button type="button" disabled={busy || !syncAvailable} onClick={() => void previewSync(server, [], true)}>移除客户端配置</button><button type="button" disabled={busy || !syncAvailable} onClick={() => void showHistory(server)}>同步记录</button><button type="button" className="skill-danger" disabled={busy} onClick={() => void remove(server)}>删除</button></Menu></div></li>)}</ul>}
@@ -239,6 +242,16 @@ export default function McpPage() {
     </section>}
     </div><aside className="skill-detail-sidebar" aria-label="服务信息"><h2>服务信息</h2><dl className="skill-facts"><dt>已保存</dt><dd>{servers.length} 个服务</dd><dt>支持类型</dt><dd>本地命令、远程 HTTP</dd><dt>客户端同步</dt><dd>{syncAvailable ? "可用" : "暂未启用"}</dd></dl><p className="skillhub-hint">测试连接可查看服务提供的工具，不代表客户端已连接。</p></aside></div>
     </div>
+    {sources && <Dialog title="从客户端导入" className="mcp-import-dialog" compact disableClose={busy} onClose={() => { setSources(null); setError(""); }}>
+      <p className="skillhub-hint">以下服务来自本机客户端配置。选择后可导入 SkillHub；扫描不会启动服务。</p>
+      {error && <p role="alert" className="mcp-error">{error}</p>}
+      {importable.length === 0
+        ? <p className="mcp-import-empty">没有可直接导入的服务。</p>
+        : <ul className="mcp-import-list">{importable.map(({ source, candidate }) => <li key={`${source.client}:${candidate.name}`}><div><strong>{candidate.name}</strong><p>{source.client} · {candidate.transport === "stdio" ? "本地命令" : "远程 HTTP"}</p></div><button type="button" className="secondary" disabled={busy || !candidate.token} onClick={() => void importCandidate(candidate)}>导入</button></li>)}</ul>}
+      {unsupported.length > 0 && <details className="mcp-import-details"><summary>无法导入的服务（{unsupported.length}）</summary><p>这些配置包含 SkillHub 暂不支持的选项，无法完整导入。</p><ul>{unsupported.map(({ source, candidate }) => <li key={`${source.client}:${candidate.name}`}><strong>{candidate.name}</strong><span>{source.client} · {candidate.unsupported?.map((field) => unsupportedLabels[field] ?? field).join("、")}</span></li>)}</ul></details>}
+      <details className="mcp-import-details"><summary>查看扫描来源</summary><ul>{sources.map((source) => <li key={source.client}><strong>{source.client}</strong><span>{source.status === "ok" ? (source.candidates?.length ? `发现 ${source.candidates.length} 个服务` : "没有服务") : source.status === "missing" ? "未发现配置文件" : source.status === "invalid" ? "配置格式无效" : "无法读取配置"}</span><code>{source.path}</code></li>)}</ul></details>
+      <div className="mcp-import-actions"><button type="button" className="secondary" disabled={busy} onClick={() => { setSources(null); setError(""); }}>关闭</button></div>
+    </Dialog>}
     {draft && <Dialog title={draft.id ? "编辑服务" : "添加服务"} className="mcp-dialog" compact disableClose={busy} onClose={() => setDraft(null)}>
       <form className="github-form" onSubmit={(event) => void save(event)}>
         {error && <p role="alert" className="mcp-error">{error}</p>}
