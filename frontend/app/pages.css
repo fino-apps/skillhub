@@ -593,7 +593,7 @@
 }
 
 .discover-table thead th:nth-child(1) { width: 42px; }
-.discover-table thead .col-rank { width: 64px; }
+.discover-table thead .col-rank { width: 72px; white-space: nowrap; }
 .discover-table thead .col-source { width: 24%; }
 .discover-table thead .col-count { width: 120px; text-align: right; }
 .discover-table thead th:last-child { width: 110px; text-align: right; }
@@ -629,7 +629,7 @@
     font-size: 12px;
   }
 
-  .discover-table thead .col-rank { width: 48px; }
+  .discover-table thead .col-rank { width: 56px; }
   .discover-table thead th:last-child { width: 96px; }
 }
 
@@ -647,7 +647,7 @@
     text-overflow: ellipsis;
   }
 
-  .discover-table thead .col-rank { width: 42px; }
+  .discover-table thead .col-rank { width: 48px; }
   .discover-table thead th:last-child { width: 64px; }
 }
 
