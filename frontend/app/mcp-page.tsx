@@ -109,14 +109,15 @@ export default function McpPage() {
   }
   async function copyConfig(name: string, value: string) {
     try { await navigator.clipboard.writeText(value); setCopied(name); }
-    catch { setError("复制失败，请手动选择配置内容。"); }
+    catch { setError("复制失败，请检查浏览器的剪贴板权限后重试。"); }
   }
-  async function changeMcp(enabled: boolean) {
+  async function changeMcp(enabled: boolean, port = mcpConnection?.port ?? mcpPort) {
     if (busy) return;
     setBusy(true); setError("");
     try {
-      const result = await setSkillhubMcp<{ enabled?: boolean; running?: boolean; port?: number; token?: string; error?: string }>({ enabled, port: mcpPort });
-      setMcpConnection({ enabled: !!result.enabled, running: !!result.running, port: result.port ?? mcpPort, token: result.token ?? "", error: result.error });
+      const result = await setSkillhubMcp<{ enabled?: boolean; running?: boolean; port?: number; token?: string; error?: string }>({ enabled, port });
+      setMcpConnection({ enabled: !!result.enabled, running: !!result.running, port: result.port ?? port, token: result.token ?? "", error: result.error });
+      setCopied("");
     } catch (err) { setError(message(err)); }
     finally { setBusy(false); }
   }
@@ -205,7 +206,7 @@ export default function McpPage() {
           {mcpConnection ? <div className="mcp-settings-list">
             <div className="mcp-setting"><div><strong>启用 MCP 服务</strong><p>SkillHub 关闭后服务停止。</p></div><label><input type="checkbox" checked={mcpConnection.enabled} disabled={busy} onChange={(event) => void changeMcp(event.target.checked)} /> <span className="mcp-control-label">启用 MCP 服务</span></label></div>
             {mcpConnection.error && <p role="alert" className="mcp-error">{mcpConnection.error}</p>}
-            <div className="mcp-setting"><div><strong>监听端口</strong><p>更改后需更新客户端配置。</p></div><div className="mcp-connection-row"><label><span className="mcp-control-label">监听端口</span><input type="number" min="1" max="65535" value={mcpPort} onChange={(event) => setMcpPort(Number(event.target.value))} /></label><button type="button" className="secondary" disabled={busy || mcpPort === mcpConnection.port} onClick={() => void changeMcp(mcpConnection.enabled)}>保存</button></div></div>
+            <div className="mcp-setting"><div><strong>监听端口</strong><p>更改后需更新客户端配置。</p></div><div className="mcp-connection-row"><label><span className="mcp-control-label">监听端口</span><input type="number" min="1" max="65535" value={mcpPort || ""} onChange={(event) => setMcpPort(Number(event.target.value))} /></label><button type="button" className="secondary" disabled={busy || !Number.isInteger(mcpPort) || mcpPort < 1 || mcpPort > 65535 || mcpPort === mcpConnection.port} onClick={() => void changeMcp(mcpConnection.enabled, mcpPort)}>保存</button></div></div>
             {writeEnabled !== null && <div className="mcp-setting"><div><strong>允许修改技能信息</strong><p>客户端可修改分类、用途和标签，且可能不会逐次询问。</p></div><label><input type="checkbox" checked={writeEnabled} disabled={busy} onChange={(event) => void changeWriteAccess(event.target.checked)} /> <span className="mcp-control-label">允许修改技能信息</span></label></div>}
           </div> : <p className="skillhub-hint">无法读取 MCP 服务状态。</p>}
         </section>
@@ -218,10 +219,10 @@ export default function McpPage() {
     </div>
     <div hidden={view !== "servers"}>
     <div className="skill-detail-layout is-versions mcp-layout"><div className="skill-detail-main workspace-link">
-    <div className="workspace-link-heading"><div><h2>已保存的服务 <span className="workspace-version-count">{servers.length} 个</span></h2></div><div className="library-actions workspace-link-toolbar"><button type="button" className="secondary" disabled={busy} onClick={() => void scan()}>从客户端导入</button><button type="button" className="secondary" onClick={() => { setDraft(emptyDraft()); setError(""); }}>添加服务</button></div></div>
+    <div className="workspace-link-heading"><div><h2>已保存的服务 {!loading && <span className="workspace-version-count">{servers.length} 个</span>}</h2></div><div className="library-actions workspace-link-toolbar"><button type="button" className="secondary" disabled={busy} onClick={() => void scan()}>从客户端导入</button><button type="button" className="secondary" disabled={busy} onClick={() => { setDraft(emptyDraft()); setError(""); }}>添加服务</button></div></div>
     {sources && <section className="mcp-test-result" aria-label="客户端配置扫描结果"><h2>选择要导入的服务</h2><p>仅扫描配置文件，不会启动服务；参数和凭据不在此处显示。</p>{sources.map((source) => <div key={source.client}><h3>{source.client} <small>{source.path}</small></h3>{source.status !== "ok" ? <p>{source.status === "missing" ? "未发现配置文件" : source.status === "invalid" ? "配置格式无效" : "无法读取配置"}</p> : !source.candidates?.length ? <p>没有发现 MCP 服务</p> : <ul>{source.candidates.map((candidate) => <li key={candidate.name}><strong>{candidate.name}</strong> · {candidate.transport || "不支持"} {candidate.command || candidate.url} {candidate.unsupported?.length ? <span>（不支持：{candidate.unsupported.join("、")}）</span> : <button type="button" className="secondary" disabled={busy} onClick={() => void importCandidate(candidate)}>导入</button>}</li>)}</ul>}</div>)}<button type="button" className="secondary" onClick={() => setSources(null)}>关闭</button></section>}
     {servers.length > 0 && <div className="mcp-search github-form"><label>搜索服务<input type="search" placeholder="按名称或说明搜索" value={keyword} onChange={(event) => setKeyword(event.target.value)} /></label></div>}
-    {loading ? <p>正在读取服务…</p> : servers.length === 0 ? <div className="skillhub-empty"><strong>还没有 MCP 服务</strong><p>添加一个本地命令或远程服务。</p></div> : visibleServers.length === 0 ? <p>没有匹配的服务。</p> :
+    {loading ? <p role="status">正在读取服务…</p> : servers.length === 0 ? <div className="skillhub-empty"><strong>还没有 MCP 服务</strong><p>添加一个本地命令或远程服务。</p></div> : visibleServers.length === 0 ? <div className="skillhub-empty"><strong>没有匹配的服务</strong><p>试试其他关键词，或清除搜索条件。</p><button type="button" className="secondary" onClick={() => setKeyword("")}>清除搜索</button></div> :
       <ul className="mcp-server-list">{visibleServers.map((server) => <li className="mcp-server-row" key={server.id}><div className="mcp-server-info"><div className="mcp-server-name"><strong>{server.name}</strong><span>{server.transport === "stdio" ? "本地命令" : "远程 HTTP"}</span></div><p>{server.description || (server.transport === "stdio" ? server.command : server.url)}</p></div><div className="mcp-row-actions"><button type="button" className="secondary" disabled={busy} onClick={() => void test(server)}>测试连接</button><Menu label={`${server.name} 更多操作`}><button type="button" onClick={() => edit(server)}>编辑</button><button type="button" disabled={busy || !syncAvailable} onClick={() => void previewSync(server)}>预览同步</button><button type="button" disabled={busy || !syncAvailable} onClick={() => void previewSync(server, [], true)}>移除客户端配置</button><button type="button" disabled={busy || !syncAvailable} onClick={() => void showHistory(server)}>同步记录</button><button type="button" className="skill-danger" disabled={busy} onClick={() => void remove(server)}>删除</button></Menu></div></li>)}</ul>}
     {syncPlan && <section className="mcp-test-result" aria-label="同步预览"><h2>{syncPlan.remove ? "移除客户端配置" : "同步"} {syncPlan.server.name}</h2><p>预览不会启动服务。目标文件及其受保护备份可能包含明文凭据；未受管理的同名配置需单独接管。</p>{syncPlan.targets[0]?.backupDirectory && <p>备份目录：<code>{syncPlan.targets[0].backupDirectory}</code></p>}
       <fieldset><legend>选择客户端</legend>{["codex", "claude", "cursor"].map((client) => <label key={client}><input type="checkbox" checked={syncClients.includes(client)} disabled={busy} onChange={(event) => { setSyncClients(event.target.checked ? [...syncClients, client] : syncClients.filter((item) => item !== client)); setTakeoverClients([]); setSyncPlan({ ...syncPlan, token: undefined, targets: [], results: undefined }); }} /> {client} </label>)} <button type="button" className="secondary" disabled={busy || !syncClients.length} onClick={() => void previewSync(syncPlan.server, [], syncPlan.remove)}>重新预览</button></fieldset>

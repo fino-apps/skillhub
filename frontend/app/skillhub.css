@@ -984,10 +984,12 @@ html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block
 .mcp-shell > .mcp-tabs { margin: 0 0 24px; }
 .mcp-settings-list { border-block: 1px solid var(--line); }
 .mcp-setting { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 12px; font-size: 13px; }
-.mcp-setting + .mcp-setting { border-top: 1px solid var(--line); }
+.mcp-setting:not(:first-child) { border-top: 1px solid var(--line); }
 .mcp-setting > div:first-child { min-width: 0; }
+.mcp-setting > label { display: flex; align-items: center; justify-content: center; flex: none; min-width: 36px; min-height: 36px; cursor: pointer; }
 .mcp-setting strong { font-weight: 600; }
-.mcp-setting input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+.mcp-setting input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.mcp-settings-list > .mcp-error { margin: 0; padding: 8px 12px 12px; color: var(--danger); }
 .mcp-control-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mcp-connection-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .mcp-connection-row input[type="number"] { width: 100px; }
@@ -998,6 +1000,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block
 .mcp-server-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .mcp-server-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px; border-bottom: 1px solid var(--line); }
 .mcp-server-row:is(:hover, :focus-within) { background: var(--surface-muted); }
+.mcp-server-row:is(:hover, :focus-within) .mcp-server-name span { background: var(--surface); }
 .mcp-server-info { min-width: 0; }
 .mcp-server-name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; overflow-wrap: anywhere; }
 .mcp-server-name span { padding: 3px 7px; border-radius: 4px; background: var(--surface-muted); color: var(--muted); font-size: 12px; }
@@ -1013,9 +1016,13 @@ html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block
 .mcp-error { color: var(--danger, #b42318); }
 .mcp-test-result { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; overflow-wrap: anywhere; }
 .mcp-test-result h2 { font-size: 16px; }
+.mcp-test-result ul { padding-left: 20px; line-height: 1.6; }
+.mcp-test-result li + li { margin-top: 8px; }
+.mcp-test-result > button { margin-top: 12px; }
 .mcp-config { max-width: 100%; padding: 10px; overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-muted); font-size: 12px; }
 @media (max-width: 600px) {
-  .mcp-setting { flex-wrap: wrap; }
+  .mcp-setting { gap: 8px 12px; padding-inline: 6px; }
+  .mcp-setting:has(.mcp-connection-row) { flex-wrap: wrap; }
   .mcp-server-row { align-items: start; flex-wrap: wrap; }
   .mcp-server-info { flex-basis: 100%; }
   .mcp-variable { grid-template-columns: minmax(0, 1fr); }
