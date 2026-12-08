@@ -997,6 +997,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block
 .mcp-address code { min-width: 0; overflow-wrap: anywhere; }
 .mcp-connect-main .mcp-settings-list { border: 1px solid var(--line); border-radius: 0 0 8px 8px; }
 .mcp-connect-main .mcp-setting { padding: 14px 16px; }
+.mcp-connect-main .mcp-setting > button { flex: none; white-space: nowrap; }
 .mcp-connect-main .mcp-setting p { margin: 5px 0 0; color: var(--muted); line-height: 1.5; }
 .mcp-connect-guide { padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-muted); }
 .mcp-guide-heading { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
