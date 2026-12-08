@@ -58,7 +58,7 @@ func (tester Tester) Test(ctx context.Context, config service.McpConnection) ([]
 	var authFailed atomic.Bool
 	switch config.Transport {
 	case "stdio":
-		command = exec.CommandContext(ctx, config.Command, config.Args...)
+		command = exec.CommandContext(ctx, config.Command, config.Args...) // #nosec G204 -- user-configured MCP stdio command executed directly without a shell.
 		configureProcess(command)
 		command.Stderr = io.Discard
 		env := os.Environ()

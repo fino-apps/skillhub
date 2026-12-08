@@ -50,7 +50,7 @@ func NewRuntime(path string, server *mcp.Server) (*Runtime, error) {
 		r.failure = r.configError
 		return r, nil
 	}
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- path is the application-configured MCP settings file.
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return invalid(err)
 	}

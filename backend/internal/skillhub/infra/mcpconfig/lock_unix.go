@@ -17,11 +17,11 @@ func lockJournal(dir string) (func(), error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, err
 	}
-	if err := os.Chmod(dir, 0700); err != nil {
+	if err := os.Chmod(dir, 0700); err != nil { // #nosec G302 -- directory requires owner execute bit for traversal.
 		return nil, err
 	}
 	path := filepath.Join(dir, ".sync.lock")
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0600)
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0600) // #nosec G304 -- lock file is fixed inside the application data directory.
 	if err != nil {
 		return nil, err
 	}

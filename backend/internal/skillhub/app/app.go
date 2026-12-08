@@ -1357,7 +1357,7 @@ func (s skillhubServer) ScanMcpClients(ctx context.Context, in *pb.ScanMcpClient
 	for _, source := range sources {
 		item := &pb.McpScanSourceView{Client: source.Client, Path: source.Path, Status: source.Status}
 		for _, candidate := range source.Candidates {
-			item.Candidates = append(item.Candidates, &pb.McpImportCandidateView{Token: candidate.Token, Client: candidate.Client, Name: candidate.Name, Transport: candidate.Transport, Command: candidate.Command, Url: candidate.URL, ArgCount: int32(candidate.ArgCount), EnvNames: candidate.EnvNames, HeaderNames: candidate.HeaderNames, Unsupported: candidate.Unsupported})
+			item.Candidates = append(item.Candidates, &pb.McpImportCandidateView{Token: candidate.Token, Client: candidate.Client, Name: candidate.Name, Transport: candidate.Transport, Command: candidate.Command, Url: candidate.URL, ArgCount: safecount.Int32(int64(candidate.ArgCount)), EnvNames: candidate.EnvNames, HeaderNames: candidate.HeaderNames, Unsupported: candidate.Unsupported})
 		}
 		response.Sources = append(response.Sources, item)
 	}
@@ -1399,7 +1399,7 @@ func (s skillhubServer) GetSkillhubMcp(ctx context.Context, in *pb.GetSkillhubMc
 }
 
 func (s skillhubServer) mcpStatus(status mcpserver.Status, directory string) *pb.GetSkillhubMcpResponse {
-	response := &pb.GetSkillhubMcpResponse{Enabled: status.Enabled, Port: int32(status.Port), Running: status.Running, Token: status.Token, Error: status.Error, SyncAvailable: s.mcp.SyncAvailable(), Supported: true, CodexConfigStatus: "unavailable"}
+	response := &pb.GetSkillhubMcpResponse{Enabled: status.Enabled, Port: safecount.Int32(int64(status.Port)), Running: status.Running, Token: status.Token, Error: status.Error, SyncAvailable: s.mcp.SyncAvailable(), Supported: true, CodexConfigStatus: "unavailable"}
 	if s.codexConfig != nil {
 		response.CodexConfigStatus = s.codexConfig.CheckSkillhub(directory, "http://127.0.0.1:"+strconv.Itoa(status.Port)+"/mcp", status.Token)
 	}

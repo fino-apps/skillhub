@@ -9,6 +9,7 @@ import (
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 	domainrepo "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/safecount"
 	"github.com/fino-io/core/go/fino/core"
 	"github.com/fino-io/finokit/pagination"
 )
@@ -68,7 +69,7 @@ func (r *MemoryMcpSyncTargetRepo) ListMcpSyncTargets(ctx context.Context, query 
 
 	var totalCount int32
 	if !query.SkipTotalCount {
-		totalCount = int32(len(snapshots))
+		totalCount = safecount.Int32(int64(len(snapshots)))
 	}
 
 	afterID, pageSize, binding, err := pagination.ResolveKeyset(r.pageTokenCodec, query.PageToken, query.PageSize, "mcp_sync_target", query.Filter)

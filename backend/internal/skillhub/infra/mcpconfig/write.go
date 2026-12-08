@@ -63,7 +63,7 @@ func readTarget(path string) ([]byte, os.FileMode, bool, error) {
 	if !pathInfo.Mode().IsRegular() {
 		return nil, 0, false, ErrInvalid
 	}
-	file, err := os.Open(path)
+	file, err := os.Open(path) // #nosec G304 -- path is canonicalized and verified as a regular file.
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, 0, false, nil
 	}
@@ -137,7 +137,7 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 	if err := os.MkdirAll(w.BackupDir, 0700); err != nil {
 		return "", err
 	}
-	if err := os.Chmod(w.BackupDir, 0700); err != nil {
+	if err := os.Chmod(w.BackupDir, 0700); err != nil { // #nosec G302 -- directory requires owner execute bit for traversal.
 		return "", err
 	}
 
@@ -157,7 +157,7 @@ func (w *Writer) applyLocked(ctx context.Context, change FileChange) (string, er
 			return "", repo.ErrMcpBackupLimit
 		}
 		backup = filepath.Join(w.BackupDir, id.String()+".bak")
-		file, err := os.OpenFile(backup, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		file, err := os.OpenFile(backup, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600) // #nosec G304 -- backup uses a generated UUID inside BackupDir.
 		if err != nil {
 			return "", err
 		}

@@ -8,6 +8,7 @@ import (
 	domainrepo "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/dao"
 	repomapper "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/mapper"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/safecount"
 	"github.com/fino-io/core/go/fino/core"
 	"github.com/fino-io/finokit/pagination"
 )
@@ -65,7 +66,7 @@ func (r *McpServerRepoImpl) ListMcpServers(ctx context.Context, query model.List
 		if countErr != nil {
 			return model.ListMcpServerResult{}, fmt.Errorf("count mcp_servers: %w", countErr)
 		}
-		totalCount = int32(total)
+		totalCount = safecount.Int32(total)
 	}
 
 	nextPageToken := ""
