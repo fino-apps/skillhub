@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strconv"
 	"strings"
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/mcpclient"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/mcpserver"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/safecount"
 	"github.com/fino-apps/skillhub/backend/pkg/errcode"
@@ -1548,4 +1550,40 @@ func (s skillhubServer) SetSkillhubMcp(ctx context.Context, in *pb.SetSkillhubMc
 		return nil, errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(err.Error()))
 	}
 	return s.mcpStatus(status), nil
+}
+
+// TestSkillhubMcp implements Interface. fino:req-fields
+func (s skillhubServer) TestSkillhubMcp(ctx context.Context, in *pb.TestSkillhubMcpRequest) (*pb.TestMcpServerResponse, error) {
+	logs.Ctx(ctx).Debugw("TestSkillhubMcp")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid test_skillhub_mcp request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcpRuntime == nil {
+		return &pb.TestMcpServerResponse{Status: "unavailable"}, nil
+	}
+	status := s.mcpRuntime.Status()
+	if !status.Running {
+		return &pb.TestMcpServerResponse{Status: "stopped"}, nil
+	}
+	tools, err := (mcpclient.Tester{}).Test(ctx, service.McpConnection{
+		Transport: "http",
+		URL:       "http://127.0.0.1:" + strconv.Itoa(status.Port) + "/mcp",
+		Headers:   map[string]string{"Authorization": "Bearer " + status.Token},
+	})
+	if err != nil {
+		result := "failed"
+		if errors.Is(err, context.DeadlineExceeded) {
+			result = "timeout"
+		} else if errors.Is(err, service.ErrMcpAuthentication) {
+			result = "authentication_failed"
+		}
+		return &pb.TestMcpServerResponse{Status: result}, nil
+	}
+	response := &pb.TestMcpServerResponse{Status: "ok"}
+	for _, tool := range tools {
+		response.Tools = append(response.Tools, &pb.McpToolView{Name: tool.Name, Description: tool.Description})
+	}
+	return response, nil
 }

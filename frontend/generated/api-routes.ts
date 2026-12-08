@@ -153,6 +153,17 @@ export const apiRoutes = {
       port: 0,
     },
   },
+  testSkillhubMcp: {
+    service: "SkillhubService",
+    rpc: "TestSkillhubMcp",
+    binding: "TestSkillhubMcp",
+    method: "POST",
+    path: "/skillhub/v1/mcp-connection:test",
+    pathParams: [],
+    queryParams: [],
+    body: "*",
+    defaultPayload: {},
+  },
   scanMcpClients: {
     service: "SkillhubService",
     rpc: "ScanMcpClients",

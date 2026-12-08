@@ -288,6 +288,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.GetSkillhubMcpResponse'
+  /skillhub/v1/mcp-connection:test:
+    post:
+      operationId: TestSkillhubMcp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.TestSkillhubMcpRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.TestMcpServerResponse'
   /skillhub/v1/mcp-servers:
     get:
       operationId: ListMcpServers
@@ -2836,6 +2852,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.McpToolView'
+    skillhub.v1.TestSkillhubMcpRequest:
+      title: skillhub.v1.TestSkillhubMcpRequest
+      type: object
     skillhub.v1.UpdateSkillInput:
       title: skillhub.v1.UpdateSkillInput
       description: 替换本地分类、备注和标签。

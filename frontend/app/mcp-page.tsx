@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Search } from "lucide-react";
-import { applyMcpSync, deleteMcpServer, deleteMcpSyncBackup, getMcpAccess, getSkillhubMcp, importMcpCandidate, keepMcpSyncConflict, listMcpServers, listMcpSyncHistory, previewMcpSync, restoreMcpSync, saveMcpServer, scanMcpClients, setMcpAccess, setSkillhubMcp, testMcpServer } from "@/generated/api-client";
+import { applyMcpSync, deleteMcpServer, deleteMcpSyncBackup, getMcpAccess, getSkillhubMcp, importMcpCandidate, keepMcpSyncConflict, listMcpServers, listMcpSyncHistory, previewMcpSync, restoreMcpSync, saveMcpServer, scanMcpClients, setMcpAccess, setSkillhubMcp, testMcpServer, testSkillhubMcp } from "@/generated/api-client";
 import { message } from "./library-api";
 import { Dialog, Menu } from "./skill-ui";
 
@@ -33,6 +33,7 @@ export default function McpPage() {
   const [mcpSupport, setMcpSupport] = useState<boolean | null>(null);
   const [capabilityError, setCapabilityError] = useState("");
   const [copied, setCopied] = useState("");
+  const [connectionCheck, setConnectionCheck] = useState("");
   const [syncPlan, setSyncPlan] = useState<SyncPlan | null>(null);
   const [syncClients, setSyncClients] = useState<string[]>(["codex", "claude", "cursor"]);
   const [takeoverClients, setTakeoverClients] = useState<string[]>([]);
@@ -118,12 +119,28 @@ export default function McpPage() {
   }
   async function changeMcp(enabled: boolean, port = mcpConnection?.port ?? mcpPort) {
     if (busy) return;
-    setBusy(true); setError("");
+    setBusy(true); setError(""); setConnectionCheck("");
     try {
       const result = await setSkillhubMcp<{ enabled?: boolean; running?: boolean; port?: number; token?: string; error?: string }>({ enabled, port });
       setMcpConnection({ enabled: !!result.enabled, running: !!result.running, port: result.port ?? port, token: result.token ?? "", error: result.error });
       setCopied("");
     } catch (err) { setError(message(err)); }
+    finally { setBusy(false); }
+  }
+  async function checkConnection() {
+    if (busy) return;
+    setBusy(true); setConnectionCheck("");
+    try {
+      const result = await testSkillhubMcp<{ status: string; tools?: { name: string }[] }>({});
+      const messages: Record<string, string> = {
+        stopped: "服务未运行，请先启用 MCP 服务。",
+        unavailable: "当前环境不支持 SkillHub MCP。",
+        authentication_failed: "服务认证失败，请检查服务配置。",
+        timeout: "连接超时，请检查本机服务状态。",
+        failed: "连接失败，请检查本机服务状态和端口。",
+      };
+      setConnectionCheck(result.status === "ok" ? `服务连接成功，发现 ${result.tools?.length ?? 0} 个工具。此检查不代表 Codex 已连接。` : messages[result.status] ?? "连接检查失败，请重试。");
+    } catch (err) { setConnectionCheck(`连接检查失败：${message(err)}`); }
     finally { setBusy(false); }
   }
   async function changeWriteAccess(enabled: boolean) {
@@ -214,6 +231,11 @@ export default function McpPage() {
             <div className="mcp-setting"><div><strong>监听端口</strong><p>更改后需更新客户端配置。</p></div><div className="mcp-connection-row"><label><span className="mcp-control-label">监听端口</span><input type="number" min="1" max="65535" value={mcpPort || ""} onChange={(event) => setMcpPort(Number(event.target.value))} /></label><button type="button" className="secondary" disabled={busy || !Number.isInteger(mcpPort) || mcpPort < 1 || mcpPort > 65535 || mcpPort === mcpConnection.port} onClick={() => void changeMcp(mcpConnection.enabled, mcpPort)}>保存</button></div></div>
             {writeEnabled !== null && <div className="mcp-setting"><div><strong>允许修改技能信息</strong><p>客户端可修改分类、用途和标签，且可能不会逐次询问。</p></div><label><input type="checkbox" checked={writeEnabled} disabled={busy} onChange={(event) => void changeWriteAccess(event.target.checked)} /> <span className="mcp-control-label">允许修改技能信息</span></label></div>}
           </div> : <p className="skillhub-hint">无法读取 MCP 服务状态。</p>}
+          <div className="mcp-setting"><div>
+            <strong>服务连接检查</strong>
+            <p>使用当前服务地址和令牌进行 MCP 握手并读取工具列表。</p>
+            {connectionCheck && <p role="status">{connectionCheck}</p>}
+          </div><button type="button" className="secondary" disabled={busy} onClick={() => void checkConnection()}>测试连接</button></div>
           <div className="mcp-setting"><div>
             <strong>连接 Codex</strong>
             <p>启用服务后，将复制的配置加入 <code>~/.codex/config.toml</code>。如已有同名配置，请更新原有配置，避免重复。</p>

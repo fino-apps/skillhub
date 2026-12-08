@@ -282,6 +282,26 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "TestSkillhubMcp",
+			BindingName: "TestSkillhubMcp",
+			Method:      "POST",
+			Path:        "/skillhub/v1/mcp-connection:test",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.TestSkillhubMcpEndpoint,
+					DecodeHTTPTestSkillhubMcpRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "ScanMcpClients",
 			BindingName: "ScanMcpClients",
 			Method:      "POST",
@@ -1778,6 +1798,34 @@ func DecodeHTTPSetSkillhubMcpRequest(_ context.Context, r *http.Request) (interf
 	queryParams := core.NewUrlQueryFrom(r.URL.Query())
 	_ = queryParams
 
+	return &req, nil
+}
+
+// DecodeHTTPTestSkillhubMcpRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded testskillhubmcp request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPTestSkillhubMcpRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.TestSkillhubMcpRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
 	return &req, nil
 }
 

@@ -319,6 +319,31 @@ PUT /skillhub/v1/mcp-connection
 | `supported` | `boolean` |  | 否 |  |  |
 
 
+## Test Skillhub Mcp
+
+### 请求路径
+
+```http
+POST /skillhub/v1/mcp-connection:test
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `tools` | `Array<skillhub.v1.McpToolView>` |  | 否 |  |  |
+| `status` | `string` |  | 否 |  |  |
+
+
 ## Scan Mcp Clients
 
 ### 请求路径
@@ -1908,6 +1933,13 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `status` | `string` |  | 否 |  |  |
 | `operationId` | `string` |  | 否 |  |  |
 
+### `skillhub.v1.McpToolView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `name` | `string` |  | 否 |  |  |
+| `description` | `string` |  | 否 |  |  |
+
 ### `skillhub.v1.McpScanSourceView`
 
 | 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
@@ -1944,13 +1976,6 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `url` | `string` |  | 否 |  |  |
 | `envNames` | `Array<string>` |  | 否 |  |  |
 | `headerNames` | `Array<string>` |  | 否 |  |  |
-| `description` | `string` |  | 否 |  |  |
-
-### `skillhub.v1.McpToolView`
-
-| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
-|---|---|---|---|---|---|
-| `name` | `string` |  | 否 |  |  |
 | `description` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.McpServerInput`
