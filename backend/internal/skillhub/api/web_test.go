@@ -1,14 +1,21 @@
-//go:build !darwin || !skillhub_desktop
-
-package main
+package api
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
+	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
+	nserver "github.com/fino-io/gokit/server"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/trace/noop"
 )
+
+func TestLocalWebRejectsNonLoopbackAddress(t *testing.T) {
+	err := RunWebContext(context.Background(), nserver.Config{HttpAddr: "0.0.0.0:31101"}, &pb.UnimplementedSkillhubServiceServer{}, noop.NewTracerProvider().Tracer("test"), nil, true)
+	require.ErrorContains(t, err, "127.0.0.1")
+}
 
 func TestLocalWebHandler(t *testing.T) {
 	handler := localWebHandler(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) }))

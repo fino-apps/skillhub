@@ -1,11 +1,8 @@
-//go:build !darwin || !skillhub_desktop
-
-package main
+package api
 
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net"
 	"net/http"
 	"net/url"
@@ -51,18 +48,34 @@ func localWebHandler(next http.Handler) http.Handler {
 	})
 }
 
-func serveLocalWeb(ctx context.Context, cfg nserver.Config, service pb.SkillhubServiceServer, tracer trace.Tracer, instrumentation *gokitmetrics.Instrumentation) error {
-	_, port, err := net.SplitHostPort(cfg.HttpAddr)
-	if err != nil {
-		return fmt.Errorf("本机 Web 地址无效: %w", err)
+// RunWebContext serves the application transports. Local mode protects the
+// browser API and exposes only loopback HTTP; remote mode retains Fino's
+// HTTP, gRPC, debug and discovery behavior.
+func RunWebContext(ctx context.Context, cfg nserver.Config, service pb.SkillhubServiceServer, tracer trace.Tracer, instrumentation *gokitmetrics.Instrumentation, local bool) error {
+	if !local {
+		return RunContext(ctx, cfg, service, tracer, instrumentation)
 	}
-	listener, err := net.Listen("tcp4", net.JoinHostPort("127.0.0.1", port))
-	if err != nil {
-		return err
+	if service == nil || tracer == nil {
+		return errors.New("service and tracer are required")
+	}
+	if instrumentation == nil {
+		instrumentation = gokitmetrics.Disabled()
+	}
+	host, _, err := net.SplitHostPort(cfg.HttpAddr)
+	if err != nil || host != "127.0.0.1" {
+		return errors.New("本机 Web 必须绑定 127.0.0.1")
 	}
 	endpoints := middleware.WrapEndpoints(endpoint.NewEndpoints(service), middleware.DefaultOptions(tracer))
 	handler := apihttp.NewHandler(endpoints, tracer, instrumentation.HTTPMiddleware)
-	server := &http.Server{Handler: localWebHandler(handler), ReadHeaderTimeout: 5 * time.Second}
+	return serveLocalHTTP(ctx, cfg.HttpAddr, localWebHandler(handler))
+}
+
+func serveLocalHTTP(ctx context.Context, address string, handler http.Handler) error {
+	listener, err := net.Listen("tcp4", address)
+	if err != nil {
+		return err
+	}
+	server := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second}
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
 	select {

@@ -81,6 +81,7 @@ func serve(ctx context.Context, cfg nserver.Config) error {
 	if err != nil {
 		return err
 	}
+
 	localWeb := host == "127.0.0.1"
 	server, closeLibrary, err := buildServer(ctx, infra, paths, nil, localWeb)
 	if err != nil {
@@ -88,8 +89,5 @@ func serve(ctx context.Context, cfg nserver.Config) error {
 	}
 	defer closeLibrary()
 
-	if localWeb {
-		return serveLocalWeb(ctx, cfg, server, tracer, instrumentation)
-	}
-	return api.RunContext(ctx, cfg, server, tracer, instrumentation)
+	return api.RunWebContext(ctx, cfg, server, tracer, instrumentation, localWeb)
 }
