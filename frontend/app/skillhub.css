@@ -1066,22 +1066,27 @@ html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block
 .mcp-test-result ul { padding-left: 20px; line-height: 1.6; }
 .mcp-test-result li + li { margin-top: 8px; }
 .mcp-test-result > button { margin-top: 12px; }
-.mcp-connection-result { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: 13px; overflow-wrap: anywhere; }
-.mcp-result-heading { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.mcp-connection-result { padding-top: 16px; border-top: 1px solid var(--line); font-size: 13px; overflow-wrap: anywhere; }
+.mcp-result-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .mcp-result-heading > div { min-width: 0; }
-.mcp-result-heading h2 { margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.mcp-result-heading h2 { margin: 0; font-size: 14px; }
+.mcp-result-heading button { flex: none; margin-left: auto; white-space: nowrap; }
+.mcp-result-time { display: block; margin-top: 6px; color: var(--muted); font-size: inherit; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .workspace-link .mcp-result-heading p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 7px; font-size: 12px; }
-.mcp-result-status { font-weight: 600; }
+.mcp-result-status { font-size: 13px; font-weight: 600; white-space: nowrap; }
+.mcp-result-hint { margin: 8px 0 0; color: var(--muted); font-size: inherit; line-height: 1.5; }
+.mcp-result-warning { display: flex; align-items: flex-start; gap: 6px; }
+.mcp-result-warning svg { flex: none; margin-top: 2px; color: var(--muted); }
 .mcp-result-status.is-success { color: var(--ok); }
 .mcp-result-status.is-error { color: var(--danger); }
 .workspace-link .mcp-result-hint { margin: 12px 0 0; }
 .mcp-tools { margin-top: 14px; border-top: 1px solid var(--line); }
 .mcp-tools > summary, .mcp-tools li summary { cursor: pointer; }
 .mcp-tools > summary { padding-top: 12px; font-weight: 600; }
-.mcp-tools ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.mcp-tools ul { list-style: none; max-height: 280px; overflow-y: auto; margin: 10px 0 0; padding: 0; }
 .mcp-tools li { padding: 8px 0; border-top: 1px solid var(--line); }
 .mcp-tools li code { overflow-wrap: anywhere; }
-.workspace-link .mcp-tools li p { margin: 8px 0 0; line-height: 1.6; white-space: pre-wrap; }
+.mcp-tools li p { margin: 8px 0 0; color: var(--muted); line-height: 1.5; white-space: pre-wrap; }
 .mcp-config { max-width: 100%; padding: 10px; overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-muted); font-size: 12px; }
 @media (max-width: 600px) {
   .mcp-setting { gap: 8px 12px; padding-inline: 6px; }
