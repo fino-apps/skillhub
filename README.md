@@ -11,7 +11,7 @@ skillhub 是一个本地优先的 AI Agent Skills 图形化管理工具。它帮
 ## 开始使用
 
 - **macOS 桌面版**：支持 macOS 13 及以上的 Apple Silicon 和 Intel Mac。查看 [Release 页面](https://github.com/fino-apps/skillhub/releases)是否有适合你设备的安装包，或参照[桌面版文档](deploy/desktop/README.md)自行构建。当前构建尚未配置 Apple Developer ID 签名和公证。
-- **Docker Compose**：参照 [Docker Compose 文档](deploy/compose/README.md)构建镜像并部署。
+- **Docker Compose**：现有配置尚未适配仅本机监听的启动方式。
 
 打开应用后，在「发现」中浏览技能，或通过「导入文件」收录本地目录和 ZIP；在「工作区」中管理和使用已有技能。
 
@@ -55,11 +55,11 @@ skillhub 是一个本地优先的 AI Agent Skills 图形化管理工具。它帮
 
 ### MCP 服务配置
 
-本机 Web 开发可在 `backend/` 目录运行 `go run ./cmd/skillhub-server`，并在 `frontend/` 运行 `npm run dev`；打开页面中的「MCP 服务」即可管理 MCP。本机模式的 HTTP、gRPC 和调试服务均绑定回环地址；HTTP API 浏览器请求须与 Web 页面同源，扫描和命令测试操作的是后端所在机器。Compose 显式绑定容器网络地址，远程 Web 暂不提供 MCP 管理。
+本机 Web 开发可在 `backend/` 目录运行 `go run ./cmd/skillhub-server`，并在 `frontend/` 运行 `npm run dev`；打开页面中的「MCP 服务」即可管理 MCP。本机模式的 HTTP、gRPC 和调试服务均绑定回环地址；HTTP API 浏览器请求须与 Web 页面同源，扫描和命令测试操作的是后端所在机器。当前服务仅支持本机监听；现有 Compose 配置尚未适配。
 
 macOS 桌面版可在「MCP 服务」中保存、编辑和删除本地命令或远程 HTTP 服务定义，扫描并导入 Codex、Claude Code 和 Cursor 的用户级配置，也可主动测试连接和查看工具列表。无法完整表达的配置会标为不支持；测试本地服务会启动所选命令，测试结果不代表其他 Agent 已连接。环境变量和请求头的值可能以明文存储在本机数据库中；界面只显示已保存的变量名。当前技能库备份不包含这些 MCP 服务配置或凭据。配置同步到其他 Agent 仍在开发中。
 
-在桌面版「MCP 服务」中启用内置 MCP，可设置本机端口并复制 Codex 配置；SkillHub 关闭后服务停止。配置含访问令牌，请妥善保存。SkillHub MCP 默认只读；在桌面界面明确开启后，客户端可修改技能分类、用途和标签。客户端不一定逐次确认，撤销授权后新写入会被拒绝。桌面端实际运行验证仍待完成。
+内置 MCP 在首次运行时默认启用，可在「MCP 服务」中调整开关、本机端口并复制 Codex 配置；SkillHub 关闭后服务停止。配置含访问令牌，请妥善保存。SkillHub MCP 默认只读；在桌面界面明确开启后，客户端可修改技能分类、用途和标签。客户端不一定逐次确认，撤销授权后新写入会被拒绝。桌面端实际运行验证仍待完成。
 
 ## 技术
 

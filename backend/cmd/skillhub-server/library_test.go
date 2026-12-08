@@ -37,7 +37,7 @@ func TestBuildServerUpdateLifecycle(t *testing.T) {
 	server, closeLibrary, err := buildServer(context.Background(), infra{
 		DB:         provider,
 		Pagination: codec,
-	}, paths, nil, false)
+	}, paths, nil)
 	require.NoError(t, err)
 	settings, err := server.GetGitHubUpdateSettings(context.Background(), &pb.GetGitHubUpdateSettingsRequest{})
 	require.NoError(t, err)
@@ -45,7 +45,7 @@ func TestBuildServerUpdateLifecycle(t *testing.T) {
 	require.EqualValues(t, 24, settings.IntervalHours)
 	capability, err := server.GetSkillhubMcp(context.Background(), &pb.GetSkillhubMcpRequest{})
 	require.NoError(t, err)
-	require.False(t, capability.Supported)
+	require.True(t, capability.Supported)
 	closeLibrary()
 }
 
@@ -59,7 +59,7 @@ func TestMcpServerPersistence(t *testing.T) {
 	require.NoError(t, err)
 	paths := libraryPaths{snapshots: filepath.Join(dir, "snapshots"), uploads: filepath.Join(dir, "uploads"), exports: filepath.Join(dir, "exports")}
 	require.NoError(t, paths.prepare())
-	server, closeLibrary, err := buildServer(context.Background(), infra{DB: provider, Pagination: codec}, paths, func(context.Context) (string, error) { return "", nil }, true)
+	server, closeLibrary, err := buildServer(context.Background(), infra{DB: provider, Pagination: codec}, paths, func(context.Context) (string, error) { return "", nil })
 	require.NoError(t, err)
 	defer closeLibrary()
 	connection, err := server.GetSkillhubMcp(context.Background(), &pb.GetSkillhubMcpRequest{})
@@ -92,7 +92,7 @@ func TestLocalWebMcp(t *testing.T) {
 	require.NoError(t, err)
 	paths := libraryPaths{snapshots: filepath.Join(dir, "snapshots"), uploads: filepath.Join(dir, "uploads"), exports: filepath.Join(dir, "exports")}
 	require.NoError(t, paths.prepare())
-	server, closeLibrary, err := buildServer(context.Background(), infra{DB: provider, Pagination: codec}, paths, nil, true)
+	server, closeLibrary, err := buildServer(context.Background(), infra{DB: provider, Pagination: codec}, paths, nil)
 	require.NoError(t, err)
 	defer closeLibrary()
 	status, err := server.GetSkillhubMcp(context.Background(), &pb.GetSkillhubMcpRequest{})
@@ -114,7 +114,7 @@ func TestMcpDeleteReleasesOwnershipAndRejectsStaleSync(t *testing.T) {
 	require.NoError(t, err)
 	paths := libraryPaths{snapshots: filepath.Join(dir, "snapshots"), uploads: filepath.Join(dir, "uploads"), exports: filepath.Join(dir, "exports")}
 	require.NoError(t, paths.prepare())
-	server, closeServer, err := buildServer(ctx, infra{DB: provider, Pagination: codec}, paths, func(context.Context) (string, error) { return "", nil }, true)
+	server, closeServer, err := buildServer(ctx, infra{DB: provider, Pagination: codec}, paths, func(context.Context) (string, error) { return "", nil })
 	require.NoError(t, err)
 	defer closeServer()
 	created, err := server.SaveMcpServer(ctx, &pb.SaveMcpServerRequest{Server: &pb.McpServerInput{Name: "example", Transport: "stdio", Command: "run"}})

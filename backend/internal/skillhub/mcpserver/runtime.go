@@ -41,7 +41,7 @@ type Runtime struct {
 }
 
 func NewRuntime(path string, server *mcp.Server) (*Runtime, error) {
-	r := &Runtime{path: path, settings: Settings{Port: 31201}, mcp: server, handler: mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, nil)}
+	r := &Runtime{path: path, settings: Settings{Enabled: true, Port: 31201}, mcp: server, handler: mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server }, nil)}
 	invalid := func(err error) (*Runtime, error) {
 		r.settings = Settings{Port: 31201}
 		r.configError = fmt.Sprintf("MCP 配置不可用，请检查或备份后修复 %s，然后重启 SkillHub：%v", path, err)

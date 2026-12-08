@@ -1,5 +1,7 @@
 # Docker Compose
 
+> 当前服务仅支持本机回环地址监听，现有 Compose 配置尚未适配，暂不可用于部署。
+
 `compose.yaml` 运行 skillhub 后端和前端。`compose.infra.yaml` 提供可复用的日志、指标和链路观测服务，两者通过 Docker 网络 `infra` 连接。
 
 命令默认在项目根目录执行。集群部署见 [Helm 文档](../helm/README.md)。

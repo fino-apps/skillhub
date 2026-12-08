@@ -15,7 +15,7 @@ import (
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 )
 
-func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirectory func(context.Context) (string, error), localMCP bool) (pb.SkillhubServiceServer, func(), error) {
+func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirectory func(context.Context) (string, error)) (pb.SkillhubServiceServer, func(), error) {
 	if err := migrateSchema(deps.DB); err != nil {
 		return nil, nil, err
 	}
@@ -37,35 +37,28 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		PickDirectory: pickDirectory,
 	})
 
-	var mcp *service.McpManager
-	if localMCP {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return nil, nil, err
-		}
-		store := infrarepo.NewMcpServerRepo(infrarepo.McpServerRepoDeps{
-			McpServerDao: dao.NewMcpServerDaoImpl(deps.DB), PageTokenCodec: deps.Pagination,
-		})
-		codexHome := os.Getenv("CODEX_HOME")
-		mcp = service.NewMcpManager(infrarepo.WithMcpServerLifecycle(store, deps.DB), mcpclient.Tester{}, mcpconfig.NewScanner(home, codexHome))
-		// Automatic writes remain opt-in until the documented macOS client
-		// compatibility and recovery checks are complete.
-		if os.Getenv("SKILLHUB_MCP_SYNC_EXPERIMENTAL") == "1" {
-			mcp.SetSynchronizer(&mcpconfig.Planner{
-				Writer:  &mcpconfig.Writer{Journal: infrarepo.NewMcpSyncJournal(deps.DB), VerifyServer: true, BackupDir: filepath.Join(filepath.Dir(paths.snapshots), "mcp-backups")},
-				Sources: mcpconfig.Sources(home, codexHome),
-			})
-		}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, nil, err
 	}
-	var runtime *mcpserver.Runtime
-	if localMCP {
-		libraryApp := app.NewService(app.ServiceDeps{Library: libraryService})
-		var err error
-		runtime, err = mcpserver.NewRuntime(filepath.Join(filepath.Dir(paths.snapshots), "mcp-settings.json"), mcpserver.New(libraryApp, libraryService))
-		if err != nil {
-			libraryService.Close()
-			return nil, nil, err
-		}
+	store := infrarepo.NewMcpServerRepo(infrarepo.McpServerRepoDeps{
+		McpServerDao: dao.NewMcpServerDaoImpl(deps.DB), PageTokenCodec: deps.Pagination,
+	})
+	codexHome := os.Getenv("CODEX_HOME")
+	mcp := service.NewMcpManager(infrarepo.WithMcpServerLifecycle(store, deps.DB), mcpclient.Tester{}, mcpconfig.NewScanner(home, codexHome))
+	// Automatic writes remain opt-in until the documented macOS client
+	// compatibility and recovery checks are complete.
+	if os.Getenv("SKILLHUB_MCP_SYNC_EXPERIMENTAL") == "1" {
+		mcp.SetSynchronizer(&mcpconfig.Planner{
+			Writer:  &mcpconfig.Writer{Journal: infrarepo.NewMcpSyncJournal(deps.DB), VerifyServer: true, BackupDir: filepath.Join(filepath.Dir(paths.snapshots), "mcp-backups")},
+			Sources: mcpconfig.Sources(home, codexHome),
+		})
+	}
+	libraryApp := app.NewService(app.ServiceDeps{Library: libraryService})
+	runtime, err := mcpserver.NewRuntime(filepath.Join(filepath.Dir(paths.snapshots), "mcp-settings.json"), mcpserver.New(libraryApp, libraryService))
+	if err != nil {
+		libraryService.Close()
+		return nil, nil, err
 	}
 
 	workerCtx, cancel := context.WithCancel(ctx)
@@ -81,9 +74,7 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		}), func() {
 			cancel()
 			<-done
-			if runtime != nil {
-				runtime.Close()
-			}
+			runtime.Close()
 			libraryService.Close()
 		}, nil
 }

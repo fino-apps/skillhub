@@ -19,6 +19,21 @@ type bearerTransport struct {
 	connected chan struct{}
 }
 
+func TestRuntimeDefaultAndSavedDisabled(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "mcp.json")
+	runtime, err := NewRuntime(path, New(&fakeLibrary{}, nil))
+	require.NoError(t, err)
+	require.True(t, runtime.Status().Enabled)
+	runtime.Close()
+
+	require.NoError(t, os.WriteFile(path, []byte(`{"enabled":false,"port":31201,"token":"test"}`), 0600))
+	reopened, err := NewRuntime(path, New(&fakeLibrary{}, nil))
+	require.NoError(t, err)
+	defer reopened.Close()
+	require.False(t, reopened.Status().Enabled)
+	require.False(t, reopened.Status().Running)
+}
+
 func (t bearerTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 	req = req.Clone(req.Context())
 	req.Header.Set("Authorization", "Bearer "+t.token)
@@ -85,7 +100,9 @@ func TestRuntimeLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	defer restarted.Close()
 	require.True(t, restarted.Status().Running)
-	blocked, err := NewRuntime(filepath.Join(t.TempDir(), "settings.json"), New(&fakeLibrary{}, nil))
+	blockedPath := filepath.Join(t.TempDir(), "settings.json")
+	require.NoError(t, os.WriteFile(blockedPath, []byte(`{"enabled":false,"port":31201,"token":"test"}`), 0600))
+	blocked, err := NewRuntime(blockedPath, New(&fakeLibrary{}, nil))
 	require.NoError(t, err)
 	defer blocked.Close()
 	_, err = blocked.Update(true, port)

@@ -163,7 +163,7 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 		return paths[0], nil
 	}
 
-	service, closeLibrary, err := buildServer(ctx, deps, paths, pickDirectory, true)
+	service, closeLibrary, err := buildServer(ctx, deps, paths, pickDirectory)
 	if err != nil {
 		return err
 	}
