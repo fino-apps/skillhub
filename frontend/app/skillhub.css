@@ -1023,7 +1023,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block
 .mcp-status > span { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
 .mcp-status.is-running > span { background: var(--ok); }
 .mcp-server-list { list-style: none; margin: 0; padding: 0; }
-.mcp-server-row { display: grid; grid-template-columns: minmax(0, 1fr) 164px; align-items: center; gap: 16px; min-height: 54px; padding: 9px 12px; border-top: 1px solid var(--line); }
+.mcp-server-row { display: grid; grid-template-columns: minmax(0, 1fr) 180px; align-items: center; gap: 16px; min-height: 54px; padding: 9px 12px; border-top: 1px solid var(--line); }
 .mcp-server-row:is(:hover, :focus-within) { background: var(--surface-muted); }
 .mcp-server-row:is(:hover, :focus-within) .mcp-server-name span { background: var(--surface); }
 .mcp-server-info { min-width: 0; }
@@ -1105,7 +1105,8 @@ html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block
 .mcp-search-row .skillhub-search { flex: 1 1 180px; min-width: 0; max-width: 320px; height: 36px; }
 .mcp-search-row .library-actions { margin-left: auto; }
 .mcp-servers > p { padding: 14px 12px; }
-.mcp-server-columns { display: grid; grid-template-columns: minmax(0, 1fr) 164px; gap: 16px; padding: 9px 12px; color: var(--muted); font-size: 13px; font-weight: 600; }
+.mcp-load-error { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 12px; color: var(--danger); font-size: 13px; overflow-wrap: anywhere; }
+.mcp-server-columns { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 16px; padding: 9px 12px; color: var(--muted); font-size: 13px; font-weight: 600; }
 .mcp-server-row.is-selected { background: var(--surface-muted); }
 .mcp-server-select { padding: 0; border: 0; background: transparent; color: var(--accent); font-weight: 600; text-align: left; overflow-wrap: anywhere; }
 .mcp-server-select:hover { background: transparent; color: var(--accent-strong); }
@@ -1119,4 +1120,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-markdown .skill-code-block
   .mcp-server-columns span:last-child { display: none; }
   .mcp-server-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .mcp-row-actions { justify-content: flex-start; }
+  .mcp-search-row .skillhub-search { flex-basis: 100%; max-width: none; }
+  .mcp-search-row .library-actions { margin-left: 0; }
 }

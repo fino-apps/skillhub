@@ -34,6 +34,7 @@ export default function McpPage() {
   const [selectedServerId, setSelectedServerId] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -72,10 +73,12 @@ export default function McpPage() {
   const unsupported = scanned.filter(({ candidate }) => candidate.unsupported?.length);
 
   const load = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    setLoadError("");
     try {
       const result = await listMcpServers<{ servers?: Server[] }>({}, { signal });
-      if (!signal?.aborted) { setServers(result.servers ?? []); setError(""); }
-    } catch (err) { if (!signal?.aborted) setError(message(err)); }
+      if (!signal?.aborted) setServers(result.servers ?? []);
+    } catch (err) { if (!signal?.aborted) setLoadError(message(err)); }
     finally { if (!signal?.aborted) setLoading(false); }
   }, []);
   useEffect(() => { if (!mcpSupport) return; const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load, mcpSupport]);
@@ -163,6 +166,7 @@ export default function McpPage() {
       setMcpPort((current) => current === mcpConnection.port ? port : current);
       if (port !== mcpConnection.port || !!result.running !== mcpConnection.running || !!result.enabled !== mcpConnection.enabled || (result.token ?? "") !== mcpConnection.token) {
         setConnectionCheck("");
+        setCopied("");
       }
       setMcpConnection((current) => current ? { ...current, enabled: !!result.enabled, running: !!result.running, port: result.port ?? current.port, token: result.token ?? "", error: result.error, codexConfigStatus: result.codexConfigStatus } : current);
     } catch (err) { setConfigCheckError(`检查失败：${message(err)}。请重试。`); }
@@ -304,7 +308,7 @@ export default function McpPage() {
             <dt>Codex 配置</dt><dd>{configStatus}</dd>
             <dt>配置文件</dt><dd><code>{codexDirectory.trim() ? `${codexDirectory.trim()}/config.toml` : "~/.codex/config.toml"}</code>
               <div><button type="button" className="skillhub-text-button" onClick={() => void copyConfig("配置文件路径", codexDirectory.trim() ? `${codexDirectory.trim()}/config.toml` : "~/.codex/config.toml")}>{copied === "配置文件路径" ? "已复制" : "复制路径"}</button></div>
-              <details className="mcp-directory"><summary>使用自定义配置目录</summary><label>目录绝对路径<input type="text" value={codexDirectory} placeholder="留空使用 ~/.codex" disabled={busy} aria-invalid={directoryInvalid} aria-describedby={directoryInvalid ? "mcp-directory-error" : undefined} onChange={(event) => { setCodexDirectory(event.target.value); setConfigCheckError(""); }} />{directoryInvalid && <span id="mcp-directory-error" role="alert" className="mcp-error">请填写绝对路径。</span>}</label></details>
+              <details className="mcp-directory"><summary>使用自定义配置目录</summary><label>目录绝对路径<input type="text" value={codexDirectory} placeholder="留空使用 ~/.codex" disabled={busy} aria-invalid={directoryInvalid} aria-describedby={directoryInvalid ? "mcp-directory-error" : undefined} onChange={(event) => { setCodexDirectory(event.target.value); setConfigCheckError(""); setCopied(""); }} />{directoryInvalid && <span id="mcp-directory-error" role="alert" className="mcp-error">请填写绝对路径。</span>}</label></details>
             </dd>
           </dl>
         </aside>
@@ -315,12 +319,12 @@ export default function McpPage() {
       <section className="skill-detail-main workspace-link" aria-label="MCP 服务列表">
         <div className="mcp-search-row">
           <label className="skillhub-search"><Search size={17} strokeWidth={1.7} aria-hidden="true" /><span className="sr-only">搜索服务</span><input type="search" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} placeholder="搜索名称或说明…" value={keyword} onChange={(event) => setKeyword(event.target.value)} /></label>
-          <span role="status" className="library-result-count">{loading ? "正在读取…" : `${query ? "匹配" : "共"} ${visibleServers.length} 项`}</span>
+          <span role="status" className="library-result-count">{loading ? "正在读取…" : loadError ? "读取失败" : `${query ? "匹配" : "共"} ${visibleServers.length} 项`}</span>
           {keyword && <button type="button" className="skillhub-text-button" onClick={() => setKeyword("")}>清除搜索</button>}
           <div className="library-actions workspace-link-toolbar"><button type="button" className="secondary" disabled={busy} onClick={() => void scan()}>从客户端导入</button><button type="button" className="secondary" disabled={busy} onClick={() => { setDraft(emptyDraft()); setError(""); }}>添加服务</button></div>
         </div>
         <div className="workspace-versions mcp-servers">
-          {loading ? <p role="status">正在读取服务…</p> : servers.length === 0 ? <p className="skillhub-hint">暂无服务，可从客户端导入或添加。</p> : visibleServers.length === 0 ? <p className="skillhub-hint">没有匹配的服务，请尝试其他关键词。</p> : <>
+          {loading ? <p role="status">正在读取服务…</p> : loadError ? <div className="mcp-load-error" role="alert"><span>读取服务失败：{loadError}</span><button type="button" className="secondary" onClick={() => void load()}>重试</button></div> : servers.length === 0 ? <p className="skillhub-hint">暂无服务，可从客户端导入或添加。</p> : visibleServers.length === 0 ? <p className="skillhub-hint">没有匹配的服务，请尝试其他关键词。</p> : <>
           <div className="mcp-server-columns" aria-hidden="true"><span>服务</span><span>操作</span></div>
           <ul className="mcp-server-list">{visibleServers.map((server) => <li key={server.id}><div className={`mcp-server-row${selectedServer?.id === server.id ? " is-selected" : ""}`}><div className="mcp-server-info"><div className="mcp-server-name"><button type="button" className="mcp-server-select" aria-pressed={selectedServer?.id === server.id} onClick={() => setSelectedServerId(server.id)}>{server.name}</button><span>{server.transport === "stdio" ? "本地命令" : "远程 HTTP"}</span></div>{server.description && <p>{server.description}</p>}</div><div className="mcp-row-actions"><button type="button" className="skillhub-text-button" disabled={busy} onClick={() => void test(server)}>{testingServer === server.id ? "测试中…" : "测试连接"}</button><button type="button" className="skillhub-text-button" disabled={busy} onClick={() => edit(server)}>编辑</button><Menu label={`${server.name} 更多操作`}><button type="button" disabled={busy || !syncAvailable} onClick={() => void previewSync(server)}>预览同步</button><button type="button" disabled={busy || !syncAvailable} onClick={() => void previewSync(server, [], true)}>移除客户端配置</button><button type="button" disabled={busy || !syncAvailable} onClick={() => void showHistory(server)}>同步记录</button><button type="button" className="skill-danger" disabled={busy} onClick={() => void remove(server)}>删除</button></Menu></div></div>
       </li>)}</ul></>}
@@ -328,7 +332,7 @@ export default function McpPage() {
       </section>
       <aside className="skill-detail-sidebar mcp-preview" aria-label="服务预览">
         <h2>服务预览</h2>
-        {selectedServer ? <>
+        {loading || loadError ? <p className="skillhub-hint">{loading ? "正在读取服务…" : "服务列表读取失败，请重试。"}</p> : selectedServer ? <>
           <dl className="skill-facts"><dt>名称</dt><dd>{selectedServer.name}</dd><dt>类型</dt><dd>{selectedServer.transport === "stdio" ? "本地命令" : "远程 HTTP"}</dd>{selectedServer.description && <><dt>说明</dt><dd>{selectedServer.description}</dd></>}<dt>{selectedServer.transport === "stdio" ? "命令" : "服务地址"}</dt><dd><code>{selectedServer.transport === "stdio" ? [selectedServer.command, ...(selectedServer.args ?? [])].filter(Boolean).join(" ") : selectedServer.url}</code></dd></dl>
     {syncPlan?.server.id === selectedServer?.id && <section className="mcp-test-result" aria-label="同步预览"><h2>{syncPlan.remove ? "移除客户端配置" : "同步"} {syncPlan.server.name}</h2><p>预览不会启动服务。目标文件及其受保护备份可能包含明文凭据；未受管理的同名配置需单独接管。</p>{syncPlan.targets[0]?.backupDirectory && <p>备份目录：<code>{syncPlan.targets[0].backupDirectory}</code></p>}
       <fieldset><legend>选择客户端</legend>{["codex", "claude", "cursor"].map((client) => <label key={client}><input type="checkbox" checked={syncClients.includes(client)} disabled={busy} onChange={(event) => { setSyncClients(event.target.checked ? [...syncClients, client] : syncClients.filter((item) => item !== client)); setTakeoverClients([]); setSyncPlan({ ...syncPlan, token: undefined, targets: [], results: undefined }); }} /> {client} </label>)} <button type="button" className="secondary" disabled={busy || !syncClients.length} onClick={() => void previewSync(syncPlan.server, [], syncPlan.remove)}>重新预览</button></fieldset>
