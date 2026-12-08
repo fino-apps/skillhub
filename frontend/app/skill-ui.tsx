@@ -120,7 +120,10 @@ export function useConfirm() {
 
   const confirm = useCallback((options: ConfirmOptions) => {
     return new Promise<boolean>((resolve) => {
-      setPending({ ...options, resolve });
+      setPending((previous) => {
+        previous?.resolve(false);
+        return { ...options, resolve };
+      });
     });
   }, []);
 

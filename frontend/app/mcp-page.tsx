@@ -489,7 +489,7 @@ export default function McpPage() {
   }
 
   const pageHeading = (
-    <div className="detail-heading">
+    <div className="page-detail-heading">
       <div className="detail-identity">
         <h1>MCP 服务</h1>
         <p className="detail-purpose">连接技能库，管理本机和远程 MCP 服务。</p>
@@ -634,7 +634,7 @@ export default function McpPage() {
             </section>
           </div>
 
-          <aside className="detail-sidebar" aria-label="连接信息">
+          <aside className="page-detail-sidebar" aria-label="连接信息">
             <h2>连接信息</h2>
             <dl className="detail-facts">
               <dt>本机服务</dt>
@@ -735,7 +735,7 @@ export default function McpPage() {
             </div>
           </section>
 
-          <aside className="detail-sidebar" aria-label="服务预览">
+          <aside className="page-detail-sidebar" aria-label="服务预览">
             <h2>服务预览</h2>
             {loading || loadError ? (
               <p className="hint">{loading ? <Loading>正在读取服务…</Loading> : "服务列表读取失败，请重试。"}</p>
@@ -957,7 +957,7 @@ export default function McpPage() {
       )}
 
       {draft && (
-        <Dialog title={draft.id ? "编辑服务" : "添加服务"} className="mcp-dialog" disableClose={busy} onClose={() => setDraft(null)}>
+        <Dialog title={draft.id ? "编辑服务" : "添加服务"} className="mcp-dialog" disableClose={busy} onClose={() => { setDraft(null); setError(""); }}>
           <form className="form-stack" onSubmit={(event) => void save(event)}>
             <Failure error={error} />
             <div className="mcp-form-identity">
@@ -998,7 +998,7 @@ export default function McpPage() {
               <p className="hint">值可能以明文保存在本机数据库。已保存的值留空保持不变。</p>
             </fieldset>
             <div className="dialog-actions">
-              <button type="button" className="secondary" disabled={busy} onClick={() => setDraft(null)}>取消</button>
+              <button type="button" className="secondary" disabled={busy} onClick={() => { setDraft(null); setError(""); }}>取消</button>
               <button type="submit" disabled={busy}>{busy ? <Loading>正在保存…</Loading> : "保存"}</button>
             </div>
           </form>

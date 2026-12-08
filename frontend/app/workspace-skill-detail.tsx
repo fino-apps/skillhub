@@ -84,7 +84,7 @@ export default function WorkspaceSkillDetail() {
   const project = workspace?.scope === "project" ? { name: workspace.name, path: workspace.path } : undefined;
   const scope = workspace?.scope === "user" ? "用户级" : "项目级";
   const skillInfo = (
-    <aside className="detail-sidebar" aria-label="技能信息">
+    <aside className="page-detail-sidebar" aria-label="技能信息">
       <h2>技能信息</h2>
       <dl className="detail-facts">
         <dt className="detail-fact-primary">工作区</dt>
@@ -115,7 +115,7 @@ export default function WorkspaceSkillDetail() {
       {!skill && !error && <p role="status" className="empty-state"><Loading>读取中…</Loading></p>}
       {skill && (
         <>
-          <div className="detail-heading">
+          <div className="page-detail-heading">
             <div className="detail-identity">
               <h1>{skill.name}</h1>
               {description && <SkillDescription key={description} description={description} />}

@@ -1170,22 +1170,22 @@
 }
 
 .detail-main,
-.detail-sidebar {
+.page-detail-sidebar {
   min-width: 0;
 }
 
-.detail-sidebar {
+.page-detail-sidebar {
   padding-top: 12px;
   font-size: 13px;
   overflow-wrap: anywhere;
 }
 
-.detail-layout.has-sidebar .detail-sidebar {
+.detail-layout.has-sidebar .page-detail-sidebar {
   padding: 12px 0 0 18px;
   border-left: 1px solid var(--line);
 }
 
-.detail-sidebar h2 {
+.page-detail-sidebar h2 {
   margin: 0 0 18px;
   font-size: 14px;
 }
@@ -1427,7 +1427,9 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   width: 100%;
   min-height: 32px;
   padding: 7px 8px;
+  border: 0;
   border-radius: 6px;
+  background: transparent;
   color: var(--muted);
   font-size: 13px;
   font-weight: 400;
@@ -1759,22 +1761,22 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
     gap: 24px;
   }
 
-  .detail-layout.has-sidebar .detail-sidebar {
+  .detail-layout.has-sidebar .page-detail-sidebar {
     padding: 18px 0 0;
     border-top: 1px solid var(--line);
     border-left: 0;
   }
 
-  .detail-sidebar {
+  .page-detail-sidebar {
     padding: 18px 0 0;
     border-top: 1px solid var(--line);
   }
 
-  .detail-sidebar.is-primary-only {
+  .page-detail-sidebar.is-primary-only {
     display: none;
   }
 
-  .detail-sidebar h2 {
+  .page-detail-sidebar h2 {
     margin-bottom: 12px;
   }
 

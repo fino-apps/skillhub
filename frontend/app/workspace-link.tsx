@@ -234,7 +234,7 @@ export default function WorkspaceLink({
       )}
 
       {dialog === "save" && (
-        <Dialog title="保存到技能库" compact onClose={() => setDialog(null)} disableClose={busy}>
+        <Dialog title="保存到技能库" compact onClose={() => { setDialog(null); setError(""); }} disableClose={busy}>
           <div className="form-stack">
             {error && <p className="inline-alert" role="alert">{error}。请关闭后刷新状态，再重试。</p>}
             <p>将工作区当前内容保存为「{status?.skillName}」的版本。相同内容会复用已有版本。</p>
@@ -244,7 +244,7 @@ export default function WorkspaceLink({
               <span>设为技能库默认版本</span>
             </label>
             <div className="dialog-actions">
-              <button type="button" className="secondary" disabled={busy} onClick={() => setDialog(null)}>取消</button>
+              <button type="button" className="secondary" disabled={busy} onClick={() => { setDialog(null); setError(""); }}>取消</button>
               <button type="button" disabled={busy} onClick={() => void save()}>{busy ? <Loading>保存中…</Loading> : "保存版本"}</button>
             </div>
           </div>
@@ -252,7 +252,7 @@ export default function WorkspaceLink({
       )}
 
       {dialog === "compare" && (
-        <Dialog title="查看版本差异" onClose={() => setDialog(null)} disableClose={busy}>
+        <Dialog title="查看版本差异" onClose={() => { setDialog(null); setError(""); }} disableClose={busy}>
           <div className="form-stack">
             {error && (
               <p className="inline-alert" role="alert">
@@ -282,7 +282,7 @@ export default function WorkspaceLink({
               {comparison && !!comparison.files?.length && (
                 <p className="compare-notice">应用会覆盖或删除差异中列出的工作区文件，原内容会保存为恢复快照。</p>
               )}
-              <button type="button" className="secondary" disabled={busy} onClick={() => setDialog(null)}>关闭</button>
+              <button type="button" className="secondary" disabled={busy} onClick={() => { setDialog(null); setError(""); }}>关闭</button>
               <button type="button" disabled={busy || !comparison?.leftDigest || !comparison.files?.length} onClick={() => void apply()}>应用到工作区</button>
             </div>
           </div>

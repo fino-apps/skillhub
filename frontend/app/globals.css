@@ -166,8 +166,8 @@ summary:focus-visible {
   outline-offset: 2px;
 }
 
-/* Global button hierarchy */
-button {
+/* Global button hierarchy (zero-specificity base so component & generated styles override cleanly) */
+:where(button) {
   min-height: 36px;
   padding: 0 14px;
   border: 1px solid var(--primary-button-bg, var(--accent));
@@ -178,7 +178,7 @@ button {
   cursor: pointer;
 }
 
-button:hover:not(:disabled) {
+:where(button:hover:not(:disabled)) {
   background: var(--primary-button-hover, var(--accent-strong));
   border-color: var(--primary-button-hover, var(--accent-strong));
 }
@@ -189,7 +189,7 @@ button.secondary {
   color: var(--text);
 }
 
-button.secondary:hover:not(:disabled) {
+button.secondary:hover:where(:not(:disabled)) {
   border-color: var(--accent);
   background: var(--surface-muted);
 }
@@ -200,7 +200,7 @@ button.danger {
   color: var(--on-danger);
 }
 
-button.danger:hover:not(:disabled) {
+button.danger:hover:where(:not(:disabled)) {
   border-color: var(--danger-strong);
   background: var(--danger-strong);
 }
@@ -209,7 +209,7 @@ button.secondary.danger-text {
   color: var(--danger);
 }
 
-button.secondary.danger-text:hover:not(:disabled) {
+button.secondary.danger-text:hover:where(:not(:disabled)) {
   border-color: var(--danger);
 }
 
@@ -224,7 +224,7 @@ button.secondary.danger-text:hover:not(:disabled) {
   text-decoration: none;
 }
 
-:is(button, a).text-button:hover:not(:disabled) {
+:is(button, a).text-button:hover:where(:not(:disabled)) {
   background: transparent;
   border-color: transparent;
   text-decoration: underline;
@@ -234,15 +234,13 @@ button.secondary.danger-text:hover:not(:disabled) {
   color: var(--danger);
 }
 
-button:disabled {
+:where(button:disabled) {
   cursor: not-allowed;
   opacity: 0.58;
 }
 
-/* Global form controls (applies uniformly inside pages and portal/root dialogs) */
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-select,
-textarea {
+/* Global form controls (zero-specificity base; applies uniformly inside pages and portal/root dialogs) */
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
   width: 100%;
   min-width: 0;
   border: 1px solid var(--line);
@@ -251,21 +249,19 @@ textarea {
   color: var(--text);
 }
 
-input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
-select {
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select) {
   height: 36px;
   padding: 0 10px;
 }
 
-textarea {
+:where(textarea) {
   min-height: 88px;
   padding: 8px 10px;
   resize: vertical;
   line-height: 1.5;
 }
 
-input[type="checkbox"],
-input[type="radio"] {
+:where(input[type="checkbox"], input[type="radio"]) {
   flex: none;
   width: 16px;
   height: 16px;
@@ -274,7 +270,7 @@ input[type="radio"] {
   accent-color: var(--accent);
 }
 
-input[type="file"] {
+:where(input[type="file"]) {
   width: 100%;
   min-width: 0;
   padding: 6px 10px;

@@ -17,7 +17,7 @@ description: SkillHub 项目专属的前端实现与样式基线，叠加在 fin
 | 路由与兜底页 | `frontend/router.tsx` | 路由懒加载、中文 `RouteLoading`／`RouteError`／`NotFoundPage`（`.route-fallback`） |
 | 应用外壳与侧栏 | `frontend/app/app-layout.tsx`、`frontend/app/theme-toggle.tsx` | `.desktop-app`、`.desktop-sidebar`、`.desktop-content`、技能库／MCP／发现／工作区导航、浅/深模式切换 |
 | 语义 token 与全局控件 | `frontend/app/globals.css` | 浅／深主题 × `original`／`codex`／`goland` 配色变量；`button` / `.secondary` / `.danger` / `.danger-text` / `.text-button`；全局 `input` / `select` / `textarea` / `checkbox` / `radio` / `file`；`:focus-visible`；侧栏 `720px` 折叠 |
-| 共享布局与原语样式 | `frontend/app/ui.css` | `.page-shell`、`.page-detail-shell`、`.page-toolbar`、`.page-heading`、`.detail-heading`、`.detail-back`、`.filter-bar`、`.data-table`、`.empty-state`、`.app-dialog` / `.dialog-actions`、`.form-stack` / `.field-group` / `.field-card` / `.checkbox-row`、`.page-tabs` / `.segmented-control`、`.overlay-stack` / `.selection-bar` / `.operation-feedback`、`.compare-*`、`.code-block` / `.skill-markdown` |
+| 共享布局与原语样式 | `frontend/app/ui.css` | `.page-shell`、`.page-detail-shell`、`.page-toolbar`、`.page-heading`、`.page-detail-heading`、`.detail-back`、`.filter-bar`、`.data-table`、`.empty-state`、`.app-dialog` / `.dialog-actions`、`.form-stack` / `.field-group` / `.field-card` / `.checkbox-row`、`.page-tabs` / `.segmented-control`、`.overlay-stack` / `.selection-bar` / `.operation-feedback`、`.compare-*`、`.code-block` / `.skill-markdown` |
 | 页面局部样式 | `frontend/app/pages.css` | 设置/外观、技能库、发现、工作区、详情/版本、MCP 各节独立样式与容器断点 |
 | 共享交互原语 | `frontend/app/skill-ui.tsx`、`frontend/app/loading.tsx` | `Dialog`、`ConfirmDialog` / `useConfirm`、`Popover`、`Menu`、`SearchInput`、`CopyButton` / `useCopyFeedback`、`Tabs`、`SegmentedControl`、`OverlayStack`、`OperationFeedback`、`useSkillOperation`、`Failure`、`ExportVersionDialog`、`Loading` |
 | 全局设置与备份 | `frontend/app/settings-dialog.tsx` | 侧栏固定入口弹窗、外观配色预览、GitHub 更新设置、应用备份导出与恢复 |
@@ -31,7 +31,7 @@ description: SkillHub 项目专属的前端实现与样式基线，叠加在 fin
     - `@container app-content`（声明于 `.desktop-content`）：列表、工具栏与表单重排（`808px` / `648px` / `600px` / `560px` / `520px`）。
     - `@container detail-shell`（声明于 `.page-detail-shell`）：详情与 MCP 双栏切单栏（`1000px`）及窄窗正文/工具栏微调（`560px` / `520px`）。
     - `@container version-list`（声明于 `.version-table`）：版本行与 MCP 服务行紧凑重排（`520px` / `480px`）。
-  - 列表页用 `.page-shell`（占满可用宽度，页头 `.page-heading` `22px`）；详情与 MCP 配置页用 `.page-detail-shell`（`max-width: 1120px`，页头 `.detail-heading` `28px`）。控件统一 `36px` 高、`6px` 圆角；图标统一 `lucide-react`（`strokeWidth={1.7}`）。
+  - 列表页用 `.page-shell`（占满可用宽度，页头 `.page-heading` `22px`）；详情与 MCP 配置页用 `.page-detail-shell`（`max-width: 1120px`，页头 `.page-detail-heading` `28px`）。控件统一 `36px` 高、`6px` 圆角；图标统一 `lucide-react`（`strokeWidth={1.7}`）。
 - **主题、按钮层级与表单作用域。**
   - 颜色与阴影全部走 `globals.css` 语义变量（`--background`、`--surface`、`--surface-muted`、`--surface-recessed`、`--sidebar-*`、`--line`、`--text`、`--muted`、`--accent`、`--accent-strong`、`--on-accent`、`--primary-button-*`（GoLand 专用覆写）、`--danger`、`--danger-strong`、`--on-danger`、`--ok`、`--shadow-overlay`、`--shadow-dialog`、`--backdrop`）。
   - 默认 `button` 为实心主按钮（同一工具栏保留唯一主操作），次要按钮用 `.secondary` 或 `.text-button`，危险主确认用 `.danger`，次要/菜单危险项用 `.danger-text`，低频操作进 `Menu`。

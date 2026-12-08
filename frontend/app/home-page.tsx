@@ -135,7 +135,7 @@ function LibraryToolbar({
           <LibraryFilter name="分类" options={categoryOptions} selected={categories} onChange={(values) => setSelection("category", values, categoryOptions)} />
           <LibraryFilter name="标签" options={tagOptions} selected={tags} onChange={(values) => setSelection("tag", values, tagOptions)} />
         </div>
-        <div className="filter-status">
+        <div className="filter-bar-status">
           {status}
           <button type="button" className="text-button" disabled={!params.size} onClick={() => onChange(new URLSearchParams())}>清除筛选</button>
         </div>

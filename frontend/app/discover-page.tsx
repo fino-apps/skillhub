@@ -99,7 +99,7 @@ export default function DiscoverPage() {
             {discoveryBoards.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
           </select>
         </label>
-        <div className="filter-status" role="status">
+        <div className="filter-bar-status" role="status">
           <span className="result-count">{searchState === "ready" && `共 ${results.length} 项`}</span>
         </div>
         <div className="discover-recommendations" aria-label="推荐仓库">

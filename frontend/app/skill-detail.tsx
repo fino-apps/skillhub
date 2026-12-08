@@ -167,7 +167,7 @@ function Detail({ skillId }: { skillId: string }) {
     || showVersionSource || view?.upstreamCommit || view?.commitSha || skill?.category || skill?.tags?.length || skill?.importKind || skill?.notes || view?.createTime;
 
   const skillInfo = skill && (
-    <aside className={`detail-sidebar${hasAdditionalFacts ? "" : " is-primary-only"}`} aria-label="技能信息">
+    <aside className={`page-detail-sidebar${hasAdditionalFacts ? "" : " is-primary-only"}`} aria-label="技能信息">
       <h2>技能信息</h2>
       <dl className="detail-facts">
         {view && (
@@ -240,7 +240,7 @@ function Detail({ skillId }: { skillId: string }) {
       {!skill && !error && <p role="status" className="empty-state"><Loading>读取中…</Loading></p>}
       {skill && (
         <>
-          <div className="detail-heading">
+          <div className="page-detail-heading">
             <div className="detail-identity">
               <h1>{skill.name}</h1>
               {purpose ? <p className="detail-purpose">{purpose}</p> : description && <SkillDescription key={description} description={description} />}

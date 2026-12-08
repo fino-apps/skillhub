@@ -42,7 +42,7 @@ export default function LibraryBackup({
   appBackup = false,
   onBusyChange,
 }: {
-  onImported: (result: BackupResult) => void;
+  onImported: (result: BackupResult) => void | Promise<void>;
   prepareFile?: (file: File) => Promise<File>;
   appBackup?: boolean;
   onBusyChange?: (busy: boolean) => void;
@@ -185,7 +185,7 @@ export default function LibraryBackup({
           return [{ skillId: item.skill.id, ...selection(item) }];
         });
         void operation.run("import", async () => {
-          onImported(await commitLibraryImport<BackupResult>({ uploadId: preview.uploadId, choices: decisions }));
+          await onImported(await commitLibraryImport<BackupResult>({ uploadId: preview.uploadId, choices: decisions }));
         });
       }}
     >

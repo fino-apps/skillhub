@@ -35,7 +35,7 @@ function FileTree({ tree, selected, onSelect, prefix = "" }: { tree: Tree; selec
     <ul className="skill-file-tree">
       {tree.files.map((path) => (
         <li key={path}>
-          <button type="button" className="text-button" aria-pressed={selected === path} title={path} onClick={() => onSelect(path)}>
+          <button type="button" aria-pressed={selected === path} title={path} onClick={() => onSelect(path)}>
             <FileText size={15} strokeWidth={1.7} aria-hidden="true" />
             <span>{path.split("/").at(-1)}</span>
           </button>
