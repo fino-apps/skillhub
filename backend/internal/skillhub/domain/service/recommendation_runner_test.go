@@ -231,3 +231,17 @@ func TestLimitedBufferConcurrentWrites(t *testing.T) {
 		t.Fatalf("unexpected captured length: %d", len(out))
 	}
 }
+
+func TestBuildRecommendationPromptCustomGuidance(t *testing.T) {
+	prompt := BuildRecommendationPrompt("/tmp/demo")
+	for _, want := range []string{
+		"/tmp/demo",
+		"customProposals 留空",
+		"AGENTS.md",
+		"不要重复推荐项目已有的技能",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Fatalf("expected prompt to contain %q, got:\n%s", want, prompt)
+		}
+	}
+}

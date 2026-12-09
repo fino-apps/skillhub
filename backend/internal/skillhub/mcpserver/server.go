@@ -86,7 +86,7 @@ type submitRecommendationInput struct {
 	Summary         string                                 `json:"summary,omitempty" jsonschema:"Short summary of the recommendation plan"`
 	LocalSkills     []service.LocalSkillRecommendation     `json:"localSkills,omitempty" jsonschema:"Recommended skills from the local SkillHub library"`
 	DiscoverySkills []service.DiscoverySkillRecommendation `json:"discoverySkills,omitempty" jsonschema:"Recommended skills found via search_discovery_skills on skills.sh"`
-	CustomProposals []service.CustomSkillProposal          `json:"customProposals,omitempty" jsonschema:"Proposals for new project-specific custom skills"`
+	CustomProposals []service.CustomSkillProposal          `json:"customProposals,omitempty" jsonschema:"Optional proposals for new project-specific custom skills. Leave empty if existing or general skills already cover the project or if the rules belong in AGENTS.md; do not duplicate skills already present in the project."`
 }
 
 type skillView struct {

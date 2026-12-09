@@ -1130,17 +1130,34 @@ export default function RecommendationsPage() {
                 )}
               </div>
 
-              {tabVisibleCount === 0 ? (
-                <div className="empty-state">
-                  <strong>{tabDismissedCount > 0 ? "推荐项均已忽略" : "暂无待处理的推荐"}</strong>
-                  <p>{tabDismissedCount > 0 ? "可恢复已忽略的推荐，或重新分析项目。" : "可重新分析项目获取新的推荐。"}</p>
-                  {!showDismissed && tabDismissedCount > 0 && (
-                    <button type="button" className="text-button" onClick={() => setShowDismissed(true)}>
-                      查看已忽略的 {tabDismissedCount} 项
-                    </button>
-                  )}
-                </div>
-              ) : (
+              {tabVisibleCount === 0 ? (() => {
+                let emptyTitle = "暂无待处理的推荐";
+                let emptyBody = "可重新分析项目获取新的推荐。";
+                if (tabDismissedCount > 0) {
+                  emptyTitle = "推荐项均已忽略";
+                  emptyBody = "可恢复已忽略的推荐，或重新分析项目。";
+                } else if (sectionTab === "custom") {
+                  emptyTitle = "当前项目暂不需要专属定制技能";
+                  emptyBody = "现有通用技能与项目配置已足够覆盖，或暂未发现需独立沉淀的专属流程。";
+                } else if (sectionTab === "local") {
+                  emptyTitle = "暂无匹配的本地技能推荐";
+                  emptyBody = "本地技能库中暂无需要补充的匹配项，可查看发现推荐或重新分析项目。";
+                } else if (sectionTab === "discovery") {
+                  emptyTitle = "暂无外部发现推荐";
+                  emptyBody = "本地技能已基本覆盖需求，或暂未检索到需要补充的外部技能。";
+                }
+                return (
+                  <div className="empty-state">
+                    <strong>{emptyTitle}</strong>
+                    <p>{emptyBody}</p>
+                    {!showDismissed && tabDismissedCount > 0 && (
+                      <button type="button" className="text-button" onClick={() => setShowDismissed(true)}>
+                        查看已忽略的 {tabDismissedCount} 项
+                      </button>
+                    )}
+                  </div>
+                );
+              })() : (
                 <>
                 {selectableUninstalledIds.length > 0 && (
                   <label className="workspace-mobile-select-all recommendation-mobile-select-all">{selectAllBox} 全选未安装</label>
