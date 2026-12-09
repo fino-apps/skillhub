@@ -78,18 +78,48 @@ type discoverySearchInput struct {
 	Limit int    `json:"limit,omitempty" jsonschema:"Maximum number of results, between 1 and 20"`
 }
 
-type submitRecommendationInput struct {
-	ProjectPath     string                                 `json:"projectPath" jsonschema:"Absolute path to the target project directory"`
-	ProjectName     string                                 `json:"projectName,omitempty" jsonschema:"Display name for the project"`
-	SourceClient    string                                 `json:"sourceClient,omitempty" jsonschema:"Client name such as codex, claude, gemini or antigravity"`
-	ProjectTags     []string                               `json:"projectTags,omitempty" jsonschema:"Detected technology stack or domain tags"`
-	Summary         string                                 `json:"summary,omitempty" jsonschema:"Short summary of the recommendation plan"`
-	LocalSkills     []service.LocalSkillRecommendation     `json:"localSkills,omitempty" jsonschema:"Recommended skills from the local SkillHub library"`
-	DiscoverySkills []service.DiscoverySkillRecommendation `json:"discoverySkills,omitempty" jsonschema:"Recommended skills found via search_discovery_skills on skills.sh"`
-	CustomProposals []service.CustomSkillProposal          `json:"customProposals,omitempty" jsonschema:"Optional proposals for new project-specific custom skills. Leave empty if existing or general skills already cover the project or if the rules belong in AGENTS.md; do not duplicate skills already present in the project."`
+const maxSummaryDescriptionRunes = 120
+
+type localSkillRecommendationInput struct {
+	SkillID  string `json:"skillId" jsonschema:"Skill ID from search_skills"`
+	Priority string `json:"priority" jsonschema:"Priority level: high, medium, or low"`
+	Reason   string `json:"reason" jsonschema:"Why this skill fits the project"`
 }
 
-type skillView struct {
+type discoverySkillRecommendationInput struct {
+	ExternalID string `json:"externalId" jsonschema:"Skill id returned by search_discovery_skills"`
+	Name       string `json:"name" jsonschema:"Skill name"`
+	Source     string `json:"source" jsonschema:"Skill source repository or owner"`
+	Reason     string `json:"reason" jsonschema:"Why this external skill fits the project"`
+}
+
+type customSkillProposalInput struct {
+	SuggestedName string   `json:"suggestedName" jsonschema:"Suggested skill directory name"`
+	Purpose       string   `json:"purpose" jsonschema:"What the custom skill does and when it triggers"`
+	KeyRules      []string `json:"keyRules,omitempty" jsonschema:"Core rules or steps to include"`
+	Reason        string   `json:"reason" jsonschema:"Why existing or general skills do not cover this"`
+}
+
+type submitRecommendationInput struct {
+	ProjectPath     string                              `json:"projectPath" jsonschema:"Absolute path to the target project directory"`
+	ProjectName     string                              `json:"projectName,omitempty" jsonschema:"Display name for the project"`
+	SourceClient    string                              `json:"sourceClient,omitempty" jsonschema:"Client name such as codex, claude, gemini or antigravity"`
+	ProjectTags     []string                            `json:"projectTags,omitempty" jsonschema:"Detected technology stack or domain tags"`
+	Summary         string                              `json:"summary,omitempty" jsonschema:"Short summary of the recommendation plan"`
+	LocalSkills     []localSkillRecommendationInput     `json:"localSkills,omitempty" jsonschema:"Recommended skills from the local SkillHub library"`
+	DiscoverySkills []discoverySkillRecommendationInput `json:"discoverySkills,omitempty" jsonschema:"Recommended skills found via search_discovery_skills on skills.sh"`
+	CustomProposals []customSkillProposalInput          `json:"customProposals,omitempty" jsonschema:"Optional proposals for new project-specific custom skills. Leave empty if existing or general skills already cover the project or if the rules belong in AGENTS.md; do not duplicate skills already present in the project."`
+}
+
+type skillSummary struct {
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Purpose  string   `json:"purpose,omitempty"`
+	Category string   `json:"category,omitempty"`
+	Tags     []string `json:"tags,omitempty"`
+}
+
+type skillDetail struct {
 	ID               string   `json:"id"`
 	Name             string   `json:"name"`
 	Description      string   `json:"description,omitempty"`
@@ -100,8 +130,74 @@ type skillView struct {
 	Revision         string   `json:"revision,omitempty"`
 }
 
-func viewSkill(skill *pb.SkillView) skillView {
-	view := skillView{
+func summarizeDescription(raw string) string {
+	collapsed := strings.Join(strings.Fields(raw), " ")
+	runes := []rune(collapsed)
+	if len(runes) <= maxSummaryDescriptionRunes {
+		return collapsed
+	}
+	return string(runes[:maxSummaryDescriptionRunes]) + "…"
+}
+
+func viewSkillSummary(skill *pb.SkillView) skillSummary {
+	purpose := strings.TrimSpace(skill.GetPurpose())
+	if purpose == "" {
+		purpose = summarizeDescription(skill.GetDescription())
+	}
+
+	return skillSummary{
+		ID:       skill.GetId(),
+		Name:     skill.GetName(),
+		Purpose:  purpose,
+		Category: skill.GetCategory(),
+		Tags:     skill.GetTags(),
+	}
+}
+
+func toProjectRecommendationInput(in submitRecommendationInput) service.ProjectRecommendationInput {
+	localSkills := make([]service.LocalSkillRecommendation, 0, len(in.LocalSkills))
+	for _, item := range in.LocalSkills {
+		localSkills = append(localSkills, service.LocalSkillRecommendation{
+			SkillID:  item.SkillID,
+			Priority: item.Priority,
+			Reason:   item.Reason,
+		})
+	}
+
+	discoverySkills := make([]service.DiscoverySkillRecommendation, 0, len(in.DiscoverySkills))
+	for _, item := range in.DiscoverySkills {
+		discoverySkills = append(discoverySkills, service.DiscoverySkillRecommendation{
+			ExternalID: item.ExternalID,
+			Name:       item.Name,
+			Source:     item.Source,
+			Reason:     item.Reason,
+		})
+	}
+
+	customProposals := make([]service.CustomSkillProposal, 0, len(in.CustomProposals))
+	for _, item := range in.CustomProposals {
+		customProposals = append(customProposals, service.CustomSkillProposal{
+			SuggestedName: item.SuggestedName,
+			Purpose:       item.Purpose,
+			KeyRules:      item.KeyRules,
+			Reason:        item.Reason,
+		})
+	}
+
+	return service.ProjectRecommendationInput{
+		ProjectPath:     in.ProjectPath,
+		ProjectName:     in.ProjectName,
+		SourceClient:    in.SourceClient,
+		ProjectTags:     in.ProjectTags,
+		Summary:         in.Summary,
+		LocalSkills:     localSkills,
+		DiscoverySkills: discoverySkills,
+		CustomProposals: customProposals,
+	}
+}
+
+func viewSkillDetail(skill *pb.SkillView) skillDetail {
+	detail := skillDetail{
 		ID:          skill.GetId(),
 		Name:        skill.GetName(),
 		Description: skill.GetDescription(),
@@ -111,9 +207,9 @@ func viewSkill(skill *pb.SkillView) skillView {
 		Revision:    skill.GetRevision(),
 	}
 	if skill.GetDefaultVersion() != nil {
-		view.DefaultVersionID = skill.GetDefaultVersion().GetId()
+		detail.DefaultVersionID = skill.GetDefaultVersion().GetId()
 	}
-	return view
+	return detail
 }
 
 func result(value any, err error) (*mcp.CallToolResult, any, error) {
@@ -155,7 +251,7 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 		}
 	}
 
-	mcp.AddTool(server, tool("search_skills", "Search the SkillHub library. Leave keyword, categories and tags empty to browse all skills with pagination."), func(ctx context.Context, _ *mcp.CallToolRequest, in searchInput) (*mcp.CallToolResult, any, error) {
+	mcp.AddTool(server, tool("search_skills", "Search the SkillHub library and return compact skill summaries (use get_skill for full description and version details). Leave keyword, categories and tags empty to browse all skills with pagination."), func(ctx context.Context, _ *mcp.CallToolRequest, in searchInput) (*mcp.CallToolResult, any, error) {
 		if len(in.Keyword) > 240 || !validPage(in.PageSize, in.PageToken) || len(in.Categories) > 100 || len(in.Tags) > 100 {
 			return result(nil, errors.New("invalid input"))
 		}
@@ -171,10 +267,10 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 			return result(nil, err)
 		}
 
-		skills := make([]skillView, 0, len(response.GetSkills()))
+		skills := make([]skillSummary, 0, len(response.GetSkills()))
 		for _, skill := range response.GetSkills() {
 			if skill != nil {
-				skills = append(skills, viewSkill(skill))
+				skills = append(skills, viewSkillSummary(skill))
 			}
 		}
 
@@ -198,7 +294,7 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 			return result(nil, errors.New("not found"))
 		}
 
-		return result(viewSkill(response.GetSkill()), nil)
+		return result(viewSkillDetail(response.GetSkill()), nil)
 	})
 
 	mcp.AddTool(server, tool("list_skill_versions", "List saved versions of a skill."), func(ctx context.Context, _ *mcp.CallToolRequest, in versionsInput) (*mcp.CallToolResult, any, error) {
@@ -342,18 +438,9 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 	if recommendations != nil {
 		mcp.AddTool(server, &mcp.Tool{
 			Name:        "submit_project_recommendations",
-			Description: "Submit a draft skill recommendation plan for a project so the user can review and install skills in SkillHub. Does not modify project files or library metadata.",
+			Description: "Submit a draft skill recommendation plan for a project so the user can review and install skills in SkillHub. Does not modify project files or library metadata. Re-submitting for the same projectPath updates the existing draft; invalid skillIds are ignored and returned in invalidSkillIds.",
 		}, func(ctx context.Context, _ *mcp.CallToolRequest, in submitRecommendationInput) (*mcp.CallToolResult, any, error) {
-			res, err := recommendations.Submit(ctx, service.ProjectRecommendationInput{
-				ProjectPath:     in.ProjectPath,
-				ProjectName:     in.ProjectName,
-				SourceClient:    in.SourceClient,
-				ProjectTags:     in.ProjectTags,
-				Summary:         in.Summary,
-				LocalSkills:     in.LocalSkills,
-				DiscoverySkills: in.DiscoverySkills,
-				CustomProposals: in.CustomProposals,
-			})
+			res, err := recommendations.Submit(ctx, toProjectRecommendationInput(in))
 			if err != nil {
 				if errors.Is(err, service.ErrInvalid) {
 					return nil, nil, err

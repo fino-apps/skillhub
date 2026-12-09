@@ -76,7 +76,7 @@ func TestRuntimeLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	tools, err := client.ListTools(context.Background(), nil)
 	require.NoError(t, err)
-	require.Len(t, tools.Tools, 5)
+	require.Len(t, tools.Tools, 6)
 	result, err := client.CallTool(context.Background(), &mcp.CallToolParams{Name: "search_skills", Arguments: map[string]any{"keyword": "example"}})
 	require.NoError(t, err)
 	require.False(t, result.IsError)

@@ -9,6 +9,7 @@ const source = ts.transpileModule(
 ).outputText;
 const {
   buildCustomSkillPrompt,
+  buildRecommendationPrompt,
   compactProjectPath,
   projectSkillDirectories,
   projectSkillsSubdir,
@@ -46,6 +47,13 @@ test("projectSkillDirectories deduplicates extra and standard skill directories"
 test("compactProjectPath keeps short paths and compacts deep paths", () => {
   assert.equal(compactProjectPath("/a/b/c"), "/a/b/c");
   assert.equal(compactProjectPath("/Users/alice/work/team/skillhub"), "…/work/team/skillhub");
+});
+
+test("buildRecommendationPrompt guides targeted search and skipping installed skills", () => {
+  const prompt = buildRecommendationPrompt("/repo/demo");
+  assert.match(prompt, /\/repo\/demo/);
+  assert.match(prompt, /search_skills/);
+  assert.match(prompt, /跳过项目现有技能目录中已安装的技能/);
 });
 
 test("buildCustomSkillPrompt honors custom skills subdir", () => {
