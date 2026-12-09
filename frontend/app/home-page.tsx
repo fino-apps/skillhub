@@ -566,7 +566,9 @@ export default function HomePage() {
               const tagsExpanded = !!expandedTags[skill.id];
               const visibleTags = tagsExpanded ? skillTags : skillTags.slice(0, MAX_VISIBLE_TAGS);
               const hiddenTags = tagsExpanded ? [] : skillTags.slice(MAX_VISIBLE_TAGS);
-              const purpose = skill.purpose?.trim() || skill.description;
+              const curatedPurpose = skill.purpose?.trim() ?? "";
+              const purpose = curatedPurpose || skill.description?.trim() || "";
+              const isFallbackPurpose = !curatedPurpose && Boolean(purpose);
               const update = githubUpdates[skill.id];
               const isSelected = selected.includes(skill.id);
               const selectionDisabled = selected.length >= MAX_BATCH_SELECT && !isSelected;
@@ -599,7 +601,11 @@ export default function HomePage() {
                       </Link>
                       {skill.repositoryUrl && <SkillUpdateBadge skillId={skill.id} library={library} update={update} />}
                     </div>
-                    {purpose && <span className="entry-summary" title={purpose}>{purpose}</span>}
+                    {purpose && (
+                      <span className="entry-summary" data-fallback={isFallbackPurpose || undefined} title={purpose}>
+                        {purpose}
+                      </span>
+                    )}
                     <div className="mobile-meta">
                       <span className="mobile-meta-source">
                         {url ? <a href={url} target="_blank" rel="noreferrer">{source}</a> : source}

@@ -413,11 +413,17 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin-block: -3px;
   white-space: nowrap;
 }
 
 .row-controls > button.text-button {
   min-height: 24px;
+}
+
+.row-controls .popover-menu > summary {
+  min-width: 28px;
+  min-height: 28px;
 }
 
 .row-substatus:empty {

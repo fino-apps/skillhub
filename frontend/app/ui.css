@@ -579,9 +579,15 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+  margin-top: 2px;
   color: var(--muted);
+  font-size: 13px;
   line-height: 1.45;
   overflow-wrap: anywhere;
+}
+
+.entry-summary[data-fallback] {
+  opacity: 0.78;
 }
 
 /* Status, empty states, alerts & hints */
