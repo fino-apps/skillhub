@@ -3308,6 +3308,16 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   min-width: 220px;
 }
 
+.recommendation-prompt-preview {
+  margin: 0;
+  padding: 12px 14px;
+  max-height: 220px;
+  overflow: auto;
+  font: 12px / 1.6 var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 @container app-content (max-width: 648px) {
   .project-switcher {
     flex-basis: 100%;

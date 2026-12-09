@@ -7,7 +7,6 @@ import { canPickDirectory, localCandidate, message, pickDirectory, type Candidat
 import { Loading } from "./loading";
 import { buildRecommendationPrompt, normalizeProjectPath, workspaceProjectRoot } from "./recommendation-prompt";
 import { CopyButton, Dialog, Failure, Menu, OperationFeedback, OverlayStack, SearchInput, useConfirm } from "./skill-ui";
-import { formatAgentLabel, useRecommendationRunner } from "./use-recommendation-runner";
 import { ProjectIcon, projectIconColors, projectIcons } from "./workspace-icons";
 import WorkspaceImport from "./workspace-import";
 import { WorkspaceAdd, WorkspaceBatchUpdate, WorkspaceSkillActions, WorkspaceTrash, type WorkspaceLinkStatus } from "./workspace-manage";
@@ -341,28 +340,6 @@ export default function WorkspacePage() {
     };
   }, [selectedProjectRoot, loadProjectRecommendation]);
 
-  const runner = useRecommendationRunner((completedTask) => {
-    if (normalizeProjectPath(completedTask.projectPath) === selectedProjectRoot) {
-      void loadProjectRecommendation(selectedProjectRoot);
-      setNoticePersistent(false);
-      setNotice(`已完成「${selected.name}」的 AI 技能推荐分析。`);
-    }
-  });
-  const activeTask = runner.taskFor(selectedProjectRoot);
-  const taskRunning = activeTask?.status === "running";
-
-  async function runAutoRecommend() {
-    if (!selectedProjectRoot) return;
-    setFeedback("");
-    try {
-      await runner.start(selectedProjectRoot);
-      setNoticePersistent(false);
-      setNotice(`已启动 ${formatAgentLabel(runner.selectedAgent, runner.availableAgents)} 分析项目，完成后将自动更新。`);
-    } catch (err) {
-      setFeedback(message(err));
-    }
-  }
-
   async function chooseDirectory() {
     if (!editing) return;
     setFeedback("");
@@ -469,37 +446,10 @@ export default function WorkspacePage() {
     />
   ) : null;
 
-  const recommendationStatus = selected.scope === "project" && selectedProjectRoot && (taskRunning || activeTask?.status === "failed") ? (
-    taskRunning ? (
-      <div className="recommendation-toast" role="status">
-        <Loading>正在使用 {formatAgentLabel(activeTask.agent, runner.availableAgents)} 分析项目，可离开此页…</Loading>
-        <button type="button" className="text-button" onClick={() => void runner.cancel(selectedProjectRoot)}>取消</button>
-      </div>
-    ) : (
-      <div className="recommendation-toast is-error" role="alert">
-        <span>AI 分析失败：{activeTask?.error || "请稍后重试"}</span>
-        {runner.canAutoRun && (
-          <button type="button" className="text-button" onClick={() => void runAutoRecommend()}>重试</button>
-        )}
-        <button type="button" className="text-button" onClick={() => setPromptOpen(true)}>手动指令</button>
-      </div>
-    )
-  ) : null;
-  const overlays = noticeOverlay || recommendationStatus ? <>{recommendationStatus}{noticeOverlay}</> : null;
-
-  const emptyHint = selected.scope === "project" && selectedProjectRoot && !taskRunning && !projectRecommendation ? (
+  const emptyHint = selected.scope === "project" && selectedProjectRoot && !projectRecommendation ? (
     <div className="action-row">
-      {runner.canAutoRun ? (
-        <button type="button" onClick={() => void runAutoRecommend()}>
-          <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
-          一键 AI 推荐技能
-        </button>
-      ) : (
-        <>
-          {mcpSupported && !mcpRunning && <Link to="/mcp">启用 MCP</Link>}
-          <CopyButton value={buildRecommendationPrompt(selectedProjectRoot)} label="复制推荐指令" />
-        </>
-      )}
+      {mcpSupported && !mcpRunning && <Link to="/mcp">启用 MCP</Link>}
+      <CopyButton value={buildRecommendationPrompt(selectedProjectRoot)} label="复制 AI 推荐指令" variant="primary" withIcon />
     </div>
   ) : null;
 
@@ -537,23 +487,18 @@ export default function WorkspacePage() {
                 <button
                   type="button"
                   className="secondary"
-                  disabled={taskRunning}
                   onClick={() => {
                     if (projectRecommendation) {
                       navigate(`/discover/recommendations?id=${encodeURIComponent(projectRecommendation.id)}`);
-                    } else if (runner.canAutoRun) {
-                      void runAutoRecommend();
                     } else {
                       setPromptOpen(true);
                     }
                   }}
                 >
                   <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
-                  {taskRunning
-                    ? <Loading>AI 分析中…</Loading>
-                    : projectRecommendation && projectRecommendation.pendingCount > 0
-                      ? `AI 推荐 (${projectRecommendation.pendingCount})`
-                      : "AI 推荐"}
+                  {projectRecommendation && projectRecommendation.pendingCount > 0
+                    ? `AI 推荐 (${projectRecommendation.pendingCount})`
+                    : "AI 推荐"}
                 </button>
               )}
               <button
@@ -566,11 +511,8 @@ export default function WorkspacePage() {
               </button>
               <Menu label="更多">
                 <button type="button" disabled={!selectedPath} onClick={() => setTrashOpen(true)}>回收站</button>
-                {selected.scope === "project" && selectedProjectRoot && projectRecommendation && runner.canAutoRun && (
-                  <button type="button" disabled={taskRunning} onClick={() => void runAutoRecommend()}>重新 AI 分析</button>
-                )}
                 {selected.scope === "project" && selectedProjectRoot && (
-                  <button type="button" onClick={() => setPromptOpen(true)}>手动推荐指令</button>
+                  <button type="button" onClick={() => setPromptOpen(true)}>生成推荐指令</button>
                 )}
                 {!builtIn && (
                   <button type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>
@@ -591,12 +533,12 @@ export default function WorkspacePage() {
 
           {showDefaultList && defaultResult && (
             <div className="workspace-results">
-              <SkillList key={selected.id} skills={defaultResult.skills ?? []} root={defaultResult.path} workspace={selected} revision={userRevision} noticeOverlay={overlays} emptyHint={emptyHint} onChanged={scan} onRemoved={removed} />
+              <SkillList key={selected.id} skills={defaultResult.skills ?? []} root={defaultResult.path} workspace={selected} revision={userRevision} noticeOverlay={noticeOverlay} emptyHint={emptyHint} onChanged={scan} onRemoved={removed} />
             </div>
           )}
           {showProjectList && result ? (
             <div className="workspace-results">
-              <SkillList key={selected.id} skills={result.skills} root={result.path} workspace={selected} scannedAt={result.time} revision={projectRevision} noticeOverlay={overlays} emptyHint={emptyHint} onChanged={scan} onRemoved={removed} />
+              <SkillList key={selected.id} skills={result.skills} root={result.path} workspace={selected} scannedAt={result.time} revision={projectRevision} noticeOverlay={noticeOverlay} emptyHint={emptyHint} onChanged={scan} onRemoved={removed} />
             </div>
           ) : !defaultWorkspace && !feedback && (
             <div className="empty-state">
@@ -607,14 +549,14 @@ export default function WorkspacePage() {
         </section>
       </div>
 
-      {!showDefaultList && !showProjectList && overlays && <OverlayStack>{overlays}</OverlayStack>}
+      {!showDefaultList && !showProjectList && noticeOverlay && <OverlayStack>{noticeOverlay}</OverlayStack>}
       {adding && <WorkspaceAdd root={selectedPath} initialSkillId={initialSkillId} onClose={() => setAdding(false)} onChanged={scan} />}
       {trashOpen && <WorkspaceTrash root={selectedPath} onClose={() => setTrashOpen(false)} onChanged={() => { setUndo(null); scan(); }} />}
       {promptOpen && selectedProjectRoot && (
         <Dialog title={`为「${selected.name}」生成 AI 推荐指令`} compact onClose={() => setPromptOpen(false)}>
           <div className="form-stack">
             <p className="hint">复制下方指令到已接入 SkillHub MCP 的 AI Agent（Codex / Claude Code / Gemini CLI / Antigravity），分析完成后切回此页将自动检测并提示，也可前往「发现 → 项目推荐」统一审阅。{mcpSupported && !mcpRunning && <> 本机 MCP 尚未启动，<Link to="/mcp" onClick={() => setPromptOpen(false)}>前往启用</Link>。</>}</p>
-            <pre className="code-block">{buildRecommendationPrompt(selectedProjectRoot)}</pre>
+            <pre className="code-block recommendation-prompt-preview">{buildRecommendationPrompt(selectedProjectRoot)}</pre>
             <div className="dialog-actions">
               <button
                 type="button"
@@ -627,7 +569,7 @@ export default function WorkspacePage() {
                 前往项目推荐页
               </button>
               <button type="button" className="secondary" onClick={() => setPromptOpen(false)}>关闭</button>
-              <CopyButton value={buildRecommendationPrompt(selectedProjectRoot)} label="复制推荐指令" variant="primary" />
+              <CopyButton value={buildRecommendationPrompt(selectedProjectRoot)} label="复制推荐指令" variant="primary" withIcon />
             </div>
           </div>
         </Dialog>

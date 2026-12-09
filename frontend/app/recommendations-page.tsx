@@ -1,4 +1,4 @@
-import { FolderPlus, Sparkles, X } from "lucide-react";
+import { FolderPlus, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import {
@@ -27,7 +27,6 @@ import {
   type CustomSkillProposal,
 } from "./recommendation-prompt";
 import { CopyButton, Dialog, Failure, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, Tabs, useConfirm } from "./skill-ui";
-import { formatAgentLabel, useRecommendationRunner } from "./use-recommendation-runner";
 import type { WorkspaceContext } from "./workspace-state";
 
 type RecommendationSummary = {
@@ -86,7 +85,6 @@ type SectionTab = "all" | "local" | "discovery" | "custom";
 
 const EMPTY_INSTALLED: InstalledDiscoveryIndex = { repos: new Set(), skills: new Map() };
 const PRIORITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
-const FAILURE_STORAGE_KEY = "skillhub-recommendation-dismissed-failure";
 const INSTALL_DIR_PRESETS = [".agents/skills", ".claude/skills", ".codex/skills"] as const;
 
 function parseSectionTab(raw: string | null): SectionTab {
@@ -150,21 +148,6 @@ export default function RecommendationsPage() {
   const [busyAction, setBusyAction] = useState(false);
   const [showDismissed, setShowDismissed] = useState(false);
   const [projectQuery, setProjectQuery] = useState("");
-  const [dismissedFailure, setDismissedFailureState] = useState(() => {
-    try {
-      return localStorage.getItem(FAILURE_STORAGE_KEY) || "";
-    } catch {
-      return "";
-    }
-  });
-  const setDismissedFailure = useCallback((key: string) => {
-    setDismissedFailureState(key);
-    try {
-      localStorage.setItem(FAILURE_STORAGE_KEY, key);
-    } catch {
-      // Ignore storage failures.
-    }
-  }, []);
 
   const [promptDialogOpen, setPromptDialogOpen] = useState(false);
   const [promptPath, setPromptPath] = useState(() => requestedProject || workspaceProjectRoot(projectWorkspaces[0]?.path || ""));
@@ -185,24 +168,6 @@ export default function RecommendationsPage() {
 
   const initializedSelectionFor = useRef("");
   const { confirm, dialog: confirmDialog } = useConfirm();
-
-  const loadListRef = useRef<(silent?: boolean) => Promise<void>>(async () => {});
-  const loadDetailRef = useRef<(id: string, silent?: boolean) => Promise<void>>(async () => {});
-
-  const runner = useRecommendationRunner((completedTask) => {
-    void loadListRef.current(true);
-    if (completedTask.recommendationId) {
-      setSelectedId(completedTask.recommendationId);
-      void loadDetailRef.current(completedTask.recommendationId, true);
-      setParams((previous) => {
-        const updated = new URLSearchParams(previous);
-        updated.set("id", completedTask.recommendationId!);
-        updated.delete("project");
-        return updated;
-      }, { replace: true });
-    }
-    setNotice(`已完成 ${compactProjectPath(completedTask.projectPath)} 的 AI 推荐分析。`);
-  });
 
   useEffect(() => {
     if (!notice || error || lastInstalledTarget) return;
@@ -264,11 +229,6 @@ export default function RecommendationsPage() {
       if (!silent) setLoadingDetail(false);
     }
   }, []);
-
-  useEffect(() => {
-    loadListRef.current = loadList;
-    loadDetailRef.current = loadDetail;
-  }, [loadList, loadDetail]);
 
   useEffect(() => {
     void loadList(false);
@@ -656,36 +616,6 @@ export default function RecommendationsPage() {
     setPromptDialogOpen(true);
   }
 
-  async function startAnalysis(projectPath: string, closeDialog = false) {
-    const normalized = normalizeProjectPath(projectPath);
-    if (!normalized) return;
-    setError("");
-    try {
-      await runner.start(normalized);
-      if (closeDialog) setPromptDialogOpen(false);
-      setLastInstalledTarget(null);
-      setNotice(`已启动 ${formatAgentLabel(runner.selectedAgent, runner.availableAgents)} 分析项目，完成后将自动展示。`);
-    } catch (err) {
-      setError(message(err));
-    }
-  }
-
-  const runningTasks = useMemo(
-    () => runner.tasks.filter((task) => task.status === "running"),
-    [runner.tasks],
-  );
-  const currentProjectTask = runner.taskFor(detail?.projectPath);
-  const currentProjectRunning = currentProjectTask?.status === "running";
-  const failureKey = currentProjectTask?.status === "failed"
-    ? `${currentProjectTask.projectPath}:${currentProjectTask.finishedAt || currentProjectTask.startedAt || ""}`
-    : "";
-  const failureIsStale = Boolean(
-    detail?.updateTime
-    && currentProjectTask?.finishedAt
-    && new Date(currentProjectTask.finishedAt).getTime() < new Date(detail.updateTime).getTime(),
-  );
-  const showFailure = Boolean(failureKey && failureKey !== dismissedFailure && !failureIsStale);
-
   const promptText = useMemo(() => buildRecommendationPrompt(promptPath), [promptPath]);
   const activeSkillsSubdir = useMemo(() => projectSkillsSubdir(matchedWorkspace?.path), [matchedWorkspace?.path]);
 
@@ -702,12 +632,7 @@ export default function RecommendationsPage() {
   const switcherQuery = projectQuery.trim().toLowerCase();
   const sortedSummaries = [...summaries]
     .filter((item) => !switcherQuery || `${item.projectName} ${item.projectPath}`.toLowerCase().includes(switcherQuery))
-    .sort((a, b) => {
-      const aRunning = runner.taskFor(a.projectPath)?.status === "running";
-      const bRunning = runner.taskFor(b.projectPath)?.status === "running";
-      if (aRunning !== bRunning) return aRunning ? -1 : 1;
-      return (b.updateTime || "").localeCompare(a.updateTime || "");
-    });
+    .sort((a, b) => (b.updateTime || "").localeCompare(a.updateTime || ""));
   const analyzedRoots = new Set(summaries.map((item) => normalizeProjectPath(item.projectPath)));
   const allUnanalyzedWorkspaces = projectWorkspaces.filter((item) => !analyzedRoots.has(workspaceProjectRoot(item.path)));
   const unanalyzedCount = allUnanalyzedWorkspaces.length;
@@ -724,9 +649,7 @@ export default function RecommendationsPage() {
       summary={(
         <>
           <span className="project-switcher-name">{currentSummary?.projectName || "选择项目"}</span>
-          {currentProjectRunning ? (
-            <span className="project-switcher-count"><Loading>分析中</Loading></span>
-          ) : currentSummary && (
+          {currentSummary && (
             <span className="project-switcher-count">
               {pendingTotal(currentSummary) > 0 ? `${pendingTotal(currentSummary)} 项待处理` : "已处理"}
             </span>
@@ -747,7 +670,6 @@ export default function RecommendationsPage() {
               <span className="project-switcher-heading">已分析项目（{summaries.length}）</span>
             )}
             {sortedSummaries.map((item) => {
-              const running = runner.taskFor(item.projectPath)?.status === "running";
               const active = item.id === selectedId;
               const pending = pendingTotal(item);
               return (
@@ -763,7 +685,7 @@ export default function RecommendationsPage() {
                     <code title={item.projectPath}>{compactProjectPath(item.projectPath)}</code>
                   </span>
                   <span className="project-switcher-option-meta">
-                    {running ? <Loading>分析中</Loading> : pending > 0 ? <span className="badge is-accent">{pending} 项</span> : <span className="badge is-ok">已处理</span>}
+                    {pending > 0 ? <span className="badge is-accent">{pending} 项</span> : <span className="badge is-ok">已处理</span>}
                     {item.updateTime && <span>{formatRelativeTime(item.updateTime)}</span>}
                   </span>
                 </button>
@@ -776,15 +698,12 @@ export default function RecommendationsPage() {
               <span className="project-switcher-heading">尚未分析的项目工作区</span>
               {unanalyzedWorkspaces.map((item) => {
                 const wsRoot = workspaceProjectRoot(item.path);
-                const running = runner.taskFor(wsRoot)?.status === "running";
                 return (
                   <button
                     key={item.id}
                     type="button"
                     className="project-switcher-option"
-                    disabled={running}
                     onClick={() => {
-                      if (running) return;
                       setPromptPath(wsRoot);
                       setPromptDialogOpen(true);
                     }}
@@ -794,7 +713,7 @@ export default function RecommendationsPage() {
                       <code>{compactProjectPath(wsRoot)}</code>
                     </span>
                     <span className="project-switcher-option-meta">
-                      {running ? <Loading>分析中</Loading> : <span className="project-switcher-action">分析</span>}
+                      <span className="project-switcher-action">复制指令</span>
                     </span>
                   </button>
                 );
@@ -817,19 +736,9 @@ export default function RecommendationsPage() {
       <h1 className="page-heading">项目推荐</h1>
       {projectPicker}
       <div className="action-row">
-        {detail && (runner.canAutoRun ? (
-          <button
-            type="button"
-            className="secondary"
-            disabled={currentProjectRunning}
-            onClick={() => void startAnalysis(detail.projectPath)}
-          >
-            <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
-            {currentProjectRunning ? <Loading>分析中…</Loading> : "重新分析"}
-          </button>
-        ) : (
-          <CopyButton value={buildRecommendationPrompt(detail.projectPath)} label="复制指令重跑" />
-        ))}
+        {detail && (
+          <CopyButton value={buildRecommendationPrompt(detail.projectPath)} label="复制推荐指令" variant="secondary" withIcon />
+        )}
         <button type="button" className={detail ? "secondary" : undefined} onClick={openNewPromptDialog}>
           <FolderPlus size={15} strokeWidth={1.7} aria-hidden="true" />
           分析新项目
@@ -846,7 +755,7 @@ export default function RecommendationsPage() {
               {matchedWorkspace ? "前往项目工作区" : "添加为项目工作区"}
             </button>
           )}
-          {detail && runner.canAutoRun && (
+          {detail && (
             <button
               type="button"
               onClick={() => {
@@ -854,7 +763,7 @@ export default function RecommendationsPage() {
                 setPromptDialogOpen(true);
               }}
             >
-              切换分析引擎 / 手动指令
+              查看推荐指令
             </button>
           )}
           <button type="button" disabled={loadingList || loadingDetail} onClick={refreshAll}>刷新</button>
@@ -915,131 +824,70 @@ export default function RecommendationsPage() {
     );
   }
 
-  const statusToasts = (
-    <>
-      {runningTasks.map((task) => (
-        <div className="recommendation-toast" role="status" key={task.projectPath}>
-          <Loading>
-            正在使用 {formatAgentLabel(task.agent, runner.availableAgents)} 分析 <code>{compactProjectPath(task.projectPath)}</code>，可离开此页
-          </Loading>
-          <button type="button" className="text-button" onClick={() => void runner.cancel(task.projectPath)}>取消</button>
-        </div>
-      ))}
-      {showFailure && detail && currentProjectTask && (
-        <div className="recommendation-toast is-error" role="alert">
-          <span>分析失败：{currentProjectTask.error || "请稍后重试"}</span>
-          {runner.canAutoRun && (
-            <button type="button" className="text-button" onClick={() => void startAnalysis(detail.projectPath)}>重试</button>
-          )}
-          <CopyButton value={buildRecommendationPrompt(detail.projectPath)} label="复制手动指令" />
-          <button type="button" className="dialog-close" aria-label="关闭失败提示" onClick={() => setDismissedFailure(failureKey)}>
-            <X size={16} strokeWidth={1.7} aria-hidden="true" />
-          </button>
-        </div>
-      )}
-      {unmatchedRequestedProject && summaries.length > 0 && runner.taskFor(unmatchedRequestedProject)?.status !== "running" && (
-        <div className="recommendation-toast" role="status">
-          <span><code>{compactProjectPath(unmatchedRequestedProject)}</code> 尚未生成推荐</span>
-          {runner.canAutoRun ? (
-            <button type="button" className="secondary" onClick={() => void startAnalysis(unmatchedRequestedProject)}>
-              <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
-              开始 AI 分析
-            </button>
-          ) : (
-            <CopyButton value={buildRecommendationPrompt(unmatchedRequestedProject)} label="复制推荐指令" />
-          )}
-        </div>
-      )}
-    </>
-  );
+  const statusToasts = unmatchedRequestedProject && summaries.length > 0 ? (
+    <div className="recommendation-toast" role="status">
+      <span><code>{compactProjectPath(unmatchedRequestedProject)}</code> 尚未生成推荐</span>
+      <CopyButton value={buildRecommendationPrompt(unmatchedRequestedProject)} label="复制推荐指令" variant="secondary" withIcon />
+    </div>
+  ) : null;
 
-  const analysisForm = (idPrefix: string, inDialog: boolean) => {
-    const running = runner.taskFor(promptPath)?.status === "running";
-    return (
-      <div className="form-stack">
-        {projectWorkspaces.length > 0 && (
-          <div className="field-stack">
-            <span className="field-label">已有项目工作区</span>
-            <div className="rec-chip-list">
-              {projectWorkspaces.map((item) => {
-                const root = workspaceProjectRoot(item.path);
-                const active = normalizeProjectPath(promptPath) === root;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`secondary rec-project-chip${active ? " is-active" : ""}`}
-                    aria-pressed={active}
-                    onClick={() => setPromptPath(root)}
-                  >
-                    {item.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
+  const analysisForm = (idPrefix: string, inDialog: boolean) => (
+    <div className="form-stack">
+      {projectWorkspaces.length > 0 && (
         <div className="field-stack">
-          <label className="field-label" htmlFor={`${idPrefix}-path`}>目标项目路径</label>
-          <div className="recommendation-prompt-controls">
-            <input
-              id={`${idPrefix}-path`}
-              type="text"
-              autoFocus={inDialog}
-              list="recommendation-project-paths"
-              placeholder="/path/to/your-project"
-              value={promptPath}
-              onChange={(event) => setPromptPath(event.target.value)}
-            />
-            {canPickDirectory && (
-              <button type="button" className="secondary" onClick={() => void pickPromptDir()}>
-                <FolderPlus size={15} strokeWidth={1.7} aria-hidden="true" />
-                选择文件夹
-              </button>
-            )}
+          <span className="field-label">已有项目工作区</span>
+          <div className="rec-chip-list">
+            {projectWorkspaces.map((item) => {
+              const root = workspaceProjectRoot(item.path);
+              const active = normalizeProjectPath(promptPath) === root;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`secondary rec-project-chip${active ? " is-active" : ""}`}
+                  aria-pressed={active}
+                  onClick={() => setPromptPath(root)}
+                >
+                  {item.name}
+                </button>
+              );
+            })}
           </div>
         </div>
-        {runner.canAutoRun && runner.availableAgents.length > 1 && (
-          <div className="field-stack">
-            <span className="field-label">分析引擎</span>
-            <div className="rec-chip-list">
-              {runner.availableAgents.map((agent) => (
-                <button
-                  key={agent.id}
-                  type="button"
-                  className={`secondary rec-project-chip${runner.selectedAgent === agent.id ? " is-active" : ""}`}
-                  aria-pressed={runner.selectedAgent === agent.id}
-                  onClick={() => runner.setPreferredAgent(agent.id)}
-                >
-                  {agent.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        <p className="hint">
-          {runner.canAutoRun
-            ? "后端将自动注入本机 SkillHub MCP 并以只读方式分析该项目，完成后自动刷新。"
-            : "复制指令到已接入 SkillHub MCP 的 AI Agent（Codex / Claude Code / Gemini CLI / Antigravity），分析完成后切回此页即可自动刷新。"}
-          {!runner.canAutoRun && mcpSupported && !mcpRunning && (
-            <> 本机 MCP 尚未启动，<Link to="/mcp" onClick={() => setPromptDialogOpen(false)}>前往启用</Link>。</>
-          )}
-        </p>
-        {!runner.canAutoRun && <pre className="code-block">{promptText}</pre>}
-        <div className="dialog-actions">
-          {inDialog && <button type="button" className="secondary" onClick={() => setPromptDialogOpen(false)}>关闭</button>}
-          {runner.canAutoRun ? (
-            <button type="button" disabled={!promptPath.trim() || running} onClick={() => void startAnalysis(promptPath, inDialog)}>
-              <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
-              {running ? <Loading>分析中…</Loading> : "开始 AI 分析"}
+      )}
+      <div className="field-stack">
+        <label className="field-label" htmlFor={`${idPrefix}-path`}>目标项目路径</label>
+        <div className="recommendation-prompt-controls">
+          <input
+            id={`${idPrefix}-path`}
+            type="text"
+            autoFocus={inDialog}
+            list="recommendation-project-paths"
+            placeholder="/path/to/your-project"
+            value={promptPath}
+            onChange={(event) => setPromptPath(event.target.value)}
+          />
+          {canPickDirectory && (
+            <button type="button" className="secondary" onClick={() => void pickPromptDir()}>
+              <FolderPlus size={15} strokeWidth={1.7} aria-hidden="true" />
+              选择文件夹
             </button>
-          ) : (
-            <CopyButton value={promptText} label="复制推荐指令" variant="primary" />
           )}
         </div>
       </div>
-    );
-  };
+      <p className="hint">
+        复制指令到已接入 SkillHub MCP 的 AI Agent（Codex / Claude Code / Gemini CLI / Antigravity），分析完成后切回此页即可自动刷新。
+        {mcpSupported && !mcpRunning && (
+          <> 本机 MCP 尚未启动，<Link to="/mcp" onClick={() => setPromptDialogOpen(false)}>前往启用</Link>。</>
+        )}
+      </p>
+      <pre className="code-block recommendation-prompt-preview">{promptText}</pre>
+      <div className="dialog-actions">
+        {inDialog && <button type="button" className="secondary" onClick={() => setPromptDialogOpen(false)}>关闭</button>}
+        <CopyButton value={promptText} label="复制推荐指令" variant="primary" withIcon />
+      </div>
+    </div>
+  );
 
   return (
     <main className="page-shell">
@@ -1343,7 +1191,7 @@ export default function RecommendationsPage() {
       </datalist>
 
       {promptDialogOpen && (
-        <Dialog title={runner.canAutoRun ? "新项目 AI 推荐分析" : "生成新项目推荐指令"} compact onClose={() => setPromptDialogOpen(false)}>
+        <Dialog title="生成项目推荐指令" compact onClose={() => setPromptDialogOpen(false)}>
           {analysisForm("rec-dialog", true)}
         </Dialog>
       )}
