@@ -116,17 +116,20 @@ export default function AppLayout() {
               </button>
             </div>
             <div className="workspace-nav-list" id="discover-navigation" hidden={!discoverOpen}>
-              {discoveryBoards.map((board) => (
-                <Link
-                  className="workspace-nav-item"
-                  key={board.value}
-                  to={`/discover?board=${board.value}`}
-                  aria-current={pathname === "/discover" && discoveryBoard(search) === board.value ? "page" : undefined}
-                >
-                  <board.icon className="workspace-nav-item-icon" size={16} strokeWidth={1.7} aria-hidden="true" />
-                  {board.label}
-                </Link>
-              ))}
+              {discoveryBoards.map((board) => {
+                const searchingDiscover = pathname === "/discover" && Boolean(new URLSearchParams(search).get("q")?.trim());
+                return (
+                  <Link
+                    className="workspace-nav-item"
+                    key={board.value}
+                    to={`/discover?board=${board.value}`}
+                    aria-current={pathname === "/discover" && !searchingDiscover && discoveryBoard(search) === board.value ? "page" : undefined}
+                  >
+                    <board.icon className="workspace-nav-item-icon" size={16} strokeWidth={1.7} aria-hidden="true" />
+                    {board.label}
+                  </Link>
+                );
+              })}
             </div>
           </div>
           <div className="workspace-nav">

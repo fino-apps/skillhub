@@ -26,6 +26,54 @@ export function statusCounts(groups: BatchGroup[]): Record<BatchStatus, number> 
   return counts;
 }
 
+export function isBatchComplete(groups: BatchGroup[]): boolean {
+  let total = 0;
+  for (const group of groups) {
+    for (const item of group.items) {
+      total++;
+      if (!item.done) return false;
+    }
+  }
+  return total > 0;
+}
+
+const normalizeGitHubRepo = (url: string) => {
+  const match = url.trim().match(/^https?:\/\/github\.com\/([^/]+\/[^/?#]+)/i);
+  return match ? match[1].replace(/\.git$/i, "").toLowerCase() : "";
+};
+
+export type InstalledDiscoveryIndex = {
+  repos: Set<string>;
+  skills: Set<string>;
+};
+
+export function buildInstalledDiscoveryIndex(skills: Skill[]): InstalledDiscoveryIndex {
+  const repos = new Set<string>();
+  const keys = new Set<string>();
+  for (const skill of skills) {
+    if (!skill.repositoryUrl) continue;
+    const repo = normalizeGitHubRepo(skill.repositoryUrl);
+    if (!repo) continue;
+    repos.add(repo);
+    const dir = (skill.repositoryPath ?? "").split("/").filter(Boolean).pop()?.toLowerCase();
+    if (dir) keys.add(`${repo}\n${dir}`);
+    const name = skill.name.trim().toLowerCase();
+    if (name) keys.add(`${repo}\n${name}`);
+  }
+  return { repos, skills: keys };
+}
+
+export function discoveryInstalledKind(skill: DiscoverySkill, index: InstalledDiscoveryIndex): "skill" | "repo" | null {
+  const repo = skill.source.trim().toLowerCase();
+  if (!index.repos.has(repo)) return null;
+  const slug = skill.id.startsWith(`${skill.source}/`) ? skill.id.slice(skill.source.length + 1).trim().toLowerCase() : "";
+  const name = skill.name.trim().toLowerCase();
+  if ((slug && index.skills.has(`${repo}\n${slug}`)) || (name && index.skills.has(`${repo}\n${name}`))) {
+    return "skill";
+  }
+  return "repo";
+}
+
 const sourceKey = (url: string, path: string) => `${url.replace(/\.git\/?$/i, "").replace(/\/$/, "").toLowerCase()}\n${path || "."}`;
 
 export function reconcileGroups(groups: BatchGroup[], skills: Skill[]): BatchGroup[] {

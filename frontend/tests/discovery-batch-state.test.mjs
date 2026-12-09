@@ -7,7 +7,7 @@ const compile = (source) => ts.transpileModule(source, { compilerOptions: { modu
 const url = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 const candidates = url(compile(await readFile(new URL("../app/discovery-candidates.ts", import.meta.url), "utf8")));
 const source = compile(await readFile(new URL("../app/discovery-batch-state.ts", import.meta.url), "utf8")).replace('"./discovery-candidates"', JSON.stringify(candidates));
-const { statusCounts, reconcileGroups } = await import(url(source));
+const { statusCounts, reconcileGroups, isBatchComplete, buildInstalledDiscoveryIndex, discoveryInstalledKind } = await import(url(source));
 
 const skill = (name) => ({ id: `owner/repo/${name}`, name, source: "owner/repo", installs: 1 });
 const makeGroup = () => ({ source: "owner/repo", commit: "old", candidates: [{ name: "a", path: "skills/a" }, { name: "b", path: "skills/b" }], items: [
@@ -73,4 +73,22 @@ test("duplicate paths block only pending items and are excluded from ready", () 
   assert.equal(counts.done, 1);
   assert.equal(counts.duplicate, 1);
   assert.equal(counts.ready, 0);
+});
+
+test("isBatchComplete returns true only when every item across groups is done", () => {
+  assert.equal(isBatchComplete([]), false);
+  assert.equal(isBatchComplete([{ source: "owner/repo", items: [] }]), false);
+  assert.equal(isBatchComplete([makeGroup()]), false);
+  assert.equal(isBatchComplete([{ source: "owner/repo", items: [{ skill: skill("a"), choice: "1", done: true }] }]), true);
+});
+
+test("installed discovery index distinguishes exact skill match from same-repo match", () => {
+  const index = buildInstalledDiscoveryIndex([
+    { id: "1", name: "React Tips", repositoryUrl: "https://github.com/vercel-labs/agent-skills.git", repositoryPath: "skills/react-best-practices" },
+    { id: "2", name: "Local Only", localPath: "/tmp/local" },
+  ]);
+  assert.equal(discoveryInstalledKind({ id: "vercel-labs/agent-skills/react-best-practices", name: "react-best-practices", source: "vercel-labs/agent-skills", installs: 10 }, index), "skill");
+  assert.equal(discoveryInstalledKind({ id: "vercel-labs/agent-skills/other-id", name: "React Tips", source: "vercel-labs/agent-skills", installs: 10 }, index), "skill");
+  assert.equal(discoveryInstalledKind({ id: "vercel-labs/agent-skills/unrelated", name: "unrelated", source: "vercel-labs/agent-skills", installs: 10 }, index), "repo");
+  assert.equal(discoveryInstalledKind({ id: "other/repo/foo", name: "foo", source: "other/repo", installs: 10 }, index), null);
 });

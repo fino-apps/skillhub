@@ -720,10 +720,14 @@
 }
 
 /* ===== Discover ===== */
+.discover-toolbar-actions {
+  margin-inline-start: auto;
+}
+
 .discover-board {
   display: none;
   flex: none;
-  width: 112px;
+  width: 108px;
 }
 
 @media (max-width: 720px) {
@@ -741,25 +745,49 @@
   cursor: default;
 }
 
-.discover-recommendations {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+.discover-menu-group {
+  padding: 5px 10px 3px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 
-.discover-recommendation {
-  min-height: 36px;
-  padding: 0 10px;
+.discover-menu-divider {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
+}
+
+.discover-recommend-name {
+  display: block;
+  color: var(--text);
   font-size: 13px;
   font-weight: 500;
+}
+
+.discover-recommend-repo {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.discover-site-source {
+  cursor: help;
+  text-decoration: underline dotted var(--line);
+  text-underline-offset: 3px;
+}
+
+.discover-search-hint {
+  color: var(--muted);
+  font-size: 13px;
   white-space: nowrap;
 }
 
-.discover-batch-button {
-  min-width: 132px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
+.discover-table[data-refreshing] {
+  opacity: 0.62;
+  transition: opacity 0.14s ease;
 }
 
 .discover-table thead th:nth-child(1) { width: 42px; }
@@ -788,6 +816,142 @@
   display: none;
 }
 
+.discover-load-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.discover-batch-summary {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-muted);
+}
+
+.discover-batch-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.discover-batch-stats strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.discover-batch-details {
+  font-size: 13px;
+}
+
+.discover-batch-details > summary {
+  width: fit-content;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.discover-batch-details > summary:hover {
+  color: var(--text);
+}
+
+.discover-batch-details-body {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-recessed);
+}
+
+.discover-batch-list {
+  display: grid;
+  max-height: min(52vh, 520px);
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+}
+
+.discover-batch-empty {
+  padding: 20px 0;
+  text-align: center;
+}
+
+.discover-batch-group {
+  display: grid;
+  gap: 8px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.discover-batch-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.discover-batch-heading span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.discover-batch-item {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-muted);
+}
+
+.discover-batch-item-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.discover-batch-item-name {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.discover-batch-done {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--surface-recessed);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.discover-batch-actions {
+  align-items: center;
+}
+
+.discover-batch-discard {
+  margin-inline-end: auto;
+}
+
 @container app-content (max-width: 808px) {
   .discover-table :is(.col-source, .col-count) {
     display: none;
@@ -804,19 +968,6 @@
 }
 
 @container app-content (max-width: 520px) {
-  .discover-recommendations {
-    flex: 1 1 140px;
-    min-width: 0;
-    flex-wrap: nowrap;
-  }
-
-  .discover-recommendation {
-    flex: 1 1 0;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
   .discover-table thead .col-rank { width: 48px; }
   .discover-table thead th:last-child { width: 64px; }
 }
