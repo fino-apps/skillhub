@@ -37,7 +37,7 @@ export default function McpPage() {
           port: result.port,
           token: result.token ?? "",
           error: result.error,
-          codexConfigStatus: result.codexConfigStatus,
+          configStatus: result.configStatus,
         });
       }
       setSyncAvailable(!!result.syncAvailable);
@@ -80,7 +80,7 @@ export default function McpPage() {
       <Tabs
         label="MCP 服务"
         value={view}
-        items={[{ value: "skillhub", label: "连接到 Codex" }, { value: "servers", label: "管理其他服务" }]}
+        items={[{ value: "skillhub", label: "连接客户端" }, { value: "servers", label: "管理其他服务" }]}
         onChange={setView}
       />
 

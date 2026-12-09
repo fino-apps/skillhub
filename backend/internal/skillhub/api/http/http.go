@@ -1771,9 +1771,14 @@ func DecodeHTTPGetSkillhubMcpRequest(_ context.Context, r *http.Request) (interf
 	queryParams := core.NewUrlQueryFrom(r.URL.Query())
 	_ = queryParams
 
-	err = unmarshalQueryParam(queryParams, &req.CodexDirectory, "codexDirectory")
+	err = unmarshalQueryParam(queryParams, &req.Client, "client")
 	if err != nil && !core.IsNotFoundError(err) {
-		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the codexDirectory query parameter")
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the client query parameter")
+	}
+
+	err = unmarshalQueryParam(queryParams, &req.ConfigDirectory, "configDirectory")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the configDirectory query parameter")
 	}
 
 	return &req, nil

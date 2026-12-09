@@ -276,7 +276,8 @@ GET /skillhub/v1/mcp-connection
 
 | 参数名 | 参数类型 | 格式类型 | 是否必须 | 默认值 | 说明 |
 |---|---|---|---|---|---|
-| `codexDirectory` | `string` |  | 否 |  |  |
+| `client` | `string` |  | 否 |  |  |
+| `configDirectory` | `string` |  | 否 |  |  |
 
 ### 返回值
 
@@ -291,7 +292,7 @@ GET /skillhub/v1/mcp-connection
 | `token` | `string` |  | 否 |  |  |
 | `error` | `string` |  | 否 |  |  |
 | `supported` | `boolean` |  | 否 |  |  |
-| `codexConfigStatus` | `string` |  | 否 |  |  |
+| `configStatus` | `string` |  | 否 |  |  |
 
 
 ## Set Skillhub Mcp
@@ -324,7 +325,7 @@ PUT /skillhub/v1/mcp-connection
 | `token` | `string` |  | 否 |  |  |
 | `error` | `string` |  | 否 |  |  |
 | `supported` | `boolean` |  | 否 |  |  |
-| `codexConfigStatus` | `string` |  | 否 |  |  |
+| `configStatus` | `string` |  | 否 |  |  |
 
 
 ## Test Skillhub Mcp

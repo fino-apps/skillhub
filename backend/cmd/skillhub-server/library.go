@@ -79,10 +79,10 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 	}()
 
 	return app.NewService(app.ServiceDeps{
-			Library:     libraryService,
-			Mcp:         mcp,
-			McpRuntime:  runtime,
-			CodexConfig: scanner,
+			Library:    libraryService,
+			Mcp:        mcp,
+			McpRuntime: runtime,
+			McpConfig:  scanner,
 		}), func() {
 			cancel()
 			<-done

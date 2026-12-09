@@ -22,31 +22,27 @@ import (
 )
 
 type ServiceDeps struct {
-	Library     *service.Library
-	Mcp         *service.McpManager
-	McpRuntime  *mcpserver.Runtime
-	CodexConfig interface {
-		CheckSkillhub(string, string, string) string
-	}
+	Library    *service.Library
+	Mcp        *service.McpManager
+	McpRuntime *mcpserver.Runtime
+	McpConfig  McpConfigChecker
 }
 
 type skillhubServer struct {
 	pb.UnimplementedSkillhubServiceServer
 
-	library     *service.Library
-	mcp         *service.McpManager
-	mcpRuntime  *mcpserver.Runtime
-	codexConfig interface {
-		CheckSkillhub(string, string, string) string
-	}
+	library    *service.Library
+	mcp        *service.McpManager
+	mcpRuntime *mcpserver.Runtime
+	mcpConfig  McpConfigChecker
 }
 
 func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
 	return skillhubServer{
-		library:     deps.Library,
-		mcp:         deps.Mcp,
-		mcpRuntime:  deps.McpRuntime,
-		codexConfig: deps.CodexConfig,
+		library:    deps.Library,
+		mcp:        deps.Mcp,
+		mcpRuntime: deps.McpRuntime,
+		mcpConfig:  deps.McpConfig,
 	}
 }
 
@@ -1413,7 +1409,7 @@ func (s skillhubServer) ImportMcpCandidate(ctx context.Context, in *pb.ImportMcp
 	return &pb.SaveMcpServerResponse{Server: mcpView(server)}, nil
 }
 
-// GetSkillhubMcp implements Interface. fino:req-fields 1=CodexDirectory
+// GetSkillhubMcp implements Interface. fino:req-fields 1=Client,2=ConfigDirectory
 func (s skillhubServer) GetSkillhubMcp(ctx context.Context, in *pb.GetSkillhubMcpRequest) (*pb.GetSkillhubMcpResponse, error) {
 	logs.Ctx(ctx).Debugw("GetSkillhubMcp")
 	if in == nil {
@@ -1425,22 +1421,23 @@ func (s skillhubServer) GetSkillhubMcp(ctx context.Context, in *pb.GetSkillhubMc
 		return &pb.GetSkillhubMcpResponse{SyncAvailable: s.mcp.SyncAvailable()}, nil
 	}
 
-	return s.mcpStatus(s.mcpRuntime.Status(), in.GetCodexDirectory()), nil
+	return s.mcpStatus(s.mcpRuntime.Status(), in.GetClient(), in.GetConfigDirectory()), nil
 }
 
-func (s skillhubServer) mcpStatus(status mcpserver.Status, directory string) *pb.GetSkillhubMcpResponse {
+func (s skillhubServer) mcpStatus(status mcpserver.Status, client, directory string) *pb.GetSkillhubMcpResponse {
 	response := &pb.GetSkillhubMcpResponse{
-		Enabled:           status.Enabled,
-		Port:              safecount.Int32(int64(status.Port)),
-		Running:           status.Running,
-		Token:             status.Token,
-		Error:             status.Error,
-		SyncAvailable:     s.mcp.SyncAvailable(),
-		Supported:         true,
-		CodexConfigStatus: "unavailable",
+		Enabled:       status.Enabled,
+		Port:          safecount.Int32(int64(status.Port)),
+		Running:       status.Running,
+		Token:         status.Token,
+		Error:         status.Error,
+		SyncAvailable: s.mcp.SyncAvailable(),
+		Supported:     true,
+		ConfigStatus:  "unavailable",
 	}
-	if s.codexConfig != nil {
-		response.CodexConfigStatus = s.codexConfig.CheckSkillhub(directory, "http://127.0.0.1:"+strconv.Itoa(status.Port)+"/mcp", status.Token)
+	if s.mcpConfig != nil {
+		mcpURL := "http://127.0.0.1:" + strconv.Itoa(status.Port) + "/mcp"
+		response.ConfigStatus = s.mcpConfig.CheckSkillhub(client, directory, mcpURL, status.Token)
 	}
 	return response
 }
@@ -1640,7 +1637,7 @@ func (s skillhubServer) SetSkillhubMcp(ctx context.Context, in *pb.SetSkillhubMc
 	if err != nil {
 		return nil, errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(err.Error()))
 	}
-	return s.mcpStatus(status, ""), nil
+	return s.mcpStatus(status, "", ""), nil
 }
 
 // TestSkillhubMcp implements Interface. fino:req-fields

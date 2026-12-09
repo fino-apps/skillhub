@@ -2038,6 +2038,10 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   line-height: 1.4;
 }
 
+.mcp-client-picker {
+  margin-bottom: 14px;
+}
+
 .mcp-connect-group {
   padding: 18px;
   margin-top: 14px;

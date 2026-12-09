@@ -81,7 +81,7 @@ func Parse(client string, data []byte) ([]Candidate, error) {
 			return nil, ErrInvalid
 		}
 		key = "mcp_servers"
-	case "claude", "cursor":
+	case "claude", "cursor", "gemini", "antigravity":
 		if !uniqueJSONKeys(data) {
 			return nil, ErrInvalid
 		}
@@ -195,6 +195,12 @@ func parseEntry(client, name string, entry map[string]any) (service.McpInput, []
 	} else {
 		allowed["type"] = true
 	}
+	if client == "gemini" {
+		allowed["httpUrl"] = true
+	}
+	if client == "antigravity" {
+		allowed["serverUrl"] = true
+	}
 	allowed[headerKey] = true
 	for key := range entry {
 		if !allowed[key] {
@@ -217,6 +223,12 @@ func parseEntry(client, name string, entry map[string]any) (service.McpInput, []
 
 	input.Command = getString("command")
 	input.URL = getString("url")
+	if input.URL == "" && client == "gemini" {
+		input.URL = getString("httpUrl")
+	}
+	if input.URL == "" && client == "antigravity" {
+		input.URL = getString("serverUrl")
+	}
 	kind := getString("type")
 	if input.Command != "" && input.URL == "" && (kind == "" || kind == "stdio") {
 		input.Transport = "stdio"

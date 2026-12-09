@@ -267,7 +267,11 @@ paths:
     get:
       operationId: GetSkillhubMcp
       parameters:
-        - name: codexDirectory
+        - name: client
+          in: query
+          schema:
+            type: string
+        - name: configDirectory
           in: query
           schema:
             type: string
@@ -1725,13 +1729,15 @@ components:
       title: skillhub.v1.GetSkillhubMcpRequest
       type: object
       properties:
-        codexDirectory:
+        client:
+          type: string
+        configDirectory:
           type: string
     skillhub.v1.GetSkillhubMcpResponse:
       title: skillhub.v1.GetSkillhubMcpResponse
       type: object
       properties:
-        codexConfigStatus:
+        configStatus:
           type: string
         enabled:
           type: boolean

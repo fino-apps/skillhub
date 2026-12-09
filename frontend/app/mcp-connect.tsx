@@ -1,9 +1,9 @@
 import { RefreshCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getMcpAccess, getSkillhubMcp, setMcpAccess, setSkillhubMcp, testSkillhubMcp } from "@/generated/api-client";
 import { message } from "./library-api";
 import { Loading } from "./loading";
-import { CopyButton, Failure, type ConfirmOptions } from "./skill-ui";
+import { CopyButton, Failure, SegmentedControl, type ConfirmOptions } from "./skill-ui";
 
 export type McpConnection = {
   enabled: boolean;
@@ -11,18 +11,97 @@ export type McpConnection = {
   port: number;
   token: string;
   error?: string;
-  codexConfigStatus?: string;
+  configStatus?: string;
 };
 
-const codexConfigLabels: Record<string, string> = {
-  match: "配置匹配；在新 Codex 会话中使用。",
-  missing: "尚未配置；请复制配置并加入配置文件。",
-  mismatch: "配置不匹配；请用复制的配置更新同名条目。",
-  invalid: "配置格式无效；请检查 Codex 配置文件。",
-  unreadable: "无法读取配置；请检查文件路径和权限。",
-  unsupported: "配置包含无法检查的设置；请手动检查。",
-  unavailable: "无法检查配置，请刷新状态后重试。",
+type ClientId = "codex" | "claude" | "gemini" | "antigravity";
+
+type ClientProfile = {
+  id: ClientId;
+  label: string;
+  defaultPath: string;
+  fileName: string;
+  dirPlaceholder: string;
+  snippet: (url: string, token: string) => string;
+  cliCommand?: (url: string, token: string) => string;
 };
+
+const clientProfiles: readonly ClientProfile[] = [
+  {
+    id: "codex",
+    label: "Codex",
+    defaultPath: "~/.codex/config.toml",
+    fileName: "config.toml",
+    dirPlaceholder: "留空使用 ~/.codex",
+    snippet: (url, token) => `[mcp_servers.skillhub]\nurl = "${url}"\nhttp_headers = { Authorization = "Bearer ${token}" }`,
+  },
+  {
+    id: "claude",
+    label: "Claude Code",
+    defaultPath: "~/.claude.json",
+    fileName: ".claude.json",
+    dirPlaceholder: "留空使用 ~",
+    snippet: (url, token) => JSON.stringify({
+      mcpServers: {
+        skillhub: {
+          type: "http",
+          url,
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      },
+    }, null, 2),
+    cliCommand: (url, token) => `claude mcp add --transport http --scope user --header "Authorization: Bearer ${token}" skillhub ${url}`,
+  },
+  {
+    id: "gemini",
+    label: "Gemini CLI",
+    defaultPath: "~/.gemini/settings.json",
+    fileName: "settings.json",
+    dirPlaceholder: "留空使用 ~/.gemini",
+    snippet: (url, token) => JSON.stringify({
+      mcpServers: {
+        skillhub: {
+          httpUrl: url,
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      },
+    }, null, 2),
+  },
+  {
+    id: "antigravity",
+    label: "Antigravity",
+    defaultPath: "~/.gemini/antigravity/mcp_config.json",
+    fileName: "mcp_config.json",
+    dirPlaceholder: "留空使用 ~/.gemini/antigravity",
+    snippet: (url, token) => JSON.stringify({
+      mcpServers: {
+        skillhub: {
+          serverUrl: url,
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      },
+    }, null, 2),
+  },
+];
+
+function configStatusMessage(clientLabel: string, status?: string) {
+  switch (status) {
+    case "match":
+      return `配置匹配；在新 ${clientLabel} 会话中使用。`;
+    case "missing":
+      return "尚未配置；请复制配置并加入配置文件。";
+    case "mismatch":
+      return "配置不匹配；请用复制的配置更新同名条目。";
+    case "invalid":
+      return `配置格式无效；请检查 ${clientLabel} 配置文件。`;
+    case "unreadable":
+      return "无法读取配置；请检查文件路径和权限。";
+    case "unsupported":
+      return "配置包含无法检查的设置；请手动检查。";
+    default:
+      return "无法检查配置，请刷新状态后重试。";
+  }
+}
 
 export default function McpConnect({
   initialConnection,
@@ -35,15 +114,20 @@ export default function McpConnect({
 }) {
   const [mcpConnection, setMcpConnection] = useState<McpConnection | null>(initialConnection);
   const [mcpPort, setMcpPort] = useState(initialConnection?.port ?? 31201);
-  const [codexDirectory, setCodexDirectory] = useState("");
-  const [checkedDirectory, setCheckedDirectory] = useState("");
+  const [client, setClient] = useState<ClientId>("codex");
+  const [directories, setDirectories] = useState<Partial<Record<ClientId, string>>>({});
+  const [checkedDirectories, setCheckedDirectories] = useState<Partial<Record<ClientId, string>>>({ codex: "" });
+  const [clientStatuses, setClientStatuses] = useState<Partial<Record<ClientId, string>>>(() => (
+    initialConnection?.configStatus ? { codex: initialConnection.configStatus } : {}
+  ));
   const [configCheckError, setConfigCheckError] = useState("");
-  const [refreshingCodex, setRefreshingCodex] = useState(false);
+  const [refreshingConfig, setRefreshingConfig] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
   const [connectionCheck, setConnectionCheck] = useState("");
   const [checkingConnection, setCheckingConnection] = useState(false);
   const [writeEnabled, setWriteEnabled] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
+  const checkController = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -53,11 +137,67 @@ export default function McpConnect({
     return () => controller.abort();
   }, [onError]);
 
-  const directoryInvalid = !!codexDirectory.trim() && !codexDirectory.trim().startsWith("/");
-  const configCurrent = codexDirectory.trim() === checkedDirectory && !configCheckError && !directoryInvalid;
-  const configMatched = configCurrent && mcpConnection?.codexConfigStatus === "match";
-  const configStatus = !configCurrent ? "待检查" : configMatched ? "配置匹配" : mcpConnection?.codexConfigStatus === "missing" ? "未配置" : "未确认";
-  const configFilePath = codexDirectory.trim() ? `${codexDirectory.trim()}/config.toml` : "~/.codex/config.toml";
+  useEffect(() => () => checkController.current?.abort(), []);
+
+  const profile = clientProfiles.find((item) => item.id === client) ?? clientProfiles[0];
+  const customDirectory = directories[client] ?? "";
+  const checkedDirectory = checkedDirectories[client];
+  const rawStatus = clientStatuses[client];
+  const directoryInvalid = !!customDirectory.trim() && !customDirectory.trim().startsWith("/");
+  const configCurrent = checkedDirectory !== undefined && customDirectory.trim() === checkedDirectory && !configCheckError && !directoryInvalid;
+  const configMatched = configCurrent && rawStatus === "match";
+  const configStatus = !configCurrent ? "待检查" : configMatched ? "配置匹配" : rawStatus === "missing" ? "未配置" : "未确认";
+  const configFilePath = customDirectory.trim() ? `${customDirectory.trim().replace(/\/+$/, "")}/${profile.fileName}` : profile.defaultPath;
+  const mcpUrl = mcpConnection ? `http://127.0.0.1:${mcpConnection.port}/mcp` : "";
+  const configSnippet = mcpConnection ? profile.snippet(mcpUrl, mcpConnection.token) : "";
+  const cliCommand = mcpConnection && profile.cliCommand ? profile.cliCommand(mcpUrl, mcpConnection.token) : "";
+
+  async function refreshClientConfig(targetClient: ClientId, dirValue = directories[targetClient] ?? "") {
+    if (!mcpConnection) return;
+    const trimmed = dirValue.trim();
+    if (trimmed && !trimmed.startsWith("/")) return;
+    checkController.current?.abort();
+    const controller = new AbortController();
+    checkController.current = controller;
+    setRefreshingConfig(true);
+    setRefreshCount((count) => count + 1);
+    setConfigCheckError("");
+    try {
+      const result = await getSkillhubMcp<Partial<McpConnection>>(
+        { client: targetClient, configDirectory: trimmed },
+        { signal: controller.signal },
+      );
+      if (controller.signal.aborted) return;
+      setCheckedDirectories((current) => ({ ...current, [targetClient]: trimmed }));
+      setClientStatuses((current) => ({ ...current, [targetClient]: result.configStatus }));
+      const port = result.port ?? mcpConnection.port;
+      setMcpPort((current) => current === mcpConnection.port ? port : current);
+      if (port !== mcpConnection.port || !!result.running !== mcpConnection.running || !!result.enabled !== mcpConnection.enabled || (result.token ?? "") !== mcpConnection.token) {
+        setConnectionCheck("");
+      }
+      setMcpConnection((current) => current ? {
+        ...current,
+        enabled: !!result.enabled,
+        running: !!result.running,
+        port: result.port ?? current.port,
+        token: result.token ?? "",
+        error: result.error,
+        configStatus: result.configStatus,
+      } : current);
+    } catch (err) {
+      if (!controller.signal.aborted) setConfigCheckError(`检查失败：${message(err)}。请重试。`);
+    } finally {
+      if (checkController.current === controller) setRefreshingConfig(false);
+    }
+  }
+
+  function selectClient(next: ClientId) {
+    setClient(next);
+    setConfigCheckError("");
+    if (checkedDirectories[next] === undefined) {
+      void refreshClientConfig(next, directories[next] ?? "");
+    }
+  }
 
   async function changeMcp(enabled: boolean, port = mcpConnection?.port ?? mcpPort) {
     if (busy) return;
@@ -72,44 +212,14 @@ export default function McpConnect({
         port: result.port ?? port,
         token: result.token ?? "",
         error: result.error,
-        codexConfigStatus: result.codexConfigStatus,
+        configStatus: result.configStatus,
       });
-      setCheckedDirectory("");
+      setCheckedDirectories({});
+      setClientStatuses({});
       setConfigCheckError("");
     } catch (err) {
       onError(message(err));
     } finally {
-      setBusy(false);
-    }
-  }
-
-  async function checkCodexConfig() {
-    if (busy || !mcpConnection || directoryInvalid) return;
-    setBusy(true);
-    setRefreshingCodex(true);
-    setRefreshCount((count) => count + 1);
-    setConfigCheckError("");
-    try {
-      const result = await getSkillhubMcp<Partial<McpConnection>>({ codexDirectory: codexDirectory.trim() });
-      setCheckedDirectory(codexDirectory.trim());
-      const port = result.port ?? mcpConnection.port;
-      setMcpPort((current) => current === mcpConnection.port ? port : current);
-      if (port !== mcpConnection.port || !!result.running !== mcpConnection.running || !!result.enabled !== mcpConnection.enabled || (result.token ?? "") !== mcpConnection.token) {
-        setConnectionCheck("");
-      }
-      setMcpConnection((current) => current ? {
-        ...current,
-        enabled: !!result.enabled,
-        running: !!result.running,
-        port: result.port ?? current.port,
-        token: result.token ?? "",
-        error: result.error,
-        codexConfigStatus: result.codexConfigStatus,
-      } : current);
-    } catch (err) {
-      setConfigCheckError(`检查失败：${message(err)}。请重试。`);
-    } finally {
-      setRefreshingCodex(false);
       setBusy(false);
     }
   }
@@ -130,7 +240,7 @@ export default function McpConnect({
       };
       setConnectionCheck(
         result.status === "ok"
-          ? `服务连接成功，发现 ${result.tools?.length ?? 0} 个工具。此检查不代表 Codex 已连接。`
+          ? `服务连接成功，发现 ${result.tools?.length ?? 0} 个工具。此检查不代表客户端已连接。`
           : messages[result.status] ?? "连接检查失败，请重试。",
       );
     } catch (err) {
@@ -231,32 +341,54 @@ export default function McpConnect({
         <section className="mcp-connect-group" aria-labelledby="mcp-config-title">
           <div className="mcp-step-heading">
             <span className="mcp-step-number" aria-hidden="true">2</span>
-            <h2 id="mcp-config-title"><span className="sr-only">第 2 步：</span>配置 Codex</h2>
+            <h2 id="mcp-config-title"><span className="sr-only">第 2 步：</span>配置 {profile.label}</h2>
           </div>
+          <SegmentedControl
+            label="目标客户端"
+            className="mcp-client-picker"
+            value={client}
+            items={clientProfiles.map((item) => ({ value: item.id, label: item.label }))}
+            onChange={selectClient}
+          />
           {!configMatched && (
             <p className="mcp-config-status" role="status">
               {directoryInvalid ? "请检查连接信息中的配置目录。"
-                : configCheckError || (codexDirectory.trim() !== checkedDirectory ? "目录已更改，请刷新状态。"
-                  : (mcpConnection?.codexConfigStatus ? codexConfigLabels[mcpConnection.codexConfigStatus] ?? codexConfigLabels.unavailable
-                    : "无法自动检查配置。仍可复制配置并手动添加，再在新的 Codex 会话中验证。"))}
+                : configCheckError || (refreshingConfig ? "正在检查配置…"
+                  : checkedDirectory === undefined || customDirectory.trim() !== checkedDirectory ? "目录或服务设置已更改，请刷新状态。"
+                    : rawStatus ? configStatusMessage(profile.label, rawStatus)
+                      : `无法自动检查配置。仍可复制配置并手动添加，再在新的 ${profile.label} 会话中验证。`)}
             </p>
           )}
           <p className="mcp-step-note">将配置加入 <code>{configFilePath}</code>；已有同名条目时请更新。</p>
           <div className="mcp-step-actions">
             {mcpConnection && (
               <CopyButton
-                value={`[mcp_servers.skillhub]\nurl = "http://127.0.0.1:${mcpConnection.port}/mcp"\nhttp_headers = { Authorization = "Bearer ${mcpConnection.token}" }`}
-                label="复制 Codex 配置"
+                value={configSnippet}
+                label={`复制 ${profile.label} 配置`}
                 variant={mcpConnection.running && !configMatched ? "primary" : "secondary"}
                 withIcon
                 disabled={!mcpConnection.token}
               />
             )}
-            <button type="button" className="secondary icon-button mcp-refresh" disabled={busy || directoryInvalid} aria-busy={refreshingCodex} onClick={() => void checkCodexConfig()}>
-              <RefreshCw key={refreshCount} className={`${refreshCount ? "is-rotating" : ""}${refreshingCodex ? " is-loading" : ""}`} size={14} strokeWidth={1.7} aria-hidden="true" />
-              {refreshingCodex ? "刷新中…" : "刷新状态"}
+            {cliCommand && (
+              <CopyButton
+                value={cliCommand}
+                label="复制 CLI 命令"
+                variant="secondary"
+                disabled={!mcpConnection?.token}
+              />
+            )}
+            <button type="button" className="secondary icon-button mcp-refresh" disabled={busy || refreshingConfig || directoryInvalid} aria-busy={refreshingConfig} onClick={() => void refreshClientConfig(client)}>
+              <RefreshCw key={refreshCount} className={`${refreshCount ? "is-rotating" : ""}${refreshingConfig ? " is-loading" : ""}`} size={14} strokeWidth={1.7} aria-hidden="true" />
+              {refreshingConfig ? "刷新中…" : "刷新状态"}
             </button>
           </div>
+          {mcpConnection?.token && (
+            <details className="mcp-advanced">
+              <summary>查看配置片段</summary>
+              <pre className="copy-command"><code>{configSnippet}</code></pre>
+            </details>
+          )}
           <p className="mcp-step-note">配置含访问令牌，请妥善保存。</p>
         </section>
 
@@ -265,7 +397,7 @@ export default function McpConnect({
             <span className="mcp-step-number" aria-hidden="true">3</span>
             <h2 id="mcp-verify-title"><span className="sr-only">第 3 步：</span>验证实际调用</h2>
           </div>
-          <p className="mcp-step-note">打开新 Codex 会话，发送以下内容，确认工具调用并返回结果。</p>
+          <p className="mcp-step-note">打开新 {profile.label} 会话，发送以下内容，确认工具调用并返回结果。</p>
           <div className="mcp-verify-prompt">
             <code>使用 SkillHub 搜索代码审查相关技能</code>
             <CopyButton value="使用 SkillHub 搜索代码审查相关技能" variant={configMatched && mcpConnection?.running ? "primary" : "secondary"} />
@@ -283,8 +415,8 @@ export default function McpConnect({
               {mcpConnection ? (mcpConnection.running ? "运行中" : "已停止") : "不可用"}
             </span>
           </dd>
-          {mcpConnection && <><dt>服务地址</dt><dd><code>http://127.0.0.1:{mcpConnection.port}/mcp</code></dd></>}
-          <dt>Codex 配置</dt><dd>{configStatus}</dd>
+          {mcpConnection && <><dt>服务地址</dt><dd><code>{mcpUrl}</code></dd></>}
+          <dt>{profile.label} 配置</dt><dd>{configStatus}</dd>
           <dt>配置文件</dt>
           <dd>
             <code>{configFilePath}</code>
@@ -295,12 +427,16 @@ export default function McpConnect({
                 目录绝对路径
                 <input
                   type="text"
-                  value={codexDirectory}
-                  placeholder="留空使用 ~/.codex"
+                  value={customDirectory}
+                  placeholder={profile.dirPlaceholder}
                   disabled={busy}
                   aria-invalid={directoryInvalid}
                   aria-describedby={directoryInvalid ? "mcp-directory-error" : undefined}
-                  onChange={(event) => { setCodexDirectory(event.target.value); setConfigCheckError(""); }}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setDirectories((current) => ({ ...current, [client]: value }));
+                    setConfigCheckError("");
+                  }}
                 />
                 {directoryInvalid && <span id="mcp-directory-error" role="alert" className="error-text">请填写绝对路径。</span>}
               </label>

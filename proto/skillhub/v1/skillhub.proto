@@ -1029,7 +1029,10 @@ message McpScanSourceView {
 message ScanMcpClientsResponse { repeated McpScanSourceView sources = 1; }
 message ImportMcpCandidateRequest { string token = 1; }
 
-message GetSkillhubMcpRequest { string codex_directory = 1; }
+message GetSkillhubMcpRequest {
+  string client = 1;
+  string config_directory = 2;
+}
 message GetSkillhubMcpResponse {
   bool enabled = 1;
   int32 port = 2;
@@ -1038,7 +1041,7 @@ message GetSkillhubMcpResponse {
   string token = 5;
   string error = 6;
   bool supported = 7;
-  string codex_config_status = 8;
+  string config_status = 8;
 }
 message SetSkillhubMcpRequest { bool enabled = 1; int32 port = 2; }
 message TestSkillhubMcpRequest {}
