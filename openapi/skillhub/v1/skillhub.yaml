@@ -551,6 +551,18 @@ paths:
       responses:
         "200":
           description: OK
+  /skillhub/v1/project-recommendations:cancel:
+    post:
+      operationId: CancelProjectRecommendation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.CancelProjectRecommendationRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
   /skillhub/v1/project-recommendations:detail:
     get:
       operationId: GetProjectRecommendation
@@ -570,6 +582,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.GetProjectRecommendationResponse'
+  /skillhub/v1/project-recommendations:run:
+    post:
+      operationId: StartProjectRecommendation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.StartProjectRecommendationRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.RecommendationTaskView'
+  /skillhub/v1/project-recommendations:runner-status:
+    get:
+      operationId: GetRecommendationRunnerStatus
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.RecommendationRunnerStatusResponse'
   /skillhub/v1/projects:scan:
     post:
       operationId: ScanProject
@@ -1386,6 +1424,15 @@ components:
           maxItems: 100
       required:
         - changes
+    skillhub.v1.CancelProjectRecommendationRequest:
+      title: skillhub.v1.CancelProjectRecommendationRequest
+      type: object
+      properties:
+        projectPath:
+          type: string
+          maxLength: 1024
+      required:
+        - projectPath
     skillhub.v1.CheckGitHubUpdatesRequest:
       title: skillhub.v1.CheckGitHubUpdatesRequest
       type: object
@@ -1832,6 +1879,9 @@ components:
       properties:
         recommendation:
           $ref: '#/components/schemas/skillhub.v1.ProjectRecommendationView'
+    skillhub.v1.GetRecommendationRunnerStatusRequest:
+      title: skillhub.v1.GetRecommendationRunnerStatusRequest
+      type: object
     skillhub.v1.GetSkillRequest:
       title: skillhub.v1.GetSkillRequest
       type: object
@@ -2731,6 +2781,48 @@ components:
           type: string
         updateTime:
           type: string
+    skillhub.v1.RecommendationAgentView:
+      title: skillhub.v1.RecommendationAgentView
+      type: object
+      properties:
+        binaryPath:
+          type: string
+        id:
+          type: string
+        label:
+          type: string
+    skillhub.v1.RecommendationRunnerStatusResponse:
+      title: skillhub.v1.RecommendationRunnerStatusResponse
+      type: object
+      properties:
+        availableAgents:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.RecommendationAgentView'
+        mcpRunning:
+          type: boolean
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.RecommendationTaskView'
+    skillhub.v1.RecommendationTaskView:
+      title: skillhub.v1.RecommendationTaskView
+      type: object
+      properties:
+        agent:
+          type: string
+        error:
+          type: string
+        finishedAt:
+          type: string
+        projectPath:
+          type: string
+        recommendationId:
+          type: string
+        startedAt:
+          type: string
+        status:
+          type: string
     skillhub.v1.RepairVersionRequest:
       title: skillhub.v1.RepairVersionRequest
       type: object
@@ -3067,6 +3159,18 @@ components:
           type: string
         label:
           type: string
+    skillhub.v1.StartProjectRecommendationRequest:
+      title: skillhub.v1.StartProjectRecommendationRequest
+      type: object
+      properties:
+        agent:
+          type: string
+          maxLength: 32
+        projectPath:
+          type: string
+          maxLength: 1024
+      required:
+        - projectPath
     skillhub.v1.TestMcpServerRequest:
       title: skillhub.v1.TestMcpServerRequest
       type: object

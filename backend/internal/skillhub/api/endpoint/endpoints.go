@@ -38,6 +38,9 @@ type Endpoints struct {
 	GetProjectRecommendationEndpoint         endpoint.Endpoint
 	DismissProjectRecommendationItemEndpoint endpoint.Endpoint
 	DeleteProjectRecommendationEndpoint      endpoint.Endpoint
+	GetRecommendationRunnerStatusEndpoint    endpoint.Endpoint
+	StartProjectRecommendationEndpoint       endpoint.Endpoint
+	CancelProjectRecommendationEndpoint      endpoint.Endpoint
 	GetMcpAccessEndpoint                     endpoint.Endpoint
 	SetMcpAccessEndpoint                     endpoint.Endpoint
 	DeleteMcpSyncBackupEndpoint              endpoint.Endpoint
@@ -113,6 +116,9 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		GetProjectRecommendationEndpoint:         MakeGetProjectRecommendationEndpoint(service),
 		DismissProjectRecommendationItemEndpoint: MakeDismissProjectRecommendationItemEndpoint(service),
 		DeleteProjectRecommendationEndpoint:      MakeDeleteProjectRecommendationEndpoint(service),
+		GetRecommendationRunnerStatusEndpoint:    MakeGetRecommendationRunnerStatusEndpoint(service),
+		StartProjectRecommendationEndpoint:       MakeStartProjectRecommendationEndpoint(service),
+		CancelProjectRecommendationEndpoint:      MakeCancelProjectRecommendationEndpoint(service),
 		GetMcpAccessEndpoint:                     MakeGetMcpAccessEndpoint(service),
 		SetMcpAccessEndpoint:                     MakeSetMcpAccessEndpoint(service),
 		DeleteMcpSyncBackupEndpoint:              MakeDeleteMcpSyncBackupEndpoint(service),
@@ -245,6 +251,57 @@ func MakeDeleteProjectRecommendationEndpoint(s pb.SkillhubServiceServer) endpoin
 			return nil, fmt.Errorf("unexpected DeleteProjectRecommendation request type %T", request)
 		}
 		v, err := s.DeleteProjectRecommendation(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeGetRecommendationRunnerStatusEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint GetRecommendationRunnerStatus")
+		}
+		req, ok := request.(*pb.GetRecommendationRunnerStatusRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected GetRecommendationRunnerStatus request type %T", request)
+		}
+		v, err := s.GetRecommendationRunnerStatus(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeStartProjectRecommendationEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint StartProjectRecommendation")
+		}
+		req, ok := request.(*pb.StartProjectRecommendationRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected StartProjectRecommendation request type %T", request)
+		}
+		v, err := s.StartProjectRecommendation(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeCancelProjectRecommendationEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint CancelProjectRecommendation")
+		}
+		req, ok := request.(*pb.CancelProjectRecommendationRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected CancelProjectRecommendation request type %T", request)
+		}
+		v, err := s.CancelProjectRecommendation(ctx, req)
 		if err != nil {
 			return nil, err
 		}
@@ -1383,6 +1440,9 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.GetProjectRecommendationEndpoint = middleware(e.GetProjectRecommendationEndpoint)
 	e.DismissProjectRecommendationItemEndpoint = middleware(e.DismissProjectRecommendationItemEndpoint)
 	e.DeleteProjectRecommendationEndpoint = middleware(e.DeleteProjectRecommendationEndpoint)
+	e.GetRecommendationRunnerStatusEndpoint = middleware(e.GetRecommendationRunnerStatusEndpoint)
+	e.StartProjectRecommendationEndpoint = middleware(e.StartProjectRecommendationEndpoint)
+	e.CancelProjectRecommendationEndpoint = middleware(e.CancelProjectRecommendationEndpoint)
 	e.GetMcpAccessEndpoint = middleware(e.GetMcpAccessEndpoint)
 	e.SetMcpAccessEndpoint = middleware(e.SetMcpAccessEndpoint)
 	e.DeleteMcpSyncBackupEndpoint = middleware(e.DeleteMcpSyncBackupEndpoint)
@@ -1463,6 +1523,9 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.GetProjectRecommendationEndpoint = middleware("GetProjectRecommendation", e.GetProjectRecommendationEndpoint)
 	e.DismissProjectRecommendationItemEndpoint = middleware("DismissProjectRecommendationItem", e.DismissProjectRecommendationItemEndpoint)
 	e.DeleteProjectRecommendationEndpoint = middleware("DeleteProjectRecommendation", e.DeleteProjectRecommendationEndpoint)
+	e.GetRecommendationRunnerStatusEndpoint = middleware("GetRecommendationRunnerStatus", e.GetRecommendationRunnerStatusEndpoint)
+	e.StartProjectRecommendationEndpoint = middleware("StartProjectRecommendation", e.StartProjectRecommendationEndpoint)
+	e.CancelProjectRecommendationEndpoint = middleware("CancelProjectRecommendation", e.CancelProjectRecommendationEndpoint)
 	e.GetMcpAccessEndpoint = middleware("GetMcpAccess", e.GetMcpAccessEndpoint)
 	e.SetMcpAccessEndpoint = middleware("SetMcpAccess", e.SetMcpAccessEndpoint)
 	e.DeleteMcpSyncBackupEndpoint = middleware("DeleteMcpSyncBackup", e.DeleteMcpSyncBackupEndpoint)

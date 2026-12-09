@@ -82,6 +82,10 @@ func validatorMiddleware(options Options) goendpoint.Middleware {
 
 func validateRequest(request interface{}) error {
 	switch request := request.(type) {
+	case *pb.StartProjectRecommendationRequest:
+		return validateStartProjectRecommendationRequest(request)
+	case *pb.CancelProjectRecommendationRequest:
+		return validateCancelProjectRecommendationRequest(request)
 	case *pb.GetGitHubUpdateRequest:
 		return validateGetGitHubUpdateRequest(request)
 	case *pb.SetGitHubUpdateRequest:
@@ -167,6 +171,26 @@ func validateRequest(request interface{}) error {
 	default:
 		return nil
 	}
+}
+
+func validateStartProjectRecommendationRequest(req *pb.StartProjectRecommendationRequest) error {
+	if err := requestValidator.Var(req.GetProjectPath(), "required,max=1024"); err != nil {
+		return newRequestValidationError("project_path", err)
+	}
+
+	if err := requestValidator.Var(req.GetAgent(), "omitempty,max=32"); err != nil {
+		return newRequestValidationError("agent", err)
+	}
+
+	return nil
+}
+
+func validateCancelProjectRecommendationRequest(req *pb.CancelProjectRecommendationRequest) error {
+	if err := requestValidator.Var(req.GetProjectPath(), "required,max=1024"); err != nil {
+		return newRequestValidationError("project_path", err)
+	}
+
+	return nil
 }
 
 func validateGetGitHubUpdateRequest(req *pb.GetGitHubUpdateRequest) error {

@@ -27,6 +27,18 @@ service SkillhubService {
     option (google.api.http) = {delete: "/skillhub/v1/project-recommendations/{recommendation_id}"};
   }
 
+  rpc GetRecommendationRunnerStatus(GetRecommendationRunnerStatusRequest) returns (RecommendationRunnerStatusResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/project-recommendations:runner-status"};
+  }
+
+  rpc StartProjectRecommendation(StartProjectRecommendationRequest) returns (RecommendationTaskView) {
+    option (google.api.http) = {post: "/skillhub/v1/project-recommendations:run" body: "*"};
+  }
+
+  rpc CancelProjectRecommendation(CancelProjectRecommendationRequest) returns (fino.core.Null) {
+    option (google.api.http) = {post: "/skillhub/v1/project-recommendations:cancel" body: "*"};
+  }
+
   rpc GetMcpAccess(GetMcpAccessRequest) returns (McpAccessResponse) {
     option (google.api.http) = {get: "/skillhub/v1/mcp-access"};
   }
@@ -1155,4 +1167,37 @@ message DismissProjectRecommendationItemRequest {
 
 message DeleteProjectRecommendationRequest {
   string recommendation_id = 1;
+}
+
+message GetRecommendationRunnerStatusRequest {}
+
+message RecommendationAgentView {
+  string id = 1;
+  string label = 2;
+  string binary_path = 3;
+}
+
+message RecommendationTaskView {
+  string project_path = 1;
+  string agent = 2;
+  string status = 3;
+  string recommendation_id = 4;
+  string error = 5;
+  string started_at = 6;
+  string finished_at = 7;
+}
+
+message RecommendationRunnerStatusResponse {
+  repeated RecommendationAgentView available_agents = 1;
+  bool mcp_running = 2;
+  repeated RecommendationTaskView tasks = 3;
+}
+
+message StartProjectRecommendationRequest {
+  string project_path = 1 [(fino.validate) = {required: true max: 1024}];
+  string agent = 2 [(fino.validate) = {omitempty: true max: 32}];
+}
+
+message CancelProjectRecommendationRequest {
+  string project_path = 1 [(fino.validate) = {required: true max: 1024}];
 }

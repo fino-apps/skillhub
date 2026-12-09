@@ -369,6 +369,36 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 				"acceptedCustomCount":    res.AcceptedCustomCount,
 			}, nil)
 		})
+
+		server.AddPrompt(&mcp.Prompt{
+			Name:        "recommend_project_skills",
+			Title:       "为当前项目推荐 SkillHub 技能",
+			Description: "分析项目技术栈与工程规范，从本地技能库和 skills.sh 筛选合适技能并提交推荐方案到 SkillHub。",
+			Arguments: []*mcp.PromptArgument{
+				{
+					Name:        "project_path",
+					Description: "目标项目根目录绝对路径（可选，留空时由 Agent 自动填入当前工作区根目录）",
+					Required:    false,
+				},
+			},
+		}, func(_ context.Context, req *mcp.GetPromptRequest) (*mcp.GetPromptResult, error) {
+			projectPath := ""
+			if req != nil && req.Params != nil && req.Params.Arguments != nil {
+				projectPath = req.Params.Arguments["project_path"]
+			}
+
+			return &mcp.GetPromptResult{
+				Description: "分析当前项目并通过 SkillHub MCP 提交技能推荐方案",
+				Messages: []*mcp.PromptMessage{
+					{
+						Role: "user",
+						Content: &mcp.TextContent{
+							Text: service.BuildRecommendationPrompt(projectPath),
+						},
+					},
+				},
+			}, nil
+		})
 	}
 
 	return server

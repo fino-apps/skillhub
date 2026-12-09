@@ -3247,6 +3247,22 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   min-width: 220px;
 }
 
+.rec-manual-details {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.rec-manual-details > summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 12px;
+  user-select: none;
+}
+
+.rec-manual-details[open] > summary {
+  margin-bottom: 8px;
+}
+
 @container app-content (max-width: 648px) {
   .recommendation-item {
     flex-direction: column;

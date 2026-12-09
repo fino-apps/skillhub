@@ -128,6 +128,82 @@ DELETE /skillhub/v1/project-recommendations/{recommendation_id}
 对象为空
 
 
+## Get Recommendation Runner Status
+
+### 请求路径
+
+```http
+GET /skillhub/v1/project-recommendations:runner-status
+```
+
+### 请求参数
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `availableAgents` | `Array<skillhub.v1.RecommendationAgentView>` |  | 否 |  |  |
+| `mcpRunning` | `boolean` |  | 否 |  |  |
+| `tasks` | `Array<skillhub.v1.RecommendationTaskView>` |  | 否 |  |  |
+
+
+## Start Project Recommendation
+
+### 请求路径
+
+```http
+POST /skillhub/v1/project-recommendations:run
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `projectPath` | `string` |  | 是 |  | 最大长度为 1024 |
+| `agent` | `string` |  | 否 |  | 最大长度为 32 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `projectPath` | `string` |  | 否 |  |  |
+| `agent` | `string` |  | 否 |  |  |
+| `status` | `string` |  | 否 |  |  |
+| `recommendationId` | `string` |  | 否 |  |  |
+| `error` | `string` |  | 否 |  |  |
+| `startedAt` | `string` |  | 否 |  |  |
+| `finishedAt` | `string` |  | 否 |  |  |
+
+
+## Cancel Project Recommendation
+
+### 请求路径
+
+```http
+POST /skillhub/v1/project-recommendations:cancel
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `projectPath` | `string` |  | 是 |  | 最大长度为 1024 |
+
+### 返回值
+
+#### 返回对象
+
+对象为空
+
+
 ## Get Mcp Access
 
 ### 请求路径
@@ -2121,6 +2197,26 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `keyRules` | `Array<string>` |  | 否 |  |  |
 | `reason` | `string` |  | 否 |  |  |
 | `dismissed` | `boolean` |  | 否 |  |  |
+
+### `skillhub.v1.RecommendationAgentView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  |  |
+| `label` | `string` |  | 否 |  |  |
+| `binaryPath` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.RecommendationTaskView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `projectPath` | `string` |  | 否 |  |  |
+| `agent` | `string` |  | 否 |  |  |
+| `status` | `string` |  | 否 |  |  |
+| `recommendationId` | `string` |  | 否 |  |  |
+| `error` | `string` |  | 否 |  |  |
+| `startedAt` | `string` |  | 否 |  |  |
+| `finishedAt` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.McpSyncHistoryView`
 

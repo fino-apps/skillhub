@@ -105,6 +105,26 @@ func (s skillhubServer) recommendationView(ctx context.Context, record service.P
 	}
 }
 
+func recommendationAgentView(agent service.RecommendationAgent) *pb.RecommendationAgentView {
+	return &pb.RecommendationAgentView{
+		Id:         agent.ID,
+		Label:      agent.Label,
+		BinaryPath: agent.BinaryPath,
+	}
+}
+
+func recommendationTaskView(task service.RecommendationTask) *pb.RecommendationTaskView {
+	return &pb.RecommendationTaskView{
+		ProjectPath:      task.ProjectPath,
+		Agent:            task.Agent,
+		Status:           task.Status,
+		RecommendationId: task.RecommendationID,
+		Error:            task.Error,
+		StartedAt:        formatRecommendationTime(task.StartedAt),
+		FinishedAt:       formatRecommendationTime(task.FinishedAt),
+	}
+}
+
 func formatRecommendationTime(t time.Time) string {
 	if t.IsZero() {
 		return ""

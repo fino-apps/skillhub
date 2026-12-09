@@ -225,6 +225,18 @@ export function deleteProjectRecommendation<TResponse = unknown>(payload: ApiReq
   return requestApi<TResponse>(apiRoutes.deleteProjectRecommendation, payload, options);
 }
 
+export function getRecommendationRunnerStatus<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.getRecommendationRunnerStatus, payload, options);
+}
+
+export function startProjectRecommendation<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.startProjectRecommendation, payload, options);
+}
+
+export function cancelProjectRecommendation<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.cancelProjectRecommendation, payload, options);
+}
+
 export function getMcpAccess<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.getMcpAccess, payload, options);
 }

@@ -1,0 +1,170 @@
+package service
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+func TestRecommendationRunnerLifecycle(t *testing.T) {
+	projectDir := t.TempDir()
+
+	var submitted atomic.Bool
+	var capturedArgs []string
+	var capturedConfig string
+
+	runner := NewRecommendationRunner(RecommendationRunnerDeps{
+		EndpointProvider: func() (RecommendationEndpoint, error) {
+			return RecommendationEndpoint{
+				URL:   "http://127.0.0.1:31201/mcp",
+				Token: "test-token",
+			}, nil
+		},
+		Lookup: func(_ context.Context, projectPath string) (ProjectRecommendationRecord, error) {
+			if !submitted.Load() {
+				return ProjectRecommendationRecord{}, os.ErrNotExist
+			}
+			return ProjectRecommendationRecord{
+				ID:          "rec-123",
+				ProjectPath: projectPath,
+				UpdateTime:  time.Now().UTC(),
+			}, nil
+		},
+		LookPath: func(name string) (string, error) {
+			if name == "claude" {
+				return "/usr/local/bin/claude", nil
+			}
+			return "", os.ErrNotExist
+		},
+		Exec: func(_ context.Context, dir, _ string, args []string) (string, error) {
+			if dir != projectDir {
+				t.Errorf("expected dir %q, got %q", projectDir, dir)
+			}
+			capturedArgs = append([]string(nil), args...)
+			for i := 0; i < len(args)-1; i++ {
+				if args[i] == "--mcp-config" {
+					data, err := os.ReadFile(args[i+1])
+					if err != nil {
+						return "", err
+					}
+					capturedConfig = string(data)
+				}
+			}
+			submitted.Store(true)
+			return "ok", nil
+		},
+	})
+	defer runner.Close()
+
+	agents := runner.AvailableAgents()
+	if len(agents) != 1 || agents[0].ID != "claude" {
+		t.Fatalf("unexpected agents: %+v", agents)
+	}
+
+	task, err := runner.Start(projectDir, "")
+	if err != nil {
+		t.Fatalf("start failed: %v", err)
+	}
+	if task.Status != RecommendationTaskRunning || task.Agent != "claude" {
+		t.Fatalf("unexpected initial task: %+v", task)
+	}
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		tasks := runner.Tasks()
+		if len(tasks) == 1 && tasks[0].Status != RecommendationTaskRunning {
+			if tasks[0].Status != RecommendationTaskSucceeded {
+				t.Fatalf("expected succeeded, got %+v", tasks[0])
+			}
+			if tasks[0].RecommendationID != "rec-123" {
+				t.Fatalf("expected rec-123, got %q", tasks[0].RecommendationID)
+			}
+			if !strings.Contains(capturedConfig, "Bearer test-token") || !strings.Contains(capturedConfig, "http://127.0.0.1:31201/mcp") {
+				t.Fatalf("expected injected mcp config, got %q", capturedConfig)
+			}
+			if len(capturedArgs) == 0 {
+				t.Fatalf("expected cli args")
+			}
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("timed out waiting for recommendation task to finish")
+}
+
+func TestRecommendationRunnerCancel(t *testing.T) {
+	projectDir := t.TempDir()
+	started := make(chan struct{})
+
+	runner := NewRecommendationRunner(RecommendationRunnerDeps{
+		EndpointProvider: func() (RecommendationEndpoint, error) {
+			return RecommendationEndpoint{
+				URL:   "http://127.0.0.1:31201/mcp",
+				Token: "tok",
+			}, nil
+		},
+		LookPath: func(name string) (string, error) {
+			if name == "codex" {
+				return "/usr/local/bin/codex", nil
+			}
+			return "", os.ErrNotExist
+		},
+		Exec: func(ctx context.Context, _ string, _ string, _ []string) (string, error) {
+			close(started)
+			<-ctx.Done()
+			return "", ctx.Err()
+		},
+	})
+	defer runner.Close()
+
+	if _, err := runner.Start(projectDir, "codex"); err != nil {
+		t.Fatalf("start failed: %v", err)
+	}
+	<-started
+
+	if err := runner.Cancel(projectDir); err != nil {
+		t.Fatalf("cancel failed: %v", err)
+	}
+
+	deadline := time.Now().Add(2 * time.Second)
+	for time.Now().Before(deadline) {
+		tasks := runner.Tasks()
+		if len(tasks) == 1 && tasks[0].Status != RecommendationTaskRunning {
+			if tasks[0].Status != RecommendationTaskCancelled {
+				t.Fatalf("expected cancelled, got %+v", tasks[0])
+			}
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	t.Fatal("timed out waiting for cancellation")
+}
+
+func TestBuildCodexAgentArgsInjectsMCP(t *testing.T) {
+	projectDir := filepath.Join("/tmp", "my-brew")
+	args, cleanup, err := buildAgentArgs("codex", projectDir, RecommendationEndpoint{
+		URL:   "http://127.0.0.1:31201/mcp",
+		Token: "secret-tok",
+	}, "analyze")
+	if err != nil {
+		t.Fatalf("buildAgentArgs failed: %v", err)
+	}
+	if cleanup != nil {
+		cleanup()
+	}
+
+	joined := strings.Join(args, " ")
+	if !strings.Contains(joined, "--sandbox read-only") {
+		t.Fatalf("expected read-only sandbox, got %q", joined)
+	}
+	if !strings.Contains(joined, `mcp_servers.skillhub.url="http://127.0.0.1:31201/mcp"`) {
+		t.Fatalf("expected mcp url injection, got %q", joined)
+	}
+	if !strings.Contains(joined, `Bearer secret-tok`) {
+		t.Fatalf("expected bearer token injection, got %q", joined)
+	}
+}

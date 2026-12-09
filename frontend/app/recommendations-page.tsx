@@ -27,6 +27,7 @@ import {
   type CustomSkillProposal,
 } from "./recommendation-prompt";
 import { CopyButton, Dialog, Failure, Menu, OperationFeedback, OverlayStack, Tabs, useConfirm } from "./skill-ui";
+import { formatAgentLabel, useRecommendationRunner } from "./use-recommendation-runner";
 import type { WorkspaceContext } from "./workspace-state";
 
 type RecommendationSummary = {
@@ -151,6 +152,24 @@ export default function RecommendationsPage() {
   const initializedSelectionFor = useRef("");
   const { confirm, dialog: confirmDialog } = useConfirm();
 
+  const loadListRef = useRef<(silent?: boolean) => Promise<void>>(async () => {});
+  const loadDetailRef = useRef<(id: string, silent?: boolean) => Promise<void>>(async () => {});
+
+  const runner = useRecommendationRunner((completedTask) => {
+    void loadListRef.current(true);
+    if (completedTask.recommendationId) {
+      setSelectedId(completedTask.recommendationId);
+      void loadDetailRef.current(completedTask.recommendationId, true);
+      setParams((previous) => {
+        const updated = new URLSearchParams(previous);
+        updated.set("id", completedTask.recommendationId!);
+        updated.delete("project");
+        return updated;
+      }, { replace: true });
+    }
+    setNotice(`已完成 ${compactProjectPath(completedTask.projectPath)} 的 AI 推荐分析。`);
+  });
+
   useEffect(() => {
     if (!notice || error || lastInstalledTarget) return;
     const timer = window.setTimeout(() => setNotice(""), 4000);
@@ -211,6 +230,11 @@ export default function RecommendationsPage() {
       if (!silent) setLoadingDetail(false);
     }
   }, []);
+
+  useEffect(() => {
+    loadListRef.current = loadList;
+    loadDetailRef.current = loadDetail;
+  }, [loadList, loadDetail]);
 
   useEffect(() => {
     void loadList(false);
@@ -605,6 +629,27 @@ export default function RecommendationsPage() {
     setPromptDialogOpen(true);
   }
 
+  async function startAnalysis(projectPath: string, closeDialog = false) {
+    const normalized = normalizeProjectPath(projectPath);
+    if (!normalized) return;
+    setError("");
+    try {
+      await runner.start(normalized);
+      if (closeDialog) setPromptDialogOpen(false);
+      setLastInstalledTarget(null);
+      setNotice(`已启动 ${formatAgentLabel(runner.selectedAgent, runner.availableAgents)} 分析项目，完成后将自动展示。`);
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  const runningTasks = useMemo(
+    () => runner.tasks.filter((task) => task.status === "running"),
+    [runner.tasks],
+  );
+  const currentProjectTask = runner.taskFor(detail?.projectPath);
+  const currentProjectRunning = currentProjectTask?.status === "running";
+
   const promptText = useMemo(() => buildRecommendationPrompt(promptPath), [promptPath]);
   const activeSkillsSubdir = useMemo(() => projectSkillsSubdir(matchedWorkspace?.path), [matchedWorkspace?.path]);
 
@@ -635,7 +680,11 @@ export default function RecommendationsPage() {
           </button>
         </div>
       </div>
-      <p className="rec-page-lead">由外部 AI Agent 通过 SkillHub MCP 分析项目并提交推荐草稿，在此审阅并一键装配到项目工作区。</p>
+      <p className="rec-page-lead">
+        {runner.canAutoRun
+          ? `自动调用本机 ${formatAgentLabel(runner.selectedAgent, runner.availableAgents)} 结合 SkillHub MCP 分析项目并生成推荐方案，审阅后一键装配。`
+          : "由外部 AI Agent 通过 SkillHub MCP 分析项目并提交推荐草稿，在此审阅并一键装配到项目工作区。"}
+      </p>
     </>
   );
 
@@ -687,19 +736,59 @@ export default function RecommendationsPage() {
         )}
       </OverlayStack>
 
-      {mcpSupported && !mcpRunning && (
+      {!runner.canAutoRun && mcpSupported && !mcpRunning && (
         <div className="recommendation-banner" role="status">
           <span>本机 SkillHub MCP 尚未启动，外部 Agent 无法提交新推荐。</span>
           <Link to="/mcp">前往 MCP 服务启用</Link>
         </div>
       )}
 
-      {unmatchedRequestedProject && summaries.length > 0 && (
+      {runningTasks.map((task) => (
+        <div className="recommendation-banner" role="status" key={task.projectPath}>
+          <div className="recommendation-banner-info">
+            <Loading>
+              正在使用 {formatAgentLabel(task.agent, runner.availableAgents)} 分析 <code>{compactProjectPath(task.projectPath)}</code>…
+            </Loading>
+          </div>
+          <button type="button" className="text-button" onClick={() => void runner.cancel(task.projectPath)}>
+            取消
+          </button>
+        </div>
+      ))}
+
+      {currentProjectTask?.status === "failed" && (
+        <div className="recommendation-banner" role="alert">
+          <div className="recommendation-banner-info">
+            <span>上次分析失败：{currentProjectTask.error || "请稍后重试"}</span>
+          </div>
+          <div className="action-row">
+            {runner.canAutoRun && detail && (
+              <button type="button" className="secondary" onClick={() => void startAnalysis(detail.projectPath)}>
+                重试
+              </button>
+            )}
+            {detail && <CopyButton value={buildRecommendationPrompt(detail.projectPath)} label="改用手动指令" />}
+          </div>
+        </div>
+      )}
+
+      {unmatchedRequestedProject && summaries.length > 0 && runner.taskFor(unmatchedRequestedProject)?.status !== "running" && (
         <div className="recommendation-banner" role="status">
-          <span>
-            项目 <code>{compactProjectPath(unmatchedRequestedProject)}</code> 尚未提交推荐方案，可复制指令让 AI Agent 分析并提交。
-          </span>
-          <CopyButton value={buildRecommendationPrompt(unmatchedRequestedProject)} label="复制该项目推荐指令" />
+          <div className="recommendation-banner-info">
+            <span>
+              项目 <code>{compactProjectPath(unmatchedRequestedProject)}</code> 尚未生成推荐方案。
+            </span>
+          </div>
+          <div className="action-row">
+            {runner.canAutoRun ? (
+              <button type="button" onClick={() => void startAnalysis(unmatchedRequestedProject)}>
+                <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
+                开始 AI 分析
+              </button>
+            ) : (
+              <CopyButton value={buildRecommendationPrompt(unmatchedRequestedProject)} label="复制该项目推荐指令" />
+            )}
+          </div>
         </div>
       )}
 
@@ -709,7 +798,11 @@ export default function RecommendationsPage() {
             <Sparkles size={18} strokeWidth={1.7} aria-hidden="true" />
             <div>
               <h2>还没有项目推荐方案</h2>
-              <p>选择目标项目并复制指令发送给已接入 SkillHub MCP 的 Agent（Codex / Claude Code / Gemini CLI / Antigravity）。</p>
+              <p>
+                {runner.canAutoRun
+                  ? "选择目标项目，点击「开始 AI 分析」即可在后台自动分析技术栈并生成技能推荐。"
+                  : "选择目标项目并复制指令发送给已接入 SkillHub MCP 的 Agent（Codex / Claude Code / Gemini CLI / Antigravity）。"}
+              </p>
             </div>
           </div>
           <div className="form-stack">
@@ -734,8 +827,25 @@ export default function RecommendationsPage() {
                 </div>
               </div>
             )}
+            {runner.availableAgents.length > 1 && (
+              <div className="field-stack">
+                <span className="field-label">本机分析引擎</span>
+                <div className="rec-chip-list">
+                  {runner.availableAgents.map((agent) => (
+                    <button
+                      key={agent.id}
+                      type="button"
+                      className={`secondary rec-project-chip${runner.selectedAgent === agent.id ? " is-active" : ""}`}
+                      onClick={() => runner.setPreferredAgent(agent.id)}
+                    >
+                      {agent.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="field-stack">
-              <label className="field-label" htmlFor="rec-empty-path">目标项目路径（可选）</label>
+              <label className="field-label" htmlFor="rec-empty-path">目标项目路径</label>
               <div className="recommendation-prompt-controls">
                 <input
                   id="rec-empty-path"
@@ -751,10 +861,33 @@ export default function RecommendationsPage() {
                     选择文件夹
                   </button>
                 )}
-                <CopyButton value={promptText} label="复制推荐指令" variant="primary" />
+                {runner.canAutoRun ? (
+                  <button
+                    type="button"
+                    disabled={!promptPath.trim() || runner.taskFor(promptPath)?.status === "running"}
+                    onClick={() => void startAnalysis(promptPath)}
+                  >
+                    <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
+                    {runner.taskFor(promptPath)?.status === "running" ? <Loading>分析中…</Loading> : "开始 AI 分析"}
+                  </button>
+                ) : (
+                  <CopyButton value={promptText} label="复制推荐指令" variant="primary" />
+                )}
               </div>
             </div>
-            <pre className="code-block">{promptText}</pre>
+            {runner.canAutoRun ? (
+              <details className="rec-manual-details">
+                <summary>改用外部 Agent 手动复制指令</summary>
+                <div className="form-stack">
+                  <pre className="code-block">{promptText}</pre>
+                  <div className="action-row">
+                    <CopyButton value={promptText} label="复制推荐指令" />
+                  </div>
+                </div>
+              </details>
+            ) : (
+              <pre className="code-block">{promptText}</pre>
+            )}
           </div>
         </section>
       ) : (
@@ -788,8 +921,31 @@ export default function RecommendationsPage() {
                   <FolderOpen size={15} strokeWidth={1.7} aria-hidden="true" />
                   {matchedWorkspace ? "前往项目工作区" : "添加为项目工作区"}
                 </button>
-                <CopyButton value={buildRecommendationPrompt(detail.projectPath)} label="复制指令重跑" />
+                {runner.canAutoRun ? (
+                  <button
+                    type="button"
+                    className="secondary"
+                    disabled={currentProjectRunning}
+                    onClick={() => void startAnalysis(detail.projectPath)}
+                  >
+                    <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
+                    {currentProjectRunning ? <Loading>分析中…</Loading> : "重新分析"}
+                  </button>
+                ) : (
+                  <CopyButton value={buildRecommendationPrompt(detail.projectPath)} label="复制指令重跑" />
+                )}
                 <Menu label="更多操作">
+                  {runner.canAutoRun && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPromptPath(detail.projectPath);
+                        setPromptDialogOpen(true);
+                      }}
+                    >
+                      切换分析引擎 / 手动指令
+                    </button>
+                  )}
                   {dismissedCount > 0 && (
                     <button type="button" onClick={() => setShowDismissed((v) => !v)}>
                       {showDismissed ? "隐藏已忽略项" : `显示已忽略项 (${dismissedCount})`}
@@ -1122,9 +1278,9 @@ export default function RecommendationsPage() {
       </datalist>
 
       {promptDialogOpen && (
-        <Dialog title="生成新项目推荐指令" onClose={() => setPromptDialogOpen(false)}>
+        <Dialog title={runner.canAutoRun ? "新项目 AI 推荐分析" : "生成新项目推荐指令"} onClose={() => setPromptDialogOpen(false)}>
           <div className="form-stack">
-            {mcpSupported && !mcpRunning && (
+            {!runner.canAutoRun && mcpSupported && !mcpRunning && (
               <div className="recommendation-banner" role="status">
                 <span>本机 SkillHub MCP 尚未启动，外部 Agent 无法提交推荐。</span>
                 <Link to="/mcp" onClick={() => setPromptDialogOpen(false)}>前往启用</Link>
@@ -1151,6 +1307,23 @@ export default function RecommendationsPage() {
                 </div>
               </div>
             )}
+            {runner.availableAgents.length > 0 && (
+              <div className="field-stack">
+                <span className="field-label">本机分析引擎</span>
+                <div className="rec-chip-list">
+                  {runner.availableAgents.map((agent) => (
+                    <button
+                      key={agent.id}
+                      type="button"
+                      className={`secondary rec-project-chip${runner.selectedAgent === agent.id ? " is-active" : ""}`}
+                      onClick={() => runner.setPreferredAgent(agent.id)}
+                    >
+                      {agent.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="field-stack">
               <label className="field-label" htmlFor="rec-dialog-path">目标项目路径</label>
               <div className="recommendation-prompt-controls">
@@ -1170,12 +1343,39 @@ export default function RecommendationsPage() {
                   </button>
                 )}
               </div>
-              <span className="rec-muted">复制到已接入 SkillHub MCP 的 AI Agent 会话中，分析完成后切回此页即可自动刷新。</span>
+              <span className="rec-muted">
+                {runner.canAutoRun
+                  ? "后端将自动注入本机 SkillHub MCP 并以只读方式分析该项目，完成后自动刷新推荐列表。"
+                  : "复制到已接入 SkillHub MCP 的 AI Agent 会话中，分析完成后切回此页即可自动刷新。"}
+              </span>
             </div>
-            <pre className="code-block">{promptText}</pre>
+            {runner.canAutoRun ? (
+              <details className="rec-manual-details">
+                <summary>改用外部 Agent 手动复制指令</summary>
+                <div className="form-stack">
+                  <pre className="code-block">{promptText}</pre>
+                  <div className="action-row">
+                    <CopyButton value={promptText} label="复制推荐指令" />
+                  </div>
+                </div>
+              </details>
+            ) : (
+              <pre className="code-block">{promptText}</pre>
+            )}
             <div className="dialog-actions">
               <button type="button" className="secondary" onClick={() => setPromptDialogOpen(false)}>关闭</button>
-              <CopyButton value={promptText} label="复制推荐指令" variant="primary" />
+              {runner.canAutoRun ? (
+                <button
+                  type="button"
+                  disabled={!promptPath.trim() || runner.taskFor(promptPath)?.status === "running"}
+                  onClick={() => void startAnalysis(promptPath, true)}
+                >
+                  <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
+                  开始 AI 分析
+                </button>
+              ) : (
+                <CopyButton value={promptText} label="复制推荐指令" variant="primary" />
+              )}
             </div>
           </div>
         </Dialog>

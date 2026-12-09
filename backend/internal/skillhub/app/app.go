@@ -22,30 +22,33 @@ import (
 )
 
 type ServiceDeps struct {
-	Library         *service.Library
-	Recommendations *service.RecommendationService
-	Mcp             *service.McpManager
-	McpRuntime      *mcpserver.Runtime
-	McpConfig       McpConfigChecker
+	Library              *service.Library
+	Recommendations      *service.RecommendationService
+	RecommendationRunner *service.RecommendationRunner
+	Mcp                  *service.McpManager
+	McpRuntime           *mcpserver.Runtime
+	McpConfig            McpConfigChecker
 }
 
 type skillhubServer struct {
 	pb.UnimplementedSkillhubServiceServer
 
-	library         *service.Library
-	recommendations *service.RecommendationService
-	mcp             *service.McpManager
-	mcpRuntime      *mcpserver.Runtime
-	mcpConfig       McpConfigChecker
+	library              *service.Library
+	recommendations      *service.RecommendationService
+	recommendationRunner *service.RecommendationRunner
+	mcp                  *service.McpManager
+	mcpRuntime           *mcpserver.Runtime
+	mcpConfig            McpConfigChecker
 }
 
 func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
 	return skillhubServer{
-		library:         deps.Library,
-		recommendations: deps.Recommendations,
-		mcp:             deps.Mcp,
-		mcpRuntime:      deps.McpRuntime,
-		mcpConfig:       deps.McpConfig,
+		library:              deps.Library,
+		recommendations:      deps.Recommendations,
+		recommendationRunner: deps.RecommendationRunner,
+		mcp:                  deps.Mcp,
+		mcpRuntime:           deps.McpRuntime,
+		mcpConfig:            deps.McpConfig,
 	}
 }
 
@@ -1746,6 +1749,67 @@ func (s skillhubServer) DeleteProjectRecommendation(ctx context.Context, in *pb.
 
 	if err := s.recommendations.Delete(ctx, in.GetRecommendationId()); err != nil {
 		return nil, rpcError(ctx, "DeleteProjectRecommendation", err)
+	}
+	return &core.Null{}, nil
+}
+
+// GetRecommendationRunnerStatus implements Interface. fino:req-fields
+func (s skillhubServer) GetRecommendationRunnerStatus(ctx context.Context, in *pb.GetRecommendationRunnerStatusRequest) (*pb.RecommendationRunnerStatusResponse, error) {
+	logs.Ctx(ctx).Debugw("GetRecommendationRunnerStatus")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid get_recommendation_runner_status request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	resp := &pb.RecommendationRunnerStatusResponse{
+		McpRunning: s.mcpRuntime != nil && s.mcpRuntime.Status().Running,
+	}
+	if s.recommendationRunner == nil {
+		return resp, nil
+	}
+
+	for _, agent := range s.recommendationRunner.AvailableAgents() {
+		resp.AvailableAgents = append(resp.AvailableAgents, recommendationAgentView(agent))
+	}
+	for _, task := range s.recommendationRunner.Tasks() {
+		resp.Tasks = append(resp.Tasks, recommendationTaskView(task))
+	}
+	return resp, nil
+}
+
+// StartProjectRecommendation implements Interface. fino:req-fields 1=ProjectPath,2=Agent
+func (s skillhubServer) StartProjectRecommendation(ctx context.Context, in *pb.StartProjectRecommendationRequest) (*pb.RecommendationTaskView, error) {
+	logs.Ctx(ctx).Debugw("StartProjectRecommendation")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid start_project_recommendation request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.recommendationRunner == nil {
+		return nil, errcode.WrapPlatformBadRequest(errors.New("本机暂不支持自动执行 AI 推荐"))
+	}
+
+	task, err := s.recommendationRunner.Start(in.GetProjectPath(), in.GetAgent())
+	if err != nil {
+		return nil, rpcError(ctx, "StartProjectRecommendation", err)
+	}
+	return recommendationTaskView(task), nil
+}
+
+// CancelProjectRecommendation implements Interface. fino:req-fields 1=ProjectPath
+func (s skillhubServer) CancelProjectRecommendation(ctx context.Context, in *pb.CancelProjectRecommendationRequest) (*core.Null, error) {
+	logs.Ctx(ctx).Debugw("CancelProjectRecommendation")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid cancel_project_recommendation request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.recommendationRunner == nil {
+		return &core.Null{}, nil
+	}
+
+	if err := s.recommendationRunner.Cancel(in.GetProjectPath()); err != nil {
+		return nil, rpcError(ctx, "CancelProjectRecommendation", err)
 	}
 	return &core.Null{}, nil
 }

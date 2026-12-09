@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 
@@ -76,6 +78,34 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		return nil, nil, err
 	}
 
+	recommendationRunner := service.NewRecommendationRunner(service.RecommendationRunnerDeps{
+		EndpointProvider: func() (service.RecommendationEndpoint, error) {
+			status := runtime.Status()
+			if !status.Running {
+				port := status.Port
+				if port == 0 {
+					port = 31201
+				}
+				updated, err := runtime.Update(true, port)
+				if err != nil {
+					return service.RecommendationEndpoint{}, err
+				}
+				status = updated
+			}
+			if !status.Running || status.Token == "" {
+				return service.RecommendationEndpoint{}, errors.New("本机 SkillHub MCP 未运行，请先前往 MCP 服务页面启用")
+			}
+
+			return service.RecommendationEndpoint{
+				URL:   fmt.Sprintf("http://127.0.0.1:%d/mcp", status.Port),
+				Token: status.Token,
+			}, nil
+		},
+		Lookup: func(lookupCtx context.Context, projectPath string) (service.ProjectRecommendationRecord, error) {
+			return recommendationService.Get(lookupCtx, "", projectPath)
+		},
+	})
+
 	workerCtx, cancel := context.WithCancel(ctx)
 	done := make(chan struct{})
 	go func() {
@@ -84,12 +114,14 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 	}()
 
 	return app.NewService(app.ServiceDeps{
-			Library:         libraryService,
-			Recommendations: recommendationService,
-			Mcp:             mcp,
-			McpRuntime:      runtime,
-			McpConfig:       scanner,
+			Library:              libraryService,
+			Recommendations:      recommendationService,
+			RecommendationRunner: recommendationRunner,
+			Mcp:                  mcp,
+			McpRuntime:           runtime,
+			McpConfig:            scanner,
 		}), func() {
+			recommendationRunner.Close()
 			cancel()
 			<-done
 			runtime.Close()

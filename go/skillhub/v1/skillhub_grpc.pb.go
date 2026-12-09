@@ -24,6 +24,9 @@ const (
 	SkillhubService_GetProjectRecommendation_FullMethodName         = "/skillhub.v1.SkillhubService/GetProjectRecommendation"
 	SkillhubService_DismissProjectRecommendationItem_FullMethodName = "/skillhub.v1.SkillhubService/DismissProjectRecommendationItem"
 	SkillhubService_DeleteProjectRecommendation_FullMethodName      = "/skillhub.v1.SkillhubService/DeleteProjectRecommendation"
+	SkillhubService_GetRecommendationRunnerStatus_FullMethodName    = "/skillhub.v1.SkillhubService/GetRecommendationRunnerStatus"
+	SkillhubService_StartProjectRecommendation_FullMethodName       = "/skillhub.v1.SkillhubService/StartProjectRecommendation"
+	SkillhubService_CancelProjectRecommendation_FullMethodName      = "/skillhub.v1.SkillhubService/CancelProjectRecommendation"
 	SkillhubService_GetMcpAccess_FullMethodName                     = "/skillhub.v1.SkillhubService/GetMcpAccess"
 	SkillhubService_SetMcpAccess_FullMethodName                     = "/skillhub.v1.SkillhubService/SetMcpAccess"
 	SkillhubService_DeleteMcpSyncBackup_FullMethodName              = "/skillhub.v1.SkillhubService/DeleteMcpSyncBackup"
@@ -100,6 +103,9 @@ type SkillhubServiceClient interface {
 	GetProjectRecommendation(ctx context.Context, in *GetProjectRecommendationRequest, opts ...grpc.CallOption) (*GetProjectRecommendationResponse, error)
 	DismissProjectRecommendationItem(ctx context.Context, in *DismissProjectRecommendationItemRequest, opts ...grpc.CallOption) (*core.Null, error)
 	DeleteProjectRecommendation(ctx context.Context, in *DeleteProjectRecommendationRequest, opts ...grpc.CallOption) (*core.Null, error)
+	GetRecommendationRunnerStatus(ctx context.Context, in *GetRecommendationRunnerStatusRequest, opts ...grpc.CallOption) (*RecommendationRunnerStatusResponse, error)
+	StartProjectRecommendation(ctx context.Context, in *StartProjectRecommendationRequest, opts ...grpc.CallOption) (*RecommendationTaskView, error)
+	CancelProjectRecommendation(ctx context.Context, in *CancelProjectRecommendationRequest, opts ...grpc.CallOption) (*core.Null, error)
 	GetMcpAccess(ctx context.Context, in *GetMcpAccessRequest, opts ...grpc.CallOption) (*McpAccessResponse, error)
 	SetMcpAccess(ctx context.Context, in *SetMcpAccessRequest, opts ...grpc.CallOption) (*McpAccessResponse, error)
 	DeleteMcpSyncBackup(ctx context.Context, in *DeleteMcpSyncBackupRequest, opts ...grpc.CallOption) (*core.Null, error)
@@ -206,6 +212,33 @@ func (c *skillhubServiceClient) DismissProjectRecommendationItem(ctx context.Con
 func (c *skillhubServiceClient) DeleteProjectRecommendation(ctx context.Context, in *DeleteProjectRecommendationRequest, opts ...grpc.CallOption) (*core.Null, error) {
 	out := new(core.Null)
 	err := c.cc.Invoke(ctx, SkillhubService_DeleteProjectRecommendation_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) GetRecommendationRunnerStatus(ctx context.Context, in *GetRecommendationRunnerStatusRequest, opts ...grpc.CallOption) (*RecommendationRunnerStatusResponse, error) {
+	out := new(RecommendationRunnerStatusResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_GetRecommendationRunnerStatus_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) StartProjectRecommendation(ctx context.Context, in *StartProjectRecommendationRequest, opts ...grpc.CallOption) (*RecommendationTaskView, error) {
+	out := new(RecommendationTaskView)
+	err := c.cc.Invoke(ctx, SkillhubService_StartProjectRecommendation_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) CancelProjectRecommendation(ctx context.Context, in *CancelProjectRecommendationRequest, opts ...grpc.CallOption) (*core.Null, error) {
+	out := new(core.Null)
+	err := c.cc.Invoke(ctx, SkillhubService_CancelProjectRecommendation_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -814,6 +847,9 @@ type SkillhubServiceServer interface {
 	GetProjectRecommendation(context.Context, *GetProjectRecommendationRequest) (*GetProjectRecommendationResponse, error)
 	DismissProjectRecommendationItem(context.Context, *DismissProjectRecommendationItemRequest) (*core.Null, error)
 	DeleteProjectRecommendation(context.Context, *DeleteProjectRecommendationRequest) (*core.Null, error)
+	GetRecommendationRunnerStatus(context.Context, *GetRecommendationRunnerStatusRequest) (*RecommendationRunnerStatusResponse, error)
+	StartProjectRecommendation(context.Context, *StartProjectRecommendationRequest) (*RecommendationTaskView, error)
+	CancelProjectRecommendation(context.Context, *CancelProjectRecommendationRequest) (*core.Null, error)
 	GetMcpAccess(context.Context, *GetMcpAccessRequest) (*McpAccessResponse, error)
 	SetMcpAccess(context.Context, *SetMcpAccessRequest) (*McpAccessResponse, error)
 	DeleteMcpSyncBackup(context.Context, *DeleteMcpSyncBackupRequest) (*core.Null, error)
@@ -898,6 +934,15 @@ func (UnimplementedSkillhubServiceServer) DismissProjectRecommendationItem(conte
 }
 func (UnimplementedSkillhubServiceServer) DeleteProjectRecommendation(context.Context, *DeleteProjectRecommendationRequest) (*core.Null, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteProjectRecommendation not implemented")
+}
+func (UnimplementedSkillhubServiceServer) GetRecommendationRunnerStatus(context.Context, *GetRecommendationRunnerStatusRequest) (*RecommendationRunnerStatusResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetRecommendationRunnerStatus not implemented")
+}
+func (UnimplementedSkillhubServiceServer) StartProjectRecommendation(context.Context, *StartProjectRecommendationRequest) (*RecommendationTaskView, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StartProjectRecommendation not implemented")
+}
+func (UnimplementedSkillhubServiceServer) CancelProjectRecommendation(context.Context, *CancelProjectRecommendationRequest) (*core.Null, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CancelProjectRecommendation not implemented")
 }
 func (UnimplementedSkillhubServiceServer) GetMcpAccess(context.Context, *GetMcpAccessRequest) (*McpAccessResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetMcpAccess not implemented")
@@ -1178,6 +1223,60 @@ func _SkillhubService_DeleteProjectRecommendation_Handler(srv interface{}, ctx c
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SkillhubServiceServer).DeleteProjectRecommendation(ctx, req.(*DeleteProjectRecommendationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_GetRecommendationRunnerStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetRecommendationRunnerStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).GetRecommendationRunnerStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_GetRecommendationRunnerStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).GetRecommendationRunnerStatus(ctx, req.(*GetRecommendationRunnerStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_StartProjectRecommendation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StartProjectRecommendationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).StartProjectRecommendation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_StartProjectRecommendation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).StartProjectRecommendation(ctx, req.(*StartProjectRecommendationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_CancelProjectRecommendation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CancelProjectRecommendationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).CancelProjectRecommendation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_CancelProjectRecommendation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).CancelProjectRecommendation(ctx, req.(*CancelProjectRecommendationRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -2392,6 +2491,18 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteProjectRecommendation",
 			Handler:    _SkillhubService_DeleteProjectRecommendation_Handler,
+		},
+		{
+			MethodName: "GetRecommendationRunnerStatus",
+			Handler:    _SkillhubService_GetRecommendationRunnerStatus_Handler,
+		},
+		{
+			MethodName: "StartProjectRecommendation",
+			Handler:    _SkillhubService_StartProjectRecommendation_Handler,
+		},
+		{
+			MethodName: "CancelProjectRecommendation",
+			Handler:    _SkillhubService_CancelProjectRecommendation_Handler,
 		},
 		{
 			MethodName: "GetMcpAccess",

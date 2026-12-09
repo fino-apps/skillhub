@@ -74,6 +74,24 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCDeleteProjectRecommendationResponse,
 			serverOptions...,
 		),
+		getRecommendationRunnerStatus: grpctransport.NewServer(
+			endpoints.GetRecommendationRunnerStatusEndpoint,
+			DecodeGRPCGetRecommendationRunnerStatusRequest,
+			EncodeGRPCGetRecommendationRunnerStatusResponse,
+			serverOptions...,
+		),
+		startProjectRecommendation: grpctransport.NewServer(
+			endpoints.StartProjectRecommendationEndpoint,
+			DecodeGRPCStartProjectRecommendationRequest,
+			EncodeGRPCStartProjectRecommendationResponse,
+			serverOptions...,
+		),
+		cancelProjectRecommendation: grpctransport.NewServer(
+			endpoints.CancelProjectRecommendationEndpoint,
+			DecodeGRPCCancelProjectRecommendationRequest,
+			EncodeGRPCCancelProjectRecommendationResponse,
+			serverOptions...,
+		),
 		getMcpAccess: grpctransport.NewServer(
 			endpoints.GetMcpAccessEndpoint,
 			DecodeGRPCGetMcpAccessRequest,
@@ -481,6 +499,9 @@ type grpcServer struct {
 	getProjectRecommendation         grpctransport.Handler
 	dismissProjectRecommendationItem grpctransport.Handler
 	deleteProjectRecommendation      grpctransport.Handler
+	getRecommendationRunnerStatus    grpctransport.Handler
+	startProjectRecommendation       grpctransport.Handler
+	cancelProjectRecommendation      grpctransport.Handler
 	getMcpAccess                     grpctransport.Handler
 	setMcpAccess                     grpctransport.Handler
 	deleteMcpSyncBackup              grpctransport.Handler
@@ -577,6 +598,30 @@ func (s *grpcServer) DismissProjectRecommendationItem(ctx context.Context, req *
 
 func (s *grpcServer) DeleteProjectRecommendation(ctx context.Context, req *pb.DeleteProjectRecommendationRequest) (*core.Null, error) {
 	_, rep, err := s.deleteProjectRecommendation.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*core.Null), nil
+}
+
+func (s *grpcServer) GetRecommendationRunnerStatus(ctx context.Context, req *pb.GetRecommendationRunnerStatusRequest) (*pb.RecommendationRunnerStatusResponse, error) {
+	_, rep, err := s.getRecommendationRunnerStatus.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.RecommendationRunnerStatusResponse), nil
+}
+
+func (s *grpcServer) StartProjectRecommendation(ctx context.Context, req *pb.StartProjectRecommendationRequest) (*pb.RecommendationTaskView, error) {
+	_, rep, err := s.startProjectRecommendation.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.RecommendationTaskView), nil
+}
+
+func (s *grpcServer) CancelProjectRecommendation(ctx context.Context, req *pb.CancelProjectRecommendationRequest) (*core.Null, error) {
+	_, rep, err := s.cancelProjectRecommendation.ServeGRPC(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -1141,6 +1186,27 @@ func DecodeGRPCDeleteProjectRecommendationRequest(_ context.Context, grpcReq int
 	return req, nil
 }
 
+// DecodeGRPCGetRecommendationRunnerStatusRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC GetRecommendationRunnerStatus request to a user-domain GetRecommendationRunnerStatus request. Primarily useful in a server.
+func DecodeGRPCGetRecommendationRunnerStatusRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.GetRecommendationRunnerStatusRequest)
+	return req, nil
+}
+
+// DecodeGRPCStartProjectRecommendationRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC StartProjectRecommendation request to a user-domain StartProjectRecommendation request. Primarily useful in a server.
+func DecodeGRPCStartProjectRecommendationRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.StartProjectRecommendationRequest)
+	return req, nil
+}
+
+// DecodeGRPCCancelProjectRecommendationRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC CancelProjectRecommendation request to a user-domain CancelProjectRecommendation request. Primarily useful in a server.
+func DecodeGRPCCancelProjectRecommendationRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.CancelProjectRecommendationRequest)
+	return req, nil
+}
+
 // DecodeGRPCGetMcpAccessRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC GetMcpAccess request to a user-domain GetMcpAccess request. Primarily useful in a server.
 func DecodeGRPCGetMcpAccessRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -1629,6 +1695,27 @@ func EncodeGRPCDismissProjectRecommendationItemResponse(_ context.Context, respo
 // EncodeGRPCDeleteProjectRecommendationResponse is a transport/grpc.EncodeResponseFunc that converts a
 // user-domain DeleteProjectRecommendation response to a gRPC DeleteProjectRecommendation reply. Primarily useful in a server.
 func EncodeGRPCDeleteProjectRecommendationResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*core.Null)
+	return resp, nil
+}
+
+// EncodeGRPCGetRecommendationRunnerStatusResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain GetRecommendationRunnerStatus response to a gRPC GetRecommendationRunnerStatus reply. Primarily useful in a server.
+func EncodeGRPCGetRecommendationRunnerStatusResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.RecommendationRunnerStatusResponse)
+	return resp, nil
+}
+
+// EncodeGRPCStartProjectRecommendationResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain StartProjectRecommendation response to a gRPC StartProjectRecommendation reply. Primarily useful in a server.
+func EncodeGRPCStartProjectRecommendationResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.RecommendationTaskView)
+	return resp, nil
+}
+
+// EncodeGRPCCancelProjectRecommendationResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain CancelProjectRecommendation response to a gRPC CancelProjectRecommendation reply. Primarily useful in a server.
+func EncodeGRPCCancelProjectRecommendationResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*core.Null)
 	return resp, nil
 }
