@@ -42,8 +42,11 @@ export function sourceURL(skill: Skill) {
 }
 
 export function sourceLabel(skill: Skill) {
-  return skill.upstreamName?.trim() || skill.repositoryUrl?.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\/$/, "") ||
-    skill.upstreamUrl?.trim().replace(/^https?:\/\//i, "") || "未标注";
+  return skill.upstreamName?.trim()
+    || skill.repositoryUrl?.trim().replace(/^https?:\/\/github\.com\//i, "").replace(/\/$/, "")
+    || skill.upstreamUrl?.trim().replace(/^https?:\/\//i, "")
+    || (skill.importKind ? sourceNames[skill.importKind] : "")
+    || "未标注";
 }
 
 export function message(error: unknown) {

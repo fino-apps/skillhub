@@ -1,5 +1,5 @@
-export function readFilterSelection(params: URLSearchParams, name: string): string[] | null {
-  return params.has(name) ? params.getAll(name).filter(Boolean) : null;
+export function readFilterSelection(params: URLSearchParams, name: string): string[] {
+  return params.getAll(name).filter(Boolean);
 }
 
 export function setFilterSelection(
@@ -10,14 +10,30 @@ export function setFilterSelection(
 ): URLSearchParams {
   const next = new URLSearchParams(params);
   next.delete(name);
-  if (values.length !== options.length || options.some((option) => !values.includes(option.value))) {
-    (values.length ? values : [""]).forEach((value) => next.append(name, value));
+  const unique = Array.from(new Set(values.filter(Boolean)));
+  const allSelected = options.length > 0
+    && unique.length === options.length
+    && options.every((option) => unique.includes(option.value));
+  if (unique.length > 0 && !allSelected) {
+    unique.forEach((value) => next.append(name, value));
   }
   return next;
 }
 
+export function toggleFilterValue(
+  params: URLSearchParams,
+  name: string,
+  value: string,
+  options?: readonly { value: string }[],
+): URLSearchParams {
+  const current = readFilterSelection(params, name);
+  const nextValues = current.includes(value)
+    ? current.filter((item) => item !== value)
+    : [...current, value];
+  return setFilterSelection(params, name, nextValues, options ?? []);
+}
+
 export function buildLibraryFilter(params: URLSearchParams) {
-  const emptySelection = ["sourceKey", "category", "tag"].some((name) => params.has(name) && !params.getAll(name).some(Boolean));
   const filter = {
     keyword: params.get("q") ?? "",
     sourceKeys: params.getAll("sourceKey").filter(Boolean),
@@ -25,7 +41,7 @@ export function buildLibraryFilter(params: URLSearchParams) {
     tags: params.getAll("tag").filter(Boolean).map((value) => value.slice(2)),
     pageSize: 30,
   };
-  return { emptySelection, filter };
+  return { filter };
 }
 
 export interface CuratedTagGroup {

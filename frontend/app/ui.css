@@ -151,6 +151,29 @@
   background: transparent;
 }
 
+.search-field input[type="search"]::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-clear {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.search-clear:hover:not(:disabled) {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
 .search-field:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -270,6 +293,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  margin-inline-start: auto;
   min-height: 28px;
   color: var(--muted);
   font-size: 13px;
@@ -372,6 +396,22 @@
   border-bottom: 1px solid var(--line);
   border-radius: 0;
   font-weight: 600;
+}
+
+.popover-panel-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.popover-panel-bar .text-button {
+  min-height: 0;
+  font-size: 12px;
 }
 
 .popover-panel p {
@@ -517,7 +557,7 @@
   background: var(--surface-muted);
 }
 
-.data-entry:is(:hover, :focus-within, [data-selected]) :is(a:not(.entry-title):not(.update-badge), .text-button) {
+.data-entry:is(:hover, :focus-within, [data-selected]) :is(a:not(.entry-title):not(.update-badge):not(.entry-update-badge), .text-button) {
   color: var(--accent-strong);
 }
 
@@ -615,6 +655,13 @@
   padding: 1px 6px;
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
   color: var(--accent-strong);
+}
+
+.badge.is-danger {
+  border-radius: 4px;
+  padding: 1px 6px;
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  color: var(--danger);
 }
 
 .load-more {

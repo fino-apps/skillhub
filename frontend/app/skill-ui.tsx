@@ -155,12 +155,14 @@ export function Popover({
   className,
   children,
   closeOnSelect = false,
+  onOpenChange,
 }: {
   summary: ReactNode;
   label?: string;
   className: string;
   children: ReactNode;
   closeOnSelect?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   const details = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
@@ -197,6 +199,7 @@ export function Popover({
           setPlacement(spaceBelow < 220 && rect.top > spaceBelow ? "top" : "bottom");
         }
         setOpen(nextOpen);
+        onOpenChange?.(nextOpen);
       }}
       onBlur={(event) => {
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
@@ -281,8 +284,13 @@ export function SearchInput({
         aria-keyshortcuts={shortcut ? "/" : undefined}
         value={composition ?? value}
         onKeyDown={(event) => {
-          if (shortcut && event.key === "Escape" && !value && !composing.current) {
-            event.currentTarget.blur();
+          if (event.key === "Escape" && !composing.current) {
+            if (value) {
+              event.preventDefault();
+              onChange("");
+            } else if (shortcut) {
+              event.currentTarget.blur();
+            }
           }
         }}
         onCompositionStart={(event) => {
@@ -300,7 +308,23 @@ export function SearchInput({
           else if (next !== value) onChange(next);
         }}
       />
-      {shortcut && !value && composition === null && <kbd className="search-shortcut" aria-hidden="true">/</kbd>}
+      {(composition ?? value) ? (
+        <button
+          type="button"
+          className="search-clear"
+          aria-label={`清除${label}`}
+          onClick={() => {
+            composing.current = false;
+            setComposition(null);
+            onChange("");
+            inputRef.current?.focus();
+          }}
+        >
+          <X size={14} strokeWidth={1.7} aria-hidden="true" />
+        </button>
+      ) : (
+        shortcut && <kbd className="search-shortcut" aria-hidden="true">/</kbd>
+      )}
     </label>
   );
 }

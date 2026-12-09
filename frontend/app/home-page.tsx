@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { X } from "lucide-react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
-import { batchDeleteSkills, listFacets, listSkills, repairVersion } from "@/generated/api-client";
+import { batchDeleteSkills, deleteSkill, listFacets, listSkills, repairVersion } from "@/generated/api-client";
 import GitHubIntake from "./github-intake";
-import { GitHubUpdateBadge, useGitHubUpdates } from "./github-update";
+import { useGitHubUpdates, type GitHubUpdate } from "./github-update";
 import { libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
-import { buildLibraryFilter, readFilterSelection, setFilterSelection } from "./library-filter";
+import { buildLibraryFilter, readFilterSelection, setFilterSelection, toggleFilterValue } from "./library-filter";
 import LibraryBackup, { downloadLibraryBackup } from "./library-backup";
 import { Loading } from "./loading";
 import { UploadIntake } from "./local-intake";
@@ -12,6 +13,9 @@ import { mergeSummaryText } from "./skill-merge";
 import SkillMetadata, { BatchMetadata } from "./skill-metadata";
 import { Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, useConfirm, useSkillOperation } from "./skill-ui";
 import { WorkspaceInstall } from "./workspace-install";
+
+const MAX_BATCH_SELECT = 100;
+const MAX_VISIBLE_TAGS = 3;
 
 type Panel =
   | { kind: "github" }
@@ -22,6 +26,37 @@ type Panel =
   | { kind: "batch"; skills: Skill[] }
   | { kind: "file"; zip?: boolean };
 
+type FilterOption = { value: string; label: string };
+type ActiveChip = { param: "sourceKey" | "category" | "tag"; value: string; prefix: string; label: string };
+
+function SkillUpdateBadge({ skillId, library, update }: { skillId: string; library: string; update?: GitHubUpdate }) {
+  if (!update) return null;
+  const failed = !!(update.checkError || update.saveError);
+  if (!failed && update.state !== "available" && update.state !== "saved") return null;
+
+  const label = update.checkError ? "检查失败" : update.saveError ? "保存失败" : update.state === "available" ? "有更新" : "上游已保存";
+  const badgeClass = failed ? "badge is-danger entry-update-badge" : update.state === "available" ? "badge is-accent entry-update-badge" : "badge entry-update-badge";
+  const destination = failed
+    ? "&githubUpdate=1"
+    : update.state === "available"
+      ? "&update=1"
+      : update.matchingVersionId
+        ? `&version=${encodeURIComponent(update.matchingVersionId)}`
+        : "";
+  const title = update.checkError || update.saveError || (update.state === "available" ? "查看上游新版本" : "查看已保存的上游版本");
+
+  return (
+    <Link
+      className={badgeClass}
+      to={`/skills/${encodeURIComponent(skillId)}?tab=versions${destination}`}
+      state={{ library, updateCommit: update.commitSha, updateRef: update.sourceRef }}
+      title={title}
+    >
+      {label}
+    </Link>
+  );
+}
+
 function LibraryFilter({
   name,
   options,
@@ -29,53 +64,49 @@ function LibraryFilter({
   onChange,
 }: {
   name: string;
-  options: { value: string; label: string }[];
-  selected: string[] | null;
+  options: FilterOption[];
+  selected: string[];
   onChange: (values: string[]) => void;
 }) {
   const [search, setSearch] = useState("");
-  const selectAll = useRef<HTMLInputElement>(null);
-  const values = selected ?? options.map((option) => option.value);
-  const matches = options.filter(({ label }) => label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
-  const matchedValues = matches.map((option) => option.value);
-  const checkedCount = matchedValues.filter((value) => values.includes(value)).length;
-  const allChecked = matches.length > 0 && checkedCount === matches.length;
-
-  useEffect(() => {
-    if (selectAll.current) selectAll.current.indeterminate = checkedCount > 0 && !allChecked;
-  }, [checkedCount, allChecked]);
-
-  const display = selected === null ? `全部${name}` : selected.length === 1
-    ? options.find((option) => option.value === selected[0])?.label ?? `已选${name}` : `${name}（${selected.length}）`;
+  const needle = search.trim().toLocaleLowerCase();
+  const matches = options.filter(({ label }) => label.toLocaleLowerCase().includes(needle));
+  const display = selected.length === 0
+    ? `全部${name}`
+    : selected.length === 1
+      ? options.find((option) => option.value === selected[0])?.label ?? `已选${name}`
+      : `${name}（${selected.length}）`;
 
   return (
     <Popover
-      className={`filter-popover${selected !== null ? " has-filters" : ""}`}
+      className={`filter-popover${selected.length > 0 ? " has-filters" : ""}`}
       label={`${name}：${display}`}
       summary={<span className="filter-facet-text">{display}</span>}
+      onOpenChange={(open) => {
+        if (!open) setSearch("");
+      }}
     >
       <div className="popover-panel">
         <SearchInput label={`搜索${name}`} placeholder={`搜索${name}`} value={search} onChange={setSearch} />
-        <label className="filter-option filter-select-all">
-          <input
-            ref={selectAll}
-            type="checkbox"
-            checked={allChecked}
-            disabled={!matches.length}
-            onChange={() => onChange(allChecked ? values.filter((value) => !matchedValues.includes(value)) : [...new Set([...values, ...matchedValues])])}
-          />
-          全选{search.trim() ? "搜索结果" : ""}
-        </label>
-        {matches.map(({ value, label }) => (
-          <label key={value} className="filter-option">
-            <input
-              type="checkbox"
-              checked={values.includes(value)}
-              onChange={() => onChange(values.includes(value) ? values.filter((item) => item !== value) : [...values, value])}
-            />
-            {label}
-          </label>
-        ))}
+        {selected.length > 0 && (
+          <div className="popover-panel-bar">
+            <span>已选 {selected.length} 项</span>
+            <button type="button" className="text-button" onClick={() => onChange([])}>重置</button>
+          </div>
+        )}
+        {matches.map(({ value, label }) => {
+          const checked = selected.includes(value);
+          return (
+            <label key={value} className="filter-option">
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => onChange(checked ? selected.filter((item) => item !== value) : [...selected, value])}
+              />
+              <span>{label}</span>
+            </label>
+          );
+        })}
         {!matches.length && <p>没有匹配的{name}</p>}
       </div>
     </Popover>
@@ -87,26 +118,48 @@ function LibraryToolbar({
   facets,
   onChange,
   status,
-  children,
+  actions,
 }: {
   params: URLSearchParams;
   facets: Facets;
   onChange: (next: URLSearchParams) => void;
   status: ReactNode;
-  children: ReactNode;
+  actions: ReactNode;
 }) {
   const query = params.get("q") ?? "";
-  const sourceOptions = (facets.sourceOptions ?? []).map((option) => ({ value: option.key, label: option.label }));
+  const sourceOptions: FilterOption[] = (facets.sourceOptions ?? []).map((option) => ({ value: option.key, label: option.label }));
   const sources = readFilterSelection(params, "sourceKey");
   const categories = readFilterSelection(params, "category");
   const tags = readFilterSelection(params, "tag");
-  const categoryValues = Array.from(new Set([...(facets.categories ?? []), ...(categories ?? []).map((value) => value.slice(2))])).filter(Boolean);
-  const categoryOptions = [{ value: "c:", label: "未分类" }, ...categoryValues.map((value) => ({ value: `c:${value}`, label: value }))];
-  const tagValues = Array.from(new Set([...(facets.tags ?? []), ...(tags ?? []).map((value) => value.slice(2))])).filter(Boolean);
-  const tagOptions = [{ value: "t:", label: "无标签" }, ...tagValues.map((value) => ({ value: `t:${value}`, label: value }))];
-  for (const value of sources ?? []) {
+  const categoryValues = Array.from(new Set([...(facets.categories ?? []), ...categories.map((value) => value.slice(2))])).filter(Boolean);
+  const categoryOptions: FilterOption[] = [{ value: "c:", label: "未分类" }, ...categoryValues.map((value) => ({ value: `c:${value}`, label: value }))];
+  const tagValues = Array.from(new Set([...(facets.tags ?? []), ...tags.map((value) => value.slice(2))])).filter(Boolean);
+  const tagOptions: FilterOption[] = [{ value: "t:", label: "无标签" }, ...tagValues.map((value) => ({ value: `t:${value}`, label: value }))];
+
+  for (const value of sources) {
     if (!sourceOptions.some((option) => option.value === value)) sourceOptions.push({ value, label: "已选来源" });
   }
+
+  const activeChips: ActiveChip[] = [
+    ...sources.map((value) => ({
+      param: "sourceKey" as const,
+      value,
+      prefix: "来源",
+      label: sourceOptions.find((option) => option.value === value)?.label ?? value,
+    })),
+    ...categories.map((value) => ({
+      param: "category" as const,
+      value,
+      prefix: "分类",
+      label: categoryOptions.find((option) => option.value === value)?.label ?? value.slice(2),
+    })),
+    ...tags.map((value) => ({
+      param: "tag" as const,
+      value,
+      prefix: "标签",
+      label: tagOptions.find((option) => option.value === value)?.label ?? value.slice(2),
+    })),
+  ];
 
   function set(name: string, value: string) {
     const next = new URLSearchParams(params);
@@ -115,14 +168,21 @@ function LibraryToolbar({
     onChange(next);
   }
 
-  function setSelection(name: string, values: string[], options: { value: string }[]) {
+  function setSelection(name: string, values: string[], options: FilterOption[]) {
     onChange(setFilterSelection(params, name, values, options));
+  }
+
+  function removeChip(chip: ActiveChip) {
+    const options = chip.param === "sourceKey" ? sourceOptions : chip.param === "category" ? categoryOptions : tagOptions;
+    const current = readFilterSelection(params, chip.param);
+    setSelection(chip.param, current.filter((item) => item !== chip.value), options);
   }
 
   return (
     <>
       <div className="page-toolbar">
         <h1 id="skill-library-heading" className="page-heading" tabIndex={-1}>技能库</h1>
+        {actions}
       </div>
       <div className="filter-bar">
         <SearchInput name="q" label="搜索 Skill" placeholder="搜索名称、用途或标签…" value={query} onChange={(value) => set("q", value)} shortcut />
@@ -133,10 +193,28 @@ function LibraryToolbar({
         </div>
         <div className="filter-bar-status">
           {status}
-          <button type="button" className="text-button" disabled={!params.size} onClick={() => onChange(new URLSearchParams())}>清除筛选</button>
+          {params.size > 0 && (
+            <button type="button" className="text-button" onClick={() => onChange(new URLSearchParams())}>清除筛选</button>
+          )}
         </div>
-        {children}
       </div>
+      {activeChips.length > 0 && (
+        <div className="active-filter-bar" role="group" aria-label="已选筛选条件">
+          {activeChips.map((chip) => (
+            <button
+              key={`${chip.param}:${chip.value}`}
+              type="button"
+              className="active-filter-chip"
+              onClick={() => removeChip(chip)}
+              aria-label={`移除筛选 ${chip.prefix}：${chip.label}`}
+            >
+              <span className="active-filter-prefix">{chip.prefix}</span>
+              <span className="active-filter-label">{chip.label}</span>
+              <X size={12} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
     </>
   );
 }
@@ -149,8 +227,11 @@ export default function HomePage() {
   const request = useRef<AbortController | null>(null);
   const selectAll = useRef<HTMLInputElement>(null);
   const loadMore = useRef<HTMLDivElement>(null);
+  const lastCheckedIndex = useRef<number | null>(null);
   const [results, setResults] = useState<{ scope: string; skills: Skill[]; total: number; token: string } | null>(initial.current);
   const [selected, setSelected] = useState<string[]>([]);
+  const [expandedTags, setExpandedTags] = useState<Record<string, boolean>>({});
+  const [importUnderFilter, setImportUnderFilter] = useState(false);
   const [facets, setFacets] = useState<Facets>({});
   const [panel, setPanel] = useState<Panel | null>(null);
   const [panelBusy, setPanelBusy] = useState(false);
@@ -159,12 +240,15 @@ export default function HomePage() {
   const [failure, setFailure] = useState<{ scope: string; pageToken: string; message: string } | null>(null);
   const operation = useSkillOperation();
   const { confirm, dialog: confirmDialog } = useConfirm();
+
   const current = results?.scope === scope ? results : null;
-  const skills = current?.skills ?? [];
+  const display = current ?? results;
+  const skills = display?.skills ?? [];
   const githubUpdates = useGitHubUpdates(skills.filter((skill) => !!skill.repositoryUrl).map((skill) => skill.id));
   const token = current?.token ?? "";
   const error = failure?.scope === scope ? failure : null;
   const loading = !error && (pending || !current);
+  const refreshing = !current && !!results && loading;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -208,12 +292,7 @@ export default function HomePage() {
     }
     setPending(true);
     setFailure(null);
-    const { emptySelection, filter } = buildLibraryFilter(params);
-    if (emptySelection) {
-      setResults({ scope, skills: [], total: 0, token: "" });
-      setPending(false);
-      return;
-    }
+    const { filter } = buildLibraryFilter(params);
     try {
       const items: Skill[] = [];
       let next = pageToken;
@@ -253,21 +332,18 @@ export default function HomePage() {
   function updateFilters(next: URLSearchParams) {
     if (next.toString() === scope) return;
     setSelected([]);
+    setImportUnderFilter(false);
+    lastCheckedIndex.current = null;
     setParams(next, { replace: true });
   }
 
   function toggleFacetFilter(name: "category" | "tag", value: string) {
-    const next = new URLSearchParams(params);
-    const currentValues = next.getAll(name);
-    next.delete(name);
-    if (!(currentValues.length === 1 && currentValues[0] === value)) {
-      next.append(name, value);
-    }
-    updateFilters(next);
+    updateFilters(toggleFilterValue(params, name, value));
   }
 
   function reload() {
     setSelected([]);
+    lastCheckedIndex.current = null;
     setRefresh((value) => value + 1);
   }
 
@@ -280,13 +356,57 @@ export default function HomePage() {
     reload();
     if (pendingItems || result.failures?.length) return;
     closePanel();
-    operation.setNotice(`新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项。`);
+    const added = result.addedCount ?? 0;
+    setImportUnderFilter(added > 0 && Boolean(scope));
+    operation.setNotice(`新增 ${added} 项，已有 ${result.existingCount ?? 0} 项。`);
   }
 
   function exportBackup() {
+    setImportUnderFilter(false);
     void operation.run("backup-export", async () => {
       await downloadLibraryBackup();
       operation.setNotice("已发起备份下载。");
+    });
+  }
+
+  function handleSelectRow(index: number, skillId: string, event: MouseEvent<HTMLInputElement>) {
+    const isSelected = selected.includes(skillId);
+    if (event.shiftKey && lastCheckedIndex.current !== null && lastCheckedIndex.current !== index) {
+      const start = Math.min(lastCheckedIndex.current, index);
+      const end = Math.max(lastCheckedIndex.current, index);
+      const rangeIds = skills.slice(start, end + 1).map(({ id }) => id);
+      setSelected((prev) => {
+        if (isSelected) {
+          const remove = new Set(rangeIds);
+          return prev.filter((id) => !remove.has(id));
+        }
+        const next = [...prev];
+        for (const id of rangeIds) {
+          if (next.length >= MAX_BATCH_SELECT) break;
+          if (!next.includes(id)) next.push(id);
+        }
+        return next;
+      });
+    } else {
+      setSelected((prev) => (isSelected ? prev.filter((id) => id !== skillId) : prev.length >= MAX_BATCH_SELECT ? prev : [...prev, skillId]));
+    }
+    lastCheckedIndex.current = index;
+  }
+
+  async function removeSingle(skill: Skill) {
+    const ok = await confirm({
+      title: `删除「${skill.name}」？`,
+      message: "删除后将同时移除该 Skill 的已保存版本，工作区中已安装的文件不受影响。",
+      confirmLabel: "删除",
+      danger: true,
+    });
+    if (!ok) return;
+    setImportUnderFilter(false);
+    void operation.run(`delete-${skill.id}`, async () => {
+      await deleteSkill({ skillId: skill.id });
+      libraryNavigation.revision += 1;
+      reload();
+      operation.setNotice(`已删除「${skill.name}」。`);
     });
   }
 
@@ -300,6 +420,7 @@ export default function HomePage() {
     });
     if (!ok) return;
     const targets = [...selected];
+    setImportUnderFilter(false);
     void operation.run("batch-delete", async () => {
       await batchDeleteSkills({ skillIds: targets });
       libraryNavigation.revision += 1;
@@ -308,16 +429,17 @@ export default function HomePage() {
     });
   }
 
-  const selectable = skills.slice(0, 100);
+  const selectable = skills.slice(0, MAX_BATCH_SELECT);
   const allSelected = selectable.length > 0 && selectable.every(({ id }) => selected.includes(id));
 
   useEffect(() => {
     if (selectAll.current) selectAll.current.indeterminate = selected.length > 0 && !allSelected;
-  }, [selected.length, allSelected, current]);
+  }, [selected.length, allSelected, display]);
 
   const library = scope ? `/?${scope}` : "/";
   const activeCategories = new Set(params.getAll("category"));
   const activeTags = new Set(params.getAll("tag"));
+  const showEmpty = !loading && !error && current !== null && current.skills.length === 0;
 
   return (
     <main className="page-shell">
@@ -327,27 +449,52 @@ export default function HomePage() {
         onChange={updateFilters}
         status={
           <span className="result-count" role="status">
-            {!current && loading ? <Loading>正在查找技能…</Loading> : current && `共 ${current.total} 项`}
+            {!current && loading ? <Loading>正在查找…</Loading> : display && `共 ${display.total} 项`}
           </span>
         }
-      >
-        <div className="action-row library-import-actions">
-          <button type="button" onClick={() => setPanel({ kind: "file" })}>导入文件</button>
-          <button type="button" className="secondary" onClick={() => setPanel({ kind: "github" })}>导入 GitHub</button>
-          <Menu label="备份与恢复">
-            <button type="button" disabled={!!operation.busy} onClick={exportBackup}>
-              {operation.busy === "backup-export" ? <Loading>正在导出备份…</Loading> : "导出技能库备份"}
-            </button>
-            <button type="button" onClick={() => setPanel({ kind: "backup" })}>导入备份</button>
-          </Menu>
-        </div>
-      </LibraryToolbar>
+        actions={
+          <div className="action-row library-import-actions">
+            <button type="button" onClick={() => setPanel({ kind: "file" })}>导入文件</button>
+            <button type="button" className="secondary" onClick={() => setPanel({ kind: "github" })}>导入 GitHub</button>
+            <Menu label="备份与恢复">
+              <button type="button" disabled={!!operation.busy} onClick={exportBackup}>
+                {operation.busy === "backup-export" ? <Loading>正在导出备份…</Loading> : "导出技能库备份"}
+              </button>
+              <button type="button" onClick={() => setPanel({ kind: "backup" })}>导入备份</button>
+            </Menu>
+          </div>
+        }
+      />
 
       <OverlayStack>
-        {panel?.kind !== "export" && <OperationFeedback {...operation} floating />}
+        {panel?.kind !== "export" && (
+          <OperationFeedback
+            {...operation}
+            floating
+            dismiss={() => {
+              setImportUnderFilter(false);
+              operation.dismiss();
+            }}
+            action={importUnderFilter && scope && operation.notice ? (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  setImportUnderFilter(false);
+                  operation.dismiss();
+                  updateFilters(new URLSearchParams());
+                }}
+              >
+                清除筛选查看
+              </button>
+            ) : undefined}
+          />
+        )}
         {selected.length > 0 && (
           <div className="action-row selection-bar" role="group" aria-label="批量操作">
-            <span role="status">已选 {selected.length} 项</span>
+            <span role="status">
+              已选 {selected.length} 项{selected.length >= MAX_BATCH_SELECT ? `（上限 ${MAX_BATCH_SELECT} 项）` : ""}
+            </span>
             <button type="button" className="secondary" onClick={() => setPanel({ kind: "batch", skills: skills.filter(({ id }) => selected.includes(id)) })}>批量编辑</button>
             <button type="button" className="secondary danger-text" disabled={!!operation.busy} onClick={() => void removeSelected()}>批量删除</button>
             <button
@@ -355,6 +502,7 @@ export default function HomePage() {
               className="text-button"
               onClick={() => {
                 setSelected([]);
+                lastCheckedIndex.current = null;
                 selectAll.current?.focus({ preventScroll: true });
               }}
             >
@@ -371,7 +519,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {!loading && !error && skills.length === 0 && (
+      {showEmpty && (
         <div className="empty-state">
           <strong>{scope ? "没有匹配的技能" : "技能库还是空的"}</strong>
           <p>{scope ? "试试调整搜索条件或清除筛选。" : "导入本机文件或 GitHub 仓库，开始整理技能。"}</p>
@@ -386,17 +534,20 @@ export default function HomePage() {
         </div>
       )}
 
-      {skills.length > 0 && (
-        <table className="data-table library-table" aria-busy={loading}>
+      {skills.length > 0 && !showEmpty && (
+        <table className="data-table library-table" aria-busy={loading} data-refreshing={refreshing || undefined}>
           <thead>
             <tr>
               <th scope="col">
                 <input
                   ref={selectAll}
                   type="checkbox"
-                  aria-label={skills.length > 100 ? "选择前 100 项" : "选择当前已加载条目"}
+                  aria-label={skills.length > MAX_BATCH_SELECT ? `选择前 ${MAX_BATCH_SELECT} 项` : "选择当前已加载条目"}
                   checked={allSelected}
-                  onChange={() => setSelected(allSelected ? [] : selectable.map(({ id }) => id))}
+                  onChange={() => {
+                    lastCheckedIndex.current = null;
+                    setSelected(allSelected ? [] : selectable.map(({ id }) => id));
+                  }}
                 />
               </th>
               <th scope="col">Skill / 用途</th>
@@ -407,44 +558,94 @@ export default function HomePage() {
             </tr>
           </thead>
           <tbody>
-            {skills.map((skill) => {
+            {skills.map((skill, index) => {
               const version = skill.defaultVersion;
               const source = sourceLabel(skill);
               const url = sourceURL(skill);
               const skillTags = skill.tags ?? [];
-              const tags = skillTags.join(" · ");
+              const tagsExpanded = !!expandedTags[skill.id];
+              const visibleTags = tagsExpanded ? skillTags : skillTags.slice(0, MAX_VISIBLE_TAGS);
+              const hiddenTags = tagsExpanded ? [] : skillTags.slice(MAX_VISIBLE_TAGS);
               const purpose = skill.purpose?.trim() || skill.description;
               const update = githubUpdates[skill.id];
+              const isSelected = selected.includes(skill.id);
+              const selectionDisabled = selected.length >= MAX_BATCH_SELECT && !isSelected;
+
               return (
-                <tr key={skill.id} className="data-entry" data-selected={selected.includes(skill.id) || undefined}>
+                <tr key={skill.id} className="data-entry" data-selected={isSelected || undefined}>
                   <td>
                     <input
                       type="checkbox"
                       aria-label={`选择 ${skill.name}`}
-                      checked={selected.includes(skill.id)}
-                      disabled={selected.length >= 100 && !selected.includes(skill.id)}
-                      onChange={() => setSelected((ids) => ids.includes(skill.id) ? ids.filter((id) => id !== skill.id) : [...ids, skill.id])}
+                      checked={isSelected}
+                      disabled={selectionDisabled}
+                      title={selectionDisabled ? `单次最多选择 ${MAX_BATCH_SELECT} 项` : undefined}
+                      onChange={() => {}}
+                      onClick={(event) => handleSelectRow(index, skill.id, event)}
                     />
                   </td>
                   <td>
-                    <Link
-                      id={`skill-link-${skill.id}`}
-                      className="entry-title"
-                      to={`/skills/${skill.id}`}
-                      state={{ library }}
-                      onClick={() => {
-                        libraryNavigation.returning = { scope, skills, total: current?.total ?? 0, token, scroll: window.scrollY, skillId: skill.id, revision: libraryNavigation.revision };
-                      }}
-                    >
-                      {skill.name}
-                    </Link>
-                    {update?.state === "available" && !update.checkError && !update.saveError && (
-                      <span className="badge is-accent entry-update-badge">有更新</span>
-                    )}
+                    <div className="entry-headline">
+                      <Link
+                        id={`skill-link-${skill.id}`}
+                        className="entry-title"
+                        to={`/skills/${skill.id}`}
+                        state={{ library }}
+                        onClick={() => {
+                          libraryNavigation.returning = { scope, skills, total: display?.total ?? 0, token, scroll: window.scrollY, skillId: skill.id, revision: libraryNavigation.revision };
+                        }}
+                      >
+                        {skill.name}
+                      </Link>
+                      {skill.repositoryUrl && <SkillUpdateBadge skillId={skill.id} library={library} update={update} />}
+                    </div>
                     {purpose && <span className="entry-summary" title={purpose}>{purpose}</span>}
-                    <span className="mobile-meta">来源：{url ? <a href={url} target="_blank" rel="noreferrer">{source}</a> : source}</span>
-                    <span className="mobile-meta" title={skill.category || undefined}>分类：{skill.category || "未分类"}</span>
-                    {tags && <span className="mobile-meta" title={tags}>标签：{tags}</span>}
+                    <div className="mobile-meta">
+                      <span className="mobile-meta-source">
+                        {url ? <a href={url} target="_blank" rel="noreferrer">{source}</a> : source}
+                      </span>
+                      {skill.category && (
+                        <>
+                          <span className="mobile-meta-sep" aria-hidden="true">·</span>
+                          <button
+                            type="button"
+                            className="table-category-button"
+                            aria-pressed={activeCategories.has(`c:${skill.category}`)}
+                            title={`按分类「${skill.category}」筛选`}
+                            onClick={() => toggleFacetFilter("category", `c:${skill.category}`)}
+                          >
+                            {skill.category}
+                          </button>
+                        </>
+                      )}
+                      {visibleTags.length > 0 && (
+                        <div className="table-tag-list mobile-meta-tags">
+                          {visibleTags.map((tag) => (
+                            <button
+                              key={tag}
+                              type="button"
+                              className="table-tag-pill"
+                              aria-pressed={activeTags.has(`t:${tag}`)}
+                              title={`按标签「${tag}」筛选`}
+                              onClick={() => toggleFacetFilter("tag", `t:${tag}`)}
+                            >
+                              {tag}
+                            </button>
+                          ))}
+                          {hiddenTags.length > 0 && (
+                            <button
+                              type="button"
+                              className="table-tag-pill table-tag-more"
+                              title={hiddenTags.join(" · ")}
+                              aria-label={`展开其余 ${hiddenTags.length} 个标签`}
+                              onClick={() => setExpandedTags((prev) => ({ ...prev, [skill.id]: true }))}
+                            >
+                              +{hiddenTags.length}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </td>
                   <td className="col-source">
                     {url ? <a className="source-kind" href={url} title={url} target="_blank" rel="noreferrer">{source}</a> : <span className="source-kind">{source}</span>}
@@ -467,7 +668,7 @@ export default function HomePage() {
                   <td className="col-tags">
                     {skillTags.length > 0 ? (
                       <div className="table-tag-list">
-                        {skillTags.map((tag) => (
+                        {visibleTags.map((tag) => (
                           <button
                             key={tag}
                             type="button"
@@ -479,6 +680,17 @@ export default function HomePage() {
                             {tag}
                           </button>
                         ))}
+                        {hiddenTags.length > 0 && (
+                          <button
+                            type="button"
+                            className="table-tag-pill table-tag-more"
+                            title={hiddenTags.join(" · ")}
+                            aria-label={`展开其余 ${hiddenTags.length} 个标签`}
+                            onClick={() => setExpandedTags((prev) => ({ ...prev, [skill.id]: true }))}
+                          >
+                            +{hiddenTags.length}
+                          </button>
+                        )}
                       </div>
                     ) : (
                       <span className="table-empty-cell">—</span>
@@ -514,13 +726,9 @@ export default function HomePage() {
                         {version?.available && (
                           <button type="button" onClick={() => { operation.dismiss(); setPanel({ kind: "export", skillId: skill.id, versionId: version.id }); }}>导出</button>
                         )}
+                        <button type="button" className="danger-text" disabled={!!operation.busy} onClick={() => void removeSingle(skill)}>删除</button>
                       </Menu>
                     </div>
-                    {skill.repositoryUrl && (
-                      <div className="row-substatus">
-                        <GitHubUpdateBadge skillId={skill.id} library={library} update={update} />
-                      </div>
-                    )}
                   </td>
                 </tr>
               );
@@ -536,8 +744,12 @@ export default function HomePage() {
               <Failure error={error.message} />
               <button className="secondary" type="button" onClick={() => void load(token)}>重试</button>
             </div>
-          ) : loading && <span role="status"><Loading>加载中…</Loading></span>}
+          ) : loading && <span role="status"><Loading>正在加载更多（已显示 {skills.length} / {display?.total ?? skills.length} 项）…</Loading></span>}
         </div>
+      )}
+
+      {!token && current && current.skills.length > 0 && current.total > 30 && (
+        <p className="list-end-note">已显示全部 {current.total} 项</p>
       )}
 
       {panel?.kind === "file" && (

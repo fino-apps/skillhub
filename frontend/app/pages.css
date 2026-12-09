@@ -226,11 +226,71 @@
   margin-inline-start: auto;
 }
 
+.active-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.active-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.active-filter-chip:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.active-filter-prefix {
+  color: var(--muted);
+}
+
+.active-filter-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-table {
+  transition: opacity 120ms ease;
+}
+
+.library-table[data-refreshing] {
+  opacity: 0.58;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .library-table {
+    transition: none;
+  }
+}
+
 .library-table thead th:nth-child(1) { width: 42px; }
 .library-table thead .col-source { width: 16%; }
 .library-table thead .col-category { width: 12%; }
 .library-table thead .col-tags { width: 18%; }
 .library-table thead th:last-child { width: 144px; }
+
+.entry-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
 
 .table-empty-cell {
   color: var(--muted);
@@ -301,15 +361,43 @@
   font-weight: 500;
 }
 
+.table-tag-more {
+  border-style: dashed;
+  background: transparent;
+}
+
 .source-kind {
   display: block;
   color: var(--text);
   line-height: 1.4;
 }
 
-.entry-update-badge {
-  margin-inline-start: 8px;
-  vertical-align: 1px;
+.data-entry a.entry-update-badge {
+  text-decoration: none;
+}
+
+.data-entry a.entry-update-badge.is-accent {
+  color: var(--accent-strong);
+}
+
+.data-entry a.entry-update-badge.is-danger {
+  color: var(--danger);
+}
+
+.data-entry a.entry-update-badge:not(.is-accent):not(.is-danger) {
+  color: var(--muted);
+}
+
+.data-entry a.entry-update-badge:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.list-end-note {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
 }
 
 .mobile-meta {
@@ -583,12 +671,27 @@
   }
 
   .mobile-meta {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    overflow: hidden;
-    overflow-wrap: anywhere;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    margin-top: 6px;
+    color: var(--muted);
     font-size: 12px;
+  }
+
+  .mobile-meta-source {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .mobile-meta-sep {
+    opacity: 0.5;
+  }
+
+  .mobile-meta-tags {
+    flex-basis: 100%;
+    margin-top: 2px;
   }
 
   .library-table thead th:last-child {
