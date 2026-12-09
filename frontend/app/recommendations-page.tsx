@@ -1,6 +1,6 @@
-import { RefreshCw, Sparkles, Trash2 } from "lucide-react";
+import { RefreshCw, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import {
   deleteProjectRecommendation,
   dismissProjectRecommendationItem,
@@ -23,7 +23,7 @@ import {
   workspaceProjectRoot,
   type CustomSkillProposal,
 } from "./recommendation-prompt";
-import { CopyButton, Dialog, Failure, OperationFeedback, OverlayStack, useConfirm } from "./skill-ui";
+import { CopyButton, Dialog, Failure, Menu, OperationFeedback, OverlayStack, Tabs, useConfirm } from "./skill-ui";
 import type { WorkspaceContext } from "./workspace-state";
 
 type RecommendationSummary = {
@@ -72,6 +72,8 @@ type RecommendationDetail = {
   updateTime?: string;
 };
 
+type SectionTab = "all" | "local" | "discovery" | "custom";
+
 const EMPTY_INSTALLED: InstalledDiscoveryIndex = { repos: new Set(), skills: new Map() };
 const PRIORITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
 
@@ -89,7 +91,8 @@ function formatTime(raw?: string): string {
 }
 
 export default function RecommendationsPage() {
-  const { state: workspaceState, libraryRevision } = useOutletContext<WorkspaceContext>();
+  const { state: workspaceState, setState: setWorkspaceState, libraryRevision } = useOutletContext<WorkspaceContext>();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const requestedId = params.get("id")?.trim() || "";
   const requestedProject = normalizeProjectPath(params.get("project") || "");
@@ -108,9 +111,12 @@ export default function RecommendationsPage() {
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [lastInstalledTarget, setLastInstalledTarget] = useState<{ projectName: string; directory: string } | null>(null);
   const [busyAction, setBusyAction] = useState(false);
   const [showDismissed, setShowDismissed] = useState(false);
+  const [sectionTab, setSectionTab] = useState<SectionTab>("all");
 
+  const [promptDialogOpen, setPromptDialogOpen] = useState(false);
   const [promptPath, setPromptPath] = useState(() => requestedProject || workspaceProjectRoot(projectWorkspaces[0]?.path || ""));
   const [selectedSkillIds, setSelectedSkillIds] = useState<Set<string>>(new Set());
   const [installedSkillNames, setInstalledSkillNames] = useState<Set<string>>(new Set());
@@ -127,10 +133,10 @@ export default function RecommendationsPage() {
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   useEffect(() => {
-    if (!notice || error) return;
+    if (!notice || error || lastInstalledTarget) return;
     const timer = window.setTimeout(() => setNotice(""), 4000);
     return () => window.clearTimeout(timer);
-  }, [notice, error]);
+  }, [notice, error, lastInstalledTarget]);
 
   const loadList = useCallback(async (silent = false) => {
     if (!silent) setLoadingList(true);
@@ -241,9 +247,26 @@ export default function RecommendationsPage() {
 
   const sortedLocalSkills = useMemo(() => {
     const items = [...(detail?.localSkills ?? [])];
-    items.sort((a, b) => (PRIORITY_ORDER[a.priority || "medium"] ?? 1) - (PRIORITY_ORDER[b.priority || "medium"] ?? 1));
+    items.sort((a, b) => {
+      const aInstalled = Boolean(a.skill?.name && installedSkillNames.has(a.skill.name.trim().toLowerCase()));
+      const bInstalled = Boolean(b.skill?.name && installedSkillNames.has(b.skill.name.trim().toLowerCase()));
+      if (aInstalled !== bInstalled) return aInstalled ? 1 : -1;
+      return (PRIORITY_ORDER[a.priority || "medium"] ?? 1) - (PRIORITY_ORDER[b.priority || "medium"] ?? 1);
+    });
     return items;
-  }, [detail?.localSkills]);
+  }, [detail?.localSkills, installedSkillNames]);
+
+  const selectableUninstalledIds = useMemo(() => {
+    const ids: string[] = [];
+    for (const item of sortedLocalSkills) {
+      const skillName = item.skill?.name?.trim().toLowerCase() ?? "";
+      const installed = Boolean(skillName && installedSkillNames.has(skillName));
+      if (!item.dismissed && !item.missing && !installed && item.skill?.defaultVersion?.id) {
+        ids.push(item.skillId);
+      }
+    }
+    return ids;
+  }, [sortedLocalSkills, installedSkillNames]);
 
   useEffect(() => {
     const defaults = new Set<string>();
@@ -277,8 +300,13 @@ export default function RecommendationsPage() {
       + (detail.customProposals ?? []).filter((item) => item.dismissed).length;
   }, [detail]);
 
+  const totalVisibleCount = visibleLocalSkills.length + visibleDiscoverySkills.length + visibleCustomProposals.length;
+  const allUninstalledSelected = selectableUninstalledIds.length > 0
+    && selectableUninstalledIds.every((id) => selectedSkillIds.has(id));
+
   function selectRecommendation(id: string) {
     setSelectedId(id);
+    setSectionTab("all");
     const updated = new URLSearchParams(params);
     updated.set("id", id);
     updated.delete("project");
@@ -292,6 +320,14 @@ export default function RecommendationsPage() {
       else next.add(skillId);
       return next;
     });
+  }
+
+  function toggleSelectAllUninstalled() {
+    if (allUninstalledSelected) {
+      setSelectedSkillIds(new Set());
+    } else {
+      setSelectedSkillIds(new Set(selectableUninstalledIds));
+    }
   }
 
   async function toggleDismiss(kind: "local" | "discovery" | "custom", itemKey: string, dismissed: boolean) {
@@ -327,6 +363,7 @@ export default function RecommendationsPage() {
     setError("");
     try {
       await deleteProjectRecommendation({ recommendationId: detail.id });
+      setLastInstalledTarget(null);
       setNotice("已删除推荐方案。");
       const updated = new URLSearchParams(params);
       updated.delete("id");
@@ -382,27 +419,72 @@ export default function RecommendationsPage() {
 
     setInstalling(false);
     setInstallDialogOpen(false);
+    setSelectedSkillIds(new Set());
     await scanTargetInstalled(detail.projectPath);
 
     if (failures.length === 0) {
+      setLastInstalledTarget({ projectName: detail.projectName, directory: targetDir });
       setNotice(`已安装 ${okCount} 个技能到 ${targetDir}`);
     } else if (okCount > 0) {
+      setLastInstalledTarget({ projectName: detail.projectName, directory: targetDir });
       setError(`已安装 ${okCount} 个技能，${failures.length} 个失败：${failures[0]}`);
     } else {
+      setLastInstalledTarget(null);
       setError(`安装失败：${failures[0]}`);
     }
+  }
+
+  function openInstalledWorkspace() {
+    if (!lastInstalledTarget) return;
+    const normalizedDir = normalizeProjectPath(lastInstalledTarget.directory);
+    const existing = workspaceState.items.find(
+      (item) => item.scope === "project" && normalizeProjectPath(item.path) === normalizedDir,
+    );
+    if (existing) {
+      setWorkspaceState((previous) => ({ ...previous, selected: existing.id }));
+    } else {
+      const id = crypto.randomUUID();
+      setWorkspaceState((previous) => ({
+        ...previous,
+        items: [
+          ...previous.items,
+          { id, name: lastInstalledTarget.projectName, scope: "project", path: normalizedDir },
+        ],
+        selected: id,
+      }));
+    }
+    navigate("/workspace");
   }
 
   const promptText = useMemo(() => buildRecommendationPrompt(promptPath), [promptPath]);
 
   const pageHeading = (
-    <div className="page-detail-heading">
-      <div className="detail-identity">
+    <div className="page-heading">
+      <div>
         <h1>项目推荐</h1>
-        <p className="detail-purpose">由外部 AI Agent 通过 SkillHub MCP 分析项目并提交推荐草稿，在此审阅并一键装配。</p>
+        <p className="rec-muted">由外部 AI Agent 通过 SkillHub MCP 分析项目并提交推荐草稿，在此审阅并一键装配。</p>
       </div>
       <div className="action-row">
-        <button type="button" className="secondary" disabled={loadingList || loadingDetail} onClick={() => { void loadList(false); if (selectedId) void loadDetail(selectedId); }}>
+        <button
+          type="button"
+          className="secondary"
+          onClick={() => {
+            setPromptPath(detail?.projectPath || workspaceProjectRoot(projectWorkspaces[0]?.path || ""));
+            setPromptDialogOpen(true);
+          }}
+        >
+          <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
+          新项目推荐
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          disabled={loadingList || loadingDetail}
+          onClick={() => {
+            void loadList(false);
+            if (selectedId) void loadDetail(selectedId);
+          }}
+        >
           <RefreshCw size={15} strokeWidth={1.7} aria-hidden="true" />
           刷新
         </button>
@@ -412,22 +494,47 @@ export default function RecommendationsPage() {
 
   if (loadingList) {
     return (
-      <main className="page-detail-shell">
+      <main className="page-shell">
         {pageHeading}
         <p role="status" className="empty-state"><Loading>正在读取项目推荐…</Loading></p>
       </main>
     );
   }
 
+  const showLocal = sectionTab === "all" || sectionTab === "local";
+  const showDiscovery = sectionTab === "all" || sectionTab === "discovery";
+  const showCustom = sectionTab === "all" || sectionTab === "custom";
+
   return (
-    <main className="page-detail-shell">
+    <main className="page-shell">
       {pageHeading}
 
-      {(error || notice) && (
-        <OverlayStack>
-          <OperationFeedback error={error} notice={notice} floating dismiss={() => { setError(""); setNotice(""); }} />
-        </OverlayStack>
-      )}
+      <OverlayStack>
+        {(error || notice) && (
+          <OperationFeedback
+            error={error}
+            notice={notice}
+            floating
+            action={lastInstalledTarget ? (
+              <button type="button" className="text-button" onClick={openInstalledWorkspace}>
+                前往项目工作区
+              </button>
+            ) : undefined}
+            dismiss={() => {
+              setError("");
+              setNotice("");
+              setLastInstalledTarget(null);
+            }}
+          />
+        )}
+        {selectedSkillIds.size > 0 && detail && (
+          <div className="action-row selection-bar" role="group" aria-label="批量安装推荐技能">
+            <span role="status">已选 {selectedSkillIds.size} 项本地技能</span>
+            <button type="button" disabled={installing} onClick={openInstallDialog}>安装到项目</button>
+            <button type="button" className="text-button" disabled={installing} onClick={() => setSelectedSkillIds(new Set())}>清除选择</button>
+          </div>
+        )}
+      </OverlayStack>
 
       {mcpSupported && !mcpRunning && (
         <div className="recommendation-banner" role="status">
@@ -439,7 +546,7 @@ export default function RecommendationsPage() {
       {summaries.length === 0 ? (
         <section className="section-panel recommendation-empty">
           <div className="recommendation-empty-head">
-            <Sparkles size={20} strokeWidth={1.7} aria-hidden="true" />
+            <Sparkles size={18} strokeWidth={1.7} aria-hidden="true" />
             <div>
               <h2>还没有项目推荐方案</h2>
               <p>选择目标项目并复制指令发送给已接入 SkillHub MCP 的 Agent（Codex / Claude Code / Gemini CLI / Antigravity）。</p>
@@ -480,22 +587,26 @@ export default function RecommendationsPage() {
               </select>
             </label>
 
-            <div className="action-row">
-              {dismissedCount > 0 && (
-                <button type="button" className="text-button" onClick={() => setShowDismissed((v) => !v)}>
-                  {showDismissed ? "隐藏已忽略" : `显示已忽略 (${dismissedCount})`}
-                </button>
-              )}
-              {detail && (
-                <>
-                  <CopyButton value={buildRecommendationPrompt(detail.projectPath)} label="复制指令重跑" />
-                  <button type="button" className="secondary danger-text" disabled={busyAction} onClick={() => void removeRecommendation()}>
-                    <Trash2 size={15} strokeWidth={1.7} aria-hidden="true" />
-                    删除方案
+            {detail && (
+              <div className="action-row">
+                <CopyButton value={buildRecommendationPrompt(detail.projectPath)} label="复制指令重跑" />
+                <Menu label="更多操作">
+                  {dismissedCount > 0 && (
+                    <button type="button" onClick={() => setShowDismissed((v) => !v)}>
+                      {showDismissed ? "隐藏已忽略项" : `显示已忽略项 (${dismissedCount})`}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="danger-text"
+                    disabled={busyAction}
+                    onClick={() => void removeRecommendation()}
+                  >
+                    删除此项目方案
                   </button>
-                </>
-              )}
-            </div>
+                </Menu>
+              </div>
+            )}
           </div>
 
           {loadingDetail && (
@@ -506,201 +617,217 @@ export default function RecommendationsPage() {
             <div className="recommendation-sections">
               <section className="section-panel recommendation-header-card">
                 <div className="recommendation-meta-row">
-                  <h2>{detail.projectName}</h2>
-                  <div className="recommendation-badges">
-                    {detail.sourceClient && <span className="tag-pill">{detail.sourceClient}</span>}
-                    {detail.updateTime && <span className="muted-text">更新于 {formatTime(detail.updateTime)}</span>}
+                  <div className="recommendation-title-group">
+                    <h2>{detail.projectName}</h2>
+                    {detail.sourceClient && <span className="rec-chip is-client">{detail.sourceClient}</span>}
                   </div>
+                  {detail.updateTime && <span className="rec-muted">更新于 {formatTime(detail.updateTime)}</span>}
                 </div>
                 <p className="recommendation-path"><code>{detail.projectPath}</code></p>
                 {detail.summary && <p className="recommendation-summary">{detail.summary}</p>}
                 {(detail.projectTags ?? []).length > 0 && (
-                  <div className="tag-list">
+                  <div className="rec-chip-list">
                     {(detail.projectTags ?? []).map((tag) => (
-                      <span className="tag-pill" key={tag}>{tag}</span>
+                      <span className="rec-chip" key={tag}>{tag}</span>
                     ))}
                   </div>
                 )}
               </section>
 
-              <section className="section-panel" aria-labelledby="rec-local-heading">
-                <div className="recommendation-section-head">
-                  <div>
-                    <h2 id="rec-local-heading">本地技能库 · 可直接装配</h2>
-                    <p className="muted-text">已收录在本机技能库中，勾选后可安装到项目工作区。</p>
+              <Tabs
+                label="推荐来源分组"
+                value={sectionTab}
+                onChange={setSectionTab}
+                items={[
+                  { value: "all", label: `全部 (${totalVisibleCount})` },
+                  { value: "local", label: `本地技能 (${visibleLocalSkills.length})` },
+                  { value: "discovery", label: `发现推荐 (${visibleDiscoverySkills.length})` },
+                  { value: "custom", label: `专属定制 (${visibleCustomProposals.length})` },
+                ]}
+              />
+
+              {showLocal && (
+                <section className="section-panel" aria-labelledby="rec-local-heading">
+                  <div className="recommendation-section-head">
+                    <div>
+                      <h2 id="rec-local-heading">本地技能库 · 可直接装配</h2>
+                      <p className="rec-muted">未安装项优先显示，勾选后可通过底部操作栏批量安装到项目目录。</p>
+                    </div>
+                    {selectableUninstalledIds.length > 0 && (
+                      <button type="button" className="text-button" onClick={toggleSelectAllUninstalled}>
+                        {allUninstalledSelected ? "取消全选" : `全选未安装 (${selectableUninstalledIds.length})`}
+                      </button>
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    disabled={selectedSkillIds.size === 0 || installing}
-                    onClick={openInstallDialog}
-                  >
-                    安装已选技能 ({selectedSkillIds.size})
-                  </button>
-                </div>
 
-                {visibleLocalSkills.length === 0 ? (
-                  <p className="empty-state">暂无待处理的本地技能推荐。</p>
-                ) : (
-                  <ul className="recommendation-list">
-                    {visibleLocalSkills.map((item) => {
-                      const skillName = item.skill?.name || item.skillId;
-                      const isInstalled = Boolean(item.skill?.name && installedSkillNames.has(item.skill.name.trim().toLowerCase()));
-                      const canSelect = !item.dismissed && !item.missing && Boolean(item.skill?.defaultVersion?.id);
-                      return (
-                        <li key={item.skillId} className={`recommendation-item${item.dismissed ? " is-dismissed" : ""}`}>
-                          <label className="recommendation-check">
-                            <input
-                              type="checkbox"
-                              checked={selectedSkillIds.has(item.skillId)}
-                              disabled={!canSelect}
-                              onChange={() => toggleSkill(item.skillId)}
-                            />
-                            <span className="sr-only">选择 {skillName}</span>
-                          </label>
-                          <div className="recommendation-item-body">
-                            <div className="recommendation-item-title">
-                              <strong>{skillName}</strong>
-                              <span className={`recommendation-priority is-${item.priority || "medium"}`}>{priorityLabel(item.priority)}</span>
-                              {item.missing ? (
-                                <span className="tag-pill">技能已删除</span>
-                              ) : isInstalled ? (
-                                <span className="tag-pill is-ok">项目已安装</span>
-                              ) : (
-                                <span className="tag-pill">未安装</span>
-                              )}
-                              {item.skill?.category && <span className="tag-pill">{item.skill.category}</span>}
+                  {visibleLocalSkills.length === 0 ? (
+                    <p className="empty-state">暂无待处理的本地技能推荐。</p>
+                  ) : (
+                    <ul className="recommendation-list">
+                      {visibleLocalSkills.map((item) => {
+                        const skillName = item.skill?.name || item.skillId;
+                        const isInstalled = Boolean(item.skill?.name && installedSkillNames.has(item.skill.name.trim().toLowerCase()));
+                        const canSelect = !item.dismissed && !item.missing && !isInstalled && Boolean(item.skill?.defaultVersion?.id);
+                        return (
+                          <li key={item.skillId} className={`recommendation-item${item.dismissed ? " is-dismissed" : ""}${isInstalled ? " is-installed" : ""}`}>
+                            <label className="recommendation-check">
+                              <input
+                                type="checkbox"
+                                checked={selectedSkillIds.has(item.skillId)}
+                                disabled={!canSelect}
+                                onChange={() => toggleSkill(item.skillId)}
+                              />
+                              <span className="sr-only">选择 {skillName}</span>
+                            </label>
+                            <div className="recommendation-item-body">
+                              <div className="recommendation-item-title">
+                                <strong>{skillName}</strong>
+                                <span className={`rec-chip${item.priority === "high" ? " is-high" : ""}`}>{priorityLabel(item.priority)}</span>
+                                {item.missing ? (
+                                  <span className="rec-chip">技能已删除</span>
+                                ) : isInstalled ? (
+                                  <span className="rec-chip is-ok">项目已安装</span>
+                                ) : (
+                                  <span className="rec-chip">未安装</span>
+                                )}
+                                {item.skill?.category && <span className="rec-chip">{item.skill.category}</span>}
+                              </div>
+                              {item.reason && <p className="recommendation-reason">{item.reason}</p>}
                             </div>
-                            {item.reason && <p className="recommendation-reason">{item.reason}</p>}
-                          </div>
-                          <div className="recommendation-item-actions">
-                            {!item.missing && <Link className="text-button" to={`/skills/${item.skillId}`}>查看</Link>}
-                            <button
-                              type="button"
-                              className="text-button"
-                              disabled={busyAction}
-                              onClick={() => void toggleDismiss("local", item.skillId, !item.dismissed)}
-                            >
-                              {item.dismissed ? "恢复" : "忽略"}
-                            </button>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
-
-              <section className="section-panel" aria-labelledby="rec-discovery-heading">
-                <div className="recommendation-section-head">
-                  <div>
-                    <h2 id="rec-discovery-heading">发现推荐 · 建议收录</h2>
-                    <p className="muted-text">来自 skills.sh 的真实公开技能，收录后即可加入项目工作区。</p>
-                  </div>
-                </div>
-
-                {visibleDiscoverySkills.length === 0 ? (
-                  <p className="empty-state">暂无待处理的外部发现推荐。</p>
-                ) : (
-                  <ul className="recommendation-list">
-                    {visibleDiscoverySkills.map((item) => {
-                      const matched = discoveryInstalledMatch(
-                        {
-                          id: item.externalId,
-                          name: item.name,
-                          source: item.source,
-                          installs: 0,
-                        },
-                        installedIndex,
-                      );
-                      const canIntake = isGitHubSource(item.source);
-                      return (
-                        <li key={item.externalId} className={`recommendation-item${item.dismissed ? " is-dismissed" : ""}`}>
-                          <div className="recommendation-item-body">
-                            <div className="recommendation-item-title">
-                              <strong>{item.name}</strong>
-                              <span className="tag-pill">{item.provider || "skills.sh"} · {item.source}</span>
-                              {matched && <span className="tag-pill is-ok">已在本地库</span>}
-                            </div>
-                            {item.reason && <p className="recommendation-reason">{item.reason}</p>}
-                          </div>
-                          <div className="recommendation-item-actions">
-                            {matched?.kind === "skill" ? (
-                              <Link className="text-button" to={`/skills/${matched.skillId}`}>查看已收录</Link>
-                            ) : canIntake ? (
+                            <div className="recommendation-item-actions">
+                              {!item.missing && <Link className="text-button" to={`/skills/${item.skillId}`}>查看</Link>}
                               <button
                                 type="button"
-                                className="secondary"
-                                onClick={() => setIntakeSource({ url: `https://github.com/${item.source}`, skillId: item.externalId })}
+                                className="text-button"
+                                disabled={busyAction}
+                                onClick={() => void toggleDismiss("local", item.skillId, !item.dismissed)}
                               >
-                                预览并收录
+                                {item.dismissed ? "恢复" : "忽略"}
                               </button>
-                            ) : (
-                              <Link className="text-button" to={`/discover?q=${encodeURIComponent(item.name)}`}>去发现页搜索</Link>
-                            )}
-                            <button
-                              type="button"
-                              className="text-button"
-                              disabled={busyAction}
-                              onClick={() => void toggleDismiss("discovery", item.externalId, !item.dismissed)}
-                            >
-                              {item.dismissed ? "恢复" : "忽略"}
-                            </button>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
-
-              <section className="section-panel" aria-labelledby="rec-custom-heading">
-                <div className="recommendation-section-head">
-                  <div>
-                    <h2 id="rec-custom-heading">专属定制 · 建议新建</h2>
-                    <p className="muted-text">针对本项目独有约定的定制技能蓝图，复制指令发给 Agent 即可生成 SKILL.md。</p>
-                  </div>
-                </div>
-
-                {visibleCustomProposals.length === 0 ? (
-                  <p className="empty-state">暂无待处理的定制技能建议。</p>
-                ) : (
-                  <ul className="recommendation-list">
-                    {visibleCustomProposals.map((proposal) => {
-                      const key = proposal.suggestedName || "";
-                      return (
-                        <li key={key} className={`recommendation-item${proposal.dismissed ? " is-dismissed" : ""}`}>
-                          <div className="recommendation-item-body">
-                            <div className="recommendation-item-title">
-                              <strong>{proposal.suggestedName}</strong>
-                              <span className="tag-pill">建议定制</span>
                             </div>
-                            {proposal.purpose && <p className="recommendation-purpose">{proposal.purpose}</p>}
-                            {proposal.reason && <p className="recommendation-reason">{proposal.reason}</p>}
-                            {(proposal.keyRules ?? []).length > 0 && (
-                              <ul className="recommendation-rules">
-                                {(proposal.keyRules ?? []).map((rule) => (
-                                  <li key={rule}>{rule}</li>
-                                ))}
-                              </ul>
-                            )}
-                          </div>
-                          <div className="recommendation-item-actions">
-                            <CopyButton value={buildCustomSkillPrompt(detail.projectPath, proposal)} label="复制生成指令" />
-                            <button
-                              type="button"
-                              className="text-button"
-                              disabled={busyAction}
-                              onClick={() => void toggleDismiss("custom", key, !proposal.dismissed)}
-                            >
-                              {proposal.dismissed ? "恢复" : "忽略"}
-                            </button>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </section>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
+              )}
+
+              {showDiscovery && (
+                <section className="section-panel" aria-labelledby="rec-discovery-heading">
+                  <div className="recommendation-section-head">
+                    <div>
+                      <h2 id="rec-discovery-heading">发现推荐 · 建议收录</h2>
+                      <p className="rec-muted">来自 skills.sh 的真实公开技能，收录后即可加入项目工作区。</p>
+                    </div>
+                  </div>
+
+                  {visibleDiscoverySkills.length === 0 ? (
+                    <p className="empty-state">暂无待处理的外部发现推荐。</p>
+                  ) : (
+                    <ul className="recommendation-list">
+                      {visibleDiscoverySkills.map((item) => {
+                        const matched = discoveryInstalledMatch(
+                          {
+                            id: item.externalId,
+                            name: item.name,
+                            source: item.source,
+                            installs: 0,
+                          },
+                          installedIndex,
+                        );
+                        const canIntake = isGitHubSource(item.source);
+                        return (
+                          <li key={item.externalId} className={`recommendation-item${item.dismissed ? " is-dismissed" : ""}`}>
+                            <div className="recommendation-item-body">
+                              <div className="recommendation-item-title">
+                                <strong>{item.name}</strong>
+                                <span className="rec-chip">{item.provider || "skills.sh"} · {item.source}</span>
+                                {matched && <span className="rec-chip is-ok">已在本地库</span>}
+                              </div>
+                              {item.reason && <p className="recommendation-reason">{item.reason}</p>}
+                            </div>
+                            <div className="recommendation-item-actions">
+                              {matched?.kind === "skill" ? (
+                                <Link className="text-button" to={`/skills/${matched.skillId}`}>查看已收录</Link>
+                              ) : canIntake ? (
+                                <button
+                                  type="button"
+                                  className="secondary"
+                                  onClick={() => setIntakeSource({ url: `https://github.com/${item.source}`, skillId: item.externalId })}
+                                >
+                                  预览并收录
+                                </button>
+                              ) : (
+                                <Link className="text-button" to={`/discover?q=${encodeURIComponent(item.name)}`}>去发现页搜索</Link>
+                              )}
+                              <button
+                                type="button"
+                                className="text-button"
+                                disabled={busyAction}
+                                onClick={() => void toggleDismiss("discovery", item.externalId, !item.dismissed)}
+                              >
+                                {item.dismissed ? "恢复" : "忽略"}
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
+              )}
+
+              {showCustom && (
+                <section className="section-panel" aria-labelledby="rec-custom-heading">
+                  <div className="recommendation-section-head">
+                    <div>
+                      <h2 id="rec-custom-heading">专属定制 · 建议新建</h2>
+                      <p className="rec-muted">针对本项目独有约定的定制技能蓝图，复制指令发给 Agent 即可生成 SKILL.md。</p>
+                    </div>
+                  </div>
+
+                  {visibleCustomProposals.length === 0 ? (
+                    <p className="empty-state">暂无待处理的定制技能建议。</p>
+                  ) : (
+                    <ul className="recommendation-list">
+                      {visibleCustomProposals.map((proposal) => {
+                        const key = proposal.suggestedName || "";
+                        return (
+                          <li key={key} className={`recommendation-item${proposal.dismissed ? " is-dismissed" : ""}`}>
+                            <div className="recommendation-item-body">
+                              <div className="recommendation-item-title">
+                                <strong>{proposal.suggestedName}</strong>
+                                <span className="rec-chip is-high">建议定制</span>
+                              </div>
+                              {proposal.purpose && <p className="recommendation-purpose">{proposal.purpose}</p>}
+                              {proposal.reason && <p className="recommendation-reason">{proposal.reason}</p>}
+                              {(proposal.keyRules ?? []).length > 0 && (
+                                <ul className="recommendation-rules">
+                                  {(proposal.keyRules ?? []).map((rule) => (
+                                    <li key={rule}>{rule}</li>
+                                  ))}
+                                </ul>
+                              )}
+                            </div>
+                            <div className="recommendation-item-actions">
+                              <CopyButton value={buildCustomSkillPrompt(detail.projectPath, proposal)} label="复制生成指令" />
+                              <button
+                                type="button"
+                                className="text-button"
+                                disabled={busyAction}
+                                onClick={() => void toggleDismiss("custom", key, !proposal.dismissed)}
+                              >
+                                {proposal.dismissed ? "恢复" : "忽略"}
+                              </button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </section>
+              )}
             </div>
           )}
         </>
@@ -711,6 +838,33 @@ export default function RecommendationsPage() {
           <option key={item.id} value={workspaceProjectRoot(item.path)}>{item.name}</option>
         ))}
       </datalist>
+
+      {promptDialogOpen && (
+        <Dialog title="生成新项目推荐指令" onClose={() => setPromptDialogOpen(false)}>
+          <div className="form-stack">
+            <div className="field-stack">
+              <label className="field-label" htmlFor="rec-dialog-path">目标项目路径</label>
+              <div className="recommendation-prompt-controls">
+                <input
+                  id="rec-dialog-path"
+                  type="text"
+                  autoFocus
+                  list="recommendation-project-paths"
+                  placeholder="/path/to/your-project"
+                  value={promptPath}
+                  onChange={(event) => setPromptPath(event.target.value)}
+                />
+                <CopyButton value={promptText} label="复制指令" variant="primary" />
+              </div>
+              <span className="rec-muted">复制到已接入 SkillHub MCP 的 AI Agent 会话中，分析完成后切回此页即可自动刷新。</span>
+            </div>
+            <pre className="code-block">{promptText}</pre>
+            <div className="dialog-actions">
+              <button type="button" className="secondary" onClick={() => setPromptDialogOpen(false)}>关闭</button>
+            </div>
+          </div>
+        </Dialog>
+      )}
 
       {installDialogOpen && detail && (
         <Dialog title="安装推荐技能到项目" compact disableClose={installing} onClose={() => setInstallDialogOpen(false)}>
@@ -726,7 +880,7 @@ export default function RecommendationsPage() {
                 onChange={(event) => setInstallDirectory(event.target.value)}
                 required
               />
-              <span className="muted-text">默认为项目下的 <code>.agents/skills</code>，也可改为 <code>.claude/skills</code> 等目录。</span>
+              <span className="rec-muted">默认为项目下的 <code>.agents/skills</code>，也可改为 <code>.claude/skills</code> 等目录。</span>
             </div>
             <div className="dialog-actions">
               <button type="button" className="secondary" disabled={installing} onClick={() => setInstallDialogOpen(false)}>取消</button>
@@ -749,6 +903,7 @@ export default function RecommendationsPage() {
             onComplete={() => {
               setIntakeSource(null);
               setIntakeKey((k) => k + 1);
+              setLastInstalledTarget(null);
               setNotice("已收录到本地技能库。");
             }}
           />

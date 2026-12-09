@@ -1,7 +1,7 @@
-import { FolderPlus, SlidersHorizontal } from "lucide-react";
+import { FolderPlus, SlidersHorizontal, Sparkles } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { listProjectRecommendations, listUserWorkspaces, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
 import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
 import { Loading } from "./loading";
@@ -255,6 +255,8 @@ export default function WorkspacePage() {
     workspaceNavigation.workspaceId = "";
   }, [selected.id, selected.path, defaultWorkspace, defaultResult, result]);
 
+  const navigate = useNavigate();
+  const [promptOpen, setPromptOpen] = useState(false);
   const [projectRecommendation, setProjectRecommendation] = useState<{
     id: string;
     sourceClient?: string;
@@ -430,6 +432,24 @@ export default function WorkspacePage() {
             </p>
             <div className="action-row">
               <button type="button" disabled={!selectedPath} onClick={() => { setInitialSkillId(""); setAdding(true); }}>添加 Skill</button>
+              {selected.scope === "project" && selectedProjectRoot && (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => {
+                    if (projectRecommendation) {
+                      navigate(`/discover/recommendations?id=${encodeURIComponent(projectRecommendation.id)}`);
+                    } else {
+                      setPromptOpen(true);
+                    }
+                  }}
+                >
+                  <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
+                  {projectRecommendation && projectRecommendation.pendingCount > 0
+                    ? `AI 推荐 (${projectRecommendation.pendingCount})`
+                    : "AI 推荐"}
+                </button>
+              )}
               <button type="button" className="secondary" disabled={!selectedPath} onClick={() => setTrashOpen(true)}>回收站</button>
               {!builtIn && (
                 <button className="secondary" type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>
@@ -491,6 +511,18 @@ export default function WorkspacePage() {
       {!showDefaultList && !showProjectList && noticeOverlay && <OverlayStack>{noticeOverlay}</OverlayStack>}
       {adding && <WorkspaceAdd root={selectedPath} initialSkillId={initialSkillId} onClose={() => setAdding(false)} onChanged={scan} />}
       {trashOpen && <WorkspaceTrash root={selectedPath} onClose={() => setTrashOpen(false)} onChanged={() => { setUndo(null); scan(); }} />}
+      {promptOpen && selectedProjectRoot && (
+        <Dialog title={`为「${selected.name}」生成 AI 推荐指令`} onClose={() => setPromptOpen(false)}>
+          <div className="form-stack">
+            <p className="rec-muted">复制下方指令到已接入 SkillHub MCP 的 AI Agent（Codex / Claude Code / Gemini CLI / Antigravity），分析完成后即可在「发现 → 项目推荐」或本工作区顶部查看并装配。</p>
+            <pre className="code-block">{buildRecommendationPrompt(selectedProjectRoot)}</pre>
+            <div className="dialog-actions">
+              <button type="button" className="secondary" onClick={() => setPromptOpen(false)}>关闭</button>
+              <CopyButton value={buildRecommendationPrompt(selectedProjectRoot)} label="复制推荐指令" variant="primary" />
+            </div>
+          </div>
+        </Dialog>
+      )}
 
       {editing && (
         <Dialog

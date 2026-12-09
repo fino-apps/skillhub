@@ -2968,6 +2968,43 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 /* Project recommendations */
 
+.rec-muted {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
+}
+
+.rec-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rec-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.rec-chip.is-high,
+.rec-chip.is-client {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.rec-chip.is-ok {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
 .recommendation-banner {
   display: flex;
   flex-wrap: wrap;
@@ -2998,12 +3035,12 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 .recommendation-sections {
   display: grid;
-  gap: 14px;
+  gap: 12px;
 }
 
 .recommendation-header-card {
   display: grid;
-  gap: 8px;
+  gap: 6px;
 }
 
 .recommendation-meta-row {
@@ -3011,20 +3048,19 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 12px;
+  gap: 6px 12px;
 }
 
-.recommendation-meta-row h2 {
-  margin: 0;
-  font-size: 18px;
-}
-
-.recommendation-badges {
+.recommendation-title-group {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+}
+
+.recommendation-title-group h2 {
+  margin: 0;
+  font-size: 16px;
 }
 
 .recommendation-path {
@@ -3037,7 +3073,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 .recommendation-summary {
   margin: 0;
   font-size: 13px;
-  line-height: 1.55;
+  line-height: 1.5;
 }
 
 .recommendation-section-head {
@@ -3045,18 +3081,13 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
-  margin-bottom: 12px;
+  gap: 8px 16px;
+  margin-bottom: 10px;
 }
 
 .recommendation-section-head h2 {
   margin: 0 0 2px;
-  font-size: 15px;
-}
-
-.recommendation-section-head p {
-  margin: 0;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .recommendation-list {
@@ -3071,10 +3102,14 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  padding: 12px;
+  padding: 10px 12px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface);
+}
+
+.recommendation-item.is-installed {
+  background: var(--surface-recessed);
 }
 
 .recommendation-item.is-dismissed {
@@ -3099,28 +3134,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
-}
-
-.recommendation-priority {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 7px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--surface-muted);
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.recommendation-priority.is-high {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.tag-pill.is-ok {
-  border-color: var(--ok);
-  color: var(--ok);
+  font-size: 13px;
 }
 
 .recommendation-purpose {
@@ -3165,7 +3179,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 .recommendation-empty-head h2 {
   margin: 0 0 4px;
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .recommendation-empty-head p {
@@ -3185,7 +3199,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   min-width: 220px;
 }
 
-@container detail-shell (max-width: 560px) {
+@container app-content (max-width: 648px) {
   .recommendation-item {
     flex-direction: column;
   }
