@@ -611,7 +611,7 @@ export default function WorkspacePage() {
       {adding && <WorkspaceAdd root={selectedPath} initialSkillId={initialSkillId} onClose={() => setAdding(false)} onChanged={scan} />}
       {trashOpen && <WorkspaceTrash root={selectedPath} onClose={() => setTrashOpen(false)} onChanged={() => { setUndo(null); scan(); }} />}
       {promptOpen && selectedProjectRoot && (
-        <Dialog title={`为「${selected.name}」生成 AI 推荐指令`} onClose={() => setPromptOpen(false)}>
+        <Dialog title={`为「${selected.name}」生成 AI 推荐指令`} compact onClose={() => setPromptOpen(false)}>
           <div className="form-stack">
             <p className="hint">复制下方指令到已接入 SkillHub MCP 的 AI Agent（Codex / Claude Code / Gemini CLI / Antigravity），分析完成后切回此页将自动检测并提示，也可前往「发现 → 项目推荐」统一审阅。{mcpSupported && !mcpRunning && <> 本机 MCP 尚未启动，<Link to="/mcp" onClick={() => setPromptOpen(false)}>前往启用</Link>。</>}</p>
             <pre className="code-block">{buildRecommendationPrompt(selectedProjectRoot)}</pre>

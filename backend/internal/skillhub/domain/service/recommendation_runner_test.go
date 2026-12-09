@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -243,5 +244,43 @@ func TestBuildRecommendationPromptCustomGuidance(t *testing.T) {
 		if !strings.Contains(prompt, want) {
 			t.Fatalf("expected prompt to contain %q, got:\n%s", want, prompt)
 		}
+	}
+}
+
+func TestBuildGeminiAgentInvocation(t *testing.T) {
+	projectDir := filepath.Join("/tmp", "my-project")
+	args, extraEnv, stdin, cleanup, err := buildAgentInvocation("gemini", projectDir, RecommendationEndpoint{
+		URL:   "http://127.0.0.1:31201/mcp",
+		Token: "secret-tok",
+	}, "analyze")
+	if err != nil {
+		t.Fatalf("buildAgentInvocation failed: %v", err)
+	}
+	if cleanup != nil {
+		cleanup()
+	}
+
+	joined := strings.Join(args, " ")
+	for _, want := range []string{
+		"-p analyze",
+		"--approval-mode yolo",
+		"--allowed-mcp-server-names skillhub",
+	} {
+		if !strings.Contains(joined, want) {
+			t.Fatalf("expected %q in args %q", want, joined)
+		}
+	}
+	if len(extraEnv) != 1 || extraEnv[0] != "GEMINI_CLI_TRUST_WORKSPACE=true" {
+		t.Fatalf("expected trust workspace env, got %+v", extraEnv)
+	}
+	if stdin != "" {
+		t.Fatalf("expected empty stdin, got %q", stdin)
+	}
+}
+
+func TestSummarizeCommandErrorStripsANSI(t *testing.T) {
+	got := summarizeCommandError(errors.New("exit 1"), "\x1b[31mGemini CLI is not running in a trusted directory.\x1b[0m\n")
+	if got != "Gemini CLI is not running in a trusted directory." {
+		t.Fatalf("unexpected error summary: %q", got)
 	}
 }

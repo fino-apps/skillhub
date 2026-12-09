@@ -1343,7 +1343,7 @@ export default function RecommendationsPage() {
       </datalist>
 
       {promptDialogOpen && (
-        <Dialog title={runner.canAutoRun ? "新项目 AI 推荐分析" : "生成新项目推荐指令"} onClose={() => setPromptDialogOpen(false)}>
+        <Dialog title={runner.canAutoRun ? "新项目 AI 推荐分析" : "生成新项目推荐指令"} compact onClose={() => setPromptDialogOpen(false)}>
           {analysisForm("rec-dialog", true)}
         </Dialog>
       )}
@@ -1412,7 +1412,7 @@ export default function RecommendationsPage() {
       )}
 
       {intakeSource && (
-        <Dialog title="从 GitHub 预览并收录" disableClose={intakeBusy} onClose={() => setIntakeSource(null)}>
+        <Dialog title="从 GitHub 预览并收录" compact disableClose={intakeBusy} onClose={() => setIntakeSource(null)}>
           <GitHubIntake
             categories={facets.categories ?? []}
             existingTags={facets.tags ?? []}

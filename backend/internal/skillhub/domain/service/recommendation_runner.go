@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -423,7 +424,11 @@ func buildAgentInvocation(agentID, projectPath string, endpoint RecommendationEn
 	case "gemini":
 		return []string{
 			"-p", prompt,
-		}, nil, "", nil, nil
+			"--approval-mode", "yolo",
+			"--allowed-mcp-server-names", "skillhub",
+		}, []string{
+			"GEMINI_CLI_TRUST_WORKSPACE=true",
+		}, "", nil, nil
 
 	default:
 		return nil, nil, "", nil, fmt.Errorf("%w: unsupported agent %q", ErrInvalid, agentID)
@@ -519,8 +524,11 @@ func (b *limitedBuffer) String() string {
 	return strings.TrimSpace(b.buf.String())
 }
 
+var ansiEscapePattern = regexp.MustCompile(`\x1b\[[0-9;]*[a-zA-Z]`)
+
 func summarizeCommandError(err error, output string) string {
-	lines := strings.Split(strings.TrimSpace(output), "\n")
+	cleaned := ansiEscapePattern.ReplaceAllString(output, "")
+	lines := strings.Split(strings.TrimSpace(cleaned), "\n")
 	for i := len(lines) - 1; i >= 0; i-- {
 		line := strings.TrimSpace(lines[i])
 		if line != "" {
