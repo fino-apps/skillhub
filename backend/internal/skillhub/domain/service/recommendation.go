@@ -81,11 +81,12 @@ type ProjectRecommendationRecord struct {
 }
 
 type SubmitRecommendationResult struct {
-	RecommendationID       string
-	AcceptedLocalCount     int
-	InvalidSkillIDs        []string
-	AcceptedDiscoveryCount int
-	AcceptedCustomCount    int
+	RecommendationID        string
+	AcceptedLocalCount      int
+	InvalidSkillIDs         []string
+	AcceptedDiscoveryCount  int
+	AcceptedCustomCount     int
+	PreservedDismissedCount int
 }
 
 type RecommendationStore interface {
@@ -177,6 +178,20 @@ func (s *RecommendationService) Submit(ctx context.Context, in ProjectRecommenda
 		return SubmitRecommendationResult{}, err
 	}
 
+	preservedDismissedCount := 0
+	existing, getErr := s.store.GetByProjectPath(ctx, projectPath)
+	if getErr != nil && !errors.Is(getErr, repo.ErrNotFound) {
+		return SubmitRecommendationResult{}, getErr
+	}
+	if getErr == nil && existing != nil {
+		localItems, discoveryItems, customProposals, preservedDismissedCount = mergeDismissedRecommendations(
+			decodeRecommendation(existing),
+			localItems,
+			discoveryItems,
+			customProposals,
+		)
+	}
+
 	tagsJSON, err := marshalJSONSlice(tags)
 	if err != nil {
 		return SubmitRecommendationResult{}, err
@@ -214,11 +229,12 @@ func (s *RecommendationService) Submit(ctx context.Context, in ProjectRecommenda
 	}
 
 	return SubmitRecommendationResult{
-		RecommendationID:       string(saved.ID()),
-		AcceptedLocalCount:     len(localItems),
-		InvalidSkillIDs:        invalidIDs,
-		AcceptedDiscoveryCount: len(discoveryItems),
-		AcceptedCustomCount:    len(customProposals),
+		RecommendationID:        string(saved.ID()),
+		AcceptedLocalCount:      len(localItems),
+		InvalidSkillIDs:         invalidIDs,
+		AcceptedDiscoveryCount:  len(discoveryItems),
+		AcceptedCustomCount:     len(customProposals),
+		PreservedDismissedCount: preservedDismissedCount,
 	}, nil
 }
 
@@ -605,4 +621,90 @@ func timestampToTime(ts *core.Timestamp) time.Time {
 		return time.Time{}
 	}
 	return ts.ToTime().UTC()
+}
+
+func mergeDismissedRecommendations(
+	prev ProjectRecommendationRecord,
+	local []LocalSkillRecommendation,
+	discovery []DiscoverySkillRecommendation,
+	custom []CustomSkillProposal,
+) ([]LocalSkillRecommendation, []DiscoverySkillRecommendation, []CustomSkillProposal, int) {
+	mergedLocal, localPreserved := mergeDismissedItems(
+		prev.LocalSkills,
+		local,
+		maxLocalRecommendations,
+		func(item LocalSkillRecommendation) string { return item.SkillID },
+		func(item LocalSkillRecommendation) bool { return item.Dismissed },
+		func(item *LocalSkillRecommendation) { item.Dismissed = true },
+	)
+	mergedDiscovery, discoveryPreserved := mergeDismissedItems(
+		prev.DiscoverySkills,
+		discovery,
+		maxDiscoveryRecommendations,
+		func(item DiscoverySkillRecommendation) string { return item.ExternalID },
+		func(item DiscoverySkillRecommendation) bool { return item.Dismissed },
+		func(item *DiscoverySkillRecommendation) { item.Dismissed = true },
+	)
+	mergedCustom, customPreserved := mergeDismissedItems(
+		prev.CustomProposals,
+		custom,
+		maxCustomProposals,
+		func(item CustomSkillProposal) string { return item.SuggestedName },
+		func(item CustomSkillProposal) bool { return item.Dismissed },
+		func(item *CustomSkillProposal) { item.Dismissed = true },
+	)
+	return mergedLocal, mergedDiscovery, mergedCustom, localPreserved + discoveryPreserved + customPreserved
+}
+
+func mergeDismissedItems[T any](
+	prev []T,
+	next []T,
+	maxItems int,
+	keyFn func(T) string,
+	isDismissed func(T) bool,
+	markDismissed func(*T),
+) ([]T, int) {
+	dismissedPrev := make(map[string]struct{})
+	for _, item := range prev {
+		if !isDismissed(item) {
+			continue
+		}
+		if key := keyFn(item); key != "" {
+			dismissedPrev[key] = struct{}{}
+		}
+	}
+	if len(dismissedPrev) == 0 {
+		return next, 0
+	}
+
+	seen := make(map[string]bool, len(next))
+	preserved := 0
+	merged := make([]T, 0, len(next)+len(dismissedPrev))
+	for _, item := range next {
+		key := keyFn(item)
+		seen[key] = true
+		if _, ok := dismissedPrev[key]; ok {
+			markDismissed(&item)
+			preserved++
+		}
+		merged = append(merged, item)
+	}
+
+	for _, item := range prev {
+		if maxItems > 0 && len(merged) >= maxItems {
+			break
+		}
+		if !isDismissed(item) {
+			continue
+		}
+		key := keyFn(item)
+		if key == "" || seen[key] {
+			continue
+		}
+		seen[key] = true
+		merged = append(merged, item)
+		preserved++
+	}
+
+	return merged, preserved
 }

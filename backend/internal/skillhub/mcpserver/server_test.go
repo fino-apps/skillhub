@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -182,7 +183,18 @@ func TestMCPWriteToolRequiresPermission(t *testing.T) {
 }
 
 type fakeRecommendationWriter struct {
-	last service.ProjectRecommendationInput
+	last   service.ProjectRecommendationInput
+	record *service.ProjectRecommendationRecord
+}
+
+func (f *fakeRecommendationWriter) Get(_ context.Context, _, projectPath string) (service.ProjectRecommendationRecord, error) {
+	if !strings.HasPrefix(projectPath, "/") {
+		return service.ProjectRecommendationRecord{}, service.ErrInvalid
+	}
+	if f.record == nil || f.record.ProjectPath != projectPath {
+		return service.ProjectRecommendationRecord{}, repo.ErrNotFound
+	}
+	return *f.record, nil
 }
 
 func (f *fakeRecommendationWriter) Submit(_ context.Context, in service.ProjectRecommendationInput) (service.SubmitRecommendationResult, error) {
@@ -190,6 +202,15 @@ func (f *fakeRecommendationWriter) Submit(_ context.Context, in service.ProjectR
 		return service.SubmitRecommendationResult{}, service.ErrInvalid
 	}
 	f.last = in
+	f.record = &service.ProjectRecommendationRecord{
+		ID:              "018f7ca2-6813-7000-8000-000000000099",
+		ProjectPath:     in.ProjectPath,
+		ProjectName:     in.ProjectName,
+		Summary:         in.Summary,
+		LocalSkills:     in.LocalSkills,
+		DiscoverySkills: in.DiscoverySkills,
+		CustomProposals: in.CustomProposals,
+	}
 	return service.SubmitRecommendationResult{
 		RecommendationID:       "018f7ca2-6813-7000-8000-000000000099",
 		AcceptedLocalCount:     len(in.LocalSkills),
@@ -259,6 +280,17 @@ func TestMCPRecommendationTools(t *testing.T) {
 		t.Fatalf("expected offline error: %#v %v", offline, err)
 	}
 
+	emptyRec, err := client.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "get_project_recommendations",
+		Arguments: map[string]any{"projectPath": "/tmp/demo-app"},
+	})
+	if err != nil || emptyRec.IsError {
+		t.Fatalf("get_project_recommendations empty: %#v %v", emptyRec, err)
+	}
+	if !strings.Contains(emptyRec.Content[0].(*mcp.TextContent).Text, `"found":false`) {
+		t.Fatalf("expected found:false, got %s", emptyRec.Content[0].(*mcp.TextContent).Text)
+	}
+
 	submit, err := client.CallTool(ctx, &mcp.CallToolParams{
 		Name: "submit_project_recommendations",
 		Arguments: map[string]any{
@@ -282,6 +314,17 @@ func TestMCPRecommendationTools(t *testing.T) {
 	}
 	if recs.last.ProjectPath != "/tmp/demo-app" || len(recs.last.LocalSkills) != 1 || len(recs.last.DiscoverySkills) != 1 || len(recs.last.CustomProposals) != 1 {
 		t.Fatalf("unexpected recorded input: %#v", recs.last)
+	}
+
+	foundRec, err := client.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "get_project_recommendations",
+		Arguments: map[string]any{"projectPath": "/tmp/demo-app"},
+	})
+	if err != nil || foundRec.IsError {
+		t.Fatalf("get_project_recommendations found: %#v %v", foundRec, err)
+	}
+	if !strings.Contains(foundRec.Content[0].(*mcp.TextContent).Text, `"found":true`) {
+		t.Fatalf("expected found:true, got %s", foundRec.Content[0].(*mcp.TextContent).Text)
 	}
 
 	badSubmit, err := client.CallTool(ctx, &mcp.CallToolParams{

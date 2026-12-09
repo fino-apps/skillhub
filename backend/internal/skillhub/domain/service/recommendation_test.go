@@ -217,3 +217,79 @@ func TestRecommendationServiceValidationAndLimit(t *testing.T) {
 		t.Fatalf("expected %d records after eviction, got %d", MaxProjectRecommendations, len(all))
 	}
 }
+
+func TestRecommendationServicePreservesDismissedOnResubmit(t *testing.T) {
+	ctx := context.Background()
+	skillA := "018f7ca2-6813-7000-8000-000000000010"
+	skillB := "018f7ca2-6813-7000-8000-000000000011"
+	skillC := "018f7ca2-6813-7000-8000-000000000012"
+
+	store := newMemoryRecommendationStore()
+	svc := NewRecommendationService(store, fakeSkillChecker{
+		existing: map[string]bool{
+			skillA: true,
+			skillB: true,
+			skillC: true,
+		},
+	})
+
+	initial, err := svc.Submit(ctx, ProjectRecommendationInput{
+		ProjectPath: "/tmp/demo-smart-upsert",
+		Summary:     "first pass",
+		LocalSkills: []LocalSkillRecommendation{
+			{SkillID: skillA, Priority: "high", Reason: "needed"},
+			{SkillID: skillB, Priority: "medium", Reason: "optional"},
+		},
+		DiscoverySkills: []DiscoverySkillRecommendation{
+			{ExternalID: "ext-1", Name: "ext-one", Source: "owner/repo", Reason: "helpful"},
+		},
+		CustomProposals: []CustomSkillProposal{
+			{SuggestedName: "custom-1", Purpose: "deploy", Reason: "internal"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("initial submit failed: %v", err)
+	}
+
+	if err := svc.DismissItem(ctx, initial.RecommendationID, "local", skillA, true); err != nil {
+		t.Fatalf("dismiss local failed: %v", err)
+	}
+	if err := svc.DismissItem(ctx, initial.RecommendationID, "discovery", "ext-1", true); err != nil {
+		t.Fatalf("dismiss discovery failed: %v", err)
+	}
+	if err := svc.DismissItem(ctx, initial.RecommendationID, "custom", "custom-1", true); err != nil {
+		t.Fatalf("dismiss custom failed: %v", err)
+	}
+
+	// Re-submit: skillA is re-recommended, skillB is kept active, skillC is newly added,
+	// while ext-1 and custom-1 are omitted by the agent after reading existing state.
+	res, err := svc.Submit(ctx, ProjectRecommendationInput{
+		ProjectPath: "/tmp/demo-smart-upsert",
+		Summary:     "second pass",
+		LocalSkills: []LocalSkillRecommendation{
+			{SkillID: skillA, Priority: "low", Reason: "re-suggested"},
+			{SkillID: skillB, Priority: "high", Reason: "still needed"},
+			{SkillID: skillC, Priority: "medium", Reason: "new gap"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("second submit failed: %v", err)
+	}
+	if res.PreservedDismissedCount != 3 {
+		t.Fatalf("expected 3 preserved dismissed items, got %d", res.PreservedDismissedCount)
+	}
+
+	got, err := svc.Get(ctx, res.RecommendationID, "")
+	if err != nil {
+		t.Fatalf("get after resubmit failed: %v", err)
+	}
+	if len(got.LocalSkills) != 3 || !got.LocalSkills[0].Dismissed || got.LocalSkills[1].Dismissed || got.LocalSkills[2].Dismissed {
+		t.Fatalf("unexpected local skills dismissed state: %#v", got.LocalSkills)
+	}
+	if len(got.DiscoverySkills) != 1 || !got.DiscoverySkills[0].Dismissed || got.DiscoverySkills[0].ExternalID != "ext-1" {
+		t.Fatalf("expected omitted dismissed discovery skill to be carried over, got %#v", got.DiscoverySkills)
+	}
+	if len(got.CustomProposals) != 1 || !got.CustomProposals[0].Dismissed || got.CustomProposals[0].SuggestedName != "custom-1" {
+		t.Fatalf("expected omitted dismissed custom proposal to be carried over, got %#v", got.CustomProposals)
+	}
+}

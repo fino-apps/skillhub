@@ -146,6 +146,13 @@ export default function RecommendationsPage() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [lastInstalledTarget, setLastInstalledTarget] = useState<{ projectName: string; directory: string } | null>(null);
+  const [lastDismissed, setLastDismissed] = useState<{
+    recommendationId: string;
+    kind: "local" | "discovery" | "custom";
+    itemKey: string;
+    label: string;
+    wasSelected?: boolean;
+  } | null>(null);
   const [busyAction, setBusyAction] = useState(false);
   const [showDismissed, setShowDismissed] = useState(false);
   const [projectQuery, setProjectQuery] = useState("");
@@ -172,9 +179,13 @@ export default function RecommendationsPage() {
 
   useEffect(() => {
     if (!notice || error || lastInstalledTarget) return;
-    const timer = window.setTimeout(() => setNotice(""), 4000);
+    const delay = lastDismissed ? 6000 : 4000;
+    const timer = window.setTimeout(() => {
+      setNotice("");
+      setLastDismissed(null);
+    }, delay);
     return () => window.clearTimeout(timer);
-  }, [notice, error, lastInstalledTarget]);
+  }, [notice, error, lastInstalledTarget, lastDismissed]);
 
   const setSectionTab = useCallback((next: SectionTab) => {
     setParams((previous) => {
@@ -447,8 +458,14 @@ export default function RecommendationsPage() {
     }
   }
 
-  async function toggleDismiss(kind: "local" | "discovery" | "custom", itemKey: string, dismissed: boolean) {
+  async function toggleDismiss(
+    kind: "local" | "discovery" | "custom",
+    itemKey: string,
+    dismissed: boolean,
+    label?: string,
+  ) {
     if (!detail) return;
+    const wasSelected = dismissed && kind === "local" && selectedSkillIds.has(itemKey);
     setBusyAction(true);
     setError("");
     try {
@@ -459,6 +476,44 @@ export default function RecommendationsPage() {
         dismissed,
       });
       await Promise.all([loadDetail(detail.id, true), loadList(true)]);
+      setLastInstalledTarget(null);
+      if (dismissed) {
+        const displayName = label?.trim() || itemKey;
+        setLastDismissed({ recommendationId: detail.id, kind, itemKey, label: displayName, wasSelected });
+        setNotice(`已忽略「${displayName}」`);
+      } else {
+        setLastDismissed(null);
+        setNotice(label ? `已恢复「${label}」` : "已恢复推荐项。");
+      }
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusyAction(false);
+    }
+  }
+
+  async function undoLastDismiss() {
+    if (!lastDismissed) return;
+    const target = lastDismissed;
+    setBusyAction(true);
+    setError("");
+    try {
+      await dismissProjectRecommendationItem({
+        recommendationId: target.recommendationId,
+        kind: target.kind,
+        itemKey: target.itemKey,
+        dismissed: false,
+      });
+      await Promise.all([loadDetail(target.recommendationId, true), loadList(true)]);
+      if (target.wasSelected && target.kind === "local") {
+        setSelectedSkillIds((previous) => {
+          const next = new Set(previous);
+          next.add(target.itemKey);
+          return next;
+        });
+      }
+      setLastDismissed(null);
+      setNotice(`已撤销忽略「${target.label}」`);
     } catch (err) {
       setError(message(err));
     } finally {
@@ -481,6 +536,7 @@ export default function RecommendationsPage() {
     try {
       await deleteProjectRecommendation({ recommendationId: detail.id });
       setLastInstalledTarget(null);
+      setLastDismissed(null);
       setNotice("已删除推荐方案。");
       const updated = new URLSearchParams(params);
       updated.delete("id");
@@ -741,7 +797,7 @@ export default function RecommendationsPage() {
         {detail && promptTemplate && (
           <CopyButton value={formatRecommendationPrompt(promptTemplate, detail.projectPath)} label="复制推荐指令" variant="secondary" withIcon />
         )}
-        <button type="button" className={detail ? "secondary" : undefined} onClick={openNewPromptDialog}>
+        <button type="button" className={detail ? "secondary icon-button" : "icon-button"} onClick={openNewPromptDialog}>
           <FolderPlus size={15} strokeWidth={1.7} aria-hidden="true" />
           分析新项目
         </button>
@@ -811,17 +867,17 @@ export default function RecommendationsPage() {
     />
   );
 
-  function dismissControl(kind: "local" | "discovery" | "custom", key: string, dismissed?: boolean) {
+  function dismissControl(kind: "local" | "discovery" | "custom", key: string, dismissed?: boolean, label?: string) {
     if (dismissed) {
       return (
-        <button type="button" className="text-button" disabled={busyAction} onClick={() => void toggleDismiss(kind, key, false)}>
+        <button type="button" className="text-button" disabled={busyAction} onClick={() => void toggleDismiss(kind, key, false, label)}>
           恢复
         </button>
       );
     }
     return (
       <Menu label="更多操作">
-        <button type="button" disabled={busyAction} onClick={() => void toggleDismiss(kind, key, true)}>忽略此推荐</button>
+        <button type="button" disabled={busyAction} onClick={() => void toggleDismiss(kind, key, true, label)}>忽略此推荐</button>
       </Menu>
     );
   }
@@ -872,7 +928,7 @@ export default function RecommendationsPage() {
             onChange={(event) => setPromptPath(event.target.value)}
           />
           {canPickDirectory && (
-            <button type="button" className="secondary" onClick={() => void pickPromptDir()}>
+            <button type="button" className="secondary icon-button" onClick={() => void pickPromptDir()}>
               <FolderPlus size={15} strokeWidth={1.7} aria-hidden="true" />
               选择文件夹
             </button>
@@ -911,11 +967,21 @@ export default function RecommendationsPage() {
               >
                 前往项目工作区
               </button>
+            ) : lastDismissed ? (
+              <button
+                type="button"
+                className="text-button"
+                disabled={busyAction}
+                onClick={() => void undoLastDismiss()}
+              >
+                撤销
+              </button>
             ) : undefined}
             dismiss={() => {
               setError("");
               setNotice("");
               setLastInstalledTarget(null);
+              setLastDismissed(null);
             }}
           />
         )}
@@ -1079,7 +1145,7 @@ export default function RecommendationsPage() {
                                   安装
                                 </button>
                               ) : <span />}
-                              {dismissControl("local", item.skillId, item.dismissed)}
+                              {dismissControl("local", item.skillId, item.dismissed, skillName)}
                             </div>
                           </td>
                         </tr>
@@ -1136,7 +1202,7 @@ export default function RecommendationsPage() {
                               ) : !matched && !canIntake && !item.dismissed ? (
                                 <Link className="text-button" to={`/discover?q=${encodeURIComponent(item.name)}`}>去发现页搜索</Link>
                               ) : <span />}
-                              {dismissControl("discovery", item.externalId, item.dismissed)}
+                              {dismissControl("discovery", item.externalId, item.dismissed, item.name)}
                             </div>
                           </td>
                         </tr>
@@ -1173,7 +1239,7 @@ export default function RecommendationsPage() {
                               {!proposal.dismissed && !isCreated ? (
                                 <CopyButton value={buildCustomSkillPrompt(detail.projectPath, proposal, activeSkillsSubdir)} label="复制生成指令" />
                               ) : <span />}
-                              {dismissControl("custom", key, proposal.dismissed)}
+                              {dismissControl("custom", key, proposal.dismissed, proposal.suggestedName)}
                             </div>
                           </td>
                         </tr>

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"strings"
 
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 	"github.com/google/uuid"
@@ -28,7 +29,12 @@ type MetadataWriter interface {
 }
 
 type RecommendationWriter interface {
+	Get(ctx context.Context, id, projectPath string) (service.ProjectRecommendationRecord, error)
 	Submit(context.Context, service.ProjectRecommendationInput) (service.SubmitRecommendationResult, error)
+}
+
+type getRecommendationInput struct {
+	ProjectPath string `json:"projectPath" jsonschema:"Absolute path to the target project directory"`
 }
 
 type metadataChange struct {
@@ -436,9 +442,29 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 	})
 
 	if recommendations != nil {
+		mcp.AddTool(server, tool("get_project_recommendations", "Read existing SkillHub skill recommendations for a project, including dismissed items so re-runs can stay consistent and avoid re-suggesting ignored items."), func(ctx context.Context, _ *mcp.CallToolRequest, in getRecommendationInput) (*mcp.CallToolResult, any, error) {
+			record, err := recommendations.Get(ctx, "", in.ProjectPath)
+			if err != nil {
+				if errors.Is(err, repo.ErrNotFound) {
+					return result(map[string]any{
+						"found": false,
+					}, nil)
+				}
+				if errors.Is(err, service.ErrInvalid) {
+					return nil, nil, err
+				}
+				return result(nil, err)
+			}
+
+			return result(map[string]any{
+				"found":          true,
+				"recommendation": record,
+			}, nil)
+		})
+
 		mcp.AddTool(server, &mcp.Tool{
 			Name:        "submit_project_recommendations",
-			Description: "Submit a draft skill recommendation plan for a project so the user can review and install skills in SkillHub. Does not modify project files or library metadata. Re-submitting for the same projectPath updates the existing draft; invalid skillIds are ignored and returned in invalidSkillIds.",
+			Description: "Submit a draft skill recommendation plan for a project so the user can review and install skills in SkillHub. Does not modify project files or library metadata. Re-submitting for the same projectPath updates the existing draft while preserving dismissed items; invalid skillIds are ignored and returned in invalidSkillIds.",
 		}, func(ctx context.Context, _ *mcp.CallToolRequest, in submitRecommendationInput) (*mcp.CallToolResult, any, error) {
 			res, err := recommendations.Submit(ctx, toProjectRecommendationInput(in))
 			if err != nil {
@@ -449,11 +475,12 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 			}
 
 			return result(map[string]any{
-				"recommendationId":       res.RecommendationID,
-				"acceptedLocalCount":     res.AcceptedLocalCount,
-				"invalidSkillIds":        res.InvalidSkillIDs,
-				"acceptedDiscoveryCount": res.AcceptedDiscoveryCount,
-				"acceptedCustomCount":    res.AcceptedCustomCount,
+				"recommendationId":        res.RecommendationID,
+				"acceptedLocalCount":      res.AcceptedLocalCount,
+				"invalidSkillIds":         res.InvalidSkillIDs,
+				"acceptedDiscoveryCount":  res.AcceptedDiscoveryCount,
+				"acceptedCustomCount":     res.AcceptedCustomCount,
+				"preservedDismissedCount": res.PreservedDismissedCount,
 			}, nil)
 		})
 
