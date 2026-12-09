@@ -2,50 +2,56 @@
 
 ## 1. 背景与目标
 
-当用户在 SkillHub 中积累了较多技能，或新建 / 接手一个项目时，手动在本地技能库和发现页中筛选适配该项目的技能成本较高。同时，SkillHub 是本地优先的桌面工具，不适合强行内置大模型 API Key 配置或将项目源码上传至第三方模型。
+当用户在 SkillHub 中积累了较多技能，或新建 / 接手一个项目时，手动在本地技能库与发现页中筛选适配该项目的技能成本较高。SkillHub 是本地优先的桌面工具，不内置大模型 API Key 配置，也不主动将项目源码上传至第三方模型。
 
-利用已接入的 SkillHub MCP Server，可以由用户日常使用的外部 AI Agent（Codex、Claude Code、Gemini CLI、Antigravity 等）读取当前项目上下文并完成推理，将结构化的推荐方案回传至 SkillHub；SkillHub 桌面端提供「项目推荐」页面，用于审阅方案、查看差异、一键装配到工作区或跳转收录。
+利用已接入的 SkillHub MCP Server，由用户日常使用的外部 AI Agent（Codex、Claude Code、Gemini CLI、Antigravity 等）读取当前项目上下文并完成推理，将结构化的推荐方案回传至 SkillHub；SkillHub 桌面端负责可视化审阅、差异核对、一键装配到工作区或跳转收录。
 
 ### Phase 1 目标
 
-1. **三层推荐覆盖**：在同一份项目推荐方案中，同时覆盖：
+1. **三层推荐覆盖**：在同一份项目推荐方案中统一呈现三类供给：
    - **本地技能库（可直接装配）**：匹配本地已收录技能，支持勾选并一键安装到目标项目工作区。
-   - **发现页外部源（建议收录）**：通过 SkillHub 后端代理查询 `skills.sh` 真实条目，避免 AI 编造链接，支持预览收录并装入工作区。
-   - **专属定制建议（建议新建）**：针对项目独有规范（通用技能无法覆盖），给出定制技能蓝图和一键复制的生成指令。
-2. **安全可控**：AI 仅通过 MCP 提交“推荐草稿”，不直接修改项目工作区文件，也不修改技能库元数据；最终安装和收录动作全部由用户在 UI 中确认执行。
+   - **发现页外部源（建议收录）**：复用现有 `skills.sh` 搜索能力，仅推荐真实存在的外部条目，支持预览收录并装入工作区。
+   - **专属定制建议（建议新建）**：针对项目独有规范给出定制技能蓝图与一键复制的生成指令。
+2. **安全可控**：AI 仅通过 MCP 提交推荐草稿，不直接修改项目工作区文件，也不修改技能库元数据；安装与收录全部由用户在 UI 中确认执行。
 3. **零 LLM 配置成本**：完全复用外部 Agent 的模型与项目上下文能力。
+
+### 架构与实现原则
+
+- **简洁收敛，不过度工程化**：只建最小闭环，不做多余抽象层（不引入插件化推荐引擎、多源适配器框架、模板管理系统或推荐历史版本对比）。
+- **分层清晰，单一职责**：契约以 `proto/skillhub/v1/skillhub.proto` 为准；`mcpserver` 只做 MCP 协议参数转换与错误映射，直接复用 `app` / `domain` 现有业务逻辑，不另起平行实现。
+- **直接重构，不背旧兼容包袱**：如现有 `mcpserver`、`discovery`、`workspace` 辅助函数存在重复或接口不顺手，直接重构收敛，不保留过渡兼容层。
 
 ### 非目标（Phase 1 不做）
 
-- 不在 SkillHub 内置 LLM API Key 管理或聊天对话框。
-- 不由 MCP 工具直接向项目工作区写入技能文件或自动收录远程 GitHub 仓库。
-- 不做跨设备云端画像或复杂的协同过滤算法（本地规则探测和个性化发现重排留待 Phase 2 / 3）。
-- 不影响 [mcp-integration-plan.md](mcp-integration-plan.md) 中当前的 Codex 只读连接主线验收；本方案作为主线稳定后的增量能力推进。
+- 不在 SkillHub 内置 LLM 配置或内置聊天窗口。
+- 不由 MCP 工具直接写入项目工作区文件或自动收录远程 GitHub 仓库。
+- 不做跨设备画像或协同过滤（本地规则探测、个性化排序与预设套装留待后续阶段）。
+- 不干扰 [mcp-integration-plan.md](mcp-integration-plan.md) 的现有主线验收节奏。
 
 ---
 
 ## 2. 整体流程与数据流
 
 ```text
-1. 用户在 SkillHub「项目推荐」页选择项目路径（或直接在新项目里对 Agent 开口）
-   └─► 一键复制带上下文的推荐指令，发给 Codex / Claude Code / Antigravity
+1. 用户在「工作区 → 项目」或「发现 → 项目推荐」复制推荐指令（或直接在新项目里对 Agent 开口）
+   └─► 发送给 Codex / Claude Code / Gemini CLI / Antigravity
          │
          ▼
-2. 外部 AI Agent 分析项目（读取 go.mod / package.json / AGENTS.md / 目录结构等）
+2. 外部 AI Agent 分析当前项目（读取 go.mod / package.json / AGENTS.md / 目录结构等）
    ├─► 调用 list_skill_catalog 获取本地技能库轻量目录
    ├─► （按需）调用 get_skill / read_skill_file 核实候选技能细节
    ├─► （按需）调用 search_discovery_skills 检索 skills.sh 真实外部技能
-   └─► 调用 submit_project_recommendations 提交三层推荐方案
+   └─► 调用 submit_project_recommendations 提交三层推荐方案（仅存草稿）
          │
          ▼
 3. SkillHub MCP Server（Go 后端）
-   ├─► 校验本地 skillId 是否存在、规范化项目路径、截断超长文本与数量上限
-   └─► 将推荐草稿写入本地 SQLite
+   ├─► 校验本地 skillId 是否存在、规范化项目路径与数量上限
+   └─► 按 projectPath 覆盖写入本地 SQLite（保留最新方案）
          │
          ▼
-4. SkillHub「项目推荐」页（React 前端）
+4. SkillHub 前端（「发现 → 项目推荐」聚合页 / 「工作区 → 项目」提示条）
    ├─► 窗口重新聚焦或手动刷新时拉取最新推荐记录
-   ├─► 关联本地技能库与项目工作区当前状态（未安装 / 已安装 / 有差异）
+   ├─► 实时关联本地技能元数据与该项目工作区安装状态
    └─► 用户勾选 → 一键安装到工作区 / 预览收录外部技能 / 复制定制生成指令
 ```
 
@@ -53,20 +59,20 @@
 
 ## 3. MCP 工具设计
 
-在现有 [backend/internal/skillhub/mcpserver/server.go](../backend/internal/skillhub/mcpserver/server.go) 基础上增量扩展，参数字段统一沿用现有 **camelCase** 风格。
+在 [backend/internal/skillhub/mcpserver/server.go](../backend/internal/skillhub/mcpserver/server.go) 中增量新增 3 个工具，字段命名统一沿用现有 **camelCase** 约定。
 
-### 3.1 `list_skill_catalog`（新增 · 只读）
+### 3.1 `list_skill_catalog`（只读）
 
-现有 `search_skills` 需要先提供关键词或标签，Agent 难以一次看清全库概览。新增轻量目录工具，供推荐场景一次性拉取索引：
+一次性返回本地技能库的轻量索引，解决 `search_skills` 必须先猜关键词的问题：
 
-- **输入参数**：
+- **输入**：
   ```json
   {
     "pageSize": 100,
     "pageToken": ""
   }
   ```
-- **返回结构**：
+- **输出**：
   ```json
   {
     "categories": ["frontend", "backend", "security"],
@@ -84,20 +90,20 @@
     "nextPageToken": ""
   }
   ```
-- **说明**：不返回正文文件内容和冗长描述，控制单次响应 Token 开销；Agent 选中候选后可按需调用 `get_skill` 或 `read_skill_file` 复核。
+- **实现说明**：不返回正文内容，控制单次响应体积；需要详情时由 Agent 按需调用现有 `get_skill` / `read_skill_file`。
 
-### 3.2 `search_discovery_skills`（新增 · 只读）
+### 3.2 `search_discovery_skills`（只读）
 
-直接复用现有 [backend/internal/skillhub/app/discovery.go](../backend/internal/skillhub/app/discovery.go) 中的 `searchDiscovery`（查询 `https://skills.sh/api/search`），让 AI 基于真实外部目录做推荐，防止幻觉链接。
+直接复用 [backend/internal/skillhub/app/discovery.go](../backend/internal/skillhub/app/discovery.go) 的 `searchDiscovery`（查询 `https://skills.sh/api/search`），确保外部推荐全部来自真实条目，杜绝幻觉链接：
 
-- **输入参数**：
+- **输入**：
   ```json
   {
     "query": "playwright",
     "limit": 10
   }
   ```
-- **返回结构**：
+- **输出**：
   ```json
   {
     "skills": [
@@ -110,13 +116,13 @@
     ]
   }
   ```
-- **边界**：当本机离线或 `skills.sh` 不可达时返回明确可读错误，Agent 可跳过外部推荐并仅基于本地库和定制建议提交方案。
+- **边界**：离线或上游不可用时返回清晰错误提示，Agent 可跳过外部推荐，继续基于本地库与定制建议提交方案。
 
-### 3.3 `submit_project_recommendations`（新增 · 写入草稿）
+### 3.3 `submit_project_recommendations`（写入草稿）
 
-接收 AI 生成的项目推荐方案并持久化，供前端页面渲染。
+接收 AI 生成的项目推荐方案并按 `projectPath` 覆盖落盘：
 
-- **输入参数**：
+- **输入**：
   ```json
   {
     "projectPath": "/Users/yueke/go/src/my-new-app",
@@ -154,14 +160,13 @@
     ]
   }
   ```
-- **服务端校验与防幻觉规则**：
-  - `projectPath` 必填，需为规范化的本地绝对路径（拒绝空值或相对路径）。
-  - 数量上限：`localSkills` 最多 30 条、`discoverySkills` 最多 20 条、`customProposals` 最多 10 条、`projectTags` 最多 20 个，防止异常大 payload 污染本地库。
-  - `localSkills` 逐条校验 `skillId` 是否存在于本地数据库并去重：
-    - 存在：入库；
-    - 不存在：不入库，并在工具返回结果中列出 `invalidSkillIds`，便于 AI 立即感知并修正，而不是静默失败。
+- **校验与防幻觉规则**：
+  - `projectPath` 必填且必须为绝对路径，服务端先做 `filepath.Clean` 规范化。
+  - 上限控制：`localSkills <= 30`、`discoverySkills <= 20`、`customProposals <= 10`、`projectTags <= 20`。
+  - `localSkills` 逐项校验 `skillId` 是否存在于本地库并去重；不存在的 ID 不入库并在响应中返回 `invalidSkillIds`，方便 Agent 立即修正。
   - `priority` 仅接受 `high` / `medium` / `low`（默认 `medium`）。
-- **返回结构**：
+  - `discoverySkills` 的 `provider` 在 Phase 1 固定收敛为 `skills.sh`。
+- **输出**：
   ```json
   {
     "recommendationId": "rec_01J...",
@@ -174,108 +179,112 @@
 
 ---
 
-## 4. 权限边界与安全约束
+## 4. 权限边界与收敛决策
 
-1. **只写推荐草稿，不触碰核心数据**：
-   - `submit_project_recommendations` 仅写入独立的推荐记录表，**不修改**技能库本体、**不修改**技能元数据、**不读写**用户项目工作区文件。
-2. **授权策略（待确认，详见第 8 节）**：
-   - **方案 A（推荐）**：推荐草稿写入风险极低，可在内置 MCP 启用时默认允许，或在 `连接客户端` 页提供一个独立小开关「允许客户端提交项目推荐」（默认开启）。
-   - **方案 B（更保守）**：统一复用现有「允许修改元数据」写权限开关，未开启时拒绝 `submit_project_recommendations`。
-3. **数据脱敏与隐私**：
-   - Prompt 模板中明确提示 Agent 仅输出技术栈特征和规则摘要，不要把密钥、环境变量值或业务敏感源码写入 `summary` / `reason`。
+为保持体验顺畅同时不越界，Phase 1 直接按以下决策收敛：
+
+1. **权限归属**：`submit_project_recommendations` 仅写入独立的推荐草稿表，**不修改技能库本体，也不修改项目工作区文件**，因此随内置 MCP 启用即可调用，不绑定到「允许修改元数据」的高风险写开关，也不额外增加复杂权限矩阵。
+2. **覆盖策略**：同一 `projectPath` 再次提交时直接覆盖为最新方案，不保留多版本历史记录，避免列表冗余。
+3. **外部源范围**：Phase 1 的 `discoverySkills` 仅接受来自 `skills.sh`（经 `search_discovery_skills` 检索）的真实条目，不引入任意外部 URL 抓取。
+4. **Prompt 模板**：前端内置 1 份简洁、带项目路径的默认推荐指令模板，支持一键复制，不做模板管理功能。
+5. **隐私约束**：默认推荐指令中明确要求 Agent 仅提炼技术栈特征与规范要点，不写入密钥、环境变量值或业务敏感源码。
 
 ---
 
-## 5. 数据模型与契约草案
+## 5. 数据模型与契约设计
 
-按 `AGENTS.md` 约定，模型与 RPC 契约统一定义在 `proto/skillhub/v1/skillhub.proto` 中，经 `fino build` 生成代码并在扩展点实现。
+所有模型与 RPC 统一定义在 `proto/skillhub/v1/skillhub.proto`，经 `fino build` 生成代码并在扩展点实现。
 
 ### 5.1 存储模型（SQLite）
 
-采用「按 `project_path` 覆盖更新（保留最新一次）或按时间保留历史」两种策略中的**按 `project_path` 维护最新方案**作为 Phase 1 默认模型（结构最简洁，避免同一项目堆积大量过期推荐）：
+单表 `project_recommendations`，结构简洁无多余关联表：
 
-- **`project_recommendations` 表**：
-  - `id` (UUID, PK)
-  - `project_path` (TEXT, UNIQUE, 规范化后的绝对路径)
-  - `project_name` (TEXT)
-  - `source_client` (TEXT, 可选，如 `codex` / `claude` / `antigravity`)
-  - `project_tags_json` (TEXT, JSON 数组)
-  - `summary` (TEXT)
-  - `local_items_json` (TEXT, 存 `{skillId, priority, reason, dismissed}`)
-  - `discovery_items_json` (TEXT, 存 `{provider, externalId, name, source, reason, dismissed}`)
-  - `custom_proposals_json` (TEXT, 存 `{suggestedName, purpose, keyRules, reason, dismissed}`)
-  - `created_at` / `updated_at` (TIMESTAMP)
+| 字段 | 类型 | 说明 |
+| :--- | :--- | :--- |
+| `id` | `TEXT` (PK) | UUID |
+| `project_path` | `TEXT` (UNIQUE) | 规范化后的项目绝对路径 |
+| `project_name` | `TEXT` | 项目展示名（缺省取路径末段） |
+| `source_client` | `TEXT` | 来源客户端标识（可选） |
+| `project_tags_json` | `TEXT` | JSON 字符串数组 |
+| `summary` | `TEXT` | 项目推荐总结 |
+| `local_items_json` | `TEXT` | `[{skillId, priority, reason, dismissed}]` |
+| `discovery_items_json` | `TEXT` | `[{provider, externalId, name, source, reason, dismissed}]` |
+| `custom_proposals_json` | `TEXT` | `[{suggestedName, purpose, keyRules, reason, dismissed}]` |
+| `created_at` / `updated_at` | `TIMESTAMP` | 创建与更新时间 |
 
-> 注：如果用户希望保留同一项目的多次历史推荐对比，可改为去掉 `project_path` 唯一约束并按 `updated_at DESC` 列表展示（见第 8 节待确认项）。
+### 5.2 前端 RPC 接口（最小集合）
 
-### 5.2 前端 RPC 接口（Fino HTTP/RPC）
-
-1. `ListProjectRecommendations`：获取所有项目的推荐摘要列表（按更新时间倒序，含各分组待处理条数）。
-2. `GetProjectRecommendation`：获取单个项目的推荐详情，后端实时拼装：
-   - 本地技能最新元数据（名称、分类、标签、默认版本、是否已被删除）；
+1. **`ListProjectRecommendations`**：按 `updated_at DESC` 返回各项目推荐摘要（含各分组待处理数量），供聚合页和工作区提示条复用。
+2. **`GetProjectRecommendation`**：按 `id` 或 `project_path` 返回单项目完整推荐视图，服务端实时拼装：
+   - 本地技能最新元数据（名称、分类、标签、默认版本、是否已删除）；
    - 目标项目工作区的实时安装状态（`not_installed` / `installed` / `diff`）；
-   - 外部发现条目是否已经收录到本地库。
-3. `DismissProjectRecommendationItem`：将某条推荐标记为“已忽略”，不再默认勾选或展示。
-4. `DeleteProjectRecommendation`：删除某个项目的推荐记录。
+   - 外部发现条目是否已在本地库收录。
+3. **`DismissProjectRecommendationItem`**：按分组与条目键将某条推荐标记为已忽略。
+4. **`DeleteProjectRecommendation`**：删除某个项目的推荐记录。
 
-> 安装本地技能到工作区、预览并收录外部发现技能，**全部直接复用现有 RPC 与前端弹窗/流程**，不重复造轮子。
+> 安装本地技能到工作区、预览并收录外部发现技能，全部直接复用现有 RPC 与前端弹窗组件，不新增重复接口。
 
 ---
 
-## 6. 前端页面设计与交互细节
+## 6. 前端入口与页面设计
 
-遵循 `skillhub-frontend` 紧凑工具型风格，复用 `page-detail-shell`、`Tabs`、`CopyButton`、抽屉详情和工作区安装确认流程。
+遵循 `skillhub-frontend` 紧凑工具型风格，复用 `page-detail-shell`、`CopyButton`、详情抽屉和工作区安装预览流程。
 
-### 6.1 入口位置
+### 6.1 导航入口（一聚合 + 一场景）
 
-1. **主视图**：在 [frontend/app/mcp-page.tsx](../frontend/app/mcp-page.tsx) 顶部 `Tabs` 增加第三个页签：
-   - `连接客户端` | `管理其他服务` | **`项目推荐`**（当有待处理的推荐方案时，页签可显示轻量数量徽标）
-2. **工作区联动**：在 [frontend/app/workspace-page.tsx](../frontend/app/workspace-page.tsx) 选中某个项目工作区时，若匹配到同 `projectPath` 的待处理推荐，在工作区顶部展示一条轻量提示条（例如：`收到来自 Codex 的 4 条技能推荐 · 查看方案`），点击直达对应项目推荐视图。
+基于现有侧边栏结构（[frontend/app/app-layout.tsx](../frontend/app/app-layout.tsx)），不新增一级导航，也不把业务列表塞进「MCP 服务」配置页：
 
-### 6.2 页面布局
+1. **聚合总入口：「发现」侧边栏子项 → `项目推荐`**
+   - 在 `发现` 展开的子榜单列表中新增 `项目推荐` 子项（路由可复用 `/discover?board=recommended` 或独立视图切换，保持侧边栏视觉一致）。
+   - 集中展示**所有项目**的推荐方案，包括尚未手动添加到工作区侧边栏的新项目；后续 Phase 3 的个性化推荐也可平滑演进于此。
+2. **场景入口：「工作区 → 具体项目」内直达**
+   - 在 [frontend/app/workspace-page.tsx](../frontend/app/workspace-page.tsx) 选中某个项目工作区时：
+     - 若匹配到同 `projectPath` 的待处理推荐，在项目页顶部展示轻量提示条（例如：`收到来自 Codex 的 4 条技能推荐 · 查看方案`），点击直接展开或跳转至该项目推荐方案；
+     - 若项目工作区尚无技能且无推荐记录，在空态中提供一键「复制 AI 推荐指令」快捷入口。
+3. **MCP 页轻量引导**
+   - 在 [frontend/app/mcp-connect.tsx](../frontend/app/mcp-connect.tsx) 中仅保留一句能力提示与跳转链接（连接后可在「发现 → 项目推荐」或项目工作区中使用），不在 [frontend/app/mcp-page.tsx](../frontend/app/mcp-page.tsx) 增加第三个 Tab。
 
-- **顶部栏（发起与切换）**：
-  - 左侧：已有推荐的项目切换下拉（或紧凑侧栏列表） + 刷新按钮；
-  - 右侧：**「生成推荐指令」**操作区：支持选择已有项目工作区或输入本地项目路径，一键复制标准化 Prompt（`CopyButton`）。
+### 6.2 「项目推荐」页面布局
+
+- **顶部栏**：
+  - 左侧：项目推荐切换选择器（按更新时间倒序） + 手动刷新按钮；
+  - 右侧：**「生成推荐指令」**：选择已有项目工作区或输入本地项目路径，一键复制内置 Prompt（`CopyButton`）。
 - **方案头部（项目画像）**：
   - 项目名称、完整路径、来源客户端、更新时间；
-  - 特征标签（`projectTags` 胶囊）与一句话总结（`summary`）；
-  - 操作按钮：`重新复制指令`、`删除此方案`。
-- **主体内容（三层分区）**：
+  - `projectTags` 特征胶囊 + `summary` 一句话总结；
+  - 快捷操作：`复制指令重跑`、`删除方案`。
+- **主体三层分区**：
   1. **本地技能库 · 可直接装配**
-     - 按优先级（`推荐优先` / `可选增强`）排序；
-     - 每行显示：复选框 + 技能名 + 分类/标签 + 工作区状态徽章（`未安装` / `已安装` / `版本有差异`）+ 推荐理由 + `查看` / `忽略`；
-     - 默认勾选「`high` 优先级且 `未安装`」的条目；
-     - 区块底部提供主按钮 **`安装已选技能到工作区 (N)`**，点击后复用现有工作区安装与差异预览弹窗。
+     - 按 `high` → `medium` → `low` 排序；
+     - 每行包含：复选框、技能名、分类/标签、工作区状态徽章（`未安装` / `已安装` / `版本有差异`）、推荐理由、`查看`、`忽略`；
+     - 默认勾选「`high` 且 `未安装`」项；
+     - 区块主按钮：**`安装已选技能到工作区 (N)`**（直接复用现有工作区安装与差异预览弹窗）。
   2. **发现推荐 · 建议收录**
-     - 每行显示：技能名 + 来源（如 `skills.sh · owner/repo`）+ 推荐理由 + 状态（`未收录` / `已在本地库`）；
-     - 操作按钮：**`预览并收录`**（直接复用现有发现/GitHub 预览收录流程；收录完成后状态刷新为已在本地库，可直接装配）与 `忽略`。
+     - 每行包含：技能名、来源（`skills.sh · owner/repo`）、推荐理由、状态（`未收录` / `已在本地库`）；
+     - 操作按钮：**`预览并收录`**（复用现有发现/GitHub 预览收录流程；收录完成后状态刷新为已在本地库）与 `忽略`。
   3. **专属定制 · 建议新建**
-     - 卡片展示：`suggestedName`、`purpose`、推荐理由、`keyRules` 要点列表；
-     - 操作按钮：**`复制生成指令`**（一键复制含该蓝图的 Prompt，用户贴回 Agent 即可在当前项目生成规范的 `SKILL.md`）与 `忽略`。
+     - 展示 `suggestedName`、`purpose`、推荐理由与 `keyRules` 规则要点；
+     - 操作按钮：**`复制生成指令`**（一键复制含该蓝图的标准化 Prompt，贴回 Agent 即可在当前项目生成 `SKILL.md`）与 `忽略`。
 
-### 6.3 页面状态与刷新机制
+### 6.3 页面状态与刷新
 
-- **未启用内置 MCP**：显示引导空态，提供直达「连接客户端」按钮。
+- **内置 MCP 未启用**：展示简洁空态与直达「MCP 服务」的引导按钮。
 - **已启用但无推荐记录**：展示 3 步极简引导 + 项目路径选择 + 一键复制推荐指令按钮。
-- **自动感知新提交**：监听 `window` 的 `focus` 与 `document` 的 `visibilitychange` 事件，用户从终端/IDE 切回 SkillHub 窗口时自动静默刷新一次推荐列表，兼顾实时感与实现简洁度。
+- **自动感知新提交**：监听窗口 `focus` 与 `visibilitychange`，从终端/IDE 切回 SkillHub 时自动静默刷新一次推荐列表，无需引入 WebSocket。
 
 ---
 
-## 7. 后续演进路线（Phase 2 / 3 预览）
+## 7. 后续演进（Phase 2 / 3）
 
-本方案的数据模型和页面结构为后续阶段预留了平滑演进空间：
-
-- **Phase 2（本地项目探测，离线可用）**：工作区扫描项目目录时，后端本地解析 `go.mod`、`package.json`、`pyproject.toml`、`fino.yaml` 等清单文件提取技术栈标签，在不依赖外部 Agent 的情况下也能直接生成本地规则推荐。
-- **Phase 3（个性化偏好与技能套装）**：统计用户高频安装的技能、MCP 读取频次及忽略记录，在「发现」页增加个性化排序；同时支持把一套满意的项目推荐保存为可复用的技能预设（Preset/Bundle），新建同类项目一键装配。
+- **Phase 2（离线本地探测）**：项目工作区扫描时，后端本地解析 `go.mod`、`package.json`、`pyproject.toml`、`fino.yaml` 等清单提取技术栈特征，离线也可生成本地规则推荐。
+- **Phase 3（个性化发现与技能预设）**：基于本地高频安装与 MCP 读取统计对「发现」页做个性化排序，并支持将满意的项目推荐保存为可复用的技能套装（Bundle）。
 
 ---
 
-## 8. 待确认细节（评审清单）
+## 8. 实施拆分建议
 
-在进入 Proto 修改与代码实现前，建议先确认以下 4 个细节：
-
-1. **权限开关归属**：`submit_project_recommendations` 是独立默认开启的小开关（因仅写草稿表、不改技能库和项目文件），还是必须打开现有的「允许修改元数据」总开关才允许提交？
-2. **同项目历史记录**：同一个 `projectPath` 再次提交推荐时，是直接**覆盖为最新方案**（界面最清爽），还是保留多次历史记录？
-3. **外部发现范围**：Phase 1 的 `discoverySkills` 是否先严格限定通过 `search_discovery_skills`（`skills.sh`）查到的真实条目，还是也允许 AI 附带公开 GitHub 仓库地址（后端校验可访问性）？
-4. **Prompt 模板管理**：一键复制给 Agent 的推荐指令，Phase 1 是否先内置一份默认模板（支持用户直接复制），后续有需要再开放自定义模板？
+1. **契约与存储**：在 `proto/skillhub/v1/skillhub.proto` 定义推荐模型与 4 个 RPC，运行 `fino build` 生成代码，补齐 SQLite 迁移与仓储实现。
+2. **领域与应用层**：实现推荐入库校验（路径规范化、ID 校验、覆盖更新）及详情拼装（关联技能元数据与工作区安装状态）。
+3. **MCP 适配层**：在 `mcpserver` 新增 `list_skill_catalog`、`search_discovery_skills`、`submit_project_recommendations`，补充单元测试。
+4. **前端页面与联动**：接入「发现 → 项目推荐」聚合页、「工作区 → 项目」提示条与 MCP 页引导，复用现有安装与预览收录组件。
+5. **验证**：分别在 `go/`、`backend/` 运行 `go test ./...`，在 `frontend/` 运行 `npm run build`，并通过真实 MCP 客户端完成一次端到端推荐与装配验证。
