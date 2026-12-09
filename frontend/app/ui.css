@@ -557,7 +557,7 @@
   background: var(--surface-muted);
 }
 
-.data-entry:is(:hover, :focus-within, [data-selected]) :is(a:not(.entry-title):not(.update-badge):not(.entry-update-badge), .text-button) {
+.data-entry:is(:hover, :focus-within, [data-selected]) :is(a:not(.entry-title):not(.update-badge):not(.entry-update-badge):not(.badge), .text-button) {
   color: var(--accent-strong);
 }
 
@@ -715,12 +715,18 @@
 .overlay-stack {
   position: fixed;
   z-index: 8;
-  inset-inline: 12px;
+  inset-inline: 220px 12px;
   inset-block-end: max(12px, env(safe-area-inset-bottom));
   display: grid;
   justify-items: center;
   gap: 8px;
   pointer-events: none;
+}
+
+@media (max-width: 720px) {
+  .overlay-stack {
+    inset-inline: 72px 12px;
+  }
 }
 
 .overlay-stack > :not([hidden]) {

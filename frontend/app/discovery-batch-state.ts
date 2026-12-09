@@ -44,34 +44,48 @@ const normalizeGitHubRepo = (url: string) => {
 
 export type InstalledDiscoveryIndex = {
   repos: Set<string>;
-  skills: Set<string>;
+  skills: Map<string, string>;
 };
+
+export type DiscoveryInstalledMatch =
+  | { kind: "skill"; skillId: string }
+  | { kind: "repo" }
+  | null;
 
 export function buildInstalledDiscoveryIndex(skills: Skill[]): InstalledDiscoveryIndex {
   const repos = new Set<string>();
-  const keys = new Set<string>();
+  const keys = new Map<string, string>();
   for (const skill of skills) {
     if (!skill.repositoryUrl) continue;
     const repo = normalizeGitHubRepo(skill.repositoryUrl);
     if (!repo) continue;
     repos.add(repo);
     const dir = (skill.repositoryPath ?? "").split("/").filter(Boolean).pop()?.toLowerCase();
-    if (dir) keys.add(`${repo}\n${dir}`);
+    if (dir && !keys.has(`${repo}\n${dir}`)) keys.set(`${repo}\n${dir}`, skill.id);
     const name = skill.name.trim().toLowerCase();
-    if (name) keys.add(`${repo}\n${name}`);
+    if (name && !keys.has(`${repo}\n${name}`)) keys.set(`${repo}\n${name}`, skill.id);
   }
   return { repos, skills: keys };
 }
 
-export function discoveryInstalledKind(skill: DiscoverySkill, index: InstalledDiscoveryIndex): "skill" | "repo" | null {
+export function discoveryInstalledMatch(skill: DiscoverySkill, index: InstalledDiscoveryIndex): DiscoveryInstalledMatch {
   const repo = skill.source.trim().toLowerCase();
   if (!index.repos.has(repo)) return null;
   const slug = skill.id.startsWith(`${skill.source}/`) ? skill.id.slice(skill.source.length + 1).trim().toLowerCase() : "";
-  const name = skill.name.trim().toLowerCase();
-  if ((slug && index.skills.has(`${repo}\n${slug}`)) || (name && index.skills.has(`${repo}\n${name}`))) {
-    return "skill";
+  if (slug) {
+    const matched = index.skills.get(`${repo}\n${slug}`);
+    if (matched) return { kind: "skill", skillId: matched };
   }
-  return "repo";
+  const name = skill.name.trim().toLowerCase();
+  if (name) {
+    const matched = index.skills.get(`${repo}\n${name}`);
+    if (matched) return { kind: "skill", skillId: matched };
+  }
+  return { kind: "repo" };
+}
+
+export function discoveryInstalledKind(skill: DiscoverySkill, index: InstalledDiscoveryIndex): "skill" | "repo" | null {
+  return discoveryInstalledMatch(skill, index)?.kind ?? null;
 }
 
 const sourceKey = (url: string, path: string) => `${url.replace(/\.git\/?$/i, "").replace(/\/$/, "").toLowerCase()}\n${path || "."}`;

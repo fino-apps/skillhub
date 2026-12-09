@@ -779,6 +779,41 @@
   text-underline-offset: 3px;
 }
 
+.discover-filter-toggle {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.discover-filter-toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--surface-muted);
+  color: var(--accent-strong);
+  font-weight: 500;
+}
+
+.data-entry a.discover-installed-link {
+  color: var(--ok);
+  text-decoration: none;
+}
+
+.data-entry a.discover-installed-link:is(:hover, :focus-visible) {
+  color: var(--ok);
+  filter: brightness(1.08);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+button.text-button.discover-reimport-action {
+  color: var(--muted);
+}
+
+button.text-button.discover-reimport-action:is(:hover, :focus-visible) {
+  color: var(--accent-strong);
+}
+
 .discover-search-hint {
   color: var(--muted);
   font-size: 13px;

@@ -5,7 +5,7 @@ import { listDiscovery, listFacets, searchDiscovery } from "@/generated/api-clie
 import DiscoveryBatch, { isGitHubSource, readDiscoveryBatch, type DiscoverySkill } from "./discovery-batch";
 import {
   buildInstalledDiscoveryIndex,
-  discoveryInstalledKind,
+  discoveryInstalledMatch,
   statusCounts,
   type InstalledDiscoveryIndex,
 } from "./discovery-batch-state";
@@ -21,12 +21,13 @@ const RECOMMENDED_REPOS = [
 ] as const;
 
 const PAGE_STEP = 30;
-const EMPTY_INSTALLED: InstalledDiscoveryIndex = { repos: new Set(), skills: new Set() };
+const EMPTY_INSTALLED: InstalledDiscoveryIndex = { repos: new Set(), skills: new Map() };
 
 export default function DiscoverPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const board = discoveryBoard(searchParams.toString());
   const query = searchParams.get("q") ?? "";
+  const hideInstalled = searchParams.get("uninstalled") === "1";
   const trimmedQuery = query.trim();
   const shortQuery = trimmedQuery.length === 1;
   const activeQuery = trimmedQuery.length >= 2 ? trimmedQuery : "";
@@ -103,12 +104,30 @@ export default function DiscoverPage() {
 
   const hasError = failedScope === targetScope;
   const hasCurrentData = loadedScope === targetScope && !hasError;
-  const showTable = results.length > 0 && !hasError;
+
+  const rankedResults = useMemo(
+    () => results.map((skill, index) => ({
+      skill,
+      rank: index + 1,
+      installed: isGitHubSource(skill.source) ? discoveryInstalledMatch(skill, installedIndex) : null,
+    })),
+    [results, installedIndex],
+  );
+  const installedCount = useMemo(
+    () => rankedResults.filter((entry) => entry.installed?.kind === "skill").length,
+    [rankedResults],
+  );
+  const filteredResults = useMemo(
+    () => hideInstalled ? rankedResults.filter((entry) => entry.installed?.kind !== "skill") : rankedResults,
+    [rankedResults, hideInstalled],
+  );
+
+  const showTable = filteredResults.length > 0 && !hasError;
   const refreshing = loading && showTable;
 
   useEffect(() => {
     const target = loadMore.current;
-    if (!target || !hasCurrentData || visibleCount >= results.length) return;
+    if (!target || !hasCurrentData || visibleCount >= filteredResults.length) return;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
         observer.disconnect();
@@ -117,12 +136,22 @@ export default function DiscoverPage() {
     }, { rootMargin: "200px" });
     observer.observe(target);
     return () => observer.disconnect();
-  }, [hasCurrentData, visibleCount, results.length]);
+  }, [hasCurrentData, visibleCount, filteredResults.length]);
 
   function updateQuery(nextQuery: string) {
     const next = new URLSearchParams(searchParams);
     if (nextQuery) next.set("q", nextQuery);
     else next.delete("q");
+    setSearchParams(next, { replace: true });
+  }
+
+  function toggleHideInstalled() {
+    const next = new URLSearchParams(searchParams);
+    if (hideInstalled) next.delete("uninstalled");
+    else next.set("uninstalled", "1");
+    setVisibleCount(PAGE_STEP);
+    setSelected(new Set());
+    lastCheckedIndex.current = null;
     setSearchParams(next, { replace: true });
   }
 
@@ -139,9 +168,12 @@ export default function DiscoverPage() {
   }
 
   const boardLabel = discoveryBoards.find((item) => item.value === board)?.label ?? "总榜";
-  const selectable = useMemo(() => results.filter((skill) => isGitHubSource(skill.source)), [results]);
+  const selectable = useMemo(
+    () => filteredResults.filter((entry) => isGitHubSource(entry.skill.source)).map((entry) => entry.skill),
+    [filteredResults],
+  );
   const allSelected = selectable.length > 0 && selectable.every((skill) => selected.has(skill.id));
-  const visibleResults = results.slice(0, visibleCount);
+  const visibleResults = filteredResults.slice(0, visibleCount);
 
   useEffect(() => {
     if (selectAllRef.current) {
@@ -165,7 +197,7 @@ export default function DiscoverPage() {
         const start = Math.min(lastCheckedIndex.current, index);
         const end = Math.max(lastCheckedIndex.current, index);
         for (let i = start; i <= end; i++) {
-          const item = visibleResults[i];
+          const item = visibleResults[i]?.skill;
           if (!item || !isGitHubSource(item.source)) continue;
           if (checked) next.add(item.id);
           else next.delete(item.id);
@@ -242,11 +274,27 @@ export default function DiscoverPage() {
             {discoveryBoards.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
           </select>
         </label>
+        {(installedCount > 0 || hideInstalled) && (
+          <button
+            type="button"
+            className="secondary discover-filter-toggle"
+            aria-pressed={hideInstalled}
+            onClick={toggleHideInstalled}
+          >
+            仅看未收录
+          </button>
+        )}
         <div className="filter-bar-status" role="status">
           {shortQuery ? (
             <span className="discover-search-hint">输入至少 2 个字符以搜索</span>
           ) : (
-            <span className="result-count">{hasCurrentData ? `共 ${results.length} 项` : ""}</span>
+            <span className="result-count">
+              {hasCurrentData
+                ? hideInstalled
+                  ? `未收录 ${filteredResults.length} / ${results.length} 项`
+                  : `共 ${results.length} 项`
+                : ""}
+            </span>
           )}
           {query && (
             <button type="button" className="text-button" onClick={() => updateQuery("")}>清除搜索</button>
@@ -314,10 +362,10 @@ export default function DiscoverPage() {
               </tr>
             </thead>
             <tbody>
-              {visibleResults.map((skill, index) => {
+              {visibleResults.map(({ skill, rank, installed }, index) => {
                 const url = `https://www.skills.sh/${skill.source.includes("/") ? "" : "site/"}${skill.id.split("/").map(encodeURIComponent).join("/")}`;
                 const sourceURL = isGitHubSource(skill.source) ? `https://github.com/${skill.source}` : "";
-                const installedKind = sourceURL ? discoveryInstalledKind(skill, installedIndex) : null;
+                const isInstalledSkill = installed?.kind === "skill";
                 return (
                   <tr className="data-entry" key={skill.id} data-selected={selected.has(skill.id) || undefined}>
                     <td>
@@ -333,7 +381,7 @@ export default function DiscoverPage() {
                     </td>
                     {!searching && (
                       <td className="col-rank">
-                        <span aria-label={`排名 ${index + 1}`}>{index + 1}</span>
+                        <span aria-label={`排名 ${rank}`}>{rank}</span>
                       </td>
                     )}
                     <td>
@@ -341,10 +389,16 @@ export default function DiscoverPage() {
                         <a className="entry-title" href={url} target="_blank" rel="noreferrer">
                           {skill.name} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
                         </a>
-                        {installedKind === "skill" && (
-                          <span className="badge is-ok" title="本地技能库已有同名或同目录快照">已收录</span>
+                        {installed?.kind === "skill" && (
+                          <Link
+                            className="badge is-ok discover-installed-link"
+                            to={`/skills/${encodeURIComponent(installed.skillId)}`}
+                            title="查看本地技能详情"
+                          >
+                            已收录
+                          </Link>
                         )}
-                        {installedKind === "repo" && (
+                        {installed?.kind === "repo" && (
                           <span className="badge" title="本地技能库已收录同仓库其他技能">同仓库</span>
                         )}
                       </div>
@@ -362,7 +416,14 @@ export default function DiscoverPage() {
                     <td>
                       <div className="row-controls">
                         {sourceURL ? (
-                          <button type="button" className="text-button" aria-label={`导入 ${skill.name}`} onClick={() => selectSource(sourceURL, skill.id.slice(skill.source.length + 1))}>导入</button>
+                          <button
+                            type="button"
+                            className={`text-button${isInstalledSkill ? " discover-reimport-action" : ""}`}
+                            aria-label={`${isInstalledSkill ? "重新导入" : "导入"} ${skill.name}`}
+                            onClick={() => selectSource(sourceURL, skill.id.slice(skill.source.length + 1))}
+                          >
+                            {isInstalledSkill ? "重新导入" : "导入"}
+                          </button>
                         ) : (
                           <a
                             href={url}
@@ -381,9 +442,9 @@ export default function DiscoverPage() {
               })}
             </tbody>
           </table>
-          {visibleCount < results.length && (
+          {visibleCount < filteredResults.length && (
             <div ref={loadMore} className="discover-load-more">
-              <span>已显示 {visibleCount} / {results.length} 项</span>
+              <span>已显示 {visibleCount} / {filteredResults.length} 项</span>
               <button type="button" className="text-button" onClick={() => setVisibleCount((value) => value + PAGE_STEP)}>
                 加载更多
               </button>
@@ -392,11 +453,21 @@ export default function DiscoverPage() {
         </>
       )}
 
-      {!loading && !hasError && hasCurrentData && results.length === 0 && (
+      {!loading && !hasError && hasCurrentData && filteredResults.length === 0 && (
         <div className="empty-state" role="status">
-          <strong>没有找到匹配的技能</strong>
-          <p>试试其他关键词，或前往<Link to="/">技能库</Link>导入 GitHub 仓库。</p>
-          {searching && <button type="button" className="text-button" onClick={() => updateQuery("")}>返回榜单</button>}
+          {hideInstalled && results.length > 0 ? (
+            <>
+              <strong>当前结果均已收录</strong>
+              <p>本列表中的 {results.length} 个技能已在本地技能库中。</p>
+              <button type="button" className="text-button" onClick={toggleHideInstalled}>显示全部</button>
+            </>
+          ) : (
+            <>
+              <strong>没有找到匹配的技能</strong>
+              <p>试试其他关键词，或前往<Link to="/">技能库</Link>导入 GitHub 仓库。</p>
+              {searching && <button type="button" className="text-button" onClick={() => updateQuery("")}>返回榜单</button>}
+            </>
+          )}
         </div>
       )}
 

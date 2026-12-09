@@ -280,7 +280,7 @@ export default function DiscoveryBatch({
   }));
 
   return (
-    <Dialog title="批量导入发现技能" workflow onClose={onClose} disableClose={!!busy}>
+    <Dialog title="批量导入发现技能" onClose={onClose} disableClose={!!busy}>
       <div className="form-stack">
         <div className="discover-batch-summary" role="status">
           <div className="discover-batch-stats">
