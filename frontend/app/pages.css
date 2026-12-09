@@ -2972,12 +2972,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   margin-bottom: 14px;
 }
 
-.rec-muted {
-  color: var(--muted);
-  font-size: 12px;
-  margin: 0;
-}
-
 .rec-chip-list {
   display: flex;
   flex-wrap: wrap;
@@ -3027,13 +3021,21 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   min-height: 28px;
 }
 
-.recommendation-toolbar {
-  margin-bottom: 4px;
+.recommendation-picker {
+  flex: 0 1 280px;
+  min-width: 0;
 }
 
 .recommendation-picker select {
-  min-width: 240px;
-  max-width: 100%;
+  width: 100%;
+}
+
+.recommendation-mobile-select-all {
+  margin-top: 8px;
+}
+
+.recommendation-toast .dialog-close {
+  margin-inline-start: 4px;
 }
 
 .recommendation-overview {
@@ -3143,4 +3145,47 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 .recommendation-prompt-controls input {
   flex: 1;
   min-width: 220px;
+}
+
+@container app-content (max-width: 648px) {
+  .recommendation-picker {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .recommendation-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+
+  .recommendation-table tr {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 4px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .recommendation-table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .recommendation-table .data-entry:is(:hover, :focus-within, [data-selected]) td {
+    background: transparent;
+  }
+
+  .recommendation-table td:nth-child(3) {
+    grid-column: 2 / 4;
+    grid-row: 2;
+  }
+
+  .recommendation-table td:nth-child(4) {
+    grid-column: 3;
+    grid-row: 1;
+  }
 }
