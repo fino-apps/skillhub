@@ -859,6 +859,11 @@
   gap: 10px;
 }
 
+.project-icon-panel .search-field {
+  width: 100%;
+  max-inline-size: none;
+}
+
 .project-icon-tabs {
   display: flex;
   gap: 4px;

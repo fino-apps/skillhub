@@ -6,31 +6,13 @@ import { getVersionContent, getVersionFile, getWorkspaceSkill } from "@/generate
 import { canPickDirectory, message } from "./library-api";
 import { Loading } from "./loading";
 import SkillCode, { fileLanguage } from "./skill-code";
+import { fileTree, markdownBody, resolveRelative, type FileTreeNode } from "./skill-content-utils";
 import { CopyButton, Failure } from "./skill-ui";
 
 type Preview = { text?: string; size?: number; binary?: boolean; tooLarge?: boolean; imageData?: string; imageType?: string };
 type Contents = { description?: string; files?: string[] };
-type Tree = { files: string[]; directories: Map<string, Tree> };
 
-function fileTree(files: string[]) {
-  const root: Tree = { files: [], directories: new Map() };
-  for (const file of files) {
-    let current = root;
-    for (const part of file.split("/").slice(0, -1)) {
-      let folder = current.directories.get(part);
-      if (!folder) {
-        folder = { files: [], directories: new Map() };
-        current.directories.set(part, folder);
-      }
-      current = folder;
-    }
-    current.files.push(file);
-  }
-  root.files.sort((a, b) => Number(b === "SKILL.md") - Number(a === "SKILL.md"));
-  return root;
-}
-
-function FileTree({ tree, selected, onSelect, prefix = "" }: { tree: Tree; selected: string; onSelect: (path: string) => void; prefix?: string }) {
+function FileTree({ tree, selected, onSelect, prefix = "" }: { tree: FileTreeNode; selected: string; onSelect: (path: string) => void; prefix?: string }) {
   return (
     <ul className="skill-file-tree">
       {tree.files.map((path) => (
@@ -50,7 +32,7 @@ function FileTree({ tree, selected, onSelect, prefix = "" }: { tree: Tree; selec
   );
 }
 
-function FileDirectory({ name, tree, selected, onSelect, prefix }: { name: string; tree: Tree; selected: string; onSelect: (path: string) => void; prefix: string }) {
+function FileDirectory({ name, tree, selected, onSelect, prefix }: { name: string; tree: FileTreeNode; selected: string; onSelect: (path: string) => void; prefix: string }) {
   const [open, setOpen] = useState(() => selected.startsWith(prefix));
   useEffect(() => { if (selected.startsWith(prefix)) setOpen(true); }, [selected, prefix]);
   return (
@@ -63,30 +45,6 @@ function FileDirectory({ name, tree, selected, onSelect, prefix }: { name: strin
       <FileTree tree={tree} selected={selected} onSelect={onSelect} prefix={prefix} />
     </details>
   );
-}
-
-function resolveRelative(from: string, href: string) {
-  let relative: string;
-  try {
-    relative = decodeURIComponent(href.split(/[?#]/, 1)[0]);
-  } catch {
-    return "";
-  }
-  if (!relative || relative.startsWith("/") || relative.includes("\\")) return "";
-  const parts = from.split("/").slice(0, -1);
-  for (const segment of relative.split("/")) {
-    if (segment === "..") {
-      if (!parts.length) return "";
-      parts.pop();
-    } else if (segment && segment !== ".") {
-      parts.push(segment);
-    }
-  }
-  return parts.join("/");
-}
-
-function markdownBody(text: string) {
-  return text.replace(/^(?:\uFEFF)?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, "");
 }
 
 function ImagePreview({ src, path, size }: { src: string; path: string; size: number }) {

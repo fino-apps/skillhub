@@ -105,7 +105,7 @@ function ProjectIconPicker({ item, onChange }: { item: Workspace; onChange: (ite
             </div>
             {mode === "icons" ? (
               <>
-                <input type="search" aria-label="搜索图标" placeholder="搜索图标" value={query} onChange={(event) => setQuery(event.target.value)} />
+                <SearchInput label="搜索图标" placeholder="搜索图标" value={query} onChange={setQuery} />
                 <div className="project-icon-colors" role="group" aria-label="图标颜色">
                   {projectIconColors.map((color) => (
                     <button

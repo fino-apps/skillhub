@@ -1,0 +1,313 @@
+import { RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { getMcpAccess, getSkillhubMcp, setMcpAccess, setSkillhubMcp, testSkillhubMcp } from "@/generated/api-client";
+import { message } from "./library-api";
+import { Loading } from "./loading";
+import { CopyButton, Failure, type ConfirmOptions } from "./skill-ui";
+
+export type McpConnection = {
+  enabled: boolean;
+  running: boolean;
+  port: number;
+  token: string;
+  error?: string;
+  codexConfigStatus?: string;
+};
+
+const codexConfigLabels: Record<string, string> = {
+  match: "配置匹配；在新 Codex 会话中使用。",
+  missing: "尚未配置；请复制配置并加入配置文件。",
+  mismatch: "配置不匹配；请用复制的配置更新同名条目。",
+  invalid: "配置格式无效；请检查 Codex 配置文件。",
+  unreadable: "无法读取配置；请检查文件路径和权限。",
+  unsupported: "配置包含无法检查的设置；请手动检查。",
+  unavailable: "无法检查配置，请刷新状态后重试。",
+};
+
+export default function McpConnect({
+  initialConnection,
+  confirm,
+  onError,
+}: {
+  initialConnection: McpConnection | null;
+  confirm: (options: ConfirmOptions) => Promise<boolean>;
+  onError: (error: string) => void;
+}) {
+  const [mcpConnection, setMcpConnection] = useState<McpConnection | null>(initialConnection);
+  const [mcpPort, setMcpPort] = useState(initialConnection?.port ?? 31201);
+  const [codexDirectory, setCodexDirectory] = useState("");
+  const [checkedDirectory, setCheckedDirectory] = useState("");
+  const [configCheckError, setConfigCheckError] = useState("");
+  const [refreshingCodex, setRefreshingCodex] = useState(false);
+  const [refreshCount, setRefreshCount] = useState(0);
+  const [connectionCheck, setConnectionCheck] = useState("");
+  const [checkingConnection, setCheckingConnection] = useState(false);
+  const [writeEnabled, setWriteEnabled] = useState<boolean | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getMcpAccess<{ metadataWriteEnabled?: boolean }>({}, { signal: controller.signal })
+      .then((result) => { if (!controller.signal.aborted) setWriteEnabled(!!result.metadataWriteEnabled); })
+      .catch((err) => { if (!controller.signal.aborted) onError(message(err)); });
+    return () => controller.abort();
+  }, [onError]);
+
+  const directoryInvalid = !!codexDirectory.trim() && !codexDirectory.trim().startsWith("/");
+  const configCurrent = codexDirectory.trim() === checkedDirectory && !configCheckError && !directoryInvalid;
+  const configMatched = configCurrent && mcpConnection?.codexConfigStatus === "match";
+  const configStatus = !configCurrent ? "待检查" : configMatched ? "配置匹配" : mcpConnection?.codexConfigStatus === "missing" ? "未配置" : "未确认";
+  const configFilePath = codexDirectory.trim() ? `${codexDirectory.trim()}/config.toml` : "~/.codex/config.toml";
+
+  async function changeMcp(enabled: boolean, port = mcpConnection?.port ?? mcpPort) {
+    if (busy) return;
+    setBusy(true);
+    onError("");
+    setConnectionCheck("");
+    try {
+      const result = await setSkillhubMcp<Partial<McpConnection>>({ enabled, port });
+      setMcpConnection({
+        enabled: !!result.enabled,
+        running: !!result.running,
+        port: result.port ?? port,
+        token: result.token ?? "",
+        error: result.error,
+        codexConfigStatus: result.codexConfigStatus,
+      });
+      setCheckedDirectory("");
+      setConfigCheckError("");
+    } catch (err) {
+      onError(message(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function checkCodexConfig() {
+    if (busy || !mcpConnection || directoryInvalid) return;
+    setBusy(true);
+    setRefreshingCodex(true);
+    setRefreshCount((count) => count + 1);
+    setConfigCheckError("");
+    try {
+      const result = await getSkillhubMcp<Partial<McpConnection>>({ codexDirectory: codexDirectory.trim() });
+      setCheckedDirectory(codexDirectory.trim());
+      const port = result.port ?? mcpConnection.port;
+      setMcpPort((current) => current === mcpConnection.port ? port : current);
+      if (port !== mcpConnection.port || !!result.running !== mcpConnection.running || !!result.enabled !== mcpConnection.enabled || (result.token ?? "") !== mcpConnection.token) {
+        setConnectionCheck("");
+      }
+      setMcpConnection((current) => current ? {
+        ...current,
+        enabled: !!result.enabled,
+        running: !!result.running,
+        port: result.port ?? current.port,
+        token: result.token ?? "",
+        error: result.error,
+        codexConfigStatus: result.codexConfigStatus,
+      } : current);
+    } catch (err) {
+      setConfigCheckError(`检查失败：${message(err)}。请重试。`);
+    } finally {
+      setRefreshingCodex(false);
+      setBusy(false);
+    }
+  }
+
+  async function checkConnection() {
+    if (busy) return;
+    setBusy(true);
+    setCheckingConnection(true);
+    setConnectionCheck("");
+    try {
+      const result = await testSkillhubMcp<{ status: string; tools?: { name: string }[] }>({});
+      const messages: Record<string, string> = {
+        stopped: "服务未运行，请先启用 MCP 服务。",
+        unavailable: "当前环境不支持 SkillHub MCP。",
+        authentication_failed: "服务认证失败，请重新测试；仍失败时检查服务配置。",
+        timeout: "连接超时，请检查本机服务状态。",
+        failed: "连接失败，请检查本机服务状态和端口。",
+      };
+      setConnectionCheck(
+        result.status === "ok"
+          ? `服务连接成功，发现 ${result.tools?.length ?? 0} 个工具。此检查不代表 Codex 已连接。`
+          : messages[result.status] ?? "连接检查失败，请重试。",
+      );
+    } catch (err) {
+      setConnectionCheck(`连接检查失败：${message(err)}`);
+    } finally {
+      setBusy(false);
+      setCheckingConnection(false);
+    }
+  }
+
+  async function changeWriteAccess(enabled: boolean) {
+    if (busy) return;
+    if (enabled) {
+      const ok = await confirm({
+        title: "允许修改技能信息？",
+        message: "开启后，MCP 客户端可修改技能的分类、用途和标签，且可能不会逐次询问。",
+        confirmLabel: "允许",
+      });
+      if (!ok) return;
+    }
+    setBusy(true);
+    onError("");
+    try {
+      await setMcpAccess({ metadataWriteEnabled: enabled });
+      setWriteEnabled(enabled);
+    } catch (err) {
+      onError(message(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="detail-layout has-sidebar">
+      <div className="detail-main">
+        <section className="mcp-connect-group" aria-labelledby="mcp-service-title">
+          <div className="mcp-step-heading">
+            <span className="mcp-step-number" aria-hidden="true">1</span>
+            <h2 id="mcp-service-title"><span className="sr-only">第 1 步：</span>启动并测试服务</h2>
+          </div>
+          {mcpConnection ? (
+            <>
+              <Failure error={mcpConnection.error ?? ""} />
+              <div>
+                <div className="mcp-setting">
+                  <div>
+                    <strong>{mcpConnection.running ? "服务已启动" : "服务未运行"}</strong>
+                    <p className="mcp-connection-feedback" role="status">
+                      {connectionCheck || (mcpConnection.running ? "测试本机服务及工具是否可用。" : "启动服务后即可连接。")}
+                    </p>
+                  </div>
+                  {mcpConnection.running ? (
+                    <button type="button" className="secondary" disabled={busy} onClick={() => void checkConnection()}>
+                      {checkingConnection ? <Loading>测试中…</Loading> : "测试服务"}
+                    </button>
+                  ) : (
+                    <button type="button" disabled={busy} onClick={() => void changeMcp(true)}>
+                      {mcpConnection.enabled ? "重试启动" : "启用服务"}
+                    </button>
+                  )}
+                </div>
+                <details className="mcp-advanced">
+                  <summary>服务设置</summary>
+                  <div className="mcp-setting">
+                    <div><strong>启用 MCP 服务</strong><p>SkillHub 关闭后服务停止。</p></div>
+                    <label>
+                      <input type="checkbox" checked={mcpConnection.enabled} disabled={busy} onChange={(event) => void changeMcp(event.target.checked)} />
+                      <span className="sr-only">启用 MCP 服务</span>
+                    </label>
+                  </div>
+                  <div className="mcp-setting">
+                    <div><strong>监听端口</strong><p>更改后需更新客户端配置。</p></div>
+                    <div className="mcp-connection-row">
+                      <label>
+                        <span className="sr-only">监听端口</span>
+                        <input type="number" min="1" max="65535" value={mcpPort || ""} onChange={(event) => setMcpPort(Number(event.target.value))} />
+                      </label>
+                      <button type="button" className="secondary" disabled={busy || !Number.isInteger(mcpPort) || mcpPort < 1 || mcpPort > 65535 || mcpPort === mcpConnection.port} onClick={() => void changeMcp(mcpConnection.enabled, mcpPort)}>
+                        保存
+                      </button>
+                    </div>
+                  </div>
+                  {writeEnabled !== null && (
+                    <div className="mcp-setting">
+                      <div><strong>允许修改技能信息</strong><p>客户端可修改分类、用途和标签，且可能不会逐次询问。</p></div>
+                      <label>
+                        <input type="checkbox" checked={writeEnabled} disabled={busy} onChange={(event) => void changeWriteAccess(event.target.checked)} />
+                        <span className="sr-only">允许修改技能信息</span>
+                      </label>
+                    </div>
+                  )}
+                </details>
+              </div>
+            </>
+          ) : <p className="hint">无法读取 MCP 服务状态。</p>}
+        </section>
+
+        <section className="mcp-connect-group" aria-labelledby="mcp-config-title">
+          <div className="mcp-step-heading">
+            <span className="mcp-step-number" aria-hidden="true">2</span>
+            <h2 id="mcp-config-title"><span className="sr-only">第 2 步：</span>配置 Codex</h2>
+          </div>
+          {!configMatched && (
+            <p className="mcp-config-status" role="status">
+              {directoryInvalid ? "请检查连接信息中的配置目录。"
+                : configCheckError || (codexDirectory.trim() !== checkedDirectory ? "目录已更改，请刷新状态。"
+                  : (mcpConnection?.codexConfigStatus ? codexConfigLabels[mcpConnection.codexConfigStatus] ?? codexConfigLabels.unavailable
+                    : "无法自动检查配置。仍可复制配置并手动添加，再在新的 Codex 会话中验证。"))}
+            </p>
+          )}
+          <p className="mcp-step-note">将配置加入 <code>{configFilePath}</code>；已有同名条目时请更新。</p>
+          <div className="mcp-step-actions">
+            {mcpConnection && (
+              <CopyButton
+                value={`[mcp_servers.skillhub]\nurl = "http://127.0.0.1:${mcpConnection.port}/mcp"\nhttp_headers = { Authorization = "Bearer ${mcpConnection.token}" }`}
+                label="复制 Codex 配置"
+                variant={mcpConnection.running && !configMatched ? "primary" : "secondary"}
+                withIcon
+                disabled={!mcpConnection.token}
+              />
+            )}
+            <button type="button" className="secondary icon-button mcp-refresh" disabled={busy || directoryInvalid} aria-busy={refreshingCodex} onClick={() => void checkCodexConfig()}>
+              <RefreshCw key={refreshCount} className={`${refreshCount ? "is-rotating" : ""}${refreshingCodex ? " is-loading" : ""}`} size={14} strokeWidth={1.7} aria-hidden="true" />
+              {refreshingCodex ? "刷新中…" : "刷新状态"}
+            </button>
+          </div>
+          <p className="mcp-step-note">配置含访问令牌，请妥善保存。</p>
+        </section>
+
+        <section className="mcp-connect-group" aria-labelledby="mcp-verify-title">
+          <div className="mcp-step-heading">
+            <span className="mcp-step-number" aria-hidden="true">3</span>
+            <h2 id="mcp-verify-title"><span className="sr-only">第 3 步：</span>验证实际调用</h2>
+          </div>
+          <p className="mcp-step-note">打开新 Codex 会话，发送以下内容，确认工具调用并返回结果。</p>
+          <div className="mcp-verify-prompt">
+            <code>使用 SkillHub 搜索代码审查相关技能</code>
+            <CopyButton value="使用 SkillHub 搜索代码审查相关技能" variant={configMatched && mcpConnection?.running ? "primary" : "secondary"} />
+          </div>
+        </section>
+      </div>
+
+      <aside className="page-detail-sidebar" aria-label="连接信息">
+        <h2>连接信息</h2>
+        <dl className="detail-facts">
+          <dt>本机服务</dt>
+          <dd>
+            <span className={`mcp-status${mcpConnection?.running ? " is-running" : ""}`}>
+              <span aria-hidden="true" />
+              {mcpConnection ? (mcpConnection.running ? "运行中" : "已停止") : "不可用"}
+            </span>
+          </dd>
+          {mcpConnection && <><dt>服务地址</dt><dd><code>http://127.0.0.1:{mcpConnection.port}/mcp</code></dd></>}
+          <dt>Codex 配置</dt><dd>{configStatus}</dd>
+          <dt>配置文件</dt>
+          <dd>
+            <code>{configFilePath}</code>
+            <div><CopyButton value={configFilePath} label="复制路径" /></div>
+            <details className="mcp-directory">
+              <summary>使用自定义配置目录</summary>
+              <label>
+                目录绝对路径
+                <input
+                  type="text"
+                  value={codexDirectory}
+                  placeholder="留空使用 ~/.codex"
+                  disabled={busy}
+                  aria-invalid={directoryInvalid}
+                  aria-describedby={directoryInvalid ? "mcp-directory-error" : undefined}
+                  onChange={(event) => { setCodexDirectory(event.target.value); setConfigCheckError(""); }}
+                />
+                {directoryInvalid && <span id="mcp-directory-error" role="alert" className="error-text">请填写绝对路径。</span>}
+              </label>
+            </details>
+          </dd>
+        </dl>
+      </aside>
+    </div>
+  );
+}

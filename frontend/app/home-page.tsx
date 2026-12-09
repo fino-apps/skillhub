@@ -4,6 +4,7 @@ import { batchDeleteSkills, listFacets, listSkills, repairVersion } from "@/gene
 import GitHubIntake from "./github-intake";
 import { GitHubUpdateBadge, useGitHubUpdates } from "./github-update";
 import { libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
+import { buildLibraryFilter, readFilterSelection, setFilterSelection } from "./library-filter";
 import LibraryBackup, { downloadLibraryBackup } from "./library-backup";
 import { Loading } from "./loading";
 import { UploadIntake } from "./local-intake";
@@ -53,7 +54,7 @@ function LibraryFilter({
       summary={<span className="filter-facet-text">{display}</span>}
     >
       <div className="popover-panel">
-        <input type="search" aria-label={`搜索${name}`} placeholder={`搜索${name}`} value={search} onChange={(event) => setSearch(event.target.value)} />
+        <SearchInput label={`搜索${name}`} placeholder={`搜索${name}`} value={search} onChange={setSearch} />
         <label className="filter-option filter-select-all">
           <input
             ref={selectAll}
@@ -95,10 +96,9 @@ function LibraryToolbar({
 }) {
   const query = params.get("q") ?? "";
   const sourceOptions = (facets.sourceOptions ?? []).map((option) => ({ value: option.key, label: option.label }));
-  const readSelection = (name: string) => params.has(name) ? params.getAll(name).filter(Boolean) : null;
-  const sources = readSelection("sourceKey");
-  const categories = readSelection("category");
-  const tags = readSelection("tag");
+  const sources = readFilterSelection(params, "sourceKey");
+  const categories = readFilterSelection(params, "category");
+  const tags = readFilterSelection(params, "tag");
   const categoryValues = Array.from(new Set([...(facets.categories ?? []), ...(categories ?? []).map((value) => value.slice(2))])).filter(Boolean);
   const categoryOptions = [{ value: "c:", label: "未分类" }, ...categoryValues.map((value) => ({ value: `c:${value}`, label: value }))];
   const tagValues = Array.from(new Set([...(facets.tags ?? []), ...(tags ?? []).map((value) => value.slice(2))])).filter(Boolean);
@@ -115,12 +115,7 @@ function LibraryToolbar({
   }
 
   function setSelection(name: string, values: string[], options: { value: string }[]) {
-    const next = new URLSearchParams(params);
-    next.delete(name);
-    if (values.length !== options.length || options.some((option) => !values.includes(option.value))) {
-      (values.length ? values : [""]).forEach((value) => next.append(name, value));
-    }
-    onChange(next);
+    onChange(setFilterSelection(params, name, values, options));
   }
 
   return (
@@ -212,14 +207,7 @@ export default function HomePage() {
     }
     setPending(true);
     setFailure(null);
-    const emptySelection = ["sourceKey", "category", "tag"].some((name) => params.has(name) && !params.getAll(name).some(Boolean));
-    const filter = {
-      keyword: params.get("q") ?? "",
-      sourceKeys: params.getAll("sourceKey").filter(Boolean),
-      categories: params.getAll("category").filter(Boolean).map((value) => value.slice(2)),
-      tags: params.getAll("tag").filter(Boolean).map((value) => value.slice(2)),
-      pageSize: 30,
-    };
+    const { emptySelection, filter } = buildLibraryFilter(params);
     if (emptySelection) {
       setResults({ scope, skills: [], total: 0, token: "" });
       setPending(false);

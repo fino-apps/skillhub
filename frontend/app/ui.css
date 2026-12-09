@@ -328,7 +328,9 @@
   inset-inline: 0 auto;
 }
 
-.popover-panel input[type="search"] {
+.popover-panel .search-field {
+  width: 100%;
+  max-inline-size: none;
   height: 34px;
   padding: 0 8px;
   border-radius: 5px;

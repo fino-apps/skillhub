@@ -9,6 +9,7 @@
     "dev": "vite",
     "check": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
+    "smoke": "python3 scripts/smoke-check.py",
     "build": "npm run check && vite build",
     "preview": "vite preview"
   },
