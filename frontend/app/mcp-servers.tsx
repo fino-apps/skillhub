@@ -348,7 +348,7 @@ export default function McpServers({
       <div className="detail-layout has-sidebar">
         <section className="detail-main section-panel" aria-label="MCP 服务列表">
           <div className="mcp-search-row">
-            <SearchInput label="搜索服务" placeholder="搜索名称或说明…" value={keyword} onChange={setKeyword} />
+            <SearchInput label="搜索服务" placeholder="搜索名称或说明…" value={keyword} onChange={setKeyword} shortcut />
             <span role="status" className="result-count">
               {loading ? <Loading>正在读取…</Loading> : loadError ? "读取失败" : `${query ? "匹配" : "共"} ${visibleServers.length} 项`}
             </span>

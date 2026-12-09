@@ -124,7 +124,7 @@ function LibraryToolbar({
         <h1 id="skill-library-heading" className="page-heading" tabIndex={-1}>技能库</h1>
       </div>
       <div className="filter-bar">
-        <SearchInput name="q" label="搜索 Skill" placeholder="搜索名称、用途或标签…" value={query} onChange={(value) => set("q", value)} />
+        <SearchInput name="q" label="搜索 Skill" placeholder="搜索名称、用途或标签…" value={query} onChange={(value) => set("q", value)} shortcut />
         <div className="filter-facets" role="group" aria-label="筛选技能">
           <LibraryFilter name="来源" options={sourceOptions} selected={sources} onChange={(values) => setSelection("sourceKey", values, sourceOptions)} />
           <LibraryFilter name="分类" options={categoryOptions} selected={categories} onChange={(values) => setSelection("category", values, categoryOptions)} />

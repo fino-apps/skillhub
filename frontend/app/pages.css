@@ -1441,6 +1441,75 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   border-bottom: 1px solid var(--line);
 }
 
+.skill-toc-sidebar {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.skill-toc-summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.skill-toc-summary::-webkit-details-marker {
+  display: none;
+}
+
+.skill-toc-sidebar[open] > .skill-toc-summary .skill-file-chevron {
+  transform: rotate(90deg);
+}
+
+.skill-toc-list {
+  margin: 8px 0 0;
+  padding: 0;
+  max-height: 280px;
+  overflow: auto;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.skill-toc-list a {
+  display: block;
+  padding: 4px 8px;
+  border-radius: 5px;
+  color: var(--muted);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.skill-toc-list a:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.skill-toc-list .is-nested a {
+  padding-left: 20px;
+  font-size: 12px;
+}
+
+.skill-mobile-drawers {
+  display: none;
+}
+
+.back-to-top {
+  position: fixed;
+  z-index: 7;
+  inset-inline-end: 24px;
+  inset-block-end: max(20px, env(safe-area-inset-bottom));
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  box-shadow: var(--shadow-overlay);
+  font-size: 12px;
+}
+
 .skill-file-list-heading {
   display: flex;
   align-items: baseline;
@@ -1877,13 +1946,19 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
     overflow: visible;
   }
 
-  .skill-file-sidebar {
+  .skill-file-sidebar,
+  .skill-toc-sidebar {
     display: none;
+  }
+
+  .skill-mobile-drawers {
+    display: grid;
+    gap: 8px;
+    margin-bottom: 12px;
   }
 
   .skill-file-mobile {
     display: block;
-    margin-bottom: 12px;
     padding: 10px 16px;
     border: 1px solid var(--line);
     border-radius: 8px;
@@ -1891,7 +1966,8 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
     font-size: 13px;
   }
 
-  .skill-file-mobile > .skill-file-tree {
+  .skill-file-mobile > .skill-file-tree,
+  .skill-file-mobile > .skill-toc-list {
     max-height: 40vh;
     overflow: auto;
   }

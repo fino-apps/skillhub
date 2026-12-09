@@ -7,7 +7,7 @@ const source = ts.transpileModule(
   await readFile(new URL("../app/skill-content-utils.ts", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
 ).outputText;
-const { fileTree, markdownBody, resolveRelative } = await import(
+const { createSlugger, extractHeadings, fileTree, markdownBody, resolveRelative } = await import(
   `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
 );
 
@@ -39,4 +39,32 @@ test("markdownBody strips YAML frontmatter including BOM and CRLF", () => {
   assert.equal(markdownBody("---\nname: demo\n---\n# Title\n"), "# Title\n");
   assert.equal(markdownBody("\uFEFF---\r\nname: demo\r\n---\r\nBody"), "Body");
   assert.equal(markdownBody("# Title\n\n---\nSection"), "# Title\n\n---\nSection");
+});
+
+test("extractHeadings skips fenced code blocks, strips inline syntax, and deduplicates slugs", () => {
+  const md = [
+    "---",
+    "name: demo",
+    "---",
+    "# `Fino` Guide",
+    "## 快速开始",
+    "```bash",
+    "# not a heading",
+    "## also ignored",
+    "```",
+    "### [详细说明](https://example.com)",
+    "## 快速开始",
+    "#### Level 4 ignored",
+  ].join("\n");
+
+  assert.deepEqual(extractHeadings(md), [
+    { level: 1, text: "Fino Guide", id: "fino-guide" },
+    { level: 2, text: "快速开始", id: "快速开始" },
+    { level: 3, text: "详细说明", id: "详细说明" },
+    { level: 2, text: "快速开始", id: "快速开始-2" },
+  ]);
+
+  const slug = createSlugger();
+  assert.equal(slug("Setup Flow"), "setup-flow");
+  assert.equal(slug("Setup Flow"), "setup-flow-2");
 });

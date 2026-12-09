@@ -556,7 +556,7 @@ function SkillList({
     <>
       <div className="filter-bar workspace-filter-bar">
         {skills.length > 0 && (
-          <SearchInput label="搜索工作区 Skill" placeholder="搜索名称或用途…" value={queryText} onChange={setQueryText} />
+          <SearchInput label="搜索工作区 Skill" placeholder="搜索名称或用途…" value={queryText} onChange={setQueryText} shortcut />
         )}
         <span className="result-count" role="status">{queryText.trim() ? "匹配" : "共"} {matches.length} 项</span>
         {queryText && <button type="button" className="text-button" onClick={() => setQueryText("")}>清除搜索</button>}

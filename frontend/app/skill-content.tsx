@@ -1,12 +1,12 @@
-import { ArrowLeft, ChevronRight, FileText, Files, Folder } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowUp, ChevronRight, FileText, Files, Folder, List } from "lucide-react";
+import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { getVersionContent, getVersionFile, getWorkspaceSkill } from "@/generated/api-client";
 import { canPickDirectory, message } from "./library-api";
 import { Loading } from "./loading";
 import SkillCode, { fileLanguage } from "./skill-code";
-import { fileTree, markdownBody, resolveRelative, type FileTreeNode } from "./skill-content-utils";
+import { createSlugger, extractHeadings, fileTree, markdownBody, resolveRelative, type FileTreeNode, type MarkdownHeading } from "./skill-content-utils";
 import { CopyButton, Failure } from "./skill-ui";
 
 type Preview = { text?: string; size?: number; binary?: boolean; tooLarge?: boolean; imageData?: string; imageType?: string };
@@ -44,6 +44,53 @@ function FileDirectory({ name, tree, selected, onSelect, prefix }: { name: strin
       </summary>
       <FileTree tree={tree} selected={selected} onSelect={onSelect} prefix={prefix} />
     </details>
+  );
+}
+
+function nodeText(node: ReactNode): string {
+  if (typeof node === "string" || typeof node === "number") return String(node);
+  if (Array.isArray(node)) return node.map(nodeText).join("");
+  if (isValidElement<{ children?: ReactNode }>(node)) return nodeText(node.props.children);
+  return "";
+}
+
+function HeadingList({ headings, onSelect }: { headings: MarkdownHeading[]; onSelect?: () => void }) {
+  return (
+    <ul className="skill-toc-list">
+      {headings.map((item) => (
+        <li key={item.id} className={item.level === 3 ? "is-nested" : undefined}>
+          <a href={`#${item.id}`} onClick={onSelect}>{item.text}</a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function BackToTop() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const update = () => setVisible(window.scrollY > 480);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+
+  if (!visible) return null;
+  return (
+    <button
+      type="button"
+      className="secondary icon-button back-to-top"
+      aria-label="回到顶部"
+      title="回到顶部"
+      onClick={() => {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+      }}
+    >
+      <ArrowUp size={15} strokeWidth={1.7} aria-hidden="true" />
+      <span>顶部</span>
+    </button>
   );
 }
 
@@ -86,6 +133,7 @@ export default function SkillContent({
   const [contents, setContents] = useState<Contents>({});
   const [path, setPath] = useState("SKILL.md");
   const [filesOpen, setFilesOpen] = useState(false);
+  const [tocMobileOpen, setTocMobileOpen] = useState(false);
   const [history, setHistory] = useState<{ path: string; y: number }[]>([]);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState("");
@@ -155,22 +203,38 @@ export default function SkillContent({
   }
 
   const files = contents.files ?? [];
-  const tree = fileTree(files);
+  const tree = useMemo(() => fileTree(files), [files]);
   const markdown = /\.(?:md|markdown|mdown)$/i.test(path);
+  const markdownSource = preview && !preview.binary && !preview.tooLarge && markdown
+    ? (path === "SKILL.md" ? markdownBody(preview.text ?? "") : preview.text ?? "")
+    : "";
+  const headings = useMemo(() => (markdownSource ? extractHeadings(markdownSource) : []), [markdownSource]);
+  const showToc = headings.length >= 3;
+  const headingSlug = createSlugger();
   const largeFileMessage = workspaceDirectory
     ? `文件过大，请在${canPickDirectory ? "本机" : "后端所在机器上"}查看。`
     : "文件过大，可下载 ZIP 后查看。";
   const image = preview?.imageData && /^(?:image\/png|image\/jpeg|image\/gif|image\/webp)$/.test(preview.imageType ?? "")
     ? `data:${preview.imageType};base64,${preview.imageData}` : "";
-  const selectFile = (file: string) => { setFilesOpen(false); open(file); };
+  const selectFile = (file: string) => { setFilesOpen(false); setTocMobileOpen(false); open(file); };
 
   return (
-    <div className={`reading-layout${files.length > 1 || sidebar ? " has-sidebar" : ""}`}>
-      {files.length > 1 && (
-        <details className="skill-file-mobile" open={filesOpen} onToggle={(event) => setFilesOpen(event.currentTarget.open)}>
-          <summary><Files className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 文件 <span className="hint">{files.length}</span></summary>
-          <FileTree tree={tree} selected={path} onSelect={selectFile} />
-        </details>
+    <div className={`reading-layout${files.length > 1 || showToc || sidebar ? " has-sidebar" : ""}`}>
+      {(files.length > 1 || showToc) && (
+        <div className="skill-mobile-drawers">
+          {files.length > 1 && (
+            <details className="skill-file-mobile" open={filesOpen} onToggle={(event) => setFilesOpen(event.currentTarget.open)}>
+              <summary><Files className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 文件 <span className="hint">{files.length}</span></summary>
+              <FileTree tree={tree} selected={path} onSelect={selectFile} />
+            </details>
+          )}
+          {showToc && (
+            <details className="skill-file-mobile" open={tocMobileOpen} onToggle={(event) => setTocMobileOpen(event.currentTarget.open)}>
+              <summary><List className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 目录 <span className="hint">{headings.length}</span></summary>
+              <HeadingList headings={headings} onSelect={() => setTocMobileOpen(false)} />
+            </details>
+          )}
+        </div>
       )}
       <section className="skill-content" ref={reader} tabIndex={-1} aria-label="文件预览">
         {!available ? <p className="empty-state">此版本的快照待补齐。</p> : (
@@ -204,7 +268,9 @@ export default function SkillContent({
             {preview && !preview.binary && !preview.tooLarge && (markdown ? (
               <article className="skill-markdown">
                 <ReactMarkdown skipHtml disallowedElements={["img"]} remarkPlugins={[remarkGfm]} components={{
-                  h1({ children }) { return <h2 className="skill-markdown-title">{children}</h2>; },
+                  h1({ children }) { return <h2 id={headingSlug(nodeText(children))} className="skill-markdown-title">{children}</h2>; },
+                  h2({ children }) { return <h2 id={headingSlug(nodeText(children))}>{children}</h2>; },
+                  h3({ children }) { return <h3 id={headingSlug(nodeText(children))}>{children}</h3>; },
                   pre({ node, children }) {
                     const code = node?.children[0];
                     if (!code || code.type !== "element" || code.tagName !== "code") return <pre>{children}</pre>;
@@ -222,7 +288,7 @@ export default function SkillContent({
                     return file ? <button type="button" className="text-button markdown-file-link" onClick={() => open(file)}>{children}</button> : <span>{children}</span>;
                   },
                 }}>
-                  {path === "SKILL.md" ? markdownBody(preview.text ?? "") : preview.text ?? ""}
+                  {markdownSource}
                 </ReactMarkdown>
               </article>
             ) : (
@@ -231,7 +297,7 @@ export default function SkillContent({
           </div>
         )}
       </section>
-      {(files.length > 1 || sidebar) && (
+      {(files.length > 1 || showToc || sidebar) && (
         <aside className="reading-sidebar">
           {files.length > 1 && (
             <nav className="skill-file-sidebar" aria-label="文件目录">
@@ -239,9 +305,22 @@ export default function SkillContent({
               <FileTree tree={tree} selected={path} onSelect={selectFile} />
             </nav>
           )}
+          {showToc && (
+            <details className="skill-toc-sidebar">
+              <summary className="skill-toc-summary">
+                <ChevronRight className="skill-file-chevron" size={14} strokeWidth={1.7} aria-hidden="true" />
+                <span>目录</span>
+                <span className="hint">{headings.length}</span>
+              </summary>
+              <nav aria-label="文档目录">
+                <HeadingList headings={headings} />
+              </nav>
+            </details>
+          )}
           {sidebar}
         </aside>
       )}
+      <BackToTop />
     </div>
   );
 }

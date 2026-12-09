@@ -234,6 +234,7 @@ export function SearchInput({
   label,
   name,
   className = "",
+  shortcut = false,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -241,15 +242,35 @@ export function SearchInput({
   label: string;
   name?: string;
   className?: string;
+  shortcut?: boolean;
 }) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const [composition, setComposition] = useState<string | null>(null);
   const composing = useRef(false);
+
+  useEffect(() => {
+    if (!shortcut) return;
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
+      if (document.querySelector("dialog[open]")) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || target.closest("input, textarea, select"))) return;
+      const input = inputRef.current;
+      if (!input || input.offsetParent === null) return;
+      event.preventDefault();
+      input.focus();
+      input.select();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [shortcut]);
 
   return (
     <label className={`search-field${className ? ` ${className}` : ""}`}>
       <Search size={17} strokeWidth={1.7} aria-hidden="true" />
       <span className="sr-only">{label}</span>
       <input
+        ref={inputRef}
         type="search"
         name={name}
         autoComplete="off"
@@ -257,7 +278,13 @@ export function SearchInput({
         autoCapitalize="none"
         spellCheck={false}
         placeholder={placeholder}
+        aria-keyshortcuts={shortcut ? "/" : undefined}
         value={composition ?? value}
+        onKeyDown={(event) => {
+          if (shortcut && event.key === "Escape" && !value && !composing.current) {
+            event.currentTarget.blur();
+          }
+        }}
         onCompositionStart={(event) => {
           composing.current = true;
           setComposition(event.currentTarget.value);
@@ -273,6 +300,7 @@ export function SearchInput({
           else if (next !== value) onChange(next);
         }}
       />
+      {shortcut && !value && composition === null && <kbd className="search-shortcut" aria-hidden="true">/</kbd>}
     </label>
   );
 }

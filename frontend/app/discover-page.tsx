@@ -92,7 +92,7 @@ export default function DiscoverPage() {
         <h1 className="page-heading">发现 / {searching ? "搜索结果" : boardLabel}</h1>
       </div>
       <div className="filter-bar">
-        <SearchInput label="搜索 skills.sh" placeholder="搜索 skills.sh 技能…" value={query} onChange={setQuery} />
+        <SearchInput label="搜索 skills.sh" placeholder="搜索 skills.sh 技能…" value={query} onChange={setQuery} shortcut />
         <label className="filter-facet discover-board" data-active={board !== "all-time" || undefined}>
           <span className="filter-facet-text" aria-hidden="true">{searching ? "搜索结果" : boardLabel}</span>
           <select aria-label="榜单" value={board} disabled={searching} onChange={(event) => setSearchParams({ board: event.target.value })}>
