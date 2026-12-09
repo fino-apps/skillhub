@@ -2,7 +2,7 @@ import { FolderPlus, SlidersHorizontal, Sparkles } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
-import { listProjectRecommendations, listUserWorkspaces, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
+import { getSkillhubMcp, listProjectRecommendations, listUserWorkspaces, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
 import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
 import { Loading } from "./loading";
 import { buildRecommendationPrompt, normalizeProjectPath, workspaceProjectRoot } from "./recommendation-prompt";
@@ -257,12 +257,63 @@ export default function WorkspacePage() {
 
   const navigate = useNavigate();
   const [promptOpen, setPromptOpen] = useState(false);
+  const [mcpSupported, setMcpSupported] = useState<boolean | null>(null);
+  const [mcpRunning, setMcpRunning] = useState(false);
   const [projectRecommendation, setProjectRecommendation] = useState<{
     id: string;
     sourceClient?: string;
+    pendingLocalCount: number;
+    pendingDiscoveryCount: number;
+    pendingCustomCount: number;
     pendingCount: number;
   } | null>(null);
   const selectedProjectRoot = selected.scope === "project" ? workspaceProjectRoot(selected.path) : "";
+
+  const loadProjectRecommendation = useCallback(async (projectRoot: string, signal?: AbortSignal) => {
+    if (!projectRoot) {
+      setProjectRecommendation(null);
+      return;
+    }
+    try {
+      const [mcpRes, res] = await Promise.all([
+        getSkillhubMcp<{ supported?: boolean; running?: boolean }>({}, { signal }).catch(() => ({ supported: false, running: false })),
+        listProjectRecommendations<{
+          recommendations?: Array<{
+            id: string;
+            projectPath: string;
+            sourceClient?: string;
+            pendingLocalCount?: number;
+            pendingDiscoveryCount?: number;
+            pendingCustomCount?: number;
+          }>;
+        }>({}, { signal }),
+      ]);
+      if (signal?.aborted) return;
+      setMcpSupported(Boolean(mcpRes.supported));
+      setMcpRunning(Boolean(mcpRes.running));
+      const matched = (res.recommendations ?? []).find(
+        (item) => normalizeProjectPath(item.projectPath) === projectRoot,
+      );
+      if (!matched) {
+        setProjectRecommendation(null);
+        return;
+      }
+      const pendingLocalCount = matched.pendingLocalCount ?? 0;
+      const pendingDiscoveryCount = matched.pendingDiscoveryCount ?? 0;
+      const pendingCustomCount = matched.pendingCustomCount ?? 0;
+      const pendingCount = pendingLocalCount + pendingDiscoveryCount + pendingCustomCount;
+      setProjectRecommendation({
+        id: matched.id,
+        sourceClient: matched.sourceClient,
+        pendingLocalCount,
+        pendingDiscoveryCount,
+        pendingCustomCount,
+        pendingCount,
+      });
+    } catch {
+      if (!signal?.aborted) setProjectRecommendation(null);
+    }
+  }, []);
 
   useEffect(() => {
     if (!selectedProjectRoot) {
@@ -270,31 +321,24 @@ export default function WorkspacePage() {
       return;
     }
     const controller = new AbortController();
-    void listProjectRecommendations<{
-      recommendations?: Array<{
-        id: string;
-        projectPath: string;
-        sourceClient?: string;
-        pendingLocalCount?: number;
-        pendingDiscoveryCount?: number;
-        pendingCustomCount?: number;
-      }>;
-    }>({}, { signal: controller.signal }).then((res) => {
-      if (controller.signal.aborted) return;
-      const matched = (res.recommendations ?? []).find(
-        (item) => normalizeProjectPath(item.projectPath) === selectedProjectRoot,
-      );
-      if (!matched) {
-        setProjectRecommendation(null);
-        return;
-      }
-      const pendingCount = (matched.pendingLocalCount ?? 0) + (matched.pendingDiscoveryCount ?? 0) + (matched.pendingCustomCount ?? 0);
-      setProjectRecommendation({ id: matched.id, sourceClient: matched.sourceClient, pendingCount });
-    }).catch(() => {
-      if (!controller.signal.aborted) setProjectRecommendation(null);
-    });
+    void loadProjectRecommendation(selectedProjectRoot, controller.signal);
     return () => controller.abort();
-  }, [selectedProjectRoot, projectRevision]);
+  }, [selectedProjectRoot, projectRevision, loadProjectRecommendation]);
+
+  useEffect(() => {
+    if (!selectedProjectRoot) return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") {
+        void loadProjectRecommendation(selectedProjectRoot);
+      }
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [selectedProjectRoot, loadProjectRecommendation]);
 
   async function chooseDirectory() {
     if (!editing) return;
@@ -305,7 +349,7 @@ export default function WorkspacePage() {
         setEditing((current) => {
           if (current?.id !== editing.id) return current;
           const path = picked.replace(/\/+$/, "") || "/";
-          const projectRoot = path.replace(/\/\.agents\/skills$/, "");
+          const projectRoot = workspaceProjectRoot(path);
           const name = current.scope === "project" && !current.name.trim() ? projectRoot.split("/").filter(Boolean).pop() || "" : current.name;
           return { ...current, name, path: current.scope === "project" ? projectTarget(path) : path };
         });
@@ -445,8 +489,10 @@ export default function WorkspacePage() {
                   }}
                 >
                   <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
-                  {projectRecommendation && projectRecommendation.pendingCount > 0
-                    ? `AI 推荐 (${projectRecommendation.pendingCount})`
+                  {projectRecommendation
+                    ? projectRecommendation.pendingCount > 0
+                      ? `AI 推荐 (${projectRecommendation.pendingCount})`
+                      : "查看 AI 推荐"
                     : "AI 推荐"}
                 </button>
               )}
@@ -471,17 +517,36 @@ export default function WorkspacePage() {
           {feedback && !editing && <p className="inline-alert" role="alert">{feedback}</p>}
           {selected.scope === "project" && projectRecommendation && projectRecommendation.pendingCount > 0 && (
             <div className="recommendation-banner" role="status">
-              <span>
-                收到{projectRecommendation.sourceClient ? `来自 ${projectRecommendation.sourceClient} 的 ` : " "}
-                {projectRecommendation.pendingCount} 条 AI 技能推荐。
-              </span>
-              <Link to={`/discover/recommendations?id=${encodeURIComponent(projectRecommendation.id)}`}>查看推荐方案</Link>
+              <div className="recommendation-banner-info">
+                <span>
+                  收到{projectRecommendation.sourceClient ? `来自 ${projectRecommendation.sourceClient} 的 ` : " "}
+                  {projectRecommendation.pendingCount} 条 AI 技能推荐
+                  {(() => {
+                    const parts: string[] = [];
+                    if (projectRecommendation.pendingLocalCount > 0) parts.push(`本地 ${projectRecommendation.pendingLocalCount}`);
+                    if (projectRecommendation.pendingDiscoveryCount > 0) parts.push(`发现 ${projectRecommendation.pendingDiscoveryCount}`);
+                    if (projectRecommendation.pendingCustomCount > 0) parts.push(`定制 ${projectRecommendation.pendingCustomCount}`);
+                    return parts.length > 0 ? `（${parts.join(" · ")}）` : "";
+                  })()}
+                </span>
+              </div>
+              <div className="action-row">
+                <CopyButton value={buildRecommendationPrompt(selectedProjectRoot)} label="复制指令重跑" />
+                <Link className="recommendation-banner-link" to={`/discover/recommendations?id=${encodeURIComponent(projectRecommendation.id)}`}>查看推荐方案</Link>
+              </div>
             </div>
           )}
           {selected.scope === "project" && selectedProjectRoot && !projectRecommendation && showProjectList && result && result.skills.length === 0 && (
             <div className="recommendation-banner">
-              <span>当前项目尚无技能，可复制指令让已接入 SkillHub MCP 的 AI 为本项目推荐技能。</span>
-              <CopyButton value={buildRecommendationPrompt(selectedProjectRoot)} label="复制 AI 推荐指令" />
+              <span>
+                {mcpSupported && !mcpRunning
+                  ? "当前项目尚无技能。启用本机 SkillHub MCP 后，可让 AI Agent 分析项目并推荐技能。"
+                  : "当前项目尚无技能，可复制指令让已接入 SkillHub MCP 的 AI 为本项目推荐技能。"}
+              </span>
+              <div className="action-row">
+                {mcpSupported && !mcpRunning && <Link to="/mcp">前往 MCP 服务启用</Link>}
+                <CopyButton value={buildRecommendationPrompt(selectedProjectRoot)} label="复制 AI 推荐指令" />
+              </div>
             </div>
           )}
           {defaultWorkspace && userError && <p className="inline-alert" role="alert">{userError}</p>}
@@ -514,9 +579,25 @@ export default function WorkspacePage() {
       {promptOpen && selectedProjectRoot && (
         <Dialog title={`为「${selected.name}」生成 AI 推荐指令`} onClose={() => setPromptOpen(false)}>
           <div className="form-stack">
-            <p className="rec-muted">复制下方指令到已接入 SkillHub MCP 的 AI Agent（Codex / Claude Code / Gemini CLI / Antigravity），分析完成后即可在「发现 → 项目推荐」或本工作区顶部查看并装配。</p>
+            {mcpSupported && !mcpRunning && (
+              <div className="recommendation-banner" role="status">
+                <span>本机 SkillHub MCP 尚未启动，外部 Agent 无法提交推荐。</span>
+                <Link to="/mcp" onClick={() => setPromptOpen(false)}>前往启用</Link>
+              </div>
+            )}
+            <p className="rec-muted">复制下方指令到已接入 SkillHub MCP 的 AI Agent（Codex / Claude Code / Gemini CLI / Antigravity），分析完成后切回此页将自动检测并提示，也可前往「发现 → 项目推荐」统一审阅。</p>
             <pre className="code-block">{buildRecommendationPrompt(selectedProjectRoot)}</pre>
             <div className="dialog-actions">
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => {
+                  setPromptOpen(false);
+                  navigate(`/discover/recommendations?project=${encodeURIComponent(selectedProjectRoot)}`);
+                }}
+              >
+                前往项目推荐页
+              </button>
               <button type="button" className="secondary" onClick={() => setPromptOpen(false)}>关闭</button>
               <CopyButton value={buildRecommendationPrompt(selectedProjectRoot)} label="复制推荐指令" variant="primary" />
             </div>

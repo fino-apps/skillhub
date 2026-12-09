@@ -2968,6 +2968,13 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 /* Project recommendations */
 
+.rec-page-lead {
+  margin: 6px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .rec-muted {
   color: var(--muted);
   font-size: 12px;
@@ -3005,6 +3012,18 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   color: var(--ok);
 }
 
+.rec-project-chip {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.rec-project-chip.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--surface-muted);
+}
+
 .recommendation-banner {
   display: flex;
   flex-wrap: wrap;
@@ -3019,10 +3038,22 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   font-size: 13px;
 }
 
+.recommendation-banner-info {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
 .recommendation-banner a {
   color: var(--accent);
   font-weight: 500;
   white-space: nowrap;
+}
+
+.recommendation-banner-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 6px;
 }
 
 .recommendation-toolbar {
@@ -3031,6 +3062,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 .recommendation-picker select {
   min-width: 240px;
+  max-width: 100%;
 }
 
 .recommendation-sections {
@@ -3038,9 +3070,25 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   gap: 12px;
 }
 
+.recommendation-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
 .recommendation-header-card {
   display: grid;
   gap: 6px;
+}
+
+.recommendation-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
 }
 
 .recommendation-meta-row {

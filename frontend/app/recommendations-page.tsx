@@ -1,5 +1,5 @@
-import { RefreshCw, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { FolderOpen, FolderPlus, RefreshCw, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import {
   deleteProjectRecommendation,
@@ -14,12 +14,15 @@ import {
 import { isGitHubSource } from "./discovery-batch";
 import { buildInstalledDiscoveryIndex, discoveryInstalledMatch, type InstalledDiscoveryIndex } from "./discovery-batch-state";
 import GitHubIntake from "./github-intake";
-import { fetchAllSkills, message, type Candidate, type Facets, type Skill } from "./library-api";
+import { canPickDirectory, fetchAllSkills, message, pickDirectory, type Candidate, type Facets, type Skill } from "./library-api";
 import { Loading } from "./loading";
 import {
   buildCustomSkillPrompt,
   buildRecommendationPrompt,
+  compactProjectPath,
   normalizeProjectPath,
+  projectSkillDirectories,
+  projectSkillsSubdir,
   workspaceProjectRoot,
   type CustomSkillProposal,
 } from "./recommendation-prompt";
@@ -72,10 +75,22 @@ type RecommendationDetail = {
   updateTime?: string;
 };
 
+type InstallTargetItem = {
+  skillId: string;
+  versionId: string;
+  name: string;
+};
+
 type SectionTab = "all" | "local" | "discovery" | "custom";
 
 const EMPTY_INSTALLED: InstalledDiscoveryIndex = { repos: new Set(), skills: new Map() };
 const PRIORITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
+const INSTALL_DIR_PRESETS = [".agents/skills", ".claude/skills", ".codex/skills"] as const;
+
+function parseSectionTab(raw: string | null): SectionTab {
+  if (raw === "local" || raw === "discovery" || raw === "custom") return raw;
+  return "all";
+}
 
 function priorityLabel(priority?: string): string {
   if (priority === "high") return "推荐优先";
@@ -96,6 +111,7 @@ export default function RecommendationsPage() {
   const [params, setParams] = useSearchParams();
   const requestedId = params.get("id")?.trim() || "";
   const requestedProject = normalizeProjectPath(params.get("project") || "");
+  const sectionTab = parseSectionTab(params.get("tab"));
 
   const projectWorkspaces = useMemo(
     () => workspaceState.items.filter((item) => item.scope === "project" && item.path.trim()),
@@ -114,22 +130,25 @@ export default function RecommendationsPage() {
   const [lastInstalledTarget, setLastInstalledTarget] = useState<{ projectName: string; directory: string } | null>(null);
   const [busyAction, setBusyAction] = useState(false);
   const [showDismissed, setShowDismissed] = useState(false);
-  const [sectionTab, setSectionTab] = useState<SectionTab>("all");
 
   const [promptDialogOpen, setPromptDialogOpen] = useState(false);
   const [promptPath, setPromptPath] = useState(() => requestedProject || workspaceProjectRoot(projectWorkspaces[0]?.path || ""));
   const [selectedSkillIds, setSelectedSkillIds] = useState<Set<string>>(new Set());
   const [installedSkillNames, setInstalledSkillNames] = useState<Set<string>>(new Set());
+  const [installedScanReadyFor, setInstalledScanReadyFor] = useState("");
+  const [extraScanDirs, setExtraScanDirs] = useState<string[]>([]);
   const [installedIndex, setInstalledIndex] = useState<InstalledDiscoveryIndex>(EMPTY_INSTALLED);
+  const [librarySkillsById, setLibrarySkillsById] = useState<Map<string, Skill>>(new Map());
   const [facets, setFacets] = useState<Facets>({});
 
-  const [installDialogOpen, setInstallDialogOpen] = useState(false);
+  const [installItems, setInstallItems] = useState<InstallTargetItem[] | null>(null);
   const [installDirectory, setInstallDirectory] = useState("");
   const [installing, setInstalling] = useState(false);
   const [intakeSource, setIntakeSource] = useState<{ url: string; skillId?: string } | null>(null);
   const [intakeBusy, setIntakeBusy] = useState(false);
   const [intakeKey, setIntakeKey] = useState(0);
 
+  const initializedSelectionFor = useRef("");
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   useEffect(() => {
@@ -137,6 +156,15 @@ export default function RecommendationsPage() {
     const timer = window.setTimeout(() => setNotice(""), 4000);
     return () => window.clearTimeout(timer);
   }, [notice, error, lastInstalledTarget]);
+
+  const setSectionTab = useCallback((next: SectionTab) => {
+    setParams((previous) => {
+      const updated = new URLSearchParams(previous);
+      if (next === "all") updated.delete("tab");
+      else updated.set("tab", next);
+      return updated;
+    }, { replace: true });
+  }, [setParams]);
 
   const loadList = useCallback(async (silent = false) => {
     if (!silent) setLoadingList(true);
@@ -165,20 +193,22 @@ export default function RecommendationsPage() {
     }
   }, [requestedId, requestedProject]);
 
-  const loadDetail = useCallback(async (id: string) => {
+  const loadDetail = useCallback(async (id: string, silent = false) => {
     if (!id) {
       setDetail(null);
       return;
     }
-    setLoadingDetail(true);
+    if (!silent) setLoadingDetail(true);
     try {
       const response = await getProjectRecommendation<{ recommendation?: RecommendationDetail }>({ recommendationId: id });
       setDetail(response.recommendation ?? null);
     } catch (err) {
-      setError(message(err));
-      setDetail(null);
+      if (!silent) {
+        setError(message(err));
+        setDetail(null);
+      }
     } finally {
-      setLoadingDetail(false);
+      if (!silent) setLoadingDetail(false);
     }
   }, []);
 
@@ -187,23 +217,8 @@ export default function RecommendationsPage() {
   }, [loadList]);
 
   useEffect(() => {
-    void loadDetail(selectedId);
+    void loadDetail(selectedId, false);
   }, [loadDetail, selectedId]);
-
-  useEffect(() => {
-    const refresh = () => {
-      if (document.visibilityState === "visible") {
-        void loadList(true);
-        if (selectedId) void loadDetail(selectedId);
-      }
-    };
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", refresh);
-    return () => {
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", refresh);
-    };
-  }, [loadList, loadDetail, selectedId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -213,37 +228,75 @@ export default function RecommendationsPage() {
     ]).then(([skills, loadedFacets]) => {
       if (controller.signal.aborted) return;
       setInstalledIndex(buildInstalledDiscoveryIndex(skills));
+      setLibrarySkillsById(new Map(skills.map((skill) => [skill.id, skill])));
       setFacets(loadedFacets);
     }).catch(() => {});
     return () => controller.abort();
   }, [libraryRevision, intakeKey]);
 
-  const scanTargetInstalled = useCallback(async (projectPath: string) => {
+  const matchedWorkspace = useMemo(() => {
+    if (!detail?.projectPath) return undefined;
+    const normalizedProject = normalizeProjectPath(detail.projectPath);
+    return projectWorkspaces.find((item) => workspaceProjectRoot(item.path) === normalizedProject);
+  }, [detail?.projectPath, projectWorkspaces]);
+
+  const scanTargetInstalled = useCallback(async (projectPath: string, extraDirs: string[] = []) => {
     const normalized = normalizeProjectPath(projectPath);
     if (!normalized) {
       setInstalledSkillNames(new Set());
+      setInstalledScanReadyFor("");
       return;
     }
+    const dirs = projectSkillDirectories(normalized, extraDirs);
     try {
-      const scanned = await scanProject<{ candidates?: Candidate[] }>({ directory: normalized });
-      const names = new Set(
-        (scanned.candidates ?? [])
-          .map((item) => item.name?.trim().toLowerCase())
-          .filter((name): name is string => Boolean(name)),
+      const results = await Promise.all(
+        dirs.map((dir) =>
+          scanProject<{ skills?: Candidate[] }>({ projectPath: dir }).catch(() => ({ skills: [] as Candidate[] })),
+        ),
       );
+      const names = new Set<string>();
+      for (const scanned of results) {
+        for (const item of scanned.skills ?? []) {
+          const name = item.name?.trim().toLowerCase();
+          if (name) names.add(name);
+        }
+      }
       setInstalledSkillNames(names);
+      setInstalledScanReadyFor(normalized);
     } catch {
       setInstalledSkillNames(new Set());
+      setInstalledScanReadyFor(normalized);
     }
   }, []);
 
   useEffect(() => {
     if (!detail?.projectPath) {
       setInstalledSkillNames(new Set());
+      setInstalledScanReadyFor("");
       return;
     }
-    void scanTargetInstalled(detail.projectPath);
-  }, [detail?.projectPath, scanTargetInstalled]);
+    const extra = matchedWorkspace?.path ? [matchedWorkspace.path, ...extraScanDirs] : extraScanDirs;
+    void scanTargetInstalled(detail.projectPath, extra);
+  }, [detail?.projectPath, matchedWorkspace?.path, extraScanDirs, scanTargetInstalled]);
+
+  useEffect(() => {
+    const refresh = () => {
+      if (document.visibilityState === "visible") {
+        void loadList(true);
+        if (selectedId) void loadDetail(selectedId, true);
+        if (detail?.projectPath) {
+          const extra = matchedWorkspace?.path ? [matchedWorkspace.path, ...extraScanDirs] : extraScanDirs;
+          void scanTargetInstalled(detail.projectPath, extra);
+        }
+      }
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [loadList, loadDetail, selectedId, detail?.projectPath, matchedWorkspace?.path, extraScanDirs, scanTargetInstalled]);
 
   const sortedLocalSkills = useMemo(() => {
     const items = [...(detail?.localSkills ?? [])];
@@ -268,17 +321,42 @@ export default function RecommendationsPage() {
     return ids;
   }, [sortedLocalSkills, installedSkillNames]);
 
+  const selectableSet = useMemo(() => new Set(selectableUninstalledIds), [selectableUninstalledIds]);
+
   useEffect(() => {
-    const defaults = new Set<string>();
-    for (const item of sortedLocalSkills) {
-      const skillName = item.skill?.name?.trim().toLowerCase() ?? "";
-      const installed = Boolean(skillName && installedSkillNames.has(skillName));
-      if (!item.dismissed && !item.missing && !installed && item.priority === "high" && item.skill?.defaultVersion?.id) {
-        defaults.add(item.skillId);
-      }
+    const currentId = detail?.id || "";
+    const currentPath = normalizeProjectPath(detail?.projectPath || "");
+    if (!currentId) {
+      initializedSelectionFor.current = "";
+      setSelectedSkillIds(new Set());
+      return;
     }
-    setSelectedSkillIds(defaults);
-  }, [sortedLocalSkills, installedSkillNames]);
+    if (installedScanReadyFor !== currentPath) return;
+
+    if (initializedSelectionFor.current !== currentId) {
+      initializedSelectionFor.current = currentId;
+      const defaults = new Set<string>();
+      for (const item of sortedLocalSkills) {
+        const skillName = item.skill?.name?.trim().toLowerCase() ?? "";
+        const installed = Boolean(skillName && installedSkillNames.has(skillName));
+        if (!item.dismissed && !item.missing && !installed && item.priority === "high" && item.skill?.defaultVersion?.id) {
+          defaults.add(item.skillId);
+        }
+      }
+      setSelectedSkillIds(defaults);
+      return;
+    }
+
+    setSelectedSkillIds((current) => {
+      let changed = false;
+      const next = new Set<string>();
+      for (const id of current) {
+        if (selectableSet.has(id)) next.add(id);
+        else changed = true;
+      }
+      return changed ? next : current;
+    });
+  }, [detail?.id, detail?.projectPath, installedScanReadyFor, sortedLocalSkills, installedSkillNames, selectableSet]);
 
   const visibleLocalSkills = useMemo(
     () => sortedLocalSkills.filter((item) => showDismissed || !item.dismissed),
@@ -293,12 +371,39 @@ export default function RecommendationsPage() {
     [detail?.customProposals, showDismissed],
   );
 
-  const dismissedCount = useMemo(() => {
-    if (!detail) return 0;
-    return (detail.localSkills ?? []).filter((item) => item.dismissed).length
-      + (detail.discoverySkills ?? []).filter((item) => item.dismissed).length
-      + (detail.customProposals ?? []).filter((item) => item.dismissed).length;
-  }, [detail]);
+  const dismissedLocalCount = useMemo(
+    () => (detail?.localSkills ?? []).filter((item) => item.dismissed).length,
+    [detail?.localSkills],
+  );
+  const dismissedDiscoveryCount = useMemo(
+    () => (detail?.discoverySkills ?? []).filter((item) => item.dismissed).length,
+    [detail?.discoverySkills],
+  );
+  const dismissedCustomCount = useMemo(
+    () => (detail?.customProposals ?? []).filter((item) => item.dismissed).length,
+    [detail?.customProposals],
+  );
+  const dismissedCount = dismissedLocalCount + dismissedDiscoveryCount + dismissedCustomCount;
+
+  const activeLocalStats = useMemo(() => {
+    const active = (detail?.localSkills ?? []).filter((item) => !item.dismissed && !item.missing);
+    const installed = active.filter((item) => Boolean(item.skill?.name && installedSkillNames.has(item.skill.name.trim().toLowerCase()))).length;
+    return { total: active.length, installed, pending: active.length - installed };
+  }, [detail?.localSkills, installedSkillNames]);
+
+  const duplicateNames = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const item of summaries) {
+      counts.set(item.projectName, (counts.get(item.projectName) ?? 0) + 1);
+    }
+    return new Set([...counts.entries()].filter(([, count]) => count > 1).map(([name]) => name));
+  }, [summaries]);
+
+  const unmatchedRequestedProject = useMemo(() => {
+    if (!requestedProject) return "";
+    const exists = summaries.some((row) => normalizeProjectPath(row.projectPath) === requestedProject);
+    return exists ? "" : requestedProject;
+  }, [requestedProject, summaries]);
 
   const totalVisibleCount = visibleLocalSkills.length + visibleDiscoverySkills.length + visibleCustomProposals.length;
   const allUninstalledSelected = selectableUninstalledIds.length > 0
@@ -306,10 +411,10 @@ export default function RecommendationsPage() {
 
   function selectRecommendation(id: string) {
     setSelectedId(id);
-    setSectionTab("all");
     const updated = new URLSearchParams(params);
     updated.set("id", id);
     updated.delete("project");
+    updated.delete("tab");
     setParams(updated, { replace: true });
   }
 
@@ -341,7 +446,7 @@ export default function RecommendationsPage() {
         itemKey,
         dismissed,
       });
-      await Promise.all([loadDetail(detail.id), loadList(true)]);
+      await Promise.all([loadDetail(detail.id, true), loadList(true)]);
     } catch (err) {
       setError(message(err));
     } finally {
@@ -368,6 +473,7 @@ export default function RecommendationsPage() {
       const updated = new URLSearchParams(params);
       updated.delete("id");
       updated.delete("project");
+      updated.delete("tab");
       setParams(updated, { replace: true });
       await loadList(false);
     } catch (err) {
@@ -377,50 +483,85 @@ export default function RecommendationsPage() {
     }
   }
 
-  function openInstallDialog() {
-    if (!detail || selectedSkillIds.size === 0) return;
+  function openInstallDialogFor(items: InstallTargetItem[]) {
+    if (!detail || items.length === 0) return;
     const normalizedProject = normalizeProjectPath(detail.projectPath);
-    const matchedWorkspace = projectWorkspaces.find(
-      (item) => workspaceProjectRoot(item.path) === normalizedProject,
-    );
     setInstallDirectory(matchedWorkspace?.path || `${normalizedProject}/.agents/skills`);
-    setInstallDialogOpen(true);
+    setInstallItems(items);
   }
 
-  async function runBatchInstall(event: FormEvent) {
+  function openBatchInstallDialog() {
+    if (!detail || selectedSkillIds.size === 0) return;
+    const chosen: InstallTargetItem[] = [];
+    for (const item of sortedLocalSkills) {
+      if (selectedSkillIds.has(item.skillId) && !item.missing && item.skill?.defaultVersion?.id) {
+        chosen.push({
+          skillId: item.skillId,
+          versionId: item.skill.defaultVersion.id,
+          name: item.skill.name || item.skillId,
+        });
+      }
+    }
+    openInstallDialogFor(chosen);
+  }
+
+  async function pickInstallDir() {
+    try {
+      const picked = await pickDirectory();
+      if (picked) setInstallDirectory(normalizeProjectPath(picked));
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  async function pickPromptDir() {
+    try {
+      const picked = await pickDirectory();
+      if (picked) setPromptPath(workspaceProjectRoot(picked));
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  async function runInstall(event: FormEvent) {
     event.preventDefault();
-    if (!detail) return;
+    if (!detail || !installItems || installItems.length === 0) return;
     const targetDir = normalizeProjectPath(installDirectory);
     if (!targetDir) return;
-
-    const chosen = sortedLocalSkills.filter(
-      (item) => selectedSkillIds.has(item.skillId) && !item.missing && item.skill?.defaultVersion?.id,
-    );
-    if (chosen.length === 0) return;
 
     setInstalling(true);
     setError("");
     let okCount = 0;
     const failures: string[] = [];
 
-    for (const item of chosen) {
+    for (const item of installItems) {
       try {
         await manageWorkspaceSkill({
           action: "install",
           directory: targetDir,
           skillId: item.skillId,
-          versionId: item.skill!.defaultVersion!.id,
+          versionId: item.versionId,
         });
         okCount++;
       } catch (err) {
-        failures.push(`${item.skill?.name || item.skillId}：${message(err)}`);
+        failures.push(`${item.name}：${message(err)}`);
       }
     }
 
     setInstalling(false);
-    setInstallDialogOpen(false);
-    setSelectedSkillIds(new Set());
-    await scanTargetInstalled(detail.projectPath);
+    setInstallItems(null);
+    setSelectedSkillIds((current) => {
+      const installedIds = new Set(installItems.map((item) => item.skillId));
+      const next = new Set<string>();
+      for (const id of current) {
+        if (!installedIds.has(id)) next.add(id);
+      }
+      return next;
+    });
+    const nextExtraDirs = extraScanDirs.includes(targetDir) ? extraScanDirs : [...extraScanDirs, targetDir];
+    setExtraScanDirs(nextExtraDirs);
+    const extra = matchedWorkspace?.path ? [matchedWorkspace.path, ...nextExtraDirs] : nextExtraDirs;
+    await scanTargetInstalled(detail.projectPath, extra);
 
     if (failures.length === 0) {
       setLastInstalledTarget({ projectName: detail.projectName, directory: targetDir });
@@ -434,11 +575,14 @@ export default function RecommendationsPage() {
     }
   }
 
-  function openInstalledWorkspace() {
-    if (!lastInstalledTarget) return;
-    const normalizedDir = normalizeProjectPath(lastInstalledTarget.directory);
+  function openProjectWorkspace(projectName: string, directory: string) {
+    const normalizedDir = normalizeProjectPath(directory);
+    const normalizedRoot = workspaceProjectRoot(normalizedDir);
     const existing = workspaceState.items.find(
-      (item) => item.scope === "project" && normalizeProjectPath(item.path) === normalizedDir,
+      (item) => item.scope === "project" && (
+        normalizeProjectPath(item.path) === normalizedDir
+        || workspaceProjectRoot(item.path) === normalizedRoot
+      ),
     );
     if (existing) {
       setWorkspaceState((previous) => ({ ...previous, selected: existing.id }));
@@ -448,7 +592,7 @@ export default function RecommendationsPage() {
         ...previous,
         items: [
           ...previous.items,
-          { id, name: lastInstalledTarget.projectName, scope: "project", path: normalizedDir },
+          { id, name: projectName, scope: "project", path: normalizedDir },
         ],
         selected: id,
       }));
@@ -456,46 +600,49 @@ export default function RecommendationsPage() {
     navigate("/workspace");
   }
 
-  const promptText = useMemo(() => buildRecommendationPrompt(promptPath), [promptPath]);
+  function openNewPromptDialog() {
+    setPromptPath(unmatchedRequestedProject || detail?.projectPath || workspaceProjectRoot(projectWorkspaces[0]?.path || ""));
+    setPromptDialogOpen(true);
+  }
 
-  const pageHeading = (
-    <div className="page-heading">
-      <div>
-        <h1>项目推荐</h1>
-        <p className="rec-muted">由外部 AI Agent 通过 SkillHub MCP 分析项目并提交推荐草稿，在此审阅并一键装配。</p>
+  const promptText = useMemo(() => buildRecommendationPrompt(promptPath), [promptPath]);
+  const activeSkillsSubdir = useMemo(() => projectSkillsSubdir(matchedWorkspace?.path), [matchedWorkspace?.path]);
+
+  const pageHeader = (
+    <>
+      <div className="page-toolbar">
+        <h1 className="page-heading">项目推荐</h1>
+        <div className="action-row">
+          <button type="button" onClick={openNewPromptDialog}>
+            <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
+            新项目推荐
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            disabled={loadingList || loadingDetail}
+            onClick={() => {
+              void loadList(false);
+              if (selectedId) void loadDetail(selectedId, false);
+              if (detail?.projectPath) {
+                const extra = matchedWorkspace?.path ? [matchedWorkspace.path, ...extraScanDirs] : extraScanDirs;
+                void scanTargetInstalled(detail.projectPath, extra);
+              }
+            }}
+          >
+            <RefreshCw size={15} strokeWidth={1.7} aria-hidden="true" />
+            刷新
+          </button>
+        </div>
       </div>
-      <div className="action-row">
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => {
-            setPromptPath(detail?.projectPath || workspaceProjectRoot(projectWorkspaces[0]?.path || ""));
-            setPromptDialogOpen(true);
-          }}
-        >
-          <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
-          新项目推荐
-        </button>
-        <button
-          type="button"
-          className="secondary"
-          disabled={loadingList || loadingDetail}
-          onClick={() => {
-            void loadList(false);
-            if (selectedId) void loadDetail(selectedId);
-          }}
-        >
-          <RefreshCw size={15} strokeWidth={1.7} aria-hidden="true" />
-          刷新
-        </button>
-      </div>
-    </div>
+      <p className="rec-page-lead">由外部 AI Agent 通过 SkillHub MCP 分析项目并提交推荐草稿，在此审阅并一键装配到项目工作区。</p>
+    </>
   );
 
   if (loadingList) {
     return (
       <main className="page-shell">
-        {pageHeading}
+        {pageHeader}
         <p role="status" className="empty-state"><Loading>正在读取项目推荐…</Loading></p>
       </main>
     );
@@ -507,7 +654,7 @@ export default function RecommendationsPage() {
 
   return (
     <main className="page-shell">
-      {pageHeading}
+      {pageHeader}
 
       <OverlayStack>
         {(error || notice) && (
@@ -516,7 +663,11 @@ export default function RecommendationsPage() {
             notice={notice}
             floating
             action={lastInstalledTarget ? (
-              <button type="button" className="text-button" onClick={openInstalledWorkspace}>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => openProjectWorkspace(lastInstalledTarget.projectName, lastInstalledTarget.directory)}
+              >
                 前往项目工作区
               </button>
             ) : undefined}
@@ -530,7 +681,7 @@ export default function RecommendationsPage() {
         {selectedSkillIds.size > 0 && detail && (
           <div className="action-row selection-bar" role="group" aria-label="批量安装推荐技能">
             <span role="status">已选 {selectedSkillIds.size} 项本地技能</span>
-            <button type="button" disabled={installing} onClick={openInstallDialog}>安装到项目</button>
+            <button type="button" disabled={installing} onClick={openBatchInstallDialog}>安装到项目</button>
             <button type="button" className="text-button" disabled={installing} onClick={() => setSelectedSkillIds(new Set())}>清除选择</button>
           </div>
         )}
@@ -540,6 +691,15 @@ export default function RecommendationsPage() {
         <div className="recommendation-banner" role="status">
           <span>本机 SkillHub MCP 尚未启动，外部 Agent 无法提交新推荐。</span>
           <Link to="/mcp">前往 MCP 服务启用</Link>
+        </div>
+      )}
+
+      {unmatchedRequestedProject && summaries.length > 0 && (
+        <div className="recommendation-banner" role="status">
+          <span>
+            项目 <code>{compactProjectPath(unmatchedRequestedProject)}</code> 尚未提交推荐方案，可复制指令让 AI Agent 分析并提交。
+          </span>
+          <CopyButton value={buildRecommendationPrompt(unmatchedRequestedProject)} label="复制该项目推荐指令" />
         </div>
       )}
 
@@ -553,6 +713,27 @@ export default function RecommendationsPage() {
             </div>
           </div>
           <div className="form-stack">
+            {projectWorkspaces.length > 0 && (
+              <div className="field-stack">
+                <span className="field-label">已有项目工作区</span>
+                <div className="rec-chip-list">
+                  {projectWorkspaces.map((item) => {
+                    const root = workspaceProjectRoot(item.path);
+                    const active = normalizeProjectPath(promptPath) === root;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`secondary rec-project-chip${active ? " is-active" : ""}`}
+                        onClick={() => setPromptPath(root)}
+                      >
+                        {item.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <div className="field-stack">
               <label className="field-label" htmlFor="rec-empty-path">目标项目路径（可选）</label>
               <div className="recommendation-prompt-controls">
@@ -564,6 +745,12 @@ export default function RecommendationsPage() {
                   value={promptPath}
                   onChange={(event) => setPromptPath(event.target.value)}
                 />
+                {canPickDirectory && (
+                  <button type="button" className="secondary" onClick={() => void pickPromptDir()}>
+                    <FolderPlus size={15} strokeWidth={1.7} aria-hidden="true" />
+                    选择文件夹
+                  </button>
+                )}
                 <CopyButton value={promptText} label="复制推荐指令" variant="primary" />
               </div>
             </div>
@@ -578,9 +765,10 @@ export default function RecommendationsPage() {
               <select value={selectedId} onChange={(event) => selectRecommendation(event.target.value)}>
                 {summaries.map((item) => {
                   const total = (item.pendingLocalCount ?? 0) + (item.pendingDiscoveryCount ?? 0) + (item.pendingCustomCount ?? 0);
+                  const disambiguate = duplicateNames.has(item.projectName) ? ` · ${compactProjectPath(item.projectPath)}` : "";
                   return (
                     <option key={item.id} value={item.id}>
-                      {item.projectName}（{total} 项待处理）
+                      {item.projectName}{disambiguate}（{total} 项推荐）
                     </option>
                   );
                 })}
@@ -589,6 +777,17 @@ export default function RecommendationsPage() {
 
             {detail && (
               <div className="action-row">
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={() => openProjectWorkspace(
+                    detail.projectName,
+                    matchedWorkspace?.path || `${normalizeProjectPath(detail.projectPath)}/.agents/skills`,
+                  )}
+                >
+                  <FolderOpen size={15} strokeWidth={1.7} aria-hidden="true" />
+                  {matchedWorkspace ? "前往项目工作区" : "添加为项目工作区"}
+                </button>
                 <CopyButton value={buildRecommendationPrompt(detail.projectPath)} label="复制指令重跑" />
                 <Menu label="更多操作">
                   {dismissedCount > 0 && (
@@ -620,38 +819,51 @@ export default function RecommendationsPage() {
                   <div className="recommendation-title-group">
                     <h2>{detail.projectName}</h2>
                     {detail.sourceClient && <span className="rec-chip is-client">{detail.sourceClient}</span>}
+                    {matchedWorkspace && <span className="rec-chip is-ok">已关联工作区</span>}
                   </div>
                   {detail.updateTime && <span className="rec-muted">更新于 {formatTime(detail.updateTime)}</span>}
                 </div>
                 <p className="recommendation-path"><code>{detail.projectPath}</code></p>
                 {detail.summary && <p className="recommendation-summary">{detail.summary}</p>}
-                {(detail.projectTags ?? []).length > 0 && (
+                <div className="recommendation-stats-row">
                   <div className="rec-chip-list">
+                    {activeLocalStats.total > 0 && (
+                      <span className={`rec-chip${activeLocalStats.pending === 0 ? " is-ok" : ""}`}>
+                        本地技能已安装 {activeLocalStats.installed}/{activeLocalStats.total}
+                      </span>
+                    )}
                     {(detail.projectTags ?? []).map((tag) => (
                       <span className="rec-chip" key={tag}>{tag}</span>
                     ))}
                   </div>
-                )}
+                </div>
               </section>
 
-              <Tabs
-                label="推荐来源分组"
-                value={sectionTab}
-                onChange={setSectionTab}
-                items={[
-                  { value: "all", label: `全部 (${totalVisibleCount})` },
-                  { value: "local", label: `本地技能 (${visibleLocalSkills.length})` },
-                  { value: "discovery", label: `发现推荐 (${visibleDiscoverySkills.length})` },
-                  { value: "custom", label: `专属定制 (${visibleCustomProposals.length})` },
-                ]}
-              />
+              <div className="recommendation-tabs-row">
+                <Tabs
+                  label="推荐来源分组"
+                  value={sectionTab}
+                  onChange={setSectionTab}
+                  items={[
+                    { value: "all", label: `全部 (${totalVisibleCount})` },
+                    { value: "local", label: `本地技能 (${visibleLocalSkills.length})` },
+                    { value: "discovery", label: `发现推荐 (${visibleDiscoverySkills.length})` },
+                    { value: "custom", label: `专属定制 (${visibleCustomProposals.length})` },
+                  ]}
+                />
+                {dismissedCount > 0 && (
+                  <button type="button" className="text-button" onClick={() => setShowDismissed((v) => !v)}>
+                    {showDismissed ? "隐藏已忽略" : `显示已忽略 (${dismissedCount})`}
+                  </button>
+                )}
+              </div>
 
               {showLocal && (
                 <section className="section-panel" aria-labelledby="rec-local-heading">
                   <div className="recommendation-section-head">
                     <div>
                       <h2 id="rec-local-heading">本地技能库 · 可直接装配</h2>
-                      <p className="rec-muted">未安装项优先显示，勾选后可通过底部操作栏批量安装到项目目录。</p>
+                      <p className="rec-muted">未安装项优先显示，可单项安装或勾选后批量安装到项目目录。</p>
                     </div>
                     {selectableUninstalledIds.length > 0 && (
                       <button type="button" className="text-button" onClick={toggleSelectAllUninstalled}>
@@ -661,20 +873,37 @@ export default function RecommendationsPage() {
                   </div>
 
                   {visibleLocalSkills.length === 0 ? (
-                    <p className="empty-state">暂无待处理的本地技能推荐。</p>
+                    <div className="empty-state">
+                      <p>暂无待处理的本地技能推荐。</p>
+                      {!showDismissed && dismissedLocalCount > 0 && (
+                        <button type="button" className="text-button" onClick={() => setShowDismissed(true)}>
+                          查看已忽略的 {dismissedLocalCount} 项
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     <ul className="recommendation-list">
                       {visibleLocalSkills.map((item) => {
                         const skillName = item.skill?.name || item.skillId;
                         const isInstalled = Boolean(item.skill?.name && installedSkillNames.has(item.skill.name.trim().toLowerCase()));
-                        const canSelect = !item.dismissed && !item.missing && !isInstalled && Boolean(item.skill?.defaultVersion?.id);
+                        const versionId = item.skill?.defaultVersion?.id;
+                        const canInstall = !item.dismissed && !item.missing && !isInstalled && Boolean(versionId);
+                        const disabledReason = item.missing
+                          ? "该技能已从本地库删除"
+                          : item.dismissed
+                            ? "已忽略"
+                            : isInstalled
+                              ? "该项目已安装此技能"
+                              : !versionId
+                                ? "该技能暂无可安装的默认版本"
+                                : undefined;
                         return (
                           <li key={item.skillId} className={`recommendation-item${item.dismissed ? " is-dismissed" : ""}${isInstalled ? " is-installed" : ""}`}>
-                            <label className="recommendation-check">
+                            <label className="recommendation-check" title={disabledReason}>
                               <input
                                 type="checkbox"
                                 checked={selectedSkillIds.has(item.skillId)}
-                                disabled={!canSelect}
+                                disabled={!canInstall}
                                 onChange={() => toggleSkill(item.skillId)}
                               />
                               <span className="sr-only">选择 {skillName}</span>
@@ -695,6 +924,16 @@ export default function RecommendationsPage() {
                               {item.reason && <p className="recommendation-reason">{item.reason}</p>}
                             </div>
                             <div className="recommendation-item-actions">
+                              {canInstall && versionId && (
+                                <button
+                                  type="button"
+                                  className="secondary"
+                                  disabled={installing}
+                                  onClick={() => openInstallDialogFor([{ skillId: item.skillId, versionId, name: skillName }])}
+                                >
+                                  安装
+                                </button>
+                              )}
                               {!item.missing && <Link className="text-button" to={`/skills/${item.skillId}`}>查看</Link>}
                               <button
                                 type="button"
@@ -718,12 +957,19 @@ export default function RecommendationsPage() {
                   <div className="recommendation-section-head">
                     <div>
                       <h2 id="rec-discovery-heading">发现推荐 · 建议收录</h2>
-                      <p className="rec-muted">来自 skills.sh 的真实公开技能，收录后即可加入项目工作区。</p>
+                      <p className="rec-muted">来自 skills.sh 的真实公开技能，收录到本地库后可直接安装到当前项目。</p>
                     </div>
                   </div>
 
                   {visibleDiscoverySkills.length === 0 ? (
-                    <p className="empty-state">暂无待处理的外部发现推荐。</p>
+                    <div className="empty-state">
+                      <p>暂无待处理的外部发现推荐。</p>
+                      {!showDismissed && dismissedDiscoveryCount > 0 && (
+                        <button type="button" className="text-button" onClick={() => setShowDismissed(true)}>
+                          查看已忽略的 {dismissedDiscoveryCount} 项
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     <ul className="recommendation-list">
                       {visibleDiscoverySkills.map((item) => {
@@ -736,18 +982,45 @@ export default function RecommendationsPage() {
                           },
                           installedIndex,
                         );
+                        const matchedSkill = matched?.kind === "skill" ? librarySkillsById.get(matched.skillId) : undefined;
+                        const matchedName = matchedSkill?.name || item.name;
+                        const isProjectInstalled = Boolean(matchedName && installedSkillNames.has(matchedName.trim().toLowerCase()));
+                        const canInstallMatched = Boolean(
+                          !item.dismissed
+                          && !isProjectInstalled
+                          && matchedSkill?.id
+                          && matchedSkill.defaultVersion?.id,
+                        );
                         const canIntake = isGitHubSource(item.source);
                         return (
-                          <li key={item.externalId} className={`recommendation-item${item.dismissed ? " is-dismissed" : ""}`}>
+                          <li key={item.externalId} className={`recommendation-item${item.dismissed ? " is-dismissed" : ""}${isProjectInstalled ? " is-installed" : ""}`}>
                             <div className="recommendation-item-body">
                               <div className="recommendation-item-title">
                                 <strong>{item.name}</strong>
                                 <span className="rec-chip">{item.provider || "skills.sh"} · {item.source}</span>
-                                {matched && <span className="rec-chip is-ok">已在本地库</span>}
+                                {isProjectInstalled ? (
+                                  <span className="rec-chip is-ok">项目已安装</span>
+                                ) : matched ? (
+                                  <span className="rec-chip is-ok">已在本地库</span>
+                                ) : null}
                               </div>
                               {item.reason && <p className="recommendation-reason">{item.reason}</p>}
                             </div>
                             <div className="recommendation-item-actions">
+                              {canInstallMatched && matchedSkill?.defaultVersion?.id && (
+                                <button
+                                  type="button"
+                                  className="secondary"
+                                  disabled={installing}
+                                  onClick={() => openInstallDialogFor([{
+                                    skillId: matchedSkill.id,
+                                    versionId: matchedSkill.defaultVersion!.id,
+                                    name: matchedSkill.name,
+                                  }])}
+                                >
+                                  安装到项目
+                                </button>
+                              )}
                               {matched?.kind === "skill" ? (
                                 <Link className="text-button" to={`/skills/${matched.skillId}`}>查看已收录</Link>
                               ) : canIntake ? (
@@ -788,17 +1061,26 @@ export default function RecommendationsPage() {
                   </div>
 
                   {visibleCustomProposals.length === 0 ? (
-                    <p className="empty-state">暂无待处理的定制技能建议。</p>
+                    <div className="empty-state">
+                      <p>暂无待处理的定制技能建议。</p>
+                      {!showDismissed && dismissedCustomCount > 0 && (
+                        <button type="button" className="text-button" onClick={() => setShowDismissed(true)}>
+                          查看已忽略的 {dismissedCustomCount} 项
+                        </button>
+                      )}
+                    </div>
                   ) : (
                     <ul className="recommendation-list">
                       {visibleCustomProposals.map((proposal) => {
                         const key = proposal.suggestedName || "";
+                        const isCreated = Boolean(key && installedSkillNames.has(key.trim().toLowerCase()));
                         return (
-                          <li key={key} className={`recommendation-item${proposal.dismissed ? " is-dismissed" : ""}`}>
+                          <li key={key} className={`recommendation-item${proposal.dismissed ? " is-dismissed" : ""}${isCreated ? " is-installed" : ""}`}>
                             <div className="recommendation-item-body">
                               <div className="recommendation-item-title">
                                 <strong>{proposal.suggestedName}</strong>
                                 <span className="rec-chip is-high">建议定制</span>
+                                {isCreated && <span className="rec-chip is-ok">项目已存在</span>}
                               </div>
                               {proposal.purpose && <p className="recommendation-purpose">{proposal.purpose}</p>}
                               {proposal.reason && <p className="recommendation-reason">{proposal.reason}</p>}
@@ -811,7 +1093,7 @@ export default function RecommendationsPage() {
                               )}
                             </div>
                             <div className="recommendation-item-actions">
-                              <CopyButton value={buildCustomSkillPrompt(detail.projectPath, proposal)} label="复制生成指令" />
+                              <CopyButton value={buildCustomSkillPrompt(detail.projectPath, proposal, activeSkillsSubdir)} label="复制生成指令" />
                               <button
                                 type="button"
                                 className="text-button"
@@ -842,6 +1124,33 @@ export default function RecommendationsPage() {
       {promptDialogOpen && (
         <Dialog title="生成新项目推荐指令" onClose={() => setPromptDialogOpen(false)}>
           <div className="form-stack">
+            {mcpSupported && !mcpRunning && (
+              <div className="recommendation-banner" role="status">
+                <span>本机 SkillHub MCP 尚未启动，外部 Agent 无法提交推荐。</span>
+                <Link to="/mcp" onClick={() => setPromptDialogOpen(false)}>前往启用</Link>
+              </div>
+            )}
+            {projectWorkspaces.length > 0 && (
+              <div className="field-stack">
+                <span className="field-label">已有项目工作区</span>
+                <div className="rec-chip-list">
+                  {projectWorkspaces.map((item) => {
+                    const root = workspaceProjectRoot(item.path);
+                    const active = normalizeProjectPath(promptPath) === root;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={`secondary rec-project-chip${active ? " is-active" : ""}`}
+                        onClick={() => setPromptPath(root)}
+                      >
+                        {item.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <div className="field-stack">
               <label className="field-label" htmlFor="rec-dialog-path">目标项目路径</label>
               <div className="recommendation-prompt-controls">
@@ -854,36 +1163,79 @@ export default function RecommendationsPage() {
                   value={promptPath}
                   onChange={(event) => setPromptPath(event.target.value)}
                 />
-                <CopyButton value={promptText} label="复制指令" variant="primary" />
+                {canPickDirectory && (
+                  <button type="button" className="secondary" onClick={() => void pickPromptDir()}>
+                    <FolderPlus size={15} strokeWidth={1.7} aria-hidden="true" />
+                    选择文件夹
+                  </button>
+                )}
               </div>
               <span className="rec-muted">复制到已接入 SkillHub MCP 的 AI Agent 会话中，分析完成后切回此页即可自动刷新。</span>
             </div>
             <pre className="code-block">{promptText}</pre>
             <div className="dialog-actions">
               <button type="button" className="secondary" onClick={() => setPromptDialogOpen(false)}>关闭</button>
+              <CopyButton value={promptText} label="复制推荐指令" variant="primary" />
             </div>
           </div>
         </Dialog>
       )}
 
-      {installDialogOpen && detail && (
-        <Dialog title="安装推荐技能到项目" compact disableClose={installing} onClose={() => setInstallDialogOpen(false)}>
-          <form className="form-stack" onSubmit={(event) => void runBatchInstall(event)}>
-            <p>将选中的 <strong>{selectedSkillIds.size}</strong> 个技能默认版本安装到目标技能目录。</p>
+      {installItems && detail && (
+        <Dialog
+          title={installItems.length === 1 ? `安装「${installItems[0].name}」到项目` : "安装推荐技能到项目"}
+          compact
+          disableClose={installing}
+          onClose={() => setInstallItems(null)}
+        >
+          <form className="form-stack" onSubmit={(event) => void runInstall(event)}>
+            <p>
+              {installItems.length === 1
+                ? <>将技能 <strong>{installItems[0].name}</strong> 的默认版本安装到目标技能目录。</>
+                : <>将选中的 <strong>{installItems.length}</strong> 个技能默认版本安装到目标技能目录。</>}
+            </p>
             <div className="field-stack">
               <label className="field-label" htmlFor="rec-install-dir">目标技能目录</label>
-              <input
-                id="rec-install-dir"
-                type="text"
-                value={installDirectory}
-                disabled={installing}
-                onChange={(event) => setInstallDirectory(event.target.value)}
-                required
-              />
-              <span className="rec-muted">默认为项目下的 <code>.agents/skills</code>，也可改为 <code>.claude/skills</code> 等目录。</span>
+              <div className="recommendation-prompt-controls">
+                <input
+                  id="rec-install-dir"
+                  type="text"
+                  value={installDirectory}
+                  disabled={installing}
+                  onChange={(event) => setInstallDirectory(event.target.value)}
+                  required
+                />
+                {canPickDirectory && (
+                  <button type="button" className="secondary" disabled={installing} onClick={() => void pickInstallDir()}>
+                    选择
+                  </button>
+                )}
+              </div>
+              <div className="rec-chip-list">
+                {INSTALL_DIR_PRESETS.map((subdir) => {
+                  const candidate = `${normalizeProjectPath(detail.projectPath)}/${subdir}`;
+                  const active = normalizeProjectPath(installDirectory) === candidate;
+                  return (
+                    <button
+                      key={subdir}
+                      type="button"
+                      className={`secondary rec-project-chip${active ? " is-active" : ""}`}
+                      disabled={installing}
+                      onClick={() => setInstallDirectory(candidate)}
+                    >
+                      {subdir}
+                    </button>
+                  );
+                })}
+              </div>
+              <span className="rec-muted">
+                {matchedWorkspace
+                  ? <>默认使用已关联工作区目录 <code>{matchedWorkspace.path}</code>。</>
+                  : <>默认为项目下的 <code>.agents/skills</code>，也可切换为 <code>.claude/skills</code> 等目录。</>}
+              </span>
             </div>
             <div className="dialog-actions">
-              <button type="button" className="secondary" disabled={installing} onClick={() => setInstallDialogOpen(false)}>取消</button>
+              <button type="button" className="secondary" disabled={installing} onClick={() => setInstallItems(null)}>取消</button>
               <button type="submit" disabled={installing || !installDirectory.trim()}>
                 {installing ? <Loading>安装中…</Loading> : "确认安装"}
               </button>
@@ -904,7 +1256,7 @@ export default function RecommendationsPage() {
               setIntakeSource(null);
               setIntakeKey((k) => k + 1);
               setLastInstalledTarget(null);
-              setNotice("已收录到本地技能库。");
+              setNotice("已收录到本地技能库，现在可直接点击「安装到项目」。");
             }}
           />
         </Dialog>
