@@ -7,7 +7,16 @@ const source = ts.transpileModule(
   await readFile(new URL("../app/library-filter.ts", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
 ).outputText;
-const { buildLibraryFilter, readFilterSelection, setFilterSelection, toggleTagText } = await import(
+const {
+  CURATED_TAG_GROUPS,
+  applyTagSuggestion,
+  buildLibraryFilter,
+  matchTagSuggestions,
+  readFilterSelection,
+  setFilterSelection,
+  toggleTagText,
+  trailingTagQuery,
+} = await import(
   `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
 );
 
@@ -55,4 +64,36 @@ test("toggleTagText adds, removes, and deduplicates comma-separated tags", () =>
   assert.equal(toggleTagText("Fino，macOS", "React"), "Fino, macOS, React");
   assert.equal(toggleTagText("Fino, macOS, Fino", "macOS"), "Fino");
   assert.equal(toggleTagText("Fino", "Fino"), "");
+});
+
+test("CURATED_TAG_GROUPS defines categorized tags with non-empty unique entries", () => {
+  assert.equal(CURATED_TAG_GROUPS.length, 9);
+  for (const group of CURATED_TAG_GROUPS) {
+    assert.ok(group.category.length > 0);
+    assert.ok(group.tags.length > 0);
+  }
+});
+
+test("trailingTagQuery extracts the active tag token after the last separator", () => {
+  assert.equal(trailingTagQuery(""), "");
+  assert.equal(trailingTagQuery("图像"), "图像");
+  assert.equal(trailingTagQuery("React, 图像"), "图像");
+  assert.equal(trailingTagQuery("React， "), "");
+  assert.equal(trailingTagQuery("React, Next.js, "), "");
+});
+
+test("matchTagSuggestions ranks exact, prefix, and substring matches case-insensitively", () => {
+  const candidates = ["Next.js", "React Native", "React", "UI/UX", "图像编辑", "图像生成"];
+  assert.deepEqual(matchTagSuggestions("", candidates), []);
+  assert.deepEqual(matchTagSuggestions("react", candidates), ["React", "React Native"]);
+  assert.deepEqual(matchTagSuggestions("native", candidates), ["React Native"]);
+  assert.deepEqual(matchTagSuggestions("图像", candidates), ["图像编辑", "图像生成"]);
+});
+
+test("applyTagSuggestion replaces partial trailing input or toggles exact/empty tokens", () => {
+  assert.equal(applyTagSuggestion("图像", "图像生成"), "图像生成");
+  assert.equal(applyTagSuggestion("React, 图像", "图像生成"), "React, 图像生成");
+  assert.equal(applyTagSuggestion("React, 图", "React"), "React");
+  assert.equal(applyTagSuggestion("React, ", "图像生成"), "React, 图像生成");
+  assert.equal(applyTagSuggestion("React, 图像生成", "图像生成"), "React");
 });

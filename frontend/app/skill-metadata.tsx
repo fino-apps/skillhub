@@ -1,37 +1,137 @@
-import { useEffect, useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { batchUpdateSkillMetadata, updateSkill } from "@/generated/api-client";
 import { isWebURL, message, sourceLabel, tagsFrom, type Skill } from "./library-api";
-import { toggleTagText } from "./library-filter";
+import { applyTagSuggestion, CURATED_TAG_GROUPS, matchTagSuggestions, trailingTagQuery } from "./library-filter";
 import { Loading } from "./loading";
 import { Failure } from "./skill-ui";
+
+const ALL_TAB = "全部";
+const OTHER_TAB = "其他已有";
 
 function TagSuggestions({
   tags,
   selected,
+  query = "",
+  preferredCategory = "",
   disabled,
   onToggle,
 }: {
   tags: string[];
   selected: string[];
+  query?: string;
+  preferredCategory?: string;
   disabled?: boolean;
   onToggle: (tag: string) => void;
 }) {
-  if (!tags.length) return null;
+  const curatedAll = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const group of CURATED_TAG_GROUPS) {
+      for (const tag of group.tags) {
+        if (!seen.has(tag)) {
+          seen.add(tag);
+          list.push(tag);
+        }
+      }
+    }
+    return list;
+  }, []);
+
+  const otherTags = useMemo(() => {
+    const curatedSet = new Set(curatedAll);
+    return tags.filter((tag) => tag && !curatedSet.has(tag));
+  }, [curatedAll, tags]);
+
+  const allCandidateTags = useMemo(() => [...curatedAll, ...otherTags], [curatedAll, otherTags]);
+  const allCandidateSet = useMemo(() => new Set(allCandidateTags), [allCandidateTags]);
+
+  const curatedCategorySet = useMemo(() => new Set(CURATED_TAG_GROUPS.map((g) => g.category)), []);
+  const initialCategory = curatedCategorySet.has(preferredCategory) ? preferredCategory : ALL_TAB;
+  const [activeTab, setActiveTab] = useState(initialCategory);
+  const [manualTab, setManualTab] = useState(false);
+
+  useEffect(() => {
+    if (!manualTab) {
+      setActiveTab(curatedCategorySet.has(preferredCategory) ? preferredCategory : ALL_TAB);
+    }
+  }, [preferredCategory, manualTab, curatedCategorySet]);
+
+  const trimmedQuery = query.trim();
+  const showMatches = Boolean(trimmedQuery && !allCandidateSet.has(trimmedQuery));
+  const matchedTags = useMemo(
+    () => (showMatches ? matchTagSuggestions(trimmedQuery, allCandidateTags, 24) : []),
+    [showMatches, trimmedQuery, allCandidateTags],
+  );
+
+  const visibleTags = useMemo(() => {
+    if (activeTab === ALL_TAB) return allCandidateTags;
+    if (activeTab === OTHER_TAB) return otherTags;
+    return CURATED_TAG_GROUPS.find((g) => g.category === activeTab)?.tags ?? [];
+  }, [activeTab, allCandidateTags, otherTags]);
+
   const active = new Set(selected);
+  const tabs = [
+    ALL_TAB,
+    ...CURATED_TAG_GROUPS.map((g) => g.category),
+    ...(otherTags.length > 0 ? [OTHER_TAB] : []),
+  ];
+
   return (
-    <div className="tag-picker" role="group" aria-label="已有标签">
-      {tags.map((tag) => (
-        <button
-          key={tag}
-          type="button"
-          className="tag-picker-pill"
-          disabled={disabled}
-          aria-pressed={active.has(tag)}
-          onClick={() => onToggle(tag)}
-        >
-          {tag}
-        </button>
-      ))}
+    <div className="tag-picker-panel">
+      {showMatches && (
+        <div className="tag-picker-matches" role="region" aria-label="匹配标签">
+          <span className="tag-picker-label">
+            {matchedTags.length > 0 ? `匹配「${trimmedQuery}」· 点击填入` : `未找到匹配「${trimmedQuery}」的推荐或已有标签`}
+          </span>
+          {matchedTags.length > 0 && (
+            <div className="tag-picker" role="group" aria-label="匹配标签列表">
+              {matchedTags.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  className="tag-picker-pill"
+                  disabled={disabled}
+                  aria-pressed={active.has(tag)}
+                  onClick={() => onToggle(tag)}
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="tag-picker-tabs" role="group" aria-label="标签分类">
+        {tabs.map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            className="tag-picker-tab"
+            disabled={disabled}
+            aria-pressed={activeTab === tab}
+            onClick={() => {
+              setManualTab(true);
+              setActiveTab(tab);
+            }}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
+      <div className="tag-picker" role="group" aria-label={`${activeTab}标签`}>
+        {visibleTags.map((tag) => (
+          <button
+            key={tag}
+            type="button"
+            className="tag-picker-pill"
+            disabled={disabled}
+            aria-pressed={active.has(tag)}
+            onClick={() => onToggle(tag)}
+          >
+            {tag}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -53,6 +153,7 @@ export default function SkillMetadata({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [categoryText, setCategoryText] = useState(() => skill.category ?? "");
   const [tagsText, setTagsText] = useState(() => skill.tags?.join(", ") ?? "");
   const categoriesId = useId();
 
@@ -90,10 +191,17 @@ export default function SkillMetadata({
           <input name="upstreamName" defaultValue={skill.upstreamName} placeholder={sourceLabel({ ...skill, upstreamName: "" })} maxLength={120} />
         </label>
         <label>来源链接<input name="upstreamUrl" defaultValue={skill.upstreamUrl} type="url" maxLength={2048} /></label>
-        <label>分类<input name="category" defaultValue={skill.category} maxLength={128} list={categoriesId} /></label>
+        <label>分类<input name="category" value={categoryText} onChange={(event) => setCategoryText(event.target.value)} maxLength={128} list={categoriesId} /></label>
         <datalist id={categoriesId}>{categories.map((name) => <option key={name} value={name} />)}</datalist>
-        <label>标签<input name="tags" value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder="用逗号分隔，或点选下方已有标签" /></label>
-        <TagSuggestions tags={existingTags} selected={tagsFrom(tagsText)} disabled={busy} onToggle={(tag) => setTagsText((current) => toggleTagText(current, tag))} />
+        <label>标签<input name="tags" value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder="输入关键词匹配，或按下方分类点选标签（逗号分隔）" /></label>
+        <TagSuggestions
+          tags={existingTags}
+          selected={tagsFrom(tagsText)}
+          query={trailingTagQuery(tagsText)}
+          preferredCategory={categoryText.trim()}
+          disabled={busy}
+          onToggle={(tag) => setTagsText((current) => applyTagSuggestion(current, tag))}
+        />
         <label>备注<textarea name="notes" defaultValue={skill.notes} rows={3} maxLength={4096} /></label>
       </fieldset>
       <Failure error={error} />
@@ -195,9 +303,16 @@ export function BatchMetadata({
         <datalist id={categoriesId}>{categories.map((name) => <option key={name} value={name} />)}</datalist>
         <label>
           添加标签
-          <input value={addText} onChange={(event) => setAddText(event.target.value)} placeholder="用逗号分隔，或点选下方已有标签" aria-invalid={!!addError} aria-describedby={addError ? addErrorId : undefined} />
+          <input value={addText} onChange={(event) => setAddText(event.target.value)} placeholder="输入关键词匹配，或按下方分类点选标签（逗号分隔）" aria-invalid={!!addError} aria-describedby={addError ? addErrorId : undefined} />
         </label>
-        <TagSuggestions tags={libraryTags} selected={addTags} disabled={busy} onToggle={(tag) => setAddText((current) => toggleTagText(current, tag))} />
+        <TagSuggestions
+          tags={libraryTags}
+          selected={addTags}
+          query={trailingTagQuery(addText)}
+          preferredCategory={categoryMode === "set" ? categoryName.trim() : ""}
+          disabled={busy}
+          onToggle={(tag) => setAddText((current) => applyTagSuggestion(current, tag))}
+        />
         {addError && <p id={addErrorId} className="error-text" role="alert">{addError}</p>}
         <label>
           移除标签
