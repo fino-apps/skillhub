@@ -213,7 +213,7 @@ export function Popover({
         }
       }}
       onClick={(event) => {
-        if (closeOnSelect && event.target instanceof Element && event.target.closest("button, a")) close();
+        if (closeOnSelect && event.target instanceof Element && event.target.closest("button:not(.search-clear), a")) close();
       }}
     >
       <summary ref={trigger} aria-label={label} title={label}>{summary}</summary>

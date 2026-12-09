@@ -3021,13 +3021,174 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   min-height: 28px;
 }
 
-.recommendation-picker {
-  flex: 0 1 280px;
+.project-switcher {
+  position: relative;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
-.recommendation-picker select {
+.project-switcher > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(460px, 100%);
+  height: 36px;
+  padding-inline: 12px 30px;
+}
+
+.project-switcher-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-switcher-count,
+.project-switcher-total {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.project-switcher-total::before {
+  content: "·";
+  margin-inline-end: 8px;
+}
+
+.filter-popover.project-switcher > .popover-panel {
+  inset-inline: 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  max-width: min(380px, 90vw);
+  max-height: min(420px, 65vh);
+  padding: 0;
+  overflow: hidden;
+}
+
+.project-switcher-search {
+  flex: none;
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.project-switcher-list {
+  display: grid;
+  gap: 4px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
+
+.project-switcher-footer {
+  flex: none;
+  padding: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.project-switcher-footer-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   width: 100%;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.project-switcher-footer-btn:hover:not(:disabled),
+.project-switcher-footer-btn:focus-visible {
+  background: var(--surface-muted);
+}
+
+.project-switcher-action {
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.project-switcher-group {
+  display: grid;
+  gap: 2px;
+}
+
+.project-switcher-group + .project-switcher-group {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.project-switcher-heading {
+  padding: 2px 8px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.project-switcher-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 400;
+  text-align: left;
+}
+
+.project-switcher-option:hover:not(:disabled),
+.project-switcher-option:focus-visible {
+  background: var(--surface-muted);
+}
+
+.project-switcher-option[aria-current] {
+  background: var(--surface-muted);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.project-switcher-option-main {
+  display: grid;
+  min-width: 0;
+}
+
+.project-switcher-option-main strong {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-switcher-option-main code {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-switcher-option-meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.project-switcher-empty {
+  padding: 8px;
 }
 
 .recommendation-mobile-select-all {
@@ -3148,9 +3309,22 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 @container app-content (max-width: 648px) {
-  .recommendation-picker {
+  .project-switcher {
     flex-basis: 100%;
     order: 3;
+  }
+
+  .project-switcher > summary {
+    max-width: none;
+  }
+
+  .filter-popover.project-switcher > .popover-panel {
+    width: 100%;
+    max-width: none;
+  }
+
+  .project-switcher-total {
+    display: none;
   }
 
   .recommendation-table thead {

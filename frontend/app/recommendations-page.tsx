@@ -26,7 +26,7 @@ import {
   workspaceProjectRoot,
   type CustomSkillProposal,
 } from "./recommendation-prompt";
-import { CopyButton, Dialog, Failure, Menu, OperationFeedback, OverlayStack, Tabs, useConfirm } from "./skill-ui";
+import { CopyButton, Dialog, Failure, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, Tabs, useConfirm } from "./skill-ui";
 import { formatAgentLabel, useRecommendationRunner } from "./use-recommendation-runner";
 import type { WorkspaceContext } from "./workspace-state";
 
@@ -100,6 +100,23 @@ function priorityLabel(priority?: string): string {
   return "可选增强";
 }
 
+function pendingTotal(item: RecommendationSummary): number {
+  return (item.pendingLocalCount ?? 0) + (item.pendingDiscoveryCount ?? 0) + (item.pendingCustomCount ?? 0);
+}
+
+function formatRelativeTime(raw: string): string {
+  const time = new Date(raw).getTime();
+  if (Number.isNaN(time)) return "";
+  const minutes = Math.round((Date.now() - time) / 60000);
+  if (minutes < 1) return "刚刚";
+  if (minutes < 60) return `${minutes} 分钟前`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} 小时前`;
+  const days = Math.round(hours / 24);
+  if (days < 30) return `${days} 天前`;
+  return new Date(raw).toLocaleDateString("zh-CN");
+}
+
 function formatTime(raw?: string): string {
   if (!raw) return "";
   const date = new Date(raw);
@@ -132,6 +149,7 @@ export default function RecommendationsPage() {
   const [lastInstalledTarget, setLastInstalledTarget] = useState<{ projectName: string; directory: string } | null>(null);
   const [busyAction, setBusyAction] = useState(false);
   const [showDismissed, setShowDismissed] = useState(false);
+  const [projectQuery, setProjectQuery] = useState("");
   const [dismissedFailure, setDismissedFailureState] = useState(() => {
     try {
       return localStorage.getItem(FAILURE_STORAGE_KEY) || "";
@@ -431,14 +449,6 @@ export default function RecommendationsPage() {
     return { total: active.length, installed, pending: active.length - installed };
   }, [detail?.localSkills, installedSkillNames]);
 
-  const duplicateNames = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const item of summaries) {
-      counts.set(item.projectName, (counts.get(item.projectName) ?? 0) + 1);
-    }
-    return new Set([...counts.entries()].filter(([, count]) => count > 1).map(([name]) => name));
-  }, [summaries]);
-
   const unmatchedRequestedProject = useMemo(() => {
     if (!requestedProject) return "";
     const exists = summaries.some((row) => normalizeProjectPath(row.projectPath) === requestedProject);
@@ -451,6 +461,7 @@ export default function RecommendationsPage() {
 
   function selectRecommendation(id: string) {
     setSelectedId(id);
+    setShowDismissed(false);
     const updated = new URLSearchParams(params);
     updated.set("id", id);
     updated.delete("project");
@@ -687,21 +698,118 @@ export default function RecommendationsPage() {
     }
   }
 
+  const currentSummary = summaries.find((item) => item.id === selectedId);
+  const switcherQuery = projectQuery.trim().toLowerCase();
+  const sortedSummaries = [...summaries]
+    .filter((item) => !switcherQuery || `${item.projectName} ${item.projectPath}`.toLowerCase().includes(switcherQuery))
+    .sort((a, b) => {
+      const aRunning = runner.taskFor(a.projectPath)?.status === "running";
+      const bRunning = runner.taskFor(b.projectPath)?.status === "running";
+      if (aRunning !== bRunning) return aRunning ? -1 : 1;
+      return (b.updateTime || "").localeCompare(a.updateTime || "");
+    });
+  const analyzedRoots = new Set(summaries.map((item) => normalizeProjectPath(item.projectPath)));
+  const allUnanalyzedWorkspaces = projectWorkspaces.filter((item) => !analyzedRoots.has(workspaceProjectRoot(item.path)));
+  const unanalyzedCount = allUnanalyzedWorkspaces.length;
+  const unanalyzedWorkspaces = allUnanalyzedWorkspaces.filter(
+    (item) => !switcherQuery || `${item.name} ${item.path}`.toLowerCase().includes(switcherQuery),
+  );
+
   const projectPicker = summaries.length > 0 ? (
-    <label className="recommendation-picker">
-      <span className="sr-only">选择项目</span>
-      <select value={selectedId} onChange={(event) => selectRecommendation(event.target.value)}>
-        {summaries.map((item) => {
-          const total = (item.pendingLocalCount ?? 0) + (item.pendingDiscoveryCount ?? 0) + (item.pendingCustomCount ?? 0);
-          const disambiguate = duplicateNames.has(item.projectName) ? ` · ${compactProjectPath(item.projectPath)}` : "";
-          return (
-            <option key={item.id} value={item.id}>
-              {item.projectName}{disambiguate}（{total} 项待处理）
-            </option>
-          );
-        })}
-      </select>
-    </label>
+    <Popover
+      className="filter-popover project-switcher"
+      label="切换项目"
+      closeOnSelect
+      onOpenChange={(open) => { if (!open) setProjectQuery(""); }}
+      summary={(
+        <>
+          <span className="project-switcher-name">{currentSummary?.projectName || "选择项目"}</span>
+          {currentProjectRunning ? (
+            <span className="project-switcher-count"><Loading>分析中</Loading></span>
+          ) : currentSummary && (
+            <span className="project-switcher-count">
+              {pendingTotal(currentSummary) > 0 ? `${pendingTotal(currentSummary)} 项待处理` : "已处理"}
+            </span>
+          )}
+          {summaries.length > 1 && <span className="project-switcher-total">共 {summaries.length} 个项目</span>}
+        </>
+      )}
+    >
+      <div className="popover-panel project-switcher-panel">
+        {summaries.length + unanalyzedCount > 5 && (
+          <div className="project-switcher-search">
+            <SearchInput label="搜索项目" placeholder="搜索项目名称或路径…" value={projectQuery} onChange={setProjectQuery} />
+          </div>
+        )}
+        <div className="project-switcher-list">
+          <div className="project-switcher-group" role="group" aria-label="已分析项目">
+            {(summaries.length > 1 || unanalyzedWorkspaces.length > 0) && (
+              <span className="project-switcher-heading">已分析项目（{summaries.length}）</span>
+            )}
+            {sortedSummaries.map((item) => {
+              const running = runner.taskFor(item.projectPath)?.status === "running";
+              const active = item.id === selectedId;
+              const pending = pendingTotal(item);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className="project-switcher-option"
+                  aria-current={active || undefined}
+                  onClick={() => selectRecommendation(item.id)}
+                >
+                  <span className="project-switcher-option-main">
+                    <strong>{item.projectName}</strong>
+                    <code title={item.projectPath}>{compactProjectPath(item.projectPath)}</code>
+                  </span>
+                  <span className="project-switcher-option-meta">
+                    {running ? <Loading>分析中</Loading> : pending > 0 ? <span className="badge is-accent">{pending} 项</span> : <span className="badge is-ok">已处理</span>}
+                    {item.updateTime && <span>{formatRelativeTime(item.updateTime)}</span>}
+                  </span>
+                </button>
+              );
+            })}
+            {sortedSummaries.length === 0 && unanalyzedWorkspaces.length === 0 && <p className="hint project-switcher-empty">没有匹配的项目</p>}
+          </div>
+          {unanalyzedWorkspaces.length > 0 && (
+            <div className="project-switcher-group" role="group" aria-label="尚未分析的项目工作区">
+              <span className="project-switcher-heading">尚未分析的项目工作区</span>
+              {unanalyzedWorkspaces.map((item) => {
+                const wsRoot = workspaceProjectRoot(item.path);
+                const running = runner.taskFor(wsRoot)?.status === "running";
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="project-switcher-option"
+                    disabled={running}
+                    onClick={() => {
+                      if (running) return;
+                      setPromptPath(wsRoot);
+                      setPromptDialogOpen(true);
+                    }}
+                  >
+                    <span className="project-switcher-option-main">
+                      <strong>{item.name}</strong>
+                      <code>{compactProjectPath(wsRoot)}</code>
+                    </span>
+                    <span className="project-switcher-option-meta">
+                      {running ? <Loading>分析中</Loading> : <span className="project-switcher-action">分析</span>}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+        <div className="project-switcher-footer">
+          <button type="button" className="project-switcher-footer-btn" onClick={openNewPromptDialog}>
+            <FolderPlus size={14} strokeWidth={1.7} aria-hidden="true" />
+            分析新项目…
+          </button>
+        </div>
+      </div>
+    </Popover>
   ) : null;
 
   const pageHeader = (
