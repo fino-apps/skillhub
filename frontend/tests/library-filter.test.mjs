@@ -8,10 +8,12 @@ const source = ts.transpileModule(
   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
 ).outputText;
 const {
+  CURATED_CATEGORIES,
   CURATED_TAG_GROUPS,
   applyTagSuggestion,
   buildLibraryFilter,
   matchTagSuggestions,
+  mergeCategorySuggestions,
   readFilterSelection,
   setFilterSelection,
   toggleTagText,
@@ -72,6 +74,13 @@ test("CURATED_TAG_GROUPS defines categorized tags with non-empty unique entries"
     assert.ok(group.category.length > 0);
     assert.ok(group.tags.length > 0);
   }
+});
+
+test("mergeCategorySuggestions preserves curated order and appends unique custom categories", () => {
+  const merged = mergeCategorySuggestions(["前端与UI", "自定义分类", "", " 前端与UI "]);
+  assert.equal(merged[0], CURATED_CATEGORIES[0]);
+  assert.equal(merged.at(-1), "自定义分类");
+  assert.equal(merged.filter((c) => c === "前端与UI").length, 1);
 });
 
 test("trailingTagQuery extracts the active tag token after the last separator", () => {

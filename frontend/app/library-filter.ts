@@ -108,6 +108,20 @@ export const CURATED_TAG_GROUPS: readonly CuratedTagGroup[] = [
   },
 ];
 
+export const CURATED_CATEGORIES: readonly string[] = CURATED_TAG_GROUPS.map((group) => group.category);
+
+export function mergeCategorySuggestions(existingCategories: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const name of [...CURATED_CATEGORIES, ...existingCategories]) {
+    const clean = name.trim();
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    result.push(clean);
+  }
+  return result;
+}
+
 export function toggleTagText(raw: string, tag: string): string {
   const seen = new Set<string>();
   const current: string[] = [];

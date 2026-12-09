@@ -1,12 +1,59 @@
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { batchUpdateSkillMetadata, updateSkill } from "@/generated/api-client";
 import { isWebURL, message, sourceLabel, tagsFrom, type Skill } from "./library-api";
-import { applyTagSuggestion, CURATED_TAG_GROUPS, matchTagSuggestions, trailingTagQuery } from "./library-filter";
+import { applyTagSuggestion, CURATED_TAG_GROUPS, matchTagSuggestions, mergeCategorySuggestions, trailingTagQuery } from "./library-filter";
 import { Loading } from "./loading";
 import { Failure } from "./skill-ui";
 
 const ALL_TAB = "全部";
 const OTHER_TAB = "其他已有";
+
+function CategorySuggestions({
+  categories,
+  value,
+  disabled,
+  onSelect,
+}: {
+  categories: string[];
+  value: string;
+  disabled?: boolean;
+  onSelect: (category: string) => void;
+}) {
+  const allCategories = useMemo(() => mergeCategorySuggestions(categories), [categories]);
+  const allCategorySet = useMemo(() => new Set(allCategories), [allCategories]);
+  const trimmed = value.trim();
+  const isFiltering = Boolean(trimmed && !allCategorySet.has(trimmed));
+  const visible = useMemo(
+    () => (isFiltering ? matchTagSuggestions(trimmed, allCategories, allCategories.length) : allCategories),
+    [isFiltering, trimmed, allCategories],
+  );
+
+  return (
+    <div className="tag-picker-panel">
+      {isFiltering && (
+        <span className="tag-picker-label">
+          {visible.length > 0 ? `匹配「${trimmed}」· 点击填入` : `将作为新分类「${trimmed}」保存`}
+        </span>
+      )}
+      {visible.length > 0 && (
+        <div className="tag-picker" role="group" aria-label="推荐与已有分类">
+          {visible.map((name) => (
+            <button
+              key={name}
+              type="button"
+              className="tag-picker-pill"
+              disabled={disabled}
+              aria-pressed={trimmed === name}
+              onClick={() => onSelect(trimmed === name ? "" : name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 function TagSuggestions({
   tags,
@@ -155,7 +202,6 @@ export default function SkillMetadata({
   const [error, setError] = useState("");
   const [categoryText, setCategoryText] = useState(() => skill.category ?? "");
   const [tagsText, setTagsText] = useState(() => skill.tags?.join(", ") ?? "");
-  const categoriesId = useId();
 
   useEffect(() => {
     onBusyChange?.(busy);
@@ -191,8 +237,8 @@ export default function SkillMetadata({
           <input name="upstreamName" defaultValue={skill.upstreamName} placeholder={sourceLabel({ ...skill, upstreamName: "" })} maxLength={120} />
         </label>
         <label>来源链接<input name="upstreamUrl" defaultValue={skill.upstreamUrl} type="url" maxLength={2048} /></label>
-        <label>分类<input name="category" value={categoryText} onChange={(event) => setCategoryText(event.target.value)} maxLength={128} list={categoriesId} /></label>
-        <datalist id={categoriesId}>{categories.map((name) => <option key={name} value={name} />)}</datalist>
+        <label>分类<input name="category" value={categoryText} onChange={(event) => setCategoryText(event.target.value)} placeholder="选择下方分类，或输入新分类" maxLength={128} /></label>
+        <CategorySuggestions categories={categories} value={categoryText} disabled={busy} onSelect={setCategoryText} />
         <label>标签<input name="tags" value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder="输入关键词匹配，或按下方分类点选标签（逗号分隔）" /></label>
         <TagSuggestions
           tags={existingTags}
@@ -240,7 +286,6 @@ export function BatchMetadata({
   const [categoryName, setCategoryName] = useState("");
   const [addText, setAddText] = useState("");
   const [removeText, setRemoveText] = useState("");
-  const categoriesId = useId();
   const removeSuggestionsId = useId();
   const addErrorId = useId();
   const removeErrorId = useId();
@@ -295,12 +340,14 @@ export function BatchMetadata({
           </select>
         </label>
         {categoryMode === "set" && (
-          <label>
-            分类名称
-            <input value={categoryName} onChange={(event) => setCategoryName(event.target.value)} list={categoriesId} maxLength={128} required />
-          </label>
+          <>
+            <label>
+              分类名称
+              <input value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder="选择下方分类，或输入新分类" maxLength={128} required />
+            </label>
+            <CategorySuggestions categories={categories} value={categoryName} disabled={busy} onSelect={setCategoryName} />
+          </>
         )}
-        <datalist id={categoriesId}>{categories.map((name) => <option key={name} value={name} />)}</datalist>
         <label>
           添加标签
           <input value={addText} onChange={(event) => setAddText(event.target.value)} placeholder="输入关键词匹配，或按下方分类点选标签（逗号分隔）" aria-invalid={!!addError} aria-describedby={addError ? addErrorId : undefined} />
