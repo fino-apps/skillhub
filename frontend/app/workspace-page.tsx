@@ -6,7 +6,7 @@ import { getSkillhubMcp, listProjectRecommendations, listUserWorkspaces, manageW
 import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
 import { Loading } from "./loading";
 import { buildRecommendationPrompt, normalizeProjectPath, workspaceProjectRoot } from "./recommendation-prompt";
-import { CopyButton, Dialog, Failure, OperationFeedback, OverlayStack, SearchInput, useConfirm } from "./skill-ui";
+import { CopyButton, Dialog, Failure, Menu, OperationFeedback, OverlayStack, SearchInput, useConfirm } from "./skill-ui";
 import { formatAgentLabel, useRecommendationRunner } from "./use-recommendation-runner";
 import { ProjectIcon, projectIconColors, projectIcons } from "./workspace-icons";
 import WorkspaceImport from "./workspace-import";
@@ -517,20 +517,11 @@ export default function WorkspacePage() {
                   <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
                   {taskRunning
                     ? <Loading>AI 分析中…</Loading>
-                    : projectRecommendation
-                      ? projectRecommendation.pendingCount > 0
-                        ? `AI 推荐 (${projectRecommendation.pendingCount})`
-                        : "查看 AI 推荐"
+                    : projectRecommendation && projectRecommendation.pendingCount > 0
+                      ? `AI 推荐 (${projectRecommendation.pendingCount})`
                       : "AI 推荐"}
                 </button>
               )}
-              <button type="button" className="secondary" disabled={!selectedPath} onClick={() => setTrashOpen(true)}>回收站</button>
-              {!builtIn && (
-                <button className="secondary" type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>
-                  {selected.path ? "编辑" : "设置目录"}
-                </button>
-              )}
-              {!builtIn && <button className="secondary danger-text" type="button" onClick={() => void remove()}>移除</button>}
               <button
                 className="secondary workspace-scan-button"
                 type="button"
@@ -539,6 +530,21 @@ export default function WorkspacePage() {
               >
                 {busy || (defaultWorkspace && userLoading) ? <Loading>扫描中…</Loading> : defaultWorkspace || result ? "重新扫描" : "扫描"}
               </button>
+              <Menu label="更多">
+                <button type="button" disabled={!selectedPath} onClick={() => setTrashOpen(true)}>回收站</button>
+                {selected.scope === "project" && selectedProjectRoot && projectRecommendation && runner.canAutoRun && (
+                  <button type="button" disabled={taskRunning} onClick={() => void runAutoRecommend()}>重新 AI 分析</button>
+                )}
+                {selected.scope === "project" && selectedProjectRoot && (
+                  <button type="button" onClick={() => setPromptOpen(true)}>手动推荐指令</button>
+                )}
+                {!builtIn && (
+                  <button type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>
+                    {selected.path ? "编辑工作区" : "设置目录"}
+                  </button>
+                )}
+                {!builtIn && <button className="danger-text" type="button" onClick={() => void remove()}>移除工作区</button>}
+              </Menu>
             </div>
           </div>
 
@@ -564,32 +570,7 @@ export default function WorkspacePage() {
                 {runner.canAutoRun && (
                   <button type="button" className="secondary" onClick={() => void runAutoRecommend()}>重试</button>
                 )}
-                <button type="button" className="text-button" onClick={() => setPromptOpen(true)}>手动复制指令</button>
-              </div>
-            </div>
-          )}
-          {selected.scope === "project" && !taskRunning && projectRecommendation && projectRecommendation.pendingCount > 0 && (
-            <div className="recommendation-banner" role="status">
-              <div className="recommendation-banner-info">
-                <span>
-                  收到{projectRecommendation.sourceClient ? `来自 ${projectRecommendation.sourceClient} 的 ` : " "}
-                  {projectRecommendation.pendingCount} 条 AI 技能推荐
-                  {(() => {
-                    const parts: string[] = [];
-                    if (projectRecommendation.pendingLocalCount > 0) parts.push(`本地 ${projectRecommendation.pendingLocalCount}`);
-                    if (projectRecommendation.pendingDiscoveryCount > 0) parts.push(`发现 ${projectRecommendation.pendingDiscoveryCount}`);
-                    if (projectRecommendation.pendingCustomCount > 0) parts.push(`定制 ${projectRecommendation.pendingCustomCount}`);
-                    return parts.length > 0 ? `（${parts.join(" · ")}）` : "";
-                  })()}
-                </span>
-              </div>
-              <div className="action-row">
-                {runner.canAutoRun ? (
-                  <button type="button" className="secondary" onClick={() => void runAutoRecommend()}>重新分析</button>
-                ) : (
-                  <CopyButton value={buildRecommendationPrompt(selectedProjectRoot)} label="复制指令重跑" />
-                )}
-                <Link className="recommendation-banner-link" to={`/discover/recommendations?id=${encodeURIComponent(projectRecommendation.id)}`}>查看推荐方案</Link>
+                <button type="button" className="text-button" onClick={() => setPromptOpen(true)}>手动指令</button>
               </div>
             </div>
           )}
@@ -597,24 +578,19 @@ export default function WorkspacePage() {
             <div className="recommendation-banner">
               <span>
                 {runner.canAutoRun
-                  ? `当前项目尚无技能，可直接点击使用 ${formatAgentLabel(runner.selectedAgent, runner.availableAgents)} 自动分析并推荐技能。`
-                  : mcpSupported && !mcpRunning
-                    ? "当前项目尚无技能。启用本机 SkillHub MCP 后，可让 AI Agent 分析项目并推荐技能。"
-                    : "当前项目尚无技能，可复制指令让已接入 SkillHub MCP 的 AI 为本项目推荐技能。"}
+                  ? `当前项目尚无技能，可使用 ${formatAgentLabel(runner.selectedAgent, runner.availableAgents)} 一键分析并推荐技能。`
+                  : "当前项目尚无技能，可复制指令让已接入 SkillHub MCP 的 AI 为本项目推荐技能。"}
               </span>
               <div className="action-row">
                 {runner.canAutoRun ? (
-                  <>
-                    <button type="button" onClick={() => void runAutoRecommend()}>
-                      <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
-                      一键 AI 推荐
-                    </button>
-                    <button type="button" className="text-button" onClick={() => setPromptOpen(true)}>手动指令</button>
-                  </>
+                  <button type="button" onClick={() => void runAutoRecommend()}>
+                    <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
+                    一键 AI 推荐
+                  </button>
                 ) : (
                   <>
-                    {mcpSupported && !mcpRunning && <Link to="/mcp">前往 MCP 服务启用</Link>}
-                    <CopyButton value={buildRecommendationPrompt(selectedProjectRoot)} label="复制 AI 推荐指令" />
+                    {mcpSupported && !mcpRunning && <Link to="/mcp">启用 MCP</Link>}
+                    <CopyButton value={buildRecommendationPrompt(selectedProjectRoot)} label="复制指令" />
                   </>
                 )}
               </div>

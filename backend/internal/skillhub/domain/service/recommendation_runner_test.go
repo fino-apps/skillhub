@@ -16,6 +16,7 @@ func TestRecommendationRunnerLifecycle(t *testing.T) {
 
 	var submitted atomic.Bool
 	var capturedArgs []string
+	var capturedStdin string
 	var capturedConfig string
 
 	runner := NewRecommendationRunner(RecommendationRunnerDeps{
@@ -41,11 +42,12 @@ func TestRecommendationRunnerLifecycle(t *testing.T) {
 			}
 			return "", os.ErrNotExist
 		},
-		Exec: func(_ context.Context, dir, _ string, args, _ []string) (string, error) {
+		Exec: func(_ context.Context, dir, _ string, args, _ []string, stdin string) (string, error) {
 			if dir != projectDir {
 				t.Errorf("expected dir %q, got %q", projectDir, dir)
 			}
 			capturedArgs = append([]string(nil), args...)
+			capturedStdin = stdin
 			for i := 0; i < len(args)-1; i++ {
 				if args[i] == "--mcp-config" {
 					data, err := os.ReadFile(args[i+1])
@@ -87,8 +89,8 @@ func TestRecommendationRunnerLifecycle(t *testing.T) {
 			if !strings.Contains(capturedConfig, "Bearer test-token") || !strings.Contains(capturedConfig, "http://127.0.0.1:31201/mcp") {
 				t.Fatalf("expected injected mcp config, got %q", capturedConfig)
 			}
-			if len(capturedArgs) == 0 {
-				t.Fatalf("expected cli args")
+			if len(capturedArgs) == 0 || !strings.Contains(capturedStdin, projectDir) {
+				t.Fatalf("expected cli args and stdin prompt, args=%v stdin=%q", capturedArgs, capturedStdin)
 			}
 			return
 		}
@@ -114,7 +116,7 @@ func TestRecommendationRunnerCancel(t *testing.T) {
 			}
 			return "", os.ErrNotExist
 		},
-		Exec: func(ctx context.Context, _ string, _ string, _, _ []string) (string, error) {
+		Exec: func(ctx context.Context, _ string, _ string, _, _ []string, _ string) (string, error) {
 			close(started)
 			<-ctx.Done()
 			return "", ctx.Err()
@@ -147,7 +149,7 @@ func TestRecommendationRunnerCancel(t *testing.T) {
 
 func TestBuildCodexAgentInvocationUsesEnvToken(t *testing.T) {
 	projectDir := filepath.Join("/tmp", "my-brew")
-	args, extraEnv, cleanup, err := buildAgentInvocation("codex", projectDir, RecommendationEndpoint{
+	args, extraEnv, stdin, cleanup, err := buildAgentInvocation("codex", projectDir, RecommendationEndpoint{
 		URL:   "http://127.0.0.1:31201/mcp",
 		Token: "secret-tok",
 	}, "analyze")
@@ -173,6 +175,9 @@ func TestBuildCodexAgentInvocationUsesEnvToken(t *testing.T) {
 	}
 	if len(extraEnv) != 1 || extraEnv[0] != "SKILLHUB_MCP_TOKEN=secret-tok" {
 		t.Fatalf("expected token in extraEnv, got %+v", extraEnv)
+	}
+	if stdin != "analyze" {
+		t.Fatalf("expected prompt via stdin, got %q", stdin)
 	}
 }
 

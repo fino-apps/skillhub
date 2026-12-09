@@ -654,38 +654,31 @@ export default function RecommendationsPage() {
   const activeSkillsSubdir = useMemo(() => projectSkillsSubdir(matchedWorkspace?.path), [matchedWorkspace?.path]);
 
   const pageHeader = (
-    <>
-      <div className="page-toolbar">
-        <h1 className="page-heading">项目推荐</h1>
-        <div className="action-row">
-          <button type="button" onClick={openNewPromptDialog}>
-            <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
-            新项目推荐
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={loadingList || loadingDetail}
-            onClick={() => {
-              void loadList(false);
-              if (selectedId) void loadDetail(selectedId, false);
-              if (detail?.projectPath) {
-                const extra = matchedWorkspace?.path ? [matchedWorkspace.path, ...extraScanDirs] : extraScanDirs;
-                void scanTargetInstalled(detail.projectPath, extra);
-              }
-            }}
-          >
-            <RefreshCw size={15} strokeWidth={1.7} aria-hidden="true" />
-            刷新
-          </button>
-        </div>
+    <div className="page-toolbar recommendation-page-header">
+      <h1 className="page-heading">项目推荐</h1>
+      <div className="action-row">
+        <button type="button" onClick={openNewPromptDialog}>
+          <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
+          新项目推荐
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          disabled={loadingList || loadingDetail}
+          onClick={() => {
+            void loadList(false);
+            if (selectedId) void loadDetail(selectedId, false);
+            if (detail?.projectPath) {
+              const extra = matchedWorkspace?.path ? [matchedWorkspace.path, ...extraScanDirs] : extraScanDirs;
+              void scanTargetInstalled(detail.projectPath, extra);
+            }
+          }}
+        >
+          <RefreshCw size={15} strokeWidth={1.7} aria-hidden="true" />
+          刷新
+        </button>
       </div>
-      <p className="rec-page-lead">
-        {runner.canAutoRun
-          ? `自动调用本机 ${formatAgentLabel(runner.selectedAgent, runner.availableAgents)} 结合 SkillHub MCP 分析项目并生成推荐方案，审阅后一键装配。`
-          : "由外部 AI Agent 通过 SkillHub MCP 分析项目并提交推荐草稿，在此审阅并一键装配到项目工作区。"}
-      </p>
-    </>
+    </div>
   );
 
   if (loadingList) {
@@ -875,19 +868,7 @@ export default function RecommendationsPage() {
                 )}
               </div>
             </div>
-            {runner.canAutoRun ? (
-              <details className="rec-manual-details">
-                <summary>改用外部 Agent 手动复制指令</summary>
-                <div className="form-stack">
-                  <pre className="code-block">{promptText}</pre>
-                  <div className="action-row">
-                    <CopyButton value={promptText} label="复制推荐指令" />
-                  </div>
-                </div>
-              </details>
-            ) : (
-              <pre className="code-block">{promptText}</pre>
-            )}
+            {!runner.canAutoRun && <pre className="code-block">{promptText}</pre>}
           </div>
         </section>
       ) : (
@@ -1017,10 +998,7 @@ export default function RecommendationsPage() {
               {showLocal && (
                 <section className="section-panel" aria-labelledby="rec-local-heading">
                   <div className="recommendation-section-head">
-                    <div>
-                      <h2 id="rec-local-heading">本地技能库 · 可直接装配</h2>
-                      <p className="rec-muted">未安装项优先显示，可单项安装或勾选后批量安装到项目目录。</p>
-                    </div>
+                    <h2 id="rec-local-heading">本地技能</h2>
                     {selectableUninstalledIds.length > 0 && (
                       <button type="button" className="text-button" onClick={toggleSelectAllUninstalled}>
                         {allUninstalledSelected ? "取消全选" : `全选未安装 (${selectableUninstalledIds.length})`}
@@ -1111,10 +1089,7 @@ export default function RecommendationsPage() {
               {showDiscovery && (
                 <section className="section-panel" aria-labelledby="rec-discovery-heading">
                   <div className="recommendation-section-head">
-                    <div>
-                      <h2 id="rec-discovery-heading">发现推荐 · 建议收录</h2>
-                      <p className="rec-muted">来自 skills.sh 的真实公开技能，收录到本地库后可直接安装到当前项目。</p>
-                    </div>
+                    <h2 id="rec-discovery-heading">发现推荐</h2>
                   </div>
 
                   {visibleDiscoverySkills.length === 0 ? (
@@ -1210,10 +1185,7 @@ export default function RecommendationsPage() {
               {showCustom && (
                 <section className="section-panel" aria-labelledby="rec-custom-heading">
                   <div className="recommendation-section-head">
-                    <div>
-                      <h2 id="rec-custom-heading">专属定制 · 建议新建</h2>
-                      <p className="rec-muted">针对本项目独有约定的定制技能蓝图，复制指令发给 Agent 即可生成 SKILL.md。</p>
-                    </div>
+                    <h2 id="rec-custom-heading">专属定制</h2>
                   </div>
 
                   {visibleCustomProposals.length === 0 ? (
@@ -1349,19 +1321,7 @@ export default function RecommendationsPage() {
                   : "复制到已接入 SkillHub MCP 的 AI Agent 会话中，分析完成后切回此页即可自动刷新。"}
               </span>
             </div>
-            {runner.canAutoRun ? (
-              <details className="rec-manual-details">
-                <summary>改用外部 Agent 手动复制指令</summary>
-                <div className="form-stack">
-                  <pre className="code-block">{promptText}</pre>
-                  <div className="action-row">
-                    <CopyButton value={promptText} label="复制推荐指令" />
-                  </div>
-                </div>
-              </details>
-            ) : (
-              <pre className="code-block">{promptText}</pre>
-            )}
+            {!runner.canAutoRun && <pre className="code-block">{promptText}</pre>}
             <div className="dialog-actions">
               <button type="button" className="secondary" onClick={() => setPromptDialogOpen(false)}>关闭</button>
               {runner.canAutoRun ? (

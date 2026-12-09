@@ -2968,11 +2968,8 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 /* Project recommendations */
 
-.rec-page-lead {
-  margin: 6px 0 14px;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
+.recommendation-page-header {
+  margin-bottom: 14px;
 }
 
 .rec-muted {
@@ -3245,22 +3242,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 .recommendation-prompt-controls input {
   flex: 1;
   min-width: 220px;
-}
-
-.rec-manual-details {
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
-}
-
-.rec-manual-details > summary {
-  cursor: pointer;
-  color: var(--muted);
-  font-size: 12px;
-  user-select: none;
-}
-
-.rec-manual-details[open] > summary {
-  margin-bottom: 8px;
 }
 
 @container app-content (max-width: 648px) {

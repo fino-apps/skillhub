@@ -51,7 +51,7 @@ type RecommendationRunnerDeps struct {
 	EndpointProvider func() (RecommendationEndpoint, error)
 	Lookup           func(ctx context.Context, projectPath string) (ProjectRecommendationRecord, error)
 	LookPath         func(name string) (string, error)
-	Exec             func(ctx context.Context, dir, name string, args, extraEnv []string) (string, error)
+	Exec             func(ctx context.Context, dir, name string, args, extraEnv []string, stdin string) (string, error)
 	Timeout          time.Duration
 }
 
@@ -84,7 +84,7 @@ type RecommendationRunner struct {
 	endpointProvider func() (RecommendationEndpoint, error)
 	lookup           func(ctx context.Context, projectPath string) (ProjectRecommendationRecord, error)
 	lookPath         func(name string) (string, error)
-	execCmd          func(ctx context.Context, dir, name string, args, extraEnv []string) (string, error)
+	execCmd          func(ctx context.Context, dir, name string, args, extraEnv []string, stdin string) (string, error)
 	timeout          time.Duration
 
 	baseCtx    context.Context
@@ -296,7 +296,7 @@ func (r *RecommendationRunner) execute(
 	}
 
 	prompt := BuildRecommendationPrompt(entry.task.ProjectPath)
-	args, extraEnv, cleanup, err := buildAgentInvocation(agent.ID, entry.task.ProjectPath, endpoint, prompt)
+	args, extraEnv, stdin, cleanup, err := buildAgentInvocation(agent.ID, entry.task.ProjectPath, endpoint, prompt)
 	if cleanup != nil {
 		defer cleanup()
 	}
@@ -305,7 +305,7 @@ func (r *RecommendationRunner) execute(
 		return
 	}
 
-	output, runErr := r.execCmd(ctx, entry.task.ProjectPath, agent.BinaryPath, args, extraEnv)
+	output, runErr := r.execCmd(ctx, entry.task.ProjectPath, agent.BinaryPath, args, extraEnv, stdin)
 	if errors.Is(ctx.Err(), context.Canceled) {
 		r.finish(entry, RecommendationTaskCancelled, "", "已取消分析")
 		return
@@ -352,12 +352,12 @@ func (r *RecommendationRunner) finish(entry *runningRecommendation, status, reco
 	entry.task.FinishedAt = time.Now().UTC()
 }
 
-func buildAgentInvocation(agentID, projectPath string, endpoint RecommendationEndpoint, prompt string) ([]string, []string, func(), error) {
+func buildAgentInvocation(agentID, projectPath string, endpoint RecommendationEndpoint, prompt string) ([]string, []string, string, func(), error) {
 	switch agentID {
 	case "claude":
 		tmpDir, err := os.MkdirTemp("", "skillhub-mcp-*")
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, "", nil, err
 		}
 		cleanup := func() {
 			_ = os.RemoveAll(tmpDir)
@@ -377,13 +377,13 @@ func buildAgentInvocation(agentID, projectPath string, endpoint RecommendationEn
 		data, err := json.Marshal(cfg)
 		if err != nil {
 			cleanup()
-			return nil, nil, nil, err
+			return nil, nil, "", nil, err
 		}
 
 		cfgPath := filepath.Join(tmpDir, "mcp.json")
 		if err := os.WriteFile(cfgPath, data, 0600); err != nil {
 			cleanup()
-			return nil, nil, nil, err
+			return nil, nil, "", nil, err
 		}
 
 		allowedTools := strings.Join([]string{
@@ -403,8 +403,7 @@ func buildAgentInvocation(agentID, projectPath string, endpoint RecommendationEn
 			"--strict-mcp-config",
 			"--mcp-config", cfgPath,
 			"--allowed-tools", allowedTools,
-			prompt,
-		}, nil, cleanup, nil
+		}, nil, prompt, cleanup, nil
 
 	case "codex":
 		const tokenEnvName = "SKILLHUB_MCP_TOKEN"
@@ -416,25 +415,28 @@ func buildAgentInvocation(agentID, projectPath string, endpoint RecommendationEn
 			"-C", projectPath,
 			"-c", "mcp_servers.skillhub.url=" + strconv.Quote(endpoint.URL),
 			"-c", "mcp_servers.skillhub.bearer_token_env_var=" + strconv.Quote(tokenEnvName),
-			prompt,
+			"-",
 		}, []string{
 			tokenEnvName + "=" + endpoint.Token,
-		}, nil, nil
+		}, prompt, nil, nil
 
 	case "gemini":
 		return []string{
 			"-p", prompt,
-		}, nil, nil, nil
+		}, nil, "", nil, nil
 
 	default:
-		return nil, nil, nil, fmt.Errorf("%w: unsupported agent %q", ErrInvalid, agentID)
+		return nil, nil, "", nil, fmt.Errorf("%w: unsupported agent %q", ErrInvalid, agentID)
 	}
 }
 
-func runAgentCommand(ctx context.Context, dir, name string, args, extraEnv []string) (string, error) {
+func runAgentCommand(ctx context.Context, dir, name string, args, extraEnv []string, stdin string) (string, error) {
 	cmd := exec.CommandContext(ctx, name, args...) // #nosec G204 -- name is resolved from the fixed allowlist of local CLI binaries.
 	cmd.Dir = dir
 	cmd.Env = buildChildEnv(os.Environ(), filepath.Dir(name), extraEnv)
+	if stdin != "" {
+		cmd.Stdin = strings.NewReader(stdin)
+	}
 
 	var buf limitedBuffer
 	cmd.Stdout = &buf
