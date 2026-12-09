@@ -1,24 +1,59 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { batchUpdateSkillMetadata, updateSkill } from "@/generated/api-client";
 import { isWebURL, message, sourceLabel, tagsFrom, type Skill } from "./library-api";
+import { toggleTagText } from "./library-filter";
 import { Loading } from "./loading";
 import { Failure } from "./skill-ui";
+
+function TagSuggestions({
+  tags,
+  selected,
+  disabled,
+  onToggle,
+}: {
+  tags: string[];
+  selected: string[];
+  disabled?: boolean;
+  onToggle: (tag: string) => void;
+}) {
+  if (!tags.length) return null;
+  const active = new Set(selected);
+  return (
+    <div className="tag-picker" role="group" aria-label="已有标签">
+      {tags.map((tag) => (
+        <button
+          key={tag}
+          type="button"
+          className="tag-picker-pill"
+          disabled={disabled}
+          aria-pressed={active.has(tag)}
+          onClick={() => onToggle(tag)}
+        >
+          {tag}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default function SkillMetadata({
   skill,
   categories,
+  existingTags = [],
   onSaved,
   onCancel,
   onBusyChange,
 }: {
   skill: Skill;
   categories: string[];
+  existingTags?: string[];
   onSaved: () => void;
   onCancel?: () => void;
   onBusyChange?: (busy: boolean) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [tagsText, setTagsText] = useState(() => skill.tags?.join(", ") ?? "");
   const categoriesId = useId();
 
   useEffect(() => {
@@ -57,7 +92,8 @@ export default function SkillMetadata({
         <label>来源链接<input name="upstreamUrl" defaultValue={skill.upstreamUrl} type="url" maxLength={2048} /></label>
         <label>分类<input name="category" defaultValue={skill.category} maxLength={128} list={categoriesId} /></label>
         <datalist id={categoriesId}>{categories.map((name) => <option key={name} value={name} />)}</datalist>
-        <label>标签<input name="tags" defaultValue={skill.tags?.join(", ")} placeholder="用逗号分隔" /></label>
+        <label>标签<input name="tags" value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder="用逗号分隔，或点选下方已有标签" /></label>
+        <TagSuggestions tags={existingTags} selected={tagsFrom(tagsText)} disabled={busy} onToggle={(tag) => setTagsText((current) => toggleTagText(current, tag))} />
         <label>备注<textarea name="notes" defaultValue={skill.notes} rows={3} maxLength={4096} /></label>
       </fieldset>
       <Failure error={error} />
@@ -78,12 +114,14 @@ function tagLimitError(tags: string[]) {
 export function BatchMetadata({
   skills,
   categories,
+  existingTags: libraryTags = [],
   onSaved,
   onCancel,
   onBusyChange,
 }: {
   skills: Skill[];
   categories: string[];
+  existingTags?: string[];
   onSaved: () => void;
   onCancel?: () => void;
   onBusyChange?: (busy: boolean) => void;
@@ -157,8 +195,9 @@ export function BatchMetadata({
         <datalist id={categoriesId}>{categories.map((name) => <option key={name} value={name} />)}</datalist>
         <label>
           添加标签
-          <input value={addText} onChange={(event) => setAddText(event.target.value)} placeholder="用逗号分隔" aria-invalid={!!addError} aria-describedby={addError ? addErrorId : undefined} />
+          <input value={addText} onChange={(event) => setAddText(event.target.value)} placeholder="用逗号分隔，或点选下方已有标签" aria-invalid={!!addError} aria-describedby={addError ? addErrorId : undefined} />
         </label>
+        <TagSuggestions tags={libraryTags} selected={addTags} disabled={busy} onToggle={(tag) => setAddText((current) => toggleTagText(current, tag))} />
         {addError && <p id={addErrorId} className="error-text" role="alert">{addError}</p>}
         <label>
           移除标签

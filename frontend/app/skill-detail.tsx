@@ -41,6 +41,7 @@ function Detail({ skillId }: { skillId: string }) {
   const [skill, setSkill] = useState<Skill | null>(null);
   const [versions, setVersions] = useState<SkillVersion[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
+  const [availableTags, setAvailableTags] = useState<string[]>([]);
   const [refresh, setRefresh] = useState(0);
   const [error, setError] = useState("");
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -81,7 +82,11 @@ function Detail({ skillId }: { skillId: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    void listFacets<Facets>({}, { signal: controller.signal }).then((result) => setCategories(result.categories ?? []), () => {});
+    void listFacets<Facets>({}, { signal: controller.signal }).then((result) => {
+      if (controller.signal.aborted) return;
+      setCategories(result.categories ?? []);
+      setAvailableTags(result.tags ?? []);
+    }, () => {});
     return () => controller.abort();
   }, [refresh, libraryRevision]);
 
@@ -238,8 +243,22 @@ function Detail({ skillId }: { skillId: string }) {
             </dd>
           </>
         )}
-        {skill.category && <><dt>分类</dt><dd>{skill.category}</dd></>}
-        {skill.tags && skill.tags.length > 0 && <><dt>标签</dt><dd className="skill-tag-list">{skill.tags.map((tag) => <span key={tag}>{tag}</span>)}</dd></>}
+        {skill.category && (
+          <>
+            <dt>分类</dt>
+            <dd><Link to={`/?${new URLSearchParams({ category: `c:${skill.category}` })}`}>{skill.category}</Link></dd>
+          </>
+        )}
+        {skill.tags && skill.tags.length > 0 && (
+          <>
+            <dt>标签</dt>
+            <dd className="skill-tag-list">
+              {skill.tags.map((tag) => (
+                <Link key={tag} to={`/?${new URLSearchParams({ tag: `t:${tag}` })}`}>{tag}</Link>
+              ))}
+            </dd>
+          </>
+        )}
         {skill.notes && <><dt>备注</dt><dd className="skill-fact-notes">{skill.notes}</dd></>}
       </dl>
     </section>
@@ -425,7 +444,7 @@ function Detail({ skillId }: { skillId: string }) {
 
           {panel?.kind === "metadata" && (
             <Dialog title="编辑整理信息" compact disableClose={panelBusy} onClose={closePanel}>
-              <SkillMetadata skill={skill} categories={categories} onBusyChange={setPanelBusy} onCancel={closePanel} onSaved={saved} />
+              <SkillMetadata skill={skill} categories={categories} existingTags={availableTags} onBusyChange={setPanelBusy} onCancel={closePanel} onSaved={saved} />
             </Dialog>
           )}
           {panel?.kind === "merge" && (

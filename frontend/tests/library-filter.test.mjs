@@ -7,7 +7,7 @@ const source = ts.transpileModule(
   await readFile(new URL("../app/library-filter.ts", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } },
 ).outputText;
-const { buildLibraryFilter, readFilterSelection, setFilterSelection } = await import(
+const { buildLibraryFilter, readFilterSelection, setFilterSelection, toggleTagText } = await import(
   `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
 );
 
@@ -48,4 +48,11 @@ test("buildLibraryFilter strips category/tag prefixes and detects explicit empty
 
   const emptyParams = new URLSearchParams("tag=");
   assert.equal(buildLibraryFilter(emptyParams).emptySelection, true);
+});
+
+test("toggleTagText adds, removes, and deduplicates comma-separated tags", () => {
+  assert.equal(toggleTagText("", "Fino"), "Fino");
+  assert.equal(toggleTagText("Fino，macOS", "React"), "Fino, macOS, React");
+  assert.equal(toggleTagText("Fino, macOS, Fino", "macOS"), "Fino");
+  assert.equal(toggleTagText("Fino", "Fino"), "");
 });

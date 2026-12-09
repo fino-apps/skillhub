@@ -1,5 +1,5 @@
 import { FolderPlus, SlidersHorizontal } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { listUserWorkspaces, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
@@ -8,7 +8,7 @@ import { Loading } from "./loading";
 import { Dialog, Failure, OperationFeedback, OverlayStack, SearchInput, useConfirm } from "./skill-ui";
 import { ProjectIcon, projectIconColors, projectIcons } from "./workspace-icons";
 import WorkspaceImport from "./workspace-import";
-import { WorkspaceAdd, WorkspaceSkillActions, WorkspaceTrash } from "./workspace-manage";
+import { WorkspaceAdd, WorkspaceBatchUpdate, WorkspaceSkillActions, WorkspaceTrash, type WorkspaceLinkStatus } from "./workspace-manage";
 import { findUserPreset, userPresets } from "./workspace-presets";
 import { defaults, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
 
@@ -521,12 +521,47 @@ function SkillList({
   const project = workspace.scope === "project" ? { name: workspace.name, path: workspace.path } : undefined;
   const [selected, setSelected] = useState<string[]>([]);
   const [collecting, setCollecting] = useState<string[] | null>(null);
+  const [updating, setUpdating] = useState<string[] | null>(null);
   const [queryText, setQueryText] = useState("");
-  const matches = skills.filter((skill) => `${skill.name} ${skill.description || ""}`.toLowerCase().includes(queryText.trim().toLowerCase()));
+  const [statusFilter, setStatusFilter] = useState<"all" | "changed" | "unlinked">("all");
+  const [statuses, setStatuses] = useState<Record<string, WorkspaceLinkStatus | null>>({});
+
+  const reportStatus = useCallback((path: string, status: WorkspaceLinkStatus | null) => {
+    setStatuses((previous) => (previous[path] === status ? previous : { ...previous, [path]: status }));
+  }, []);
+
+  const changedCount = skills.filter((skill) => {
+    const status = statuses[skill.path || "."];
+    return !skill.problem && status?.linked && status.state && status.state !== "equal";
+  }).length;
+  const unlinkedCount = skills.filter((skill) => {
+    const status = statuses[skill.path || "."];
+    return !skill.problem && status && !status.linked;
+  }).length;
+
+  const matches = skills.filter((skill) => {
+    const path = skill.path || ".";
+    if (queryText.trim() && !`${skill.name} ${skill.description || ""}`.toLowerCase().includes(queryText.trim().toLowerCase())) return false;
+    if (statusFilter === "changed") {
+      const status = statuses[path];
+      return !skill.problem && Boolean(status?.linked && status.state && status.state !== "equal");
+    }
+    if (statusFilter === "unlinked") {
+      const status = statuses[path];
+      return !skill.problem && Boolean(status && !status.linked);
+    }
+    return true;
+  });
+
+  const updatableSelected = selected.filter((path) => {
+    const status = statuses[path];
+    return Boolean(status?.linked && status.skillId && status.targetVersionId && status.workspaceDigest && status.state && status.state !== "equal");
+  });
   const eligible = matches.filter((skill) => !skill.problem).map((skill) => skill.path || ".");
   const hiddenCount = selected.filter((path) => !matches.some((skill) => (skill.path || ".") === path)).length;
   const allVisibleSelected = eligible.length > 0 && eligible.every((path) => selected.includes(path));
   const visibleSelected = eligible.filter((path) => selected.includes(path)).length;
+  const hasFilters = Boolean(queryText.trim() || statusFilter !== "all");
 
   const selectVisible = (checked: boolean) => setSelected((previous) =>
     checked ? [...previous, ...eligible.filter((path) => !previous.includes(path)).slice(0, 100 - previous.length)]
@@ -556,10 +591,22 @@ function SkillList({
     <>
       <div className="filter-bar workspace-filter-bar">
         {skills.length > 0 && (
-          <SearchInput label="搜索工作区 Skill" placeholder="搜索名称或用途…" value={queryText} onChange={setQueryText} shortcut />
+          <>
+            <SearchInput label="搜索工作区 Skill" placeholder="搜索名称或用途…" value={queryText} onChange={setQueryText} shortcut />
+            <label className="filter-facet workspace-status-filter" data-active={statusFilter !== "all" || undefined}>
+              <span className="filter-facet-text" aria-hidden="true">
+                {statusFilter === "changed" ? `有差异（${changedCount}）` : statusFilter === "unlinked" ? `未收录（${unlinkedCount}）` : "全部状态"}
+              </span>
+              <select aria-label="按同步状态筛选" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as "all" | "changed" | "unlinked")}>
+                <option value="all">全部状态</option>
+                <option value="changed">有差异（{changedCount}）</option>
+                <option value="unlinked">未收录（{unlinkedCount}）</option>
+              </select>
+            </label>
+          </>
         )}
-        <span className="result-count" role="status">{queryText.trim() ? "匹配" : "共"} {matches.length} 项</span>
-        {queryText && <button type="button" className="text-button" onClick={() => setQueryText("")}>清除搜索</button>}
+        <span className="result-count" role="status">{hasFilters ? "匹配" : "共"} {matches.length} 项</span>
+        {hasFilters && <button type="button" className="text-button" onClick={() => { setQueryText(""); setStatusFilter("all"); }}>清除筛选</button>}
         {matches.length > 0 && <label className="workspace-mobile-select-all">{selectAll} 选择当前结果</label>}
         {scannedAt && <span className="workspace-scan-time">扫描于 {scannedAt.toLocaleString("zh-CN")}</span>}
       </div>
@@ -572,6 +619,11 @@ function SkillList({
               <span role="status">
                 已选 {selected.length} 项{selected.length === 100 && "（已达上限）"}{hiddenCount > 0 && `，其中 ${hiddenCount} 项不在当前结果`}
               </span>
+              {updatableSelected.length > 0 && (
+                <button type="button" onClick={() => setUpdating(updatableSelected)}>
+                  更新到默认版本（{updatableSelected.length}）
+                </button>
+              )}
               <button type="button" className="secondary" onClick={() => setCollecting(selected.map((path) => localCandidate(root, path)))}>
                 保存所选到技能库
               </button>
@@ -584,7 +636,7 @@ function SkillList({
       {!skills.length ? (
         <div className="empty-state"><strong>暂无 Skill</strong><p>添加或新建 Skill 时会按需创建目标目录。</p></div>
       ) : !matches.length ? (
-        <div className="empty-state"><strong>没有匹配的 Skill</strong><p>请调整搜索条件或清除搜索。</p></div>
+        <div className="empty-state"><strong>没有匹配的 Skill</strong><p>请调整搜索条件或清除筛选。</p></div>
       ) : (
         <table className="data-table workspace-skill-table" aria-label="技能列表">
           <thead>
@@ -610,7 +662,7 @@ function SkillList({
                 );
               }
               return (
-                <WorkspaceSkillActions key={path} root={root} path={path} name={skill.name} workspaceId={workspaceId} revision={revision} onRemoved={onRemoved} onCollect={() => setCollecting([localCandidate(root, path)])}>
+                <WorkspaceSkillActions key={path} root={root} path={path} name={skill.name} workspaceId={workspaceId} revision={revision} onRemoved={onRemoved} onStatus={reportStatus} onCollect={() => setCollecting([localCandidate(root, path)])}>
                   {(update, actions) => (
                     <tr className="data-entry" data-selected={selected.includes(path) || undefined}>
                       <td>
@@ -648,6 +700,30 @@ function SkillList({
             })}
           </tbody>
         </table>
+      )}
+
+      {updating && (
+        <WorkspaceBatchUpdate
+          items={updating.flatMap((path) => {
+            const skill = skills.find((item) => (item.path || ".") === path);
+            const status = statuses[path];
+            if (!skill || !status?.linked || !status.skillId || !status.targetVersionId || !status.workspaceDigest) return [];
+            return [{
+              path,
+              name: skill.name,
+              directory: localCandidate(root, path),
+              skillId: status.skillId,
+              versionId: status.targetVersionId,
+              expectedDigest: status.workspaceDigest,
+              state: status.state,
+            }];
+          })}
+          onClose={() => setUpdating(null)}
+          onComplete={(updatedPaths) => {
+            setSelected((previous) => previous.filter((path) => !updatedPaths.includes(path)));
+            onChanged();
+          }}
+        />
       )}
 
       {collecting && (

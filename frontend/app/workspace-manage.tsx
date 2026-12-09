@@ -1,13 +1,21 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { getWorkspaceLink, listWorkspaceTrash, manageWorkspaceSkill } from "@/generated/api-client";
+import { applyWorkspaceVersion, getWorkspaceLink, listWorkspaceTrash, manageWorkspaceSkill } from "@/generated/api-client";
 import { GitHubUpdateBadge, useGitHubUpdates, type GitHubUpdate } from "./github-update";
 import { fetchAllSkills, localCandidate, message, type Skill } from "./library-api";
 import { Loading } from "./loading";
 import { CopyButton, Dialog, Failure, Menu, OperationFeedback, SearchInput, SegmentedControl } from "./skill-ui";
 
-type Status = { linked?: boolean; skillId?: string; state?: string; workspaceDigest?: string };
-const statusLabels: Record<string, string> = { workspace_changed: "有修改", target_changed: "有修改", both_changed: "有修改", no_base: "待比较", unavailable: "状态不可用" };
+export type WorkspaceLinkStatus = {
+  linked?: boolean;
+  skillId?: string;
+  skillName?: string;
+  targetVersionId?: string;
+  state?: string;
+  workspaceDigest?: string;
+};
+
+const statusLabels: Record<string, string> = { workspace_changed: "工作区有改动", target_changed: "与默认版本不同", both_changed: "两边均有改动", no_base: "待比较", unavailable: "状态不可用" };
 
 export function WorkspaceSkillActions({
   root,
@@ -17,6 +25,7 @@ export function WorkspaceSkillActions({
   revision,
   onCollect,
   onRemoved,
+  onStatus,
   children,
 }: {
   root: string;
@@ -26,9 +35,10 @@ export function WorkspaceSkillActions({
   revision: number;
   onCollect: () => void;
   onRemoved: (recovery: string, name: string) => void;
+  onStatus?: (path: string, status: WorkspaceLinkStatus | null) => void;
   children: (update: GitHubUpdate | undefined, actions: ReactNode) => ReactNode;
 }) {
-  const [status, setStatus] = useState<Status | null>(null);
+  const [status, setStatus] = useState<WorkspaceLinkStatus | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -39,11 +49,17 @@ export function WorkspaceSkillActions({
     const controller = new AbortController();
     setStatus(null);
     setError("");
-    getWorkspaceLink<Status>({ directory: localCandidate(root, path) }, { signal: controller.signal })
-      .then(setStatus)
+    onStatus?.(path, null);
+    getWorkspaceLink<WorkspaceLinkStatus>({ directory: localCandidate(root, path) }, { signal: controller.signal })
+      .then((next) => {
+        if (!controller.signal.aborted) {
+          setStatus(next);
+          onStatus?.(path, next);
+        }
+      })
       .catch((err) => { if (!controller.signal.aborted) setError(message(err)); });
     return () => controller.abort();
-  }, [root, path, revision]);
+  }, [root, path, revision, onStatus]);
 
   async function remove() {
     if (!status?.workspaceDigest) return;
@@ -98,6 +114,107 @@ export function WorkspaceSkillActions({
       )}
     </>
   ));
+}
+
+type BatchUpdateItem = {
+  path: string;
+  name: string;
+  directory: string;
+  skillId: string;
+  versionId: string;
+  expectedDigest: string;
+  state?: string;
+};
+
+export function WorkspaceBatchUpdate({
+  items,
+  onClose,
+  onComplete,
+}: {
+  items: BatchUpdateItem[];
+  onClose: () => void;
+  onComplete: (updatedPaths: string[]) => void;
+}) {
+  const [running, setRunning] = useState(false);
+  const [doneCount, setDoneCount] = useState(0);
+  const [results, setResults] = useState<{ path: string; name: string; ok: boolean; error?: string }[] | null>(null);
+  const hasLocalEdits = items.some((item) => item.state === "workspace_changed" || item.state === "both_changed");
+
+  async function applyAll() {
+    if (running) return;
+    setRunning(true);
+    setDoneCount(0);
+    const outcome: { path: string; name: string; ok: boolean; error?: string }[] = [];
+    for (const item of items) {
+      try {
+        await applyWorkspaceVersion({
+          directory: item.directory,
+          skillId: item.skillId,
+          versionId: item.versionId,
+          expectedDigest: item.expectedDigest,
+        });
+        outcome.push({ path: item.path, name: item.name, ok: true });
+      } catch (err) {
+        outcome.push({ path: item.path, name: item.name, ok: false, error: message(err) });
+      }
+      setDoneCount((count) => count + 1);
+    }
+    setResults(outcome);
+    setRunning(false);
+    const updated = outcome.filter((entry) => entry.ok).map((entry) => entry.path);
+    if (updated.length) onComplete(updated);
+  }
+
+  const succeeded = results?.filter((entry) => entry.ok) ?? [];
+  const failed = results?.filter((entry) => !entry.ok) ?? [];
+
+  return (
+    <Dialog title={`批量更新 ${items.length} 项 Skill`} compact disableClose={running} onClose={onClose}>
+      <div className="form-stack">
+        {!results ? (
+          <>
+            <p className="hint">
+              将所选工作区目录更新为对应技能库的默认版本。覆盖前的原内容会自动备份到后端快照目录的 <code>workspace-recovery</code> 中。
+            </p>
+            {hasLocalEdits && (
+              <p className="compare-notice" role="alert">
+                部分条目包含工作区本地改动，更新后会以技能库默认版本覆盖；如需保留本地改动，请先单独「查看差异」并保存到技能库。
+              </p>
+            )}
+            <ul className="candidate-list">
+              {items.map((item) => (
+                <li key={item.path}>
+                  <strong>{item.name}</strong>
+                  <small>{item.path} · {statusLabels[item.state || ""] || "待更新"}</small>
+                </li>
+              ))}
+            </ul>
+            {running && <p role="status"><Loading>正在更新 {doneCount} / {items.length}…</Loading></p>}
+            <div className="dialog-actions">
+              <button type="button" className="secondary" disabled={running} onClick={onClose}>取消</button>
+              <button type="button" disabled={running} onClick={() => void applyAll()}>
+                {running ? <Loading>更新中…</Loading> : `更新 ${items.length} 项到默认版本`}
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p role="status">已更新 {succeeded.length} 项{failed.length > 0 ? `，失败 ${failed.length} 项` : ""}。</p>
+            {failed.length > 0 && (
+              <div className="import-feedback">
+                <ul>
+                  {failed.map((entry) => <li key={entry.path}><strong>{entry.name}</strong>：{entry.error}</li>)}
+                </ul>
+              </div>
+            )}
+            <div className="dialog-actions">
+              <button type="button" onClick={onClose}>完成</button>
+            </div>
+          </>
+        )}
+      </div>
+    </Dialog>
+  );
 }
 
 type TrashItem = { path: string; name: string; originalPath: string; deletedAt: string; state: "ready" | "purging" | "missing"; snapshotPath?: string };

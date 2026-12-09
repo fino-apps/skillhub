@@ -27,3 +27,16 @@ export function buildLibraryFilter(params: URLSearchParams) {
   };
   return { emptySelection, filter };
 }
+
+export function toggleTagText(raw: string, tag: string): string {
+  const seen = new Set<string>();
+  const current: string[] = [];
+  for (const part of raw.split(/[,，\n]/)) {
+    const clean = part.trim();
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    current.push(clean);
+  }
+  const next = seen.has(tag) ? current.filter((item) => item !== tag) : [...current, tag];
+  return next.join(", ");
+}

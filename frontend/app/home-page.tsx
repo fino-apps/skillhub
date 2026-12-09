@@ -527,6 +527,7 @@ export default function HomePage() {
           <BatchMetadata
             skills={panel.skills}
             categories={facets.categories ?? []}
+            existingTags={facets.tags ?? []}
             onBusyChange={setPanelBusy}
             onCancel={closePanel}
             onSaved={() => {
