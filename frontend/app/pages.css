@@ -2984,31 +2984,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   gap: 6px;
 }
 
-.rec-chip {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  padding: 2px 8px;
-  border-radius: 999px;
-  border: 1px solid var(--line);
-  background: var(--surface-muted);
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-
-.rec-chip.is-high,
-.rec-chip.is-client {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.rec-chip.is-ok {
-  border-color: var(--ok);
-  color: var(--ok);
-}
-
 .rec-project-chip {
   height: 28px;
   padding: 0 10px;
@@ -3021,40 +2996,39 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   background: var(--surface-muted);
 }
 
-.recommendation-banner {
+/* Transient status lives in the bottom overlay so it never pushes content down. */
+.recommendation-toast {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  padding: 10px 14px;
-  margin-bottom: 12px;
+  justify-content: center;
+  gap: 4px 12px;
+  max-width: 100%;
+  padding: 8px 12px 8px 16px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--surface-muted);
+  background: var(--surface);
+  box-shadow: var(--shadow-overlay);
+  color: var(--text);
   font-size: 13px;
+  line-height: 1.5;
 }
 
-.recommendation-banner-info {
-  flex: 1 1 240px;
-  min-width: 0;
+.recommendation-toast.is-error {
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
-.recommendation-banner a {
-  color: var(--accent);
-  font-weight: 500;
-  white-space: nowrap;
+.recommendation-toast code {
+  color: var(--text);
 }
 
-.recommendation-banner-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 0 6px;
+.recommendation-toast button {
+  min-height: 28px;
 }
 
 .recommendation-toolbar {
-  margin-bottom: 12px;
+  margin-bottom: 4px;
 }
 
 .recommendation-picker select {
@@ -3062,153 +3036,80 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   max-width: 100%;
 }
 
-.recommendation-sections {
-  display: grid;
-  gap: 12px;
-}
-
-.recommendation-tabs-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-
-.recommendation-header-card {
+.recommendation-overview {
   display: grid;
   gap: 6px;
-}
-
-.recommendation-stats-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 2px;
-}
-
-.recommendation-meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 12px;
-}
-
-.recommendation-title-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.recommendation-title-group h2 {
-  margin: 0;
-  font-size: 16px;
+  margin-top: 8px;
 }
 
 .recommendation-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
   margin: 0;
-  font-size: 12px;
   color: var(--muted);
-  word-break: break-all;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .recommendation-summary {
   margin: 0;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
-.recommendation-section-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-bottom: 10px;
+.recommendation-filter-bar {
+  margin-top: 12px;
+  padding-block: 0;
 }
 
-.recommendation-section-head h2 {
-  margin: 0 0 2px;
-  font-size: 14px;
-}
-
-.recommendation-list {
-  display: grid;
-  gap: 8px;
+.recommendation-filter-bar .page-tabs {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  border-bottom: 0;
+  overflow-x: auto;
 }
 
-.recommendation-item {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
+.recommendation-dismissed-toggle {
+  margin-inline-start: auto;
+  white-space: nowrap;
 }
 
-.recommendation-item.is-installed {
-  background: var(--surface-recessed);
-}
+.recommendation-table thead th:first-child { width: 42px; }
+.recommendation-table thead th:nth-child(3) { width: 22%; }
+.recommendation-table thead th:last-child { width: 144px; }
 
-.recommendation-item.is-dismissed {
+.recommendation-table .data-entry.is-dismissed td {
   opacity: 0.6;
-  background: var(--surface-recessed);
 }
 
-.recommendation-check {
-  padding-top: 2px;
-  flex: none;
+.recommendation-table .row-controls {
+  justify-content: space-between;
 }
 
-.recommendation-item-body {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 4px;
-}
-
-.recommendation-item-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-}
-
-.recommendation-purpose {
-  margin: 0;
-  font-size: 13px;
-}
-
-.recommendation-reason {
-  margin: 0;
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.5;
+.recommendation-state {
+  margin-inline-start: 8px;
+  vertical-align: 1px;
 }
 
 .recommendation-rules {
-  margin: 4px 0 0;
-  padding-left: 18px;
-  font-size: 12px;
-  color: var(--text);
-  display: grid;
-  gap: 2px;
+  margin-top: 4px;
+  font-size: 13px;
 }
 
-.recommendation-item-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  flex: none;
+.recommendation-rules summary {
+  width: max-content;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.recommendation-rules ul {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--text);
 }
 
 .recommendation-empty {
@@ -3242,15 +3143,4 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 .recommendation-prompt-controls input {
   flex: 1;
   min-width: 220px;
-}
-
-@container app-content (max-width: 648px) {
-  .recommendation-item {
-    flex-direction: column;
-  }
-
-  .recommendation-item-actions {
-    width: 100%;
-    justify-content: flex-end;
-  }
 }
