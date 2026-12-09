@@ -41,6 +41,16 @@ func scanUserWorkspaces(home string, sharedOnly bool) []UserWorkspace {
 			Path: filepath.Join(home, ".claude", "skills"),
 		},
 		{
+			ID:   "user-gemini",
+			Name: "Gemini CLI",
+			Path: filepath.Join(home, ".gemini", "skills"),
+		},
+		{
+			ID:   "user-antigravity",
+			Name: "Antigravity",
+			Path: filepath.Join(home, ".gemini", "antigravity", "skills"),
+		},
+		{
 			ID:   "user-cursor",
 			Name: "Cursor",
 			Path: filepath.Join(home, ".cursor", "skills"),
