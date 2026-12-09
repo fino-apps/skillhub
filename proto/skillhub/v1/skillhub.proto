@@ -11,6 +11,22 @@ import "google/api/httpbody.proto";
 option go_package = "github.com/fino-apps/skillhub/go/skillhub/v1;skillhub";
 
 service SkillhubService {
+  rpc ListProjectRecommendations(ListProjectRecommendationsRequest) returns (ListProjectRecommendationsResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/project-recommendations"};
+  }
+
+  rpc GetProjectRecommendation(GetProjectRecommendationRequest) returns (GetProjectRecommendationResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/project-recommendations:detail"};
+  }
+
+  rpc DismissProjectRecommendationItem(DismissProjectRecommendationItemRequest) returns (fino.core.Null) {
+    option (google.api.http) = {post: "/skillhub/v1/project-recommendations/{recommendation_id}:dismiss-item" body: "*"};
+  }
+
+  rpc DeleteProjectRecommendation(DeleteProjectRecommendationRequest) returns (fino.core.Null) {
+    option (google.api.http) = {delete: "/skillhub/v1/project-recommendations/{recommendation_id}"};
+  }
+
   rpc GetMcpAccess(GetMcpAccessRequest) returns (McpAccessResponse) {
     option (google.api.http) = {get: "/skillhub/v1/mcp-access"};
   }
@@ -1067,3 +1083,76 @@ message DeleteMcpSyncBackupRequest { string server_id = 1; string client = 2; st
 message GetMcpAccessRequest {}
 message SetMcpAccessRequest { optional bool metadata_write_enabled = 1; }
 message McpAccessResponse { bool metadata_write_enabled = 1; }
+
+message ListProjectRecommendationsRequest {}
+message ProjectRecommendationSummaryView {
+  string id = 1;
+  string project_path = 2;
+  string project_name = 3;
+  string source_client = 4;
+  repeated string project_tags = 5;
+  string summary = 6;
+  int32 pending_local_count = 7;
+  int32 pending_discovery_count = 8;
+  int32 pending_custom_count = 9;
+  string create_time = 10;
+  string update_time = 11;
+}
+message ListProjectRecommendationsResponse {
+  repeated ProjectRecommendationSummaryView recommendations = 1;
+}
+
+message GetProjectRecommendationRequest {
+  string recommendation_id = 1;
+  string project_path = 2;
+}
+message LocalSkillRecommendationView {
+  string skill_id = 1;
+  string priority = 2;
+  string reason = 3;
+  bool dismissed = 4;
+  bool missing = 5;
+  SkillView skill = 6;
+}
+message DiscoverySkillRecommendationView {
+  string provider = 1;
+  string external_id = 2;
+  string name = 3;
+  string source = 4;
+  string reason = 5;
+  bool dismissed = 6;
+}
+message CustomSkillProposalView {
+  string suggested_name = 1;
+  string purpose = 2;
+  repeated string key_rules = 3;
+  string reason = 4;
+  bool dismissed = 5;
+}
+message ProjectRecommendationView {
+  string id = 1;
+  string project_path = 2;
+  string project_name = 3;
+  string source_client = 4;
+  repeated string project_tags = 5;
+  string summary = 6;
+  repeated LocalSkillRecommendationView local_skills = 7;
+  repeated DiscoverySkillRecommendationView discovery_skills = 8;
+  repeated CustomSkillProposalView custom_proposals = 9;
+  string create_time = 10;
+  string update_time = 11;
+}
+message GetProjectRecommendationResponse {
+  ProjectRecommendationView recommendation = 1;
+}
+
+message DismissProjectRecommendationItemRequest {
+  string recommendation_id = 1;
+  string kind = 2;
+  string item_key = 3;
+  bool dismissed = 4;
+}
+
+message DeleteProjectRecommendationRequest {
+  string recommendation_id = 1;
+}

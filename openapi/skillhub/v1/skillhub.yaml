@@ -511,6 +511,65 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.SaveMcpServerResponse'
+  /skillhub/v1/project-recommendations:
+    get:
+      operationId: ListProjectRecommendations
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ListProjectRecommendationsResponse'
+  /skillhub/v1/project-recommendations/{recommendation_id}:
+    delete:
+      operationId: DeleteProjectRecommendation
+      parameters:
+        - name: recommendation_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+  /skillhub/v1/project-recommendations/{recommendation_id}:dismiss-item:
+    post:
+      operationId: DismissProjectRecommendationItem
+      parameters:
+        - name: recommendation_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.DismissProjectRecommendationItemRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+  /skillhub/v1/project-recommendations:detail:
+    get:
+      operationId: GetProjectRecommendation
+      parameters:
+        - name: recommendationId
+          in: query
+          schema:
+            type: string
+        - name: projectPath
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetProjectRecommendationResponse'
   /skillhub/v1/projects:scan:
     post:
       operationId: ScanProject
@@ -1486,6 +1545,22 @@ components:
       properties:
         version:
           $ref: '#/components/schemas/skillhub.v1.VersionView'
+    skillhub.v1.CustomSkillProposalView:
+      title: skillhub.v1.CustomSkillProposalView
+      type: object
+      properties:
+        dismissed:
+          type: boolean
+        keyRules:
+          type: array
+          items:
+            type: string
+        purpose:
+          type: string
+        reason:
+          type: string
+        suggestedName:
+          type: string
     skillhub.v1.DeleteMcpServerRequest:
       title: skillhub.v1.DeleteMcpServerRequest
       type: object
@@ -1501,6 +1576,12 @@ components:
         operationId:
           type: string
         serverId:
+          type: string
+    skillhub.v1.DeleteProjectRecommendationRequest:
+      title: skillhub.v1.DeleteProjectRecommendationRequest
+      type: object
+      properties:
+        recommendationId:
           type: string
     skillhub.v1.DeleteSkillRequest:
       title: skillhub.v1.DeleteSkillRequest
@@ -1546,6 +1627,34 @@ components:
         name:
           type: string
         source:
+          type: string
+    skillhub.v1.DiscoverySkillRecommendationView:
+      title: skillhub.v1.DiscoverySkillRecommendationView
+      type: object
+      properties:
+        dismissed:
+          type: boolean
+        externalId:
+          type: string
+        name:
+          type: string
+        provider:
+          type: string
+        reason:
+          type: string
+        source:
+          type: string
+    skillhub.v1.DismissProjectRecommendationItemRequest:
+      title: skillhub.v1.DismissProjectRecommendationItemRequest
+      type: object
+      properties:
+        dismissed:
+          type: boolean
+        itemKey:
+          type: string
+        kind:
+          type: string
+        recommendationId:
           type: string
     skillhub.v1.DownloadZipRequest:
       title: skillhub.v1.DownloadZipRequest
@@ -1709,6 +1818,20 @@ components:
     skillhub.v1.GetMcpAccessRequest:
       title: skillhub.v1.GetMcpAccessRequest
       type: object
+    skillhub.v1.GetProjectRecommendationRequest:
+      title: skillhub.v1.GetProjectRecommendationRequest
+      type: object
+      properties:
+        projectPath:
+          type: string
+        recommendationId:
+          type: string
+    skillhub.v1.GetProjectRecommendationResponse:
+      title: skillhub.v1.GetProjectRecommendationResponse
+      type: object
+      properties:
+        recommendation:
+          $ref: '#/components/schemas/skillhub.v1.ProjectRecommendationView'
     skillhub.v1.GetSkillRequest:
       title: skillhub.v1.GetSkillRequest
       type: object
@@ -2085,6 +2208,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.McpSyncHistoryView'
+    skillhub.v1.ListProjectRecommendationsRequest:
+      title: skillhub.v1.ListProjectRecommendationsRequest
+      type: object
+    skillhub.v1.ListProjectRecommendationsResponse:
+      title: skillhub.v1.ListProjectRecommendationsResponse
+      type: object
+      properties:
+        recommendations:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.ProjectRecommendationSummaryView'
     skillhub.v1.ListSkillsRequest:
       title: skillhub.v1.ListSkillsRequest
       type: object
@@ -2185,6 +2319,22 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.WorkspaceTrashItem'
+    skillhub.v1.LocalSkillRecommendationView:
+      title: skillhub.v1.LocalSkillRecommendationView
+      type: object
+      properties:
+        dismissed:
+          type: boolean
+        missing:
+          type: boolean
+        priority:
+          type: string
+        reason:
+          type: string
+        skill:
+          $ref: '#/components/schemas/skillhub.v1.SkillView'
+        skillId:
+          type: string
     skillhub.v1.ManageWorkspaceSkillRequest:
       title: skillhub.v1.ManageWorkspaceSkillRequest
       type: object
@@ -2515,6 +2665,71 @@ components:
         name:
           type: string
         revision:
+          type: string
+    skillhub.v1.ProjectRecommendationSummaryView:
+      title: skillhub.v1.ProjectRecommendationSummaryView
+      type: object
+      properties:
+        createTime:
+          type: string
+        id:
+          type: string
+        pendingCustomCount:
+          type: integer
+          format: int32
+        pendingDiscoveryCount:
+          type: integer
+          format: int32
+        pendingLocalCount:
+          type: integer
+          format: int32
+        projectName:
+          type: string
+        projectPath:
+          type: string
+        projectTags:
+          type: array
+          items:
+            type: string
+        sourceClient:
+          type: string
+        summary:
+          type: string
+        updateTime:
+          type: string
+    skillhub.v1.ProjectRecommendationView:
+      title: skillhub.v1.ProjectRecommendationView
+      type: object
+      properties:
+        createTime:
+          type: string
+        customProposals:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.CustomSkillProposalView'
+        discoverySkills:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.DiscoverySkillRecommendationView'
+        id:
+          type: string
+        localSkills:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.LocalSkillRecommendationView'
+        projectName:
+          type: string
+        projectPath:
+          type: string
+        projectTags:
+          type: array
+          items:
+            type: string
+        sourceClient:
+          type: string
+        summary:
+          type: string
+        updateTime:
           type: string
     skillhub.v1.RepairVersionRequest:
       title: skillhub.v1.RepairVersionRequest

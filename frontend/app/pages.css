@@ -2965,3 +2965,233 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Project recommendations */
+
+.recommendation-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-muted);
+  font-size: 13px;
+}
+
+.recommendation-banner a {
+  color: var(--accent);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.recommendation-toolbar {
+  margin-bottom: 12px;
+}
+
+.recommendation-picker select {
+  min-width: 240px;
+}
+
+.recommendation-sections {
+  display: grid;
+  gap: 14px;
+}
+
+.recommendation-header-card {
+  display: grid;
+  gap: 8px;
+}
+
+.recommendation-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.recommendation-meta-row h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.recommendation-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.recommendation-path {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+.recommendation-summary {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.recommendation-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+
+.recommendation-section-head h2 {
+  margin: 0 0 2px;
+  font-size: 15px;
+}
+
+.recommendation-section-head p {
+  margin: 0;
+  font-size: 12px;
+}
+
+.recommendation-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recommendation-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.recommendation-item.is-dismissed {
+  opacity: 0.6;
+  background: var(--surface-recessed);
+}
+
+.recommendation-check {
+  padding-top: 2px;
+  flex: none;
+}
+
+.recommendation-item-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.recommendation-item-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.recommendation-priority {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.recommendation-priority.is-high {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tag-pill.is-ok {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.recommendation-purpose {
+  margin: 0;
+  font-size: 13px;
+}
+
+.recommendation-reason {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.recommendation-rules {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--text);
+  display: grid;
+  gap: 2px;
+}
+
+.recommendation-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.recommendation-empty {
+  display: grid;
+  gap: 14px;
+}
+
+.recommendation-empty-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.recommendation-empty-head h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.recommendation-empty-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.recommendation-prompt-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.recommendation-prompt-controls input {
+  flex: 1;
+  min-width: 220px;
+}
+
+@container detail-shell (max-width: 560px) {
+  .recommendation-item {
+    flex-direction: column;
+  }
+
+  .recommendation-item-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

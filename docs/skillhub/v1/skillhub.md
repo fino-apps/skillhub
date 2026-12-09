@@ -29,6 +29,105 @@
 
 HTTP 状态码与业务错误码分别表达传输状态和业务错误。
 
+## List Project Recommendations
+
+### 请求路径
+
+```http
+GET /skillhub/v1/project-recommendations
+```
+
+### 请求参数
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `recommendations` | `Array<skillhub.v1.ProjectRecommendationSummaryView>` |  | 否 |  |  |
+
+
+## Get Project Recommendation
+
+### 请求路径
+
+```http
+GET /skillhub/v1/project-recommendations:detail
+```
+
+### 请求参数
+
+#### Query 参数
+
+| 参数名 | 参数类型 | 格式类型 | 是否必须 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `recommendationId` | `string` |  | 否 |  |  |
+| `projectPath` | `string` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `recommendation` | `skillhub.v1.ProjectRecommendationView` |  | 否 |  |  |
+
+
+## Dismiss Project Recommendation Item
+
+### 请求路径
+
+```http
+POST /skillhub/v1/project-recommendations/{recommendation_id}:dismiss-item
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `recommendation_id` | `string` |  |  |
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `kind` | `string` |  | 否 |  |  |
+| `itemKey` | `string` |  | 否 |  |  |
+| `dismissed` | `boolean` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+对象为空
+
+
+## Delete Project Recommendation
+
+### 请求路径
+
+```http
+DELETE /skillhub/v1/project-recommendations/{recommendation_id}
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `recommendation_id` | `string` |  |  |
+
+### 返回值
+
+#### 返回对象
+
+对象为空
+
+
 ## Get Mcp Access
 
 ### 请求路径
@@ -1912,6 +2011,117 @@ POST /skillhub/v1/skills/{skill_id}:merge
 
 ## 数据模型
 
+### `skillhub.v1.ProjectRecommendationSummaryView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  |  |
+| `projectPath` | `string` |  | 否 |  |  |
+| `projectName` | `string` |  | 否 |  |  |
+| `sourceClient` | `string` |  | 否 |  |  |
+| `projectTags` | `Array<string>` |  | 否 |  |  |
+| `summary` | `string` |  | 否 |  |  |
+| `pendingLocalCount` | `integer` | `Int32` | 否 |  |  |
+| `pendingDiscoveryCount` | `integer` | `Int32` | 否 |  |  |
+| `pendingCustomCount` | `integer` | `Int32` | 否 |  |  |
+| `createTime` | `string` |  | 否 |  |  |
+| `updateTime` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.ProjectRecommendationView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  |  |
+| `projectPath` | `string` |  | 否 |  |  |
+| `projectName` | `string` |  | 否 |  |  |
+| `sourceClient` | `string` |  | 否 |  |  |
+| `projectTags` | `Array<string>` |  | 否 |  |  |
+| `summary` | `string` |  | 否 |  |  |
+| `localSkills` | `Array<skillhub.v1.LocalSkillRecommendationView>` |  | 否 |  |  |
+| `discoverySkills` | `Array<skillhub.v1.DiscoverySkillRecommendationView>` |  | 否 |  |  |
+| `customProposals` | `Array<skillhub.v1.CustomSkillProposalView>` |  | 否 |  |  |
+| `createTime` | `string` |  | 否 |  |  |
+| `updateTime` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.LocalSkillRecommendationView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `skillId` | `string` |  | 否 |  |  |
+| `priority` | `string` |  | 否 |  |  |
+| `reason` | `string` |  | 否 |  |  |
+| `dismissed` | `boolean` |  | 否 |  |  |
+| `missing` | `boolean` |  | 否 |  |  |
+| `skill` | `skillhub.v1.SkillView` |  | 否 |  |  |
+
+### `skillhub.v1.SkillView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  |  |
+| `name` | `string` |  | 否 |  |  |
+| `description` | `string` |  | 否 |  |  |
+| `category` | `string` |  | 否 |  |  |
+| `tags` | `Array<string>` |  | 否 |  |  |
+| `notes` | `string` |  | 否 |  |  |
+| `repositoryUrl` | `string` |  | 否 |  |  |
+| `repositoryPath` | `string` |  | 否 |  |  |
+| `localPath` | `string` |  | 否 |  |  |
+| `importKind` | `string` |  | 否 |  |  |
+| `purpose` | `string` |  | 否 |  |  |
+| `upstreamName` | `string` |  | 否 |  |  |
+| `upstreamUrl` | `string` |  | 否 |  |  |
+| `defaultVersion` | `skillhub.v1.VersionView` |  | 否 |  |  |
+| `contributionProjects` | `Array<skillhub.v1.ContributionProject>` |  | 否 |  |  |
+| `revision` | `string` |  | 否 |  |  |
+| `createTime` | `string` | `Timestamp` | 否 |  |  |
+| `updateTime` | `string` | `Timestamp` | 否 |  |  |
+
+### `skillhub.v1.VersionView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  |  |
+| `skillId` | `string` |  | 否 |  |  |
+| `name` | `string` |  | 否 |  |  |
+| `notes` | `string` |  | 否 |  |  |
+| `sourceRef` | `string` |  | 否 |  |  |
+| `commitSha` | `string` |  | 否 |  |  |
+| `contentDigest` | `string` |  | 否 |  |  |
+| `available` | `boolean` |  | 否 |  |  |
+| `upstreamCommit` | `string` |  | 否 |  |  |
+| `upstreamRepository` | `string` |  | 否 |  |  |
+| `upstreamPath` | `string` |  | 否 |  |  |
+| `createTime` | `string` | `Timestamp` | 否 |  |  |
+
+### `skillhub.v1.ContributionProject`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `name` | `string` |  | 否 |  | 最大长度为 128 |
+| `path` | `string` |  | 否 |  | 最大长度为 2048 |
+
+### `skillhub.v1.DiscoverySkillRecommendationView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `provider` | `string` |  | 否 |  |  |
+| `externalId` | `string` |  | 否 |  |  |
+| `name` | `string` |  | 否 |  |  |
+| `source` | `string` |  | 否 |  |  |
+| `reason` | `string` |  | 否 |  |  |
+| `dismissed` | `boolean` |  | 否 |  |  |
+
+### `skillhub.v1.CustomSkillProposalView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `suggestedName` | `string` |  | 否 |  |  |
+| `purpose` | `string` |  | 否 |  |  |
+| `keyRules` | `Array<string>` |  | 否 |  |  |
+| `reason` | `string` |  | 否 |  |  |
+| `dismissed` | `boolean` |  | 否 |  |  |
+
 ### `skillhub.v1.McpSyncHistoryView`
 
 | 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
@@ -2021,53 +2231,6 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `attemptedAt` | `integer` | `Int64` | 否 |  |  |
 | `checkError` | `string` |  | 否 |  |  |
 | `saveError` | `string` |  | 否 |  |  |
-
-### `skillhub.v1.SkillView`
-
-| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
-|---|---|---|---|---|---|
-| `id` | `string` |  | 否 |  |  |
-| `name` | `string` |  | 否 |  |  |
-| `description` | `string` |  | 否 |  |  |
-| `category` | `string` |  | 否 |  |  |
-| `tags` | `Array<string>` |  | 否 |  |  |
-| `notes` | `string` |  | 否 |  |  |
-| `repositoryUrl` | `string` |  | 否 |  |  |
-| `repositoryPath` | `string` |  | 否 |  |  |
-| `localPath` | `string` |  | 否 |  |  |
-| `importKind` | `string` |  | 否 |  |  |
-| `purpose` | `string` |  | 否 |  |  |
-| `upstreamName` | `string` |  | 否 |  |  |
-| `upstreamUrl` | `string` |  | 否 |  |  |
-| `defaultVersion` | `skillhub.v1.VersionView` |  | 否 |  |  |
-| `contributionProjects` | `Array<skillhub.v1.ContributionProject>` |  | 否 |  |  |
-| `revision` | `string` |  | 否 |  |  |
-| `createTime` | `string` | `Timestamp` | 否 |  |  |
-| `updateTime` | `string` | `Timestamp` | 否 |  |  |
-
-### `skillhub.v1.VersionView`
-
-| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
-|---|---|---|---|---|---|
-| `id` | `string` |  | 否 |  |  |
-| `skillId` | `string` |  | 否 |  |  |
-| `name` | `string` |  | 否 |  |  |
-| `notes` | `string` |  | 否 |  |  |
-| `sourceRef` | `string` |  | 否 |  |  |
-| `commitSha` | `string` |  | 否 |  |  |
-| `contentDigest` | `string` |  | 否 |  |  |
-| `available` | `boolean` |  | 否 |  |  |
-| `upstreamCommit` | `string` |  | 否 |  |  |
-| `upstreamRepository` | `string` |  | 否 |  |  |
-| `upstreamPath` | `string` |  | 否 |  |  |
-| `createTime` | `string` | `Timestamp` | 否 |  |  |
-
-### `skillhub.v1.ContributionProject`
-
-| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
-|---|---|---|---|---|---|
-| `name` | `string` |  | 否 |  | 最大长度为 128 |
-| `path` | `string` |  | 否 |  | 最大长度为 2048 |
 
 ### `skillhub.v1.SkillCandidate`
 

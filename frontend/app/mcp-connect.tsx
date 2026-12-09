@@ -1,5 +1,6 @@
 import { RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { getMcpAccess, getSkillhubMcp, setMcpAccess, setSkillhubMcp, testSkillhubMcp } from "@/generated/api-client";
 import { message } from "./library-api";
 import { Loading } from "./loading";
@@ -402,6 +403,9 @@ export default function McpConnect({
             <code>使用 SkillHub 搜索代码审查相关技能</code>
             <CopyButton value="使用 SkillHub 搜索代码审查相关技能" variant={configMatched && mcpConnection?.running ? "primary" : "secondary"} />
           </div>
+          <p className="mcp-step-note">
+            连接后也可让 {profile.label} 为当前项目推荐技能，并在 <Link to="/discover/recommendations">发现 → 项目推荐</Link> 中审阅和一键安装。
+          </p>
         </section>
       </div>
 

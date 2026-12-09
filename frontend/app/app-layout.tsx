@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, Compass, Folder, FolderKanban, LibraryBig, Plug, Plus, Settings, UserRound } from "lucide-react";
+import { BookOpen, ChevronRight, Compass, Folder, FolderKanban, LibraryBig, Plug, Plus, Settings, Sparkles, UserRound } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { listUserWorkspaces } from "@/generated/api-client";
@@ -75,6 +75,7 @@ export default function AppLayout() {
     const pageTitle = pathname === "/issues" ? "Issues"
       : pathname === "/console" ? "API Console"
       : pathname === "/mcp" ? "MCP 服务"
+      : pathname === "/discover/recommendations" ? "项目推荐"
       : pathname === "/discover" ? "发现"
       : pathname.startsWith("/workspace") ? "工作区" : "";
     document.title = formatDocumentTitle(pageTitle);
@@ -130,6 +131,14 @@ export default function AppLayout() {
                   </Link>
                 );
               })}
+              <Link
+                className="workspace-nav-item"
+                to="/discover/recommendations"
+                aria-current={pathname === "/discover/recommendations" ? "page" : undefined}
+              >
+                <Sparkles className="workspace-nav-item-icon" size={16} strokeWidth={1.7} aria-hidden="true" />
+                项目推荐
+              </Link>
             </div>
           </div>
           <div className="workspace-nav">

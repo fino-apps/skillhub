@@ -34,147 +34,223 @@ import (
 // single type that implements the Service interface. For example, you might
 // construct individual endpoints using transport/http.NewClient, combine them into an Endpoints, and return it to the caller as a Service.
 type Endpoints struct {
-	GetMcpAccessEndpoint             endpoint.Endpoint
-	SetMcpAccessEndpoint             endpoint.Endpoint
-	DeleteMcpSyncBackupEndpoint      endpoint.Endpoint
-	KeepMcpSyncConflictEndpoint      endpoint.Endpoint
-	ListMcpSyncHistoryEndpoint       endpoint.Endpoint
-	RestoreMcpSyncEndpoint           endpoint.Endpoint
-	PreviewMcpSyncEndpoint           endpoint.Endpoint
-	ApplyMcpSyncEndpoint             endpoint.Endpoint
-	GetSkillhubMcpEndpoint           endpoint.Endpoint
-	SetSkillhubMcpEndpoint           endpoint.Endpoint
-	TestSkillhubMcpEndpoint          endpoint.Endpoint
-	ScanMcpClientsEndpoint           endpoint.Endpoint
-	ImportMcpCandidateEndpoint       endpoint.Endpoint
-	TestMcpServerEndpoint            endpoint.Endpoint
-	ListMcpServersEndpoint           endpoint.Endpoint
-	SaveMcpServerEndpoint            endpoint.Endpoint
-	DeleteMcpServerEndpoint          endpoint.Endpoint
-	GetGitHubUpdateSettingsEndpoint  endpoint.Endpoint
-	SetGitHubUpdateSettingsEndpoint  endpoint.Endpoint
-	GetGitHubUpdateEndpoint          endpoint.Endpoint
-	SetGitHubUpdateEndpoint          endpoint.Endpoint
-	ListGitHubUpdatesEndpoint        endpoint.Endpoint
-	CheckGitHubUpdatesEndpoint       endpoint.Endpoint
-	ListSkillsEndpoint               endpoint.Endpoint
-	GetSkillEndpoint                 endpoint.Endpoint
-	UpdateSkillEndpoint              endpoint.Endpoint
-	DeleteSkillEndpoint              endpoint.Endpoint
-	BatchDeleteSkillsEndpoint        endpoint.Endpoint
-	ListVersionsEndpoint             endpoint.Endpoint
-	CreateVersionEndpoint            endpoint.Endpoint
-	ScanProjectEndpoint              endpoint.Endpoint
-	ManageWorkspaceSkillEndpoint     endpoint.Endpoint
-	ListWorkspaceTrashEndpoint       endpoint.Endpoint
-	GetWorkspaceSkillEndpoint        endpoint.Endpoint
-	PreviewWorkspaceImportEndpoint   endpoint.Endpoint
-	CommitWorkspaceImportEndpoint    endpoint.Endpoint
-	GetWorkspaceLinkEndpoint         endpoint.Endpoint
-	SetWorkspaceLinkEndpoint         endpoint.Endpoint
-	DeleteWorkspaceLinkEndpoint      endpoint.Endpoint
-	SaveWorkspaceVersionEndpoint     endpoint.Endpoint
-	ApplyWorkspaceVersionEndpoint    endpoint.Endpoint
-	ListUserWorkspacesEndpoint       endpoint.Endpoint
-	ListDiscoveryEndpoint            endpoint.Endpoint
-	SearchDiscoveryEndpoint          endpoint.Endpoint
-	PreviewImportEndpoint            endpoint.Endpoint
-	FindGitHubSkillEndpoint          endpoint.Endpoint
-	ImportSkillEndpoint              endpoint.Endpoint
-	SetDefaultVersionEndpoint        endpoint.Endpoint
-	DeleteVersionEndpoint            endpoint.Endpoint
-	GetVersionContentEndpoint        endpoint.Endpoint
-	GetVersionFileEndpoint           endpoint.Endpoint
-	DownloadZipEndpoint              endpoint.Endpoint
-	SelectLocalDirectoryEndpoint     endpoint.Endpoint
-	ExportVersionToDirectoryEndpoint endpoint.Endpoint
-	RepairVersionEndpoint            endpoint.Endpoint
-	ListFacetsEndpoint               endpoint.Endpoint
-	BatchUpdateSkillMetadataEndpoint endpoint.Endpoint
-	UploadZipEndpoint                endpoint.Endpoint
-	CommitUploadEndpoint             endpoint.Endpoint
-	CompareSkillsEndpoint            endpoint.Endpoint
-	GetInstallCommandEndpoint        endpoint.Endpoint
-	ExportLibraryEndpoint            endpoint.Endpoint
-	PreviewLibraryImportEndpoint     endpoint.Endpoint
-	CommitLibraryImportEndpoint      endpoint.Endpoint
-	PreviewSkillMergeEndpoint        endpoint.Endpoint
-	MergeSkillEndpoint               endpoint.Endpoint
+	ListProjectRecommendationsEndpoint       endpoint.Endpoint
+	GetProjectRecommendationEndpoint         endpoint.Endpoint
+	DismissProjectRecommendationItemEndpoint endpoint.Endpoint
+	DeleteProjectRecommendationEndpoint      endpoint.Endpoint
+	GetMcpAccessEndpoint                     endpoint.Endpoint
+	SetMcpAccessEndpoint                     endpoint.Endpoint
+	DeleteMcpSyncBackupEndpoint              endpoint.Endpoint
+	KeepMcpSyncConflictEndpoint              endpoint.Endpoint
+	ListMcpSyncHistoryEndpoint               endpoint.Endpoint
+	RestoreMcpSyncEndpoint                   endpoint.Endpoint
+	PreviewMcpSyncEndpoint                   endpoint.Endpoint
+	ApplyMcpSyncEndpoint                     endpoint.Endpoint
+	GetSkillhubMcpEndpoint                   endpoint.Endpoint
+	SetSkillhubMcpEndpoint                   endpoint.Endpoint
+	TestSkillhubMcpEndpoint                  endpoint.Endpoint
+	ScanMcpClientsEndpoint                   endpoint.Endpoint
+	ImportMcpCandidateEndpoint               endpoint.Endpoint
+	TestMcpServerEndpoint                    endpoint.Endpoint
+	ListMcpServersEndpoint                   endpoint.Endpoint
+	SaveMcpServerEndpoint                    endpoint.Endpoint
+	DeleteMcpServerEndpoint                  endpoint.Endpoint
+	GetGitHubUpdateSettingsEndpoint          endpoint.Endpoint
+	SetGitHubUpdateSettingsEndpoint          endpoint.Endpoint
+	GetGitHubUpdateEndpoint                  endpoint.Endpoint
+	SetGitHubUpdateEndpoint                  endpoint.Endpoint
+	ListGitHubUpdatesEndpoint                endpoint.Endpoint
+	CheckGitHubUpdatesEndpoint               endpoint.Endpoint
+	ListSkillsEndpoint                       endpoint.Endpoint
+	GetSkillEndpoint                         endpoint.Endpoint
+	UpdateSkillEndpoint                      endpoint.Endpoint
+	DeleteSkillEndpoint                      endpoint.Endpoint
+	BatchDeleteSkillsEndpoint                endpoint.Endpoint
+	ListVersionsEndpoint                     endpoint.Endpoint
+	CreateVersionEndpoint                    endpoint.Endpoint
+	ScanProjectEndpoint                      endpoint.Endpoint
+	ManageWorkspaceSkillEndpoint             endpoint.Endpoint
+	ListWorkspaceTrashEndpoint               endpoint.Endpoint
+	GetWorkspaceSkillEndpoint                endpoint.Endpoint
+	PreviewWorkspaceImportEndpoint           endpoint.Endpoint
+	CommitWorkspaceImportEndpoint            endpoint.Endpoint
+	GetWorkspaceLinkEndpoint                 endpoint.Endpoint
+	SetWorkspaceLinkEndpoint                 endpoint.Endpoint
+	DeleteWorkspaceLinkEndpoint              endpoint.Endpoint
+	SaveWorkspaceVersionEndpoint             endpoint.Endpoint
+	ApplyWorkspaceVersionEndpoint            endpoint.Endpoint
+	ListUserWorkspacesEndpoint               endpoint.Endpoint
+	ListDiscoveryEndpoint                    endpoint.Endpoint
+	SearchDiscoveryEndpoint                  endpoint.Endpoint
+	PreviewImportEndpoint                    endpoint.Endpoint
+	FindGitHubSkillEndpoint                  endpoint.Endpoint
+	ImportSkillEndpoint                      endpoint.Endpoint
+	SetDefaultVersionEndpoint                endpoint.Endpoint
+	DeleteVersionEndpoint                    endpoint.Endpoint
+	GetVersionContentEndpoint                endpoint.Endpoint
+	GetVersionFileEndpoint                   endpoint.Endpoint
+	DownloadZipEndpoint                      endpoint.Endpoint
+	SelectLocalDirectoryEndpoint             endpoint.Endpoint
+	ExportVersionToDirectoryEndpoint         endpoint.Endpoint
+	RepairVersionEndpoint                    endpoint.Endpoint
+	ListFacetsEndpoint                       endpoint.Endpoint
+	BatchUpdateSkillMetadataEndpoint         endpoint.Endpoint
+	UploadZipEndpoint                        endpoint.Endpoint
+	CommitUploadEndpoint                     endpoint.Endpoint
+	CompareSkillsEndpoint                    endpoint.Endpoint
+	GetInstallCommandEndpoint                endpoint.Endpoint
+	ExportLibraryEndpoint                    endpoint.Endpoint
+	PreviewLibraryImportEndpoint             endpoint.Endpoint
+	CommitLibraryImportEndpoint              endpoint.Endpoint
+	PreviewSkillMergeEndpoint                endpoint.Endpoint
+	MergeSkillEndpoint                       endpoint.Endpoint
 }
 
 // NewEndpoints adapts each service method to an endpoint.
 func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 	return Endpoints{
-		GetMcpAccessEndpoint:             MakeGetMcpAccessEndpoint(service),
-		SetMcpAccessEndpoint:             MakeSetMcpAccessEndpoint(service),
-		DeleteMcpSyncBackupEndpoint:      MakeDeleteMcpSyncBackupEndpoint(service),
-		KeepMcpSyncConflictEndpoint:      MakeKeepMcpSyncConflictEndpoint(service),
-		ListMcpSyncHistoryEndpoint:       MakeListMcpSyncHistoryEndpoint(service),
-		RestoreMcpSyncEndpoint:           MakeRestoreMcpSyncEndpoint(service),
-		PreviewMcpSyncEndpoint:           MakePreviewMcpSyncEndpoint(service),
-		ApplyMcpSyncEndpoint:             MakeApplyMcpSyncEndpoint(service),
-		GetSkillhubMcpEndpoint:           MakeGetSkillhubMcpEndpoint(service),
-		SetSkillhubMcpEndpoint:           MakeSetSkillhubMcpEndpoint(service),
-		TestSkillhubMcpEndpoint:          MakeTestSkillhubMcpEndpoint(service),
-		ScanMcpClientsEndpoint:           MakeScanMcpClientsEndpoint(service),
-		ImportMcpCandidateEndpoint:       MakeImportMcpCandidateEndpoint(service),
-		TestMcpServerEndpoint:            MakeTestMcpServerEndpoint(service),
-		ListMcpServersEndpoint:           MakeListMcpServersEndpoint(service),
-		SaveMcpServerEndpoint:            MakeSaveMcpServerEndpoint(service),
-		DeleteMcpServerEndpoint:          MakeDeleteMcpServerEndpoint(service),
-		GetGitHubUpdateSettingsEndpoint:  MakeGetGitHubUpdateSettingsEndpoint(service),
-		SetGitHubUpdateSettingsEndpoint:  MakeSetGitHubUpdateSettingsEndpoint(service),
-		GetGitHubUpdateEndpoint:          MakeGetGitHubUpdateEndpoint(service),
-		SetGitHubUpdateEndpoint:          MakeSetGitHubUpdateEndpoint(service),
-		ListGitHubUpdatesEndpoint:        MakeListGitHubUpdatesEndpoint(service),
-		CheckGitHubUpdatesEndpoint:       MakeCheckGitHubUpdatesEndpoint(service),
-		ListSkillsEndpoint:               MakeListSkillsEndpoint(service),
-		GetSkillEndpoint:                 MakeGetSkillEndpoint(service),
-		UpdateSkillEndpoint:              MakeUpdateSkillEndpoint(service),
-		DeleteSkillEndpoint:              MakeDeleteSkillEndpoint(service),
-		BatchDeleteSkillsEndpoint:        MakeBatchDeleteSkillsEndpoint(service),
-		ListVersionsEndpoint:             MakeListVersionsEndpoint(service),
-		CreateVersionEndpoint:            MakeCreateVersionEndpoint(service),
-		ScanProjectEndpoint:              MakeScanProjectEndpoint(service),
-		ManageWorkspaceSkillEndpoint:     MakeManageWorkspaceSkillEndpoint(service),
-		ListWorkspaceTrashEndpoint:       MakeListWorkspaceTrashEndpoint(service),
-		GetWorkspaceSkillEndpoint:        MakeGetWorkspaceSkillEndpoint(service),
-		PreviewWorkspaceImportEndpoint:   MakePreviewWorkspaceImportEndpoint(service),
-		CommitWorkspaceImportEndpoint:    MakeCommitWorkspaceImportEndpoint(service),
-		GetWorkspaceLinkEndpoint:         MakeGetWorkspaceLinkEndpoint(service),
-		SetWorkspaceLinkEndpoint:         MakeSetWorkspaceLinkEndpoint(service),
-		DeleteWorkspaceLinkEndpoint:      MakeDeleteWorkspaceLinkEndpoint(service),
-		SaveWorkspaceVersionEndpoint:     MakeSaveWorkspaceVersionEndpoint(service),
-		ApplyWorkspaceVersionEndpoint:    MakeApplyWorkspaceVersionEndpoint(service),
-		ListUserWorkspacesEndpoint:       MakeListUserWorkspacesEndpoint(service),
-		ListDiscoveryEndpoint:            MakeListDiscoveryEndpoint(service),
-		SearchDiscoveryEndpoint:          MakeSearchDiscoveryEndpoint(service),
-		PreviewImportEndpoint:            MakePreviewImportEndpoint(service),
-		FindGitHubSkillEndpoint:          MakeFindGitHubSkillEndpoint(service),
-		ImportSkillEndpoint:              MakeImportSkillEndpoint(service),
-		SetDefaultVersionEndpoint:        MakeSetDefaultVersionEndpoint(service),
-		DeleteVersionEndpoint:            MakeDeleteVersionEndpoint(service),
-		GetVersionContentEndpoint:        MakeGetVersionContentEndpoint(service),
-		GetVersionFileEndpoint:           MakeGetVersionFileEndpoint(service),
-		DownloadZipEndpoint:              MakeDownloadZipEndpoint(service),
-		SelectLocalDirectoryEndpoint:     MakeSelectLocalDirectoryEndpoint(service),
-		ExportVersionToDirectoryEndpoint: MakeExportVersionToDirectoryEndpoint(service),
-		RepairVersionEndpoint:            MakeRepairVersionEndpoint(service),
-		ListFacetsEndpoint:               MakeListFacetsEndpoint(service),
-		BatchUpdateSkillMetadataEndpoint: MakeBatchUpdateSkillMetadataEndpoint(service),
-		UploadZipEndpoint:                MakeUploadZipEndpoint(service),
-		CommitUploadEndpoint:             MakeCommitUploadEndpoint(service),
-		CompareSkillsEndpoint:            MakeCompareSkillsEndpoint(service),
-		GetInstallCommandEndpoint:        MakeGetInstallCommandEndpoint(service),
-		ExportLibraryEndpoint:            MakeExportLibraryEndpoint(service),
-		PreviewLibraryImportEndpoint:     MakePreviewLibraryImportEndpoint(service),
-		CommitLibraryImportEndpoint:      MakeCommitLibraryImportEndpoint(service),
-		PreviewSkillMergeEndpoint:        MakePreviewSkillMergeEndpoint(service),
-		MergeSkillEndpoint:               MakeMergeSkillEndpoint(service),
+		ListProjectRecommendationsEndpoint:       MakeListProjectRecommendationsEndpoint(service),
+		GetProjectRecommendationEndpoint:         MakeGetProjectRecommendationEndpoint(service),
+		DismissProjectRecommendationItemEndpoint: MakeDismissProjectRecommendationItemEndpoint(service),
+		DeleteProjectRecommendationEndpoint:      MakeDeleteProjectRecommendationEndpoint(service),
+		GetMcpAccessEndpoint:                     MakeGetMcpAccessEndpoint(service),
+		SetMcpAccessEndpoint:                     MakeSetMcpAccessEndpoint(service),
+		DeleteMcpSyncBackupEndpoint:              MakeDeleteMcpSyncBackupEndpoint(service),
+		KeepMcpSyncConflictEndpoint:              MakeKeepMcpSyncConflictEndpoint(service),
+		ListMcpSyncHistoryEndpoint:               MakeListMcpSyncHistoryEndpoint(service),
+		RestoreMcpSyncEndpoint:                   MakeRestoreMcpSyncEndpoint(service),
+		PreviewMcpSyncEndpoint:                   MakePreviewMcpSyncEndpoint(service),
+		ApplyMcpSyncEndpoint:                     MakeApplyMcpSyncEndpoint(service),
+		GetSkillhubMcpEndpoint:                   MakeGetSkillhubMcpEndpoint(service),
+		SetSkillhubMcpEndpoint:                   MakeSetSkillhubMcpEndpoint(service),
+		TestSkillhubMcpEndpoint:                  MakeTestSkillhubMcpEndpoint(service),
+		ScanMcpClientsEndpoint:                   MakeScanMcpClientsEndpoint(service),
+		ImportMcpCandidateEndpoint:               MakeImportMcpCandidateEndpoint(service),
+		TestMcpServerEndpoint:                    MakeTestMcpServerEndpoint(service),
+		ListMcpServersEndpoint:                   MakeListMcpServersEndpoint(service),
+		SaveMcpServerEndpoint:                    MakeSaveMcpServerEndpoint(service),
+		DeleteMcpServerEndpoint:                  MakeDeleteMcpServerEndpoint(service),
+		GetGitHubUpdateSettingsEndpoint:          MakeGetGitHubUpdateSettingsEndpoint(service),
+		SetGitHubUpdateSettingsEndpoint:          MakeSetGitHubUpdateSettingsEndpoint(service),
+		GetGitHubUpdateEndpoint:                  MakeGetGitHubUpdateEndpoint(service),
+		SetGitHubUpdateEndpoint:                  MakeSetGitHubUpdateEndpoint(service),
+		ListGitHubUpdatesEndpoint:                MakeListGitHubUpdatesEndpoint(service),
+		CheckGitHubUpdatesEndpoint:               MakeCheckGitHubUpdatesEndpoint(service),
+		ListSkillsEndpoint:                       MakeListSkillsEndpoint(service),
+		GetSkillEndpoint:                         MakeGetSkillEndpoint(service),
+		UpdateSkillEndpoint:                      MakeUpdateSkillEndpoint(service),
+		DeleteSkillEndpoint:                      MakeDeleteSkillEndpoint(service),
+		BatchDeleteSkillsEndpoint:                MakeBatchDeleteSkillsEndpoint(service),
+		ListVersionsEndpoint:                     MakeListVersionsEndpoint(service),
+		CreateVersionEndpoint:                    MakeCreateVersionEndpoint(service),
+		ScanProjectEndpoint:                      MakeScanProjectEndpoint(service),
+		ManageWorkspaceSkillEndpoint:             MakeManageWorkspaceSkillEndpoint(service),
+		ListWorkspaceTrashEndpoint:               MakeListWorkspaceTrashEndpoint(service),
+		GetWorkspaceSkillEndpoint:                MakeGetWorkspaceSkillEndpoint(service),
+		PreviewWorkspaceImportEndpoint:           MakePreviewWorkspaceImportEndpoint(service),
+		CommitWorkspaceImportEndpoint:            MakeCommitWorkspaceImportEndpoint(service),
+		GetWorkspaceLinkEndpoint:                 MakeGetWorkspaceLinkEndpoint(service),
+		SetWorkspaceLinkEndpoint:                 MakeSetWorkspaceLinkEndpoint(service),
+		DeleteWorkspaceLinkEndpoint:              MakeDeleteWorkspaceLinkEndpoint(service),
+		SaveWorkspaceVersionEndpoint:             MakeSaveWorkspaceVersionEndpoint(service),
+		ApplyWorkspaceVersionEndpoint:            MakeApplyWorkspaceVersionEndpoint(service),
+		ListUserWorkspacesEndpoint:               MakeListUserWorkspacesEndpoint(service),
+		ListDiscoveryEndpoint:                    MakeListDiscoveryEndpoint(service),
+		SearchDiscoveryEndpoint:                  MakeSearchDiscoveryEndpoint(service),
+		PreviewImportEndpoint:                    MakePreviewImportEndpoint(service),
+		FindGitHubSkillEndpoint:                  MakeFindGitHubSkillEndpoint(service),
+		ImportSkillEndpoint:                      MakeImportSkillEndpoint(service),
+		SetDefaultVersionEndpoint:                MakeSetDefaultVersionEndpoint(service),
+		DeleteVersionEndpoint:                    MakeDeleteVersionEndpoint(service),
+		GetVersionContentEndpoint:                MakeGetVersionContentEndpoint(service),
+		GetVersionFileEndpoint:                   MakeGetVersionFileEndpoint(service),
+		DownloadZipEndpoint:                      MakeDownloadZipEndpoint(service),
+		SelectLocalDirectoryEndpoint:             MakeSelectLocalDirectoryEndpoint(service),
+		ExportVersionToDirectoryEndpoint:         MakeExportVersionToDirectoryEndpoint(service),
+		RepairVersionEndpoint:                    MakeRepairVersionEndpoint(service),
+		ListFacetsEndpoint:                       MakeListFacetsEndpoint(service),
+		BatchUpdateSkillMetadataEndpoint:         MakeBatchUpdateSkillMetadataEndpoint(service),
+		UploadZipEndpoint:                        MakeUploadZipEndpoint(service),
+		CommitUploadEndpoint:                     MakeCommitUploadEndpoint(service),
+		CompareSkillsEndpoint:                    MakeCompareSkillsEndpoint(service),
+		GetInstallCommandEndpoint:                MakeGetInstallCommandEndpoint(service),
+		ExportLibraryEndpoint:                    MakeExportLibraryEndpoint(service),
+		PreviewLibraryImportEndpoint:             MakePreviewLibraryImportEndpoint(service),
+		CommitLibraryImportEndpoint:              MakeCommitLibraryImportEndpoint(service),
+		PreviewSkillMergeEndpoint:                MakePreviewSkillMergeEndpoint(service),
+		MergeSkillEndpoint:                       MakeMergeSkillEndpoint(service),
 	}
 }
 
 // Make Endpoints
+
+func MakeListProjectRecommendationsEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ListProjectRecommendations")
+		}
+		req, ok := request.(*pb.ListProjectRecommendationsRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ListProjectRecommendations request type %T", request)
+		}
+		v, err := s.ListProjectRecommendations(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeGetProjectRecommendationEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint GetProjectRecommendation")
+		}
+		req, ok := request.(*pb.GetProjectRecommendationRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected GetProjectRecommendation request type %T", request)
+		}
+		v, err := s.GetProjectRecommendation(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeDismissProjectRecommendationItemEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint DismissProjectRecommendationItem")
+		}
+		req, ok := request.(*pb.DismissProjectRecommendationItemRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected DismissProjectRecommendationItem request type %T", request)
+		}
+		v, err := s.DismissProjectRecommendationItem(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeDeleteProjectRecommendationEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint DeleteProjectRecommendation")
+		}
+		req, ok := request.(*pb.DeleteProjectRecommendationRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected DeleteProjectRecommendation request type %T", request)
+		}
+		v, err := s.DeleteProjectRecommendation(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
 
 func MakeGetMcpAccessEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
@@ -1303,6 +1379,10 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	if e == nil || middleware == nil {
 		return
 	}
+	e.ListProjectRecommendationsEndpoint = middleware(e.ListProjectRecommendationsEndpoint)
+	e.GetProjectRecommendationEndpoint = middleware(e.GetProjectRecommendationEndpoint)
+	e.DismissProjectRecommendationItemEndpoint = middleware(e.DismissProjectRecommendationItemEndpoint)
+	e.DeleteProjectRecommendationEndpoint = middleware(e.DeleteProjectRecommendationEndpoint)
 	e.GetMcpAccessEndpoint = middleware(e.GetMcpAccessEndpoint)
 	e.SetMcpAccessEndpoint = middleware(e.SetMcpAccessEndpoint)
 	e.DeleteMcpSyncBackupEndpoint = middleware(e.DeleteMcpSyncBackupEndpoint)
@@ -1379,6 +1459,10 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	if e == nil || middleware == nil {
 		return
 	}
+	e.ListProjectRecommendationsEndpoint = middleware("ListProjectRecommendations", e.ListProjectRecommendationsEndpoint)
+	e.GetProjectRecommendationEndpoint = middleware("GetProjectRecommendation", e.GetProjectRecommendationEndpoint)
+	e.DismissProjectRecommendationItemEndpoint = middleware("DismissProjectRecommendationItem", e.DismissProjectRecommendationItemEndpoint)
+	e.DeleteProjectRecommendationEndpoint = middleware("DeleteProjectRecommendation", e.DeleteProjectRecommendationEndpoint)
 	e.GetMcpAccessEndpoint = middleware("GetMcpAccess", e.GetMcpAccessEndpoint)
 	e.SetMcpAccessEndpoint = middleware("SetMcpAccess", e.SetMcpAccessEndpoint)
 	e.DeleteMcpSyncBackupEndpoint = middleware("DeleteMcpSyncBackup", e.DeleteMcpSyncBackupEndpoint)

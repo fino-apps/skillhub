@@ -82,6 +82,86 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "ListProjectRecommendations",
+			BindingName: "ListProjectRecommendations",
+			Method:      "GET",
+			Path:        "/skillhub/v1/project-recommendations",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ListProjectRecommendationsEndpoint,
+					DecodeHTTPListProjectRecommendationsRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "GetProjectRecommendation",
+			BindingName: "GetProjectRecommendation",
+			Method:      "GET",
+			Path:        "/skillhub/v1/project-recommendations:detail",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.GetProjectRecommendationEndpoint,
+					DecodeHTTPGetProjectRecommendationRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "DismissProjectRecommendationItem",
+			BindingName: "DismissProjectRecommendationItem",
+			Method:      "POST",
+			Path:        "/skillhub/v1/project-recommendations/{recommendation_id}:dismiss-item",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.DismissProjectRecommendationItemEndpoint,
+					DecodeHTTPDismissProjectRecommendationItemRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "DeleteProjectRecommendation",
+			BindingName: "DeleteProjectRecommendation",
+			Method:      "DELETE",
+			Path:        "/skillhub/v1/project-recommendations/{recommendation_id}",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.DeleteProjectRecommendationEndpoint,
+					DecodeHTTPDeleteProjectRecommendationRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "GetMcpAccess",
 			BindingName: "GetMcpAccess",
 			Method:      "GET",
@@ -1517,6 +1597,101 @@ func wrapHTTPBodyReadError(err error) error {
 	}
 
 	return nhttp.WrapError(err, status, message)
+}
+
+// DecodeHTTPListProjectRecommendationsRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded listprojectrecommendations request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPListProjectRecommendationsRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ListProjectRecommendationsRequest
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPGetProjectRecommendationRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded getprojectrecommendation request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPGetProjectRecommendationRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.GetProjectRecommendationRequest
+	var err error
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalQueryParam(queryParams, &req.RecommendationId, "recommendationId")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the recommendationId query parameter")
+	}
+
+	err = unmarshalQueryParam(queryParams, &req.ProjectPath, "projectPath")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the projectPath query parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPDismissProjectRecommendationItemRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded dismissprojectrecommendationitem request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPDismissProjectRecommendationItemRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.DismissProjectRecommendationItemRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.RecommendationId, "recommendation_id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the recommendation_id path parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPDeleteProjectRecommendationRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded deleteprojectrecommendation request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPDeleteProjectRecommendationRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.DeleteProjectRecommendationRequest
+	var err error
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.RecommendationId, "recommendation_id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the recommendation_id path parameter")
+	}
+
+	return &req, nil
 }
 
 // DecodeHTTPGetMcpAccessRequest is a transport/http.DecodeRequestFunc that

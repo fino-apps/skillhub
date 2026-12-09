@@ -209,6 +209,22 @@ function queryValue(value: unknown): string {
   return String(value);
 }
 
+export function listProjectRecommendations<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.listProjectRecommendations, payload, options);
+}
+
+export function getProjectRecommendation<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.getProjectRecommendation, payload, options);
+}
+
+export function dismissProjectRecommendationItem<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.dismissProjectRecommendationItem, payload, options);
+}
+
+export function deleteProjectRecommendation<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.deleteProjectRecommendation, payload, options);
+}
+
 export function getMcpAccess<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.getMcpAccess, payload, options);
 }

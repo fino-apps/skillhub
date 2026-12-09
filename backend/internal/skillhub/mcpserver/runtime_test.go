@@ -21,13 +21,13 @@ type bearerTransport struct {
 
 func TestRuntimeDefaultAndSavedDisabled(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "mcp.json")
-	runtime, err := NewRuntime(path, New(&fakeLibrary{}, nil))
+	runtime, err := NewRuntime(path, New(&fakeLibrary{}, nil, nil))
 	require.NoError(t, err)
 	require.True(t, runtime.Status().Enabled)
 	runtime.Close()
 
 	require.NoError(t, os.WriteFile(path, []byte(`{"enabled":false,"port":31201,"token":"test"}`), 0600))
-	reopened, err := NewRuntime(path, New(&fakeLibrary{}, nil))
+	reopened, err := NewRuntime(path, New(&fakeLibrary{}, nil, nil))
 	require.NoError(t, err)
 	defer reopened.Close()
 	require.False(t, reopened.Status().Enabled)
@@ -53,7 +53,7 @@ func TestRuntimeLifecycle(t *testing.T) {
 	port := listener.Addr().(*net.TCPAddr).Port
 	require.NoError(t, listener.Close())
 	path := filepath.Join(t.TempDir(), "mcp.json")
-	runtime, err := NewRuntime(path, New(&fakeLibrary{}, nil))
+	runtime, err := NewRuntime(path, New(&fakeLibrary{}, nil, nil))
 	require.NoError(t, err)
 	t.Cleanup(runtime.Close)
 	status, err := runtime.Update(true, port)
@@ -96,13 +96,13 @@ func TestRuntimeLifecycle(t *testing.T) {
 	_, err = reopened.Update(true, port)
 	require.NoError(t, err)
 	reopened.Close()
-	restarted, err := NewRuntime(path, New(&fakeLibrary{}, nil))
+	restarted, err := NewRuntime(path, New(&fakeLibrary{}, nil, nil))
 	require.NoError(t, err)
 	defer restarted.Close()
 	require.True(t, restarted.Status().Running)
 	blockedPath := filepath.Join(t.TempDir(), "settings.json")
 	require.NoError(t, os.WriteFile(blockedPath, []byte(`{"enabled":false,"port":31201,"token":"test"}`), 0600))
-	blocked, err := NewRuntime(blockedPath, New(&fakeLibrary{}, nil))
+	blocked, err := NewRuntime(blockedPath, New(&fakeLibrary{}, nil, nil))
 	require.NoError(t, err)
 	defer blocked.Close()
 	_, err = blocked.Update(true, port)
@@ -115,7 +115,7 @@ func TestInvalidSettingsDoNotStopRuntime(t *testing.T) {
 		t.Run(contents, func(t *testing.T) {
 			path := filepath.Join(t.TempDir(), "mcp.json")
 			require.NoError(t, os.WriteFile(path, []byte(contents), 0600))
-			runtime, err := NewRuntime(path, New(&fakeLibrary{}, nil))
+			runtime, err := NewRuntime(path, New(&fakeLibrary{}, nil, nil))
 			require.NoError(t, err)
 			require.False(t, runtime.Status().Running)
 			require.Contains(t, runtime.Status().Error, path)
@@ -133,7 +133,7 @@ func TestCloseWithActiveStream(t *testing.T) {
 	require.NoError(t, err)
 	port := listener.Addr().(*net.TCPAddr).Port
 	require.NoError(t, listener.Close())
-	runtime, err := NewRuntime(filepath.Join(t.TempDir(), "mcp.json"), New(&fakeLibrary{}, nil))
+	runtime, err := NewRuntime(filepath.Join(t.TempDir(), "mcp.json"), New(&fakeLibrary{}, nil, nil))
 	require.NoError(t, err)
 	status, err := runtime.Update(true, port)
 	require.NoError(t, err)

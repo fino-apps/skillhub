@@ -15,6 +15,60 @@ export type ApiRoute = {
 };
 
 export const apiRoutes = {
+  listProjectRecommendations: {
+    service: "SkillhubService",
+    rpc: "ListProjectRecommendations",
+    binding: "ListProjectRecommendations",
+    method: "GET",
+    path: "/skillhub/v1/project-recommendations",
+    pathParams: [],
+    queryParams: [],
+    body: "",
+    defaultPayload: {},
+  },
+  getProjectRecommendation: {
+    service: "SkillhubService",
+    rpc: "GetProjectRecommendation",
+    binding: "GetProjectRecommendation",
+    method: "GET",
+    path: "/skillhub/v1/project-recommendations:detail",
+    pathParams: [],
+    queryParams: ["projectPath", "recommendationId"],
+    body: "",
+    defaultPayload: {
+      recommendationId: "",
+      projectPath: "",
+    },
+  },
+  dismissProjectRecommendationItem: {
+    service: "SkillhubService",
+    rpc: "DismissProjectRecommendationItem",
+    binding: "DismissProjectRecommendationItem",
+    method: "POST",
+    path: "/skillhub/v1/project-recommendations/{recommendation_id}:dismiss-item",
+    pathParams: ["recommendation_id"],
+    queryParams: [],
+    body: "*",
+    defaultPayload: {
+      recommendationId: "",
+      kind: "",
+      itemKey: "",
+      dismissed: false,
+    },
+  },
+  deleteProjectRecommendation: {
+    service: "SkillhubService",
+    rpc: "DeleteProjectRecommendation",
+    binding: "DeleteProjectRecommendation",
+    method: "DELETE",
+    path: "/skillhub/v1/project-recommendations/{recommendation_id}",
+    pathParams: ["recommendation_id"],
+    queryParams: [],
+    body: "",
+    defaultPayload: {
+      recommendationId: "",
+    },
+  },
   getMcpAccess: {
     service: "SkillhubService",
     rpc: "GetMcpAccess",

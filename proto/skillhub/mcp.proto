@@ -67,3 +67,20 @@ message McpSyncOperation {
   fino.core.Timestamp create_time = 98 [(fino.db) = {comment: "创建时间"}];
   fino.core.Timestamp update_time = 99 [(fino.db) = {comment: "更新时间"}];
 }
+
+// ProjectRecommendation 保存外部 MCP 客户端提交的项目技能推荐草稿。
+message ProjectRecommendation {
+  option (fino.model) = {generate: true services: "SkillhubService"};
+
+  string id = 1 [(fino.db) = {len: 36 comment: "主键"}];
+  string project_path = 2 [(fino.db) = {len: 1024 unique_index: "" comment: "规范化后的项目绝对路径"}];
+  string project_name = 3 [(fino.db) = {len: 256 comment: "项目展示名"}];
+  string source_client = 4 [(fino.db) = {len: 64 comment: "来源客户端"}];
+  string project_tags_json = 5 [(fino.db) = {len: 65535 comment: "项目特征标签 JSON 数组"}];
+  string summary = 6 [(fino.db) = {len: 2048 comment: "项目推荐总结"}];
+  string local_items_json = 7 [(fino.db) = {len: 65535 comment: "本地技能推荐项 JSON 数组"}];
+  string discovery_items_json = 8 [(fino.db) = {len: 65535 comment: "外部发现推荐项 JSON 数组"}];
+  string custom_proposals_json = 9 [(fino.db) = {len: 65535 comment: "定制技能建议 JSON 数组"}];
+  fino.core.Timestamp create_time = 98 [(fino.db) = {comment: "创建时间"}];
+  fino.core.Timestamp update_time = 99 [(fino.db) = {comment: "更新时间"}];
+}

@@ -1,0 +1,42 @@
+{
+  "title": "skillhub.ProjectRecommendation",
+  "description": "ProjectRecommendation 保存外部 MCP 客户端提交的项目技能推荐草稿。",
+  "type": "object",
+  "properties": {
+    "createTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "customProposalsJson": {
+      "type": "string"
+    },
+    "discoveryItemsJson": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "localItemsJson": {
+      "type": "string"
+    },
+    "projectName": {
+      "type": "string"
+    },
+    "projectPath": {
+      "type": "string"
+    },
+    "projectTagsJson": {
+      "type": "string"
+    },
+    "sourceClient": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "updateTime": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

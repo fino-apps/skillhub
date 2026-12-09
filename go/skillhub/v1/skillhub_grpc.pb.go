@@ -20,78 +20,86 @@ import (
 const _ = grpc.SupportPackageIsVersion7
 
 const (
-	SkillhubService_GetMcpAccess_FullMethodName             = "/skillhub.v1.SkillhubService/GetMcpAccess"
-	SkillhubService_SetMcpAccess_FullMethodName             = "/skillhub.v1.SkillhubService/SetMcpAccess"
-	SkillhubService_DeleteMcpSyncBackup_FullMethodName      = "/skillhub.v1.SkillhubService/DeleteMcpSyncBackup"
-	SkillhubService_KeepMcpSyncConflict_FullMethodName      = "/skillhub.v1.SkillhubService/KeepMcpSyncConflict"
-	SkillhubService_ListMcpSyncHistory_FullMethodName       = "/skillhub.v1.SkillhubService/ListMcpSyncHistory"
-	SkillhubService_RestoreMcpSync_FullMethodName           = "/skillhub.v1.SkillhubService/RestoreMcpSync"
-	SkillhubService_PreviewMcpSync_FullMethodName           = "/skillhub.v1.SkillhubService/PreviewMcpSync"
-	SkillhubService_ApplyMcpSync_FullMethodName             = "/skillhub.v1.SkillhubService/ApplyMcpSync"
-	SkillhubService_GetSkillhubMcp_FullMethodName           = "/skillhub.v1.SkillhubService/GetSkillhubMcp"
-	SkillhubService_SetSkillhubMcp_FullMethodName           = "/skillhub.v1.SkillhubService/SetSkillhubMcp"
-	SkillhubService_TestSkillhubMcp_FullMethodName          = "/skillhub.v1.SkillhubService/TestSkillhubMcp"
-	SkillhubService_ScanMcpClients_FullMethodName           = "/skillhub.v1.SkillhubService/ScanMcpClients"
-	SkillhubService_ImportMcpCandidate_FullMethodName       = "/skillhub.v1.SkillhubService/ImportMcpCandidate"
-	SkillhubService_TestMcpServer_FullMethodName            = "/skillhub.v1.SkillhubService/TestMcpServer"
-	SkillhubService_ListMcpServers_FullMethodName           = "/skillhub.v1.SkillhubService/ListMcpServers"
-	SkillhubService_SaveMcpServer_FullMethodName            = "/skillhub.v1.SkillhubService/SaveMcpServer"
-	SkillhubService_DeleteMcpServer_FullMethodName          = "/skillhub.v1.SkillhubService/DeleteMcpServer"
-	SkillhubService_GetGitHubUpdateSettings_FullMethodName  = "/skillhub.v1.SkillhubService/GetGitHubUpdateSettings"
-	SkillhubService_SetGitHubUpdateSettings_FullMethodName  = "/skillhub.v1.SkillhubService/SetGitHubUpdateSettings"
-	SkillhubService_GetGitHubUpdate_FullMethodName          = "/skillhub.v1.SkillhubService/GetGitHubUpdate"
-	SkillhubService_SetGitHubUpdate_FullMethodName          = "/skillhub.v1.SkillhubService/SetGitHubUpdate"
-	SkillhubService_ListGitHubUpdates_FullMethodName        = "/skillhub.v1.SkillhubService/ListGitHubUpdates"
-	SkillhubService_CheckGitHubUpdates_FullMethodName       = "/skillhub.v1.SkillhubService/CheckGitHubUpdates"
-	SkillhubService_ListSkills_FullMethodName               = "/skillhub.v1.SkillhubService/ListSkills"
-	SkillhubService_GetSkill_FullMethodName                 = "/skillhub.v1.SkillhubService/GetSkill"
-	SkillhubService_UpdateSkill_FullMethodName              = "/skillhub.v1.SkillhubService/UpdateSkill"
-	SkillhubService_DeleteSkill_FullMethodName              = "/skillhub.v1.SkillhubService/DeleteSkill"
-	SkillhubService_BatchDeleteSkills_FullMethodName        = "/skillhub.v1.SkillhubService/BatchDeleteSkills"
-	SkillhubService_ListVersions_FullMethodName             = "/skillhub.v1.SkillhubService/ListVersions"
-	SkillhubService_CreateVersion_FullMethodName            = "/skillhub.v1.SkillhubService/CreateVersion"
-	SkillhubService_ScanProject_FullMethodName              = "/skillhub.v1.SkillhubService/ScanProject"
-	SkillhubService_ManageWorkspaceSkill_FullMethodName     = "/skillhub.v1.SkillhubService/ManageWorkspaceSkill"
-	SkillhubService_ListWorkspaceTrash_FullMethodName       = "/skillhub.v1.SkillhubService/ListWorkspaceTrash"
-	SkillhubService_GetWorkspaceSkill_FullMethodName        = "/skillhub.v1.SkillhubService/GetWorkspaceSkill"
-	SkillhubService_PreviewWorkspaceImport_FullMethodName   = "/skillhub.v1.SkillhubService/PreviewWorkspaceImport"
-	SkillhubService_CommitWorkspaceImport_FullMethodName    = "/skillhub.v1.SkillhubService/CommitWorkspaceImport"
-	SkillhubService_GetWorkspaceLink_FullMethodName         = "/skillhub.v1.SkillhubService/GetWorkspaceLink"
-	SkillhubService_SetWorkspaceLink_FullMethodName         = "/skillhub.v1.SkillhubService/SetWorkspaceLink"
-	SkillhubService_DeleteWorkspaceLink_FullMethodName      = "/skillhub.v1.SkillhubService/DeleteWorkspaceLink"
-	SkillhubService_SaveWorkspaceVersion_FullMethodName     = "/skillhub.v1.SkillhubService/SaveWorkspaceVersion"
-	SkillhubService_ApplyWorkspaceVersion_FullMethodName    = "/skillhub.v1.SkillhubService/ApplyWorkspaceVersion"
-	SkillhubService_ListUserWorkspaces_FullMethodName       = "/skillhub.v1.SkillhubService/ListUserWorkspaces"
-	SkillhubService_ListDiscovery_FullMethodName            = "/skillhub.v1.SkillhubService/ListDiscovery"
-	SkillhubService_SearchDiscovery_FullMethodName          = "/skillhub.v1.SkillhubService/SearchDiscovery"
-	SkillhubService_PreviewImport_FullMethodName            = "/skillhub.v1.SkillhubService/PreviewImport"
-	SkillhubService_FindGitHubSkill_FullMethodName          = "/skillhub.v1.SkillhubService/FindGitHubSkill"
-	SkillhubService_ImportSkill_FullMethodName              = "/skillhub.v1.SkillhubService/ImportSkill"
-	SkillhubService_SetDefaultVersion_FullMethodName        = "/skillhub.v1.SkillhubService/SetDefaultVersion"
-	SkillhubService_DeleteVersion_FullMethodName            = "/skillhub.v1.SkillhubService/DeleteVersion"
-	SkillhubService_GetVersionContent_FullMethodName        = "/skillhub.v1.SkillhubService/GetVersionContent"
-	SkillhubService_GetVersionFile_FullMethodName           = "/skillhub.v1.SkillhubService/GetVersionFile"
-	SkillhubService_DownloadZip_FullMethodName              = "/skillhub.v1.SkillhubService/DownloadZip"
-	SkillhubService_SelectLocalDirectory_FullMethodName     = "/skillhub.v1.SkillhubService/SelectLocalDirectory"
-	SkillhubService_ExportVersionToDirectory_FullMethodName = "/skillhub.v1.SkillhubService/ExportVersionToDirectory"
-	SkillhubService_RepairVersion_FullMethodName            = "/skillhub.v1.SkillhubService/RepairVersion"
-	SkillhubService_ListFacets_FullMethodName               = "/skillhub.v1.SkillhubService/ListFacets"
-	SkillhubService_BatchUpdateSkillMetadata_FullMethodName = "/skillhub.v1.SkillhubService/BatchUpdateSkillMetadata"
-	SkillhubService_UploadZip_FullMethodName                = "/skillhub.v1.SkillhubService/UploadZip"
-	SkillhubService_CommitUpload_FullMethodName             = "/skillhub.v1.SkillhubService/CommitUpload"
-	SkillhubService_CompareSkills_FullMethodName            = "/skillhub.v1.SkillhubService/CompareSkills"
-	SkillhubService_GetInstallCommand_FullMethodName        = "/skillhub.v1.SkillhubService/GetInstallCommand"
-	SkillhubService_ExportLibrary_FullMethodName            = "/skillhub.v1.SkillhubService/ExportLibrary"
-	SkillhubService_PreviewLibraryImport_FullMethodName     = "/skillhub.v1.SkillhubService/PreviewLibraryImport"
-	SkillhubService_CommitLibraryImport_FullMethodName      = "/skillhub.v1.SkillhubService/CommitLibraryImport"
-	SkillhubService_PreviewSkillMerge_FullMethodName        = "/skillhub.v1.SkillhubService/PreviewSkillMerge"
-	SkillhubService_MergeSkill_FullMethodName               = "/skillhub.v1.SkillhubService/MergeSkill"
+	SkillhubService_ListProjectRecommendations_FullMethodName       = "/skillhub.v1.SkillhubService/ListProjectRecommendations"
+	SkillhubService_GetProjectRecommendation_FullMethodName         = "/skillhub.v1.SkillhubService/GetProjectRecommendation"
+	SkillhubService_DismissProjectRecommendationItem_FullMethodName = "/skillhub.v1.SkillhubService/DismissProjectRecommendationItem"
+	SkillhubService_DeleteProjectRecommendation_FullMethodName      = "/skillhub.v1.SkillhubService/DeleteProjectRecommendation"
+	SkillhubService_GetMcpAccess_FullMethodName                     = "/skillhub.v1.SkillhubService/GetMcpAccess"
+	SkillhubService_SetMcpAccess_FullMethodName                     = "/skillhub.v1.SkillhubService/SetMcpAccess"
+	SkillhubService_DeleteMcpSyncBackup_FullMethodName              = "/skillhub.v1.SkillhubService/DeleteMcpSyncBackup"
+	SkillhubService_KeepMcpSyncConflict_FullMethodName              = "/skillhub.v1.SkillhubService/KeepMcpSyncConflict"
+	SkillhubService_ListMcpSyncHistory_FullMethodName               = "/skillhub.v1.SkillhubService/ListMcpSyncHistory"
+	SkillhubService_RestoreMcpSync_FullMethodName                   = "/skillhub.v1.SkillhubService/RestoreMcpSync"
+	SkillhubService_PreviewMcpSync_FullMethodName                   = "/skillhub.v1.SkillhubService/PreviewMcpSync"
+	SkillhubService_ApplyMcpSync_FullMethodName                     = "/skillhub.v1.SkillhubService/ApplyMcpSync"
+	SkillhubService_GetSkillhubMcp_FullMethodName                   = "/skillhub.v1.SkillhubService/GetSkillhubMcp"
+	SkillhubService_SetSkillhubMcp_FullMethodName                   = "/skillhub.v1.SkillhubService/SetSkillhubMcp"
+	SkillhubService_TestSkillhubMcp_FullMethodName                  = "/skillhub.v1.SkillhubService/TestSkillhubMcp"
+	SkillhubService_ScanMcpClients_FullMethodName                   = "/skillhub.v1.SkillhubService/ScanMcpClients"
+	SkillhubService_ImportMcpCandidate_FullMethodName               = "/skillhub.v1.SkillhubService/ImportMcpCandidate"
+	SkillhubService_TestMcpServer_FullMethodName                    = "/skillhub.v1.SkillhubService/TestMcpServer"
+	SkillhubService_ListMcpServers_FullMethodName                   = "/skillhub.v1.SkillhubService/ListMcpServers"
+	SkillhubService_SaveMcpServer_FullMethodName                    = "/skillhub.v1.SkillhubService/SaveMcpServer"
+	SkillhubService_DeleteMcpServer_FullMethodName                  = "/skillhub.v1.SkillhubService/DeleteMcpServer"
+	SkillhubService_GetGitHubUpdateSettings_FullMethodName          = "/skillhub.v1.SkillhubService/GetGitHubUpdateSettings"
+	SkillhubService_SetGitHubUpdateSettings_FullMethodName          = "/skillhub.v1.SkillhubService/SetGitHubUpdateSettings"
+	SkillhubService_GetGitHubUpdate_FullMethodName                  = "/skillhub.v1.SkillhubService/GetGitHubUpdate"
+	SkillhubService_SetGitHubUpdate_FullMethodName                  = "/skillhub.v1.SkillhubService/SetGitHubUpdate"
+	SkillhubService_ListGitHubUpdates_FullMethodName                = "/skillhub.v1.SkillhubService/ListGitHubUpdates"
+	SkillhubService_CheckGitHubUpdates_FullMethodName               = "/skillhub.v1.SkillhubService/CheckGitHubUpdates"
+	SkillhubService_ListSkills_FullMethodName                       = "/skillhub.v1.SkillhubService/ListSkills"
+	SkillhubService_GetSkill_FullMethodName                         = "/skillhub.v1.SkillhubService/GetSkill"
+	SkillhubService_UpdateSkill_FullMethodName                      = "/skillhub.v1.SkillhubService/UpdateSkill"
+	SkillhubService_DeleteSkill_FullMethodName                      = "/skillhub.v1.SkillhubService/DeleteSkill"
+	SkillhubService_BatchDeleteSkills_FullMethodName                = "/skillhub.v1.SkillhubService/BatchDeleteSkills"
+	SkillhubService_ListVersions_FullMethodName                     = "/skillhub.v1.SkillhubService/ListVersions"
+	SkillhubService_CreateVersion_FullMethodName                    = "/skillhub.v1.SkillhubService/CreateVersion"
+	SkillhubService_ScanProject_FullMethodName                      = "/skillhub.v1.SkillhubService/ScanProject"
+	SkillhubService_ManageWorkspaceSkill_FullMethodName             = "/skillhub.v1.SkillhubService/ManageWorkspaceSkill"
+	SkillhubService_ListWorkspaceTrash_FullMethodName               = "/skillhub.v1.SkillhubService/ListWorkspaceTrash"
+	SkillhubService_GetWorkspaceSkill_FullMethodName                = "/skillhub.v1.SkillhubService/GetWorkspaceSkill"
+	SkillhubService_PreviewWorkspaceImport_FullMethodName           = "/skillhub.v1.SkillhubService/PreviewWorkspaceImport"
+	SkillhubService_CommitWorkspaceImport_FullMethodName            = "/skillhub.v1.SkillhubService/CommitWorkspaceImport"
+	SkillhubService_GetWorkspaceLink_FullMethodName                 = "/skillhub.v1.SkillhubService/GetWorkspaceLink"
+	SkillhubService_SetWorkspaceLink_FullMethodName                 = "/skillhub.v1.SkillhubService/SetWorkspaceLink"
+	SkillhubService_DeleteWorkspaceLink_FullMethodName              = "/skillhub.v1.SkillhubService/DeleteWorkspaceLink"
+	SkillhubService_SaveWorkspaceVersion_FullMethodName             = "/skillhub.v1.SkillhubService/SaveWorkspaceVersion"
+	SkillhubService_ApplyWorkspaceVersion_FullMethodName            = "/skillhub.v1.SkillhubService/ApplyWorkspaceVersion"
+	SkillhubService_ListUserWorkspaces_FullMethodName               = "/skillhub.v1.SkillhubService/ListUserWorkspaces"
+	SkillhubService_ListDiscovery_FullMethodName                    = "/skillhub.v1.SkillhubService/ListDiscovery"
+	SkillhubService_SearchDiscovery_FullMethodName                  = "/skillhub.v1.SkillhubService/SearchDiscovery"
+	SkillhubService_PreviewImport_FullMethodName                    = "/skillhub.v1.SkillhubService/PreviewImport"
+	SkillhubService_FindGitHubSkill_FullMethodName                  = "/skillhub.v1.SkillhubService/FindGitHubSkill"
+	SkillhubService_ImportSkill_FullMethodName                      = "/skillhub.v1.SkillhubService/ImportSkill"
+	SkillhubService_SetDefaultVersion_FullMethodName                = "/skillhub.v1.SkillhubService/SetDefaultVersion"
+	SkillhubService_DeleteVersion_FullMethodName                    = "/skillhub.v1.SkillhubService/DeleteVersion"
+	SkillhubService_GetVersionContent_FullMethodName                = "/skillhub.v1.SkillhubService/GetVersionContent"
+	SkillhubService_GetVersionFile_FullMethodName                   = "/skillhub.v1.SkillhubService/GetVersionFile"
+	SkillhubService_DownloadZip_FullMethodName                      = "/skillhub.v1.SkillhubService/DownloadZip"
+	SkillhubService_SelectLocalDirectory_FullMethodName             = "/skillhub.v1.SkillhubService/SelectLocalDirectory"
+	SkillhubService_ExportVersionToDirectory_FullMethodName         = "/skillhub.v1.SkillhubService/ExportVersionToDirectory"
+	SkillhubService_RepairVersion_FullMethodName                    = "/skillhub.v1.SkillhubService/RepairVersion"
+	SkillhubService_ListFacets_FullMethodName                       = "/skillhub.v1.SkillhubService/ListFacets"
+	SkillhubService_BatchUpdateSkillMetadata_FullMethodName         = "/skillhub.v1.SkillhubService/BatchUpdateSkillMetadata"
+	SkillhubService_UploadZip_FullMethodName                        = "/skillhub.v1.SkillhubService/UploadZip"
+	SkillhubService_CommitUpload_FullMethodName                     = "/skillhub.v1.SkillhubService/CommitUpload"
+	SkillhubService_CompareSkills_FullMethodName                    = "/skillhub.v1.SkillhubService/CompareSkills"
+	SkillhubService_GetInstallCommand_FullMethodName                = "/skillhub.v1.SkillhubService/GetInstallCommand"
+	SkillhubService_ExportLibrary_FullMethodName                    = "/skillhub.v1.SkillhubService/ExportLibrary"
+	SkillhubService_PreviewLibraryImport_FullMethodName             = "/skillhub.v1.SkillhubService/PreviewLibraryImport"
+	SkillhubService_CommitLibraryImport_FullMethodName              = "/skillhub.v1.SkillhubService/CommitLibraryImport"
+	SkillhubService_PreviewSkillMerge_FullMethodName                = "/skillhub.v1.SkillhubService/PreviewSkillMerge"
+	SkillhubService_MergeSkill_FullMethodName                       = "/skillhub.v1.SkillhubService/MergeSkill"
 )
 
 // SkillhubServiceClient is the client API for SkillhubService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type SkillhubServiceClient interface {
+	ListProjectRecommendations(ctx context.Context, in *ListProjectRecommendationsRequest, opts ...grpc.CallOption) (*ListProjectRecommendationsResponse, error)
+	GetProjectRecommendation(ctx context.Context, in *GetProjectRecommendationRequest, opts ...grpc.CallOption) (*GetProjectRecommendationResponse, error)
+	DismissProjectRecommendationItem(ctx context.Context, in *DismissProjectRecommendationItemRequest, opts ...grpc.CallOption) (*core.Null, error)
+	DeleteProjectRecommendation(ctx context.Context, in *DeleteProjectRecommendationRequest, opts ...grpc.CallOption) (*core.Null, error)
 	GetMcpAccess(ctx context.Context, in *GetMcpAccessRequest, opts ...grpc.CallOption) (*McpAccessResponse, error)
 	SetMcpAccess(ctx context.Context, in *SetMcpAccessRequest, opts ...grpc.CallOption) (*McpAccessResponse, error)
 	DeleteMcpSyncBackup(ctx context.Context, in *DeleteMcpSyncBackupRequest, opts ...grpc.CallOption) (*core.Null, error)
@@ -166,6 +174,42 @@ type skillhubServiceClient struct {
 
 func NewSkillhubServiceClient(cc grpc.ClientConnInterface) SkillhubServiceClient {
 	return &skillhubServiceClient{cc}
+}
+
+func (c *skillhubServiceClient) ListProjectRecommendations(ctx context.Context, in *ListProjectRecommendationsRequest, opts ...grpc.CallOption) (*ListProjectRecommendationsResponse, error) {
+	out := new(ListProjectRecommendationsResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_ListProjectRecommendations_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) GetProjectRecommendation(ctx context.Context, in *GetProjectRecommendationRequest, opts ...grpc.CallOption) (*GetProjectRecommendationResponse, error) {
+	out := new(GetProjectRecommendationResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_GetProjectRecommendation_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) DismissProjectRecommendationItem(ctx context.Context, in *DismissProjectRecommendationItemRequest, opts ...grpc.CallOption) (*core.Null, error) {
+	out := new(core.Null)
+	err := c.cc.Invoke(ctx, SkillhubService_DismissProjectRecommendationItem_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) DeleteProjectRecommendation(ctx context.Context, in *DeleteProjectRecommendationRequest, opts ...grpc.CallOption) (*core.Null, error) {
+	out := new(core.Null)
+	err := c.cc.Invoke(ctx, SkillhubService_DeleteProjectRecommendation_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *skillhubServiceClient) GetMcpAccess(ctx context.Context, in *GetMcpAccessRequest, opts ...grpc.CallOption) (*McpAccessResponse, error) {
@@ -766,6 +810,10 @@ func (c *skillhubServiceClient) MergeSkill(ctx context.Context, in *SkillMergeRe
 // All implementations must embed UnimplementedSkillhubServiceServer
 // for forward compatibility
 type SkillhubServiceServer interface {
+	ListProjectRecommendations(context.Context, *ListProjectRecommendationsRequest) (*ListProjectRecommendationsResponse, error)
+	GetProjectRecommendation(context.Context, *GetProjectRecommendationRequest) (*GetProjectRecommendationResponse, error)
+	DismissProjectRecommendationItem(context.Context, *DismissProjectRecommendationItemRequest) (*core.Null, error)
+	DeleteProjectRecommendation(context.Context, *DeleteProjectRecommendationRequest) (*core.Null, error)
 	GetMcpAccess(context.Context, *GetMcpAccessRequest) (*McpAccessResponse, error)
 	SetMcpAccess(context.Context, *SetMcpAccessRequest) (*McpAccessResponse, error)
 	DeleteMcpSyncBackup(context.Context, *DeleteMcpSyncBackupRequest) (*core.Null, error)
@@ -839,6 +887,18 @@ type SkillhubServiceServer interface {
 type UnimplementedSkillhubServiceServer struct {
 }
 
+func (UnimplementedSkillhubServiceServer) ListProjectRecommendations(context.Context, *ListProjectRecommendationsRequest) (*ListProjectRecommendationsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListProjectRecommendations not implemented")
+}
+func (UnimplementedSkillhubServiceServer) GetProjectRecommendation(context.Context, *GetProjectRecommendationRequest) (*GetProjectRecommendationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetProjectRecommendation not implemented")
+}
+func (UnimplementedSkillhubServiceServer) DismissProjectRecommendationItem(context.Context, *DismissProjectRecommendationItemRequest) (*core.Null, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DismissProjectRecommendationItem not implemented")
+}
+func (UnimplementedSkillhubServiceServer) DeleteProjectRecommendation(context.Context, *DeleteProjectRecommendationRequest) (*core.Null, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteProjectRecommendation not implemented")
+}
 func (UnimplementedSkillhubServiceServer) GetMcpAccess(context.Context, *GetMcpAccessRequest) (*McpAccessResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetMcpAccess not implemented")
 }
@@ -1048,6 +1108,78 @@ type UnsafeSkillhubServiceServer interface {
 
 func RegisterSkillhubServiceServer(s grpc.ServiceRegistrar, srv SkillhubServiceServer) {
 	s.RegisterService(&SkillhubService_ServiceDesc, srv)
+}
+
+func _SkillhubService_ListProjectRecommendations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListProjectRecommendationsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).ListProjectRecommendations(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_ListProjectRecommendations_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).ListProjectRecommendations(ctx, req.(*ListProjectRecommendationsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_GetProjectRecommendation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProjectRecommendationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).GetProjectRecommendation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_GetProjectRecommendation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).GetProjectRecommendation(ctx, req.(*GetProjectRecommendationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_DismissProjectRecommendationItem_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DismissProjectRecommendationItemRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).DismissProjectRecommendationItem(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_DismissProjectRecommendationItem_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).DismissProjectRecommendationItem(ctx, req.(*DismissProjectRecommendationItemRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_DeleteProjectRecommendation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteProjectRecommendationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).DeleteProjectRecommendation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_DeleteProjectRecommendation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).DeleteProjectRecommendation(ctx, req.(*DeleteProjectRecommendationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _SkillhubService_GetMcpAccess_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -2245,6 +2377,22 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "skillhub.v1.SkillhubService",
 	HandlerType: (*SkillhubServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ListProjectRecommendations",
+			Handler:    _SkillhubService_ListProjectRecommendations_Handler,
+		},
+		{
+			MethodName: "GetProjectRecommendation",
+			Handler:    _SkillhubService_GetProjectRecommendation_Handler,
+		},
+		{
+			MethodName: "DismissProjectRecommendationItem",
+			Handler:    _SkillhubService_DismissProjectRecommendationItem_Handler,
+		},
+		{
+			MethodName: "DeleteProjectRecommendation",
+			Handler:    _SkillhubService_DeleteProjectRecommendation_Handler,
+		},
 		{
 			MethodName: "GetMcpAccess",
 			Handler:    _SkillhubService_GetMcpAccess_Handler,

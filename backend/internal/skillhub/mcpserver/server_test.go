@@ -34,12 +34,23 @@ func (f *fakeLibrary) GetVersionFile(_ context.Context, req *pb.GetVersionFileRe
 	}
 	return &pb.GetVersionFileResponse{Text: "skill content", Size: 13}, nil
 }
+func (f *fakeLibrary) SearchDiscovery(_ context.Context, req *pb.SearchDiscoveryRequest) (*pb.SearchDiscoveryResponse, error) {
+	if req.GetQuery() == "offline" {
+		return nil, errors.New("upstream unavailable")
+	}
+	return &pb.SearchDiscoveryResponse{
+		Skills: []*pb.DiscoverySkill{
+			{Id: "playwright-cli", Name: "playwright", Source: "microsoft/playwright", Installs: 1200},
+			{Id: "playwright-extra", Name: "playwright-extra", Source: "community/extra", Installs: 50},
+		},
+	}, nil
+}
 
 func TestMCPTools(t *testing.T) {
 	ctx := context.Background()
 	library := &fakeLibrary{}
 	serverTransport, clientTransport := mcp.NewInMemoryTransports()
-	server, err := New(library, nil).Connect(ctx, serverTransport, nil)
+	server, err := New(library, nil, nil).Connect(ctx, serverTransport, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,8 +64,8 @@ func TestMCPTools(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(tools.Tools) != 5 {
-		t.Fatalf("got %d tools, want 5", len(tools.Tools))
+	if len(tools.Tools) != 6 {
+		t.Fatalf("got %d tools, want 6", len(tools.Tools))
 	}
 	for _, tool := range tools.Tools {
 		if tool.Annotations == nil || !tool.Annotations.ReadOnlyHint {
@@ -110,7 +121,7 @@ func TestMCPWriteToolRequiresPermission(t *testing.T) {
 	ctx := context.Background()
 	writer := &testWriter{}
 	serverTransport, clientTransport := mcp.NewInMemoryTransports()
-	session, err := New(&fakeLibrary{}, writer).Connect(ctx, serverTransport, nil)
+	session, err := New(&fakeLibrary{}, writer, nil).Connect(ctx, serverTransport, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,5 +140,87 @@ func TestMCPWriteToolRequiresPermission(t *testing.T) {
 	response, err = client.CallTool(ctx, &mcp.CallToolParams{Name: "organize_skill_metadata", Arguments: args})
 	if err != nil || response.IsError || len(writer.changes) != 1 || *writer.changes[0].Category != "docs" {
 		t.Fatalf("enabled: %#v %v", response, err)
+	}
+}
+
+type fakeRecommendationWriter struct {
+	last service.ProjectRecommendationInput
+}
+
+func (f *fakeRecommendationWriter) Submit(_ context.Context, in service.ProjectRecommendationInput) (service.SubmitRecommendationResult, error) {
+	if !strings.HasPrefix(in.ProjectPath, "/") {
+		return service.SubmitRecommendationResult{}, service.ErrInvalid
+	}
+	f.last = in
+	return service.SubmitRecommendationResult{
+		RecommendationID:       "018f7ca2-6813-7000-8000-000000000099",
+		AcceptedLocalCount:     len(in.LocalSkills),
+		InvalidSkillIDs:        []string{},
+		AcceptedDiscoveryCount: len(in.DiscoverySkills),
+		AcceptedCustomCount:    len(in.CustomProposals),
+	}, nil
+}
+
+func TestMCPRecommendationTools(t *testing.T) {
+	ctx := context.Background()
+	recs := &fakeRecommendationWriter{}
+	serverTransport, clientTransport := mcp.NewInMemoryTransports()
+	session, err := New(&fakeLibrary{}, nil, recs).Connect(ctx, serverTransport, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = session.Close() }()
+
+	client, err := mcp.NewClient(&mcp.Implementation{Name: "test", Version: "1"}, nil).Connect(ctx, clientTransport, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = client.Close() }()
+
+	disc, err := client.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "search_discovery_skills",
+		Arguments: map[string]any{"query": "playwright", "limit": 1},
+	})
+	if err != nil || disc.IsError {
+		t.Fatalf("discovery: %#v %v", disc, err)
+	}
+	discText := disc.Content[0].(*mcp.TextContent).Text
+	if !strings.Contains(discText, "playwright-cli") || strings.Contains(discText, "playwright-extra") {
+		t.Fatalf("unexpected discovery output: %s", discText)
+	}
+
+	offline, err := client.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "search_discovery_skills",
+		Arguments: map[string]any{"query": "offline"},
+	})
+	if err != nil || !offline.IsError {
+		t.Fatalf("expected offline error: %#v %v", offline, err)
+	}
+
+	submit, err := client.CallTool(ctx, &mcp.CallToolParams{
+		Name: "submit_project_recommendations",
+		Arguments: map[string]any{
+			"projectPath":  "/tmp/demo-app",
+			"sourceClient": "codex",
+			"projectTags":  []string{"Go", "React"},
+			"summary":      "Demo plan",
+			"localSkills": []any{
+				map[string]any{"skillId": skillID, "priority": "high", "reason": "Core skill"},
+			},
+		},
+	})
+	if err != nil || submit.IsError {
+		t.Fatalf("submit: %#v %v", submit, err)
+	}
+	if recs.last.ProjectPath != "/tmp/demo-app" || len(recs.last.LocalSkills) != 1 {
+		t.Fatalf("unexpected recorded input: %#v", recs.last)
+	}
+
+	badSubmit, err := client.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "submit_project_recommendations",
+		Arguments: map[string]any{"projectPath": "relative/path"},
+	})
+	if err != nil || !badSubmit.IsError {
+		t.Fatalf("expected invalid path error: %#v %v", badSubmit, err)
 	}
 }

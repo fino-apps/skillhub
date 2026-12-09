@@ -50,6 +50,7 @@ export const router = createBrowserRouter([
       { path: "skills/:skillId", lazy: lazyPage(() => import("@/app/skill-detail")) },
       { path: "mcp", lazy: lazyPage(() => import("@/app/mcp-page")) },
       { path: "discover", lazy: lazyPage(() => import("@/app/discover-page")) },
+      { path: "discover/recommendations", lazy: lazyPage(() => import("@/app/recommendations-page")) },
       { path: "workspace", lazy: lazyPage(() => import("@/app/workspace-page")) },
       { path: "workspace/skill", lazy: lazyPage(() => import("@/app/workspace-skill-detail")) },
       { path: "settings", element: <Navigate to="/" replace /> },

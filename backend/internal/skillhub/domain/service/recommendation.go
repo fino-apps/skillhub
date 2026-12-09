@@ -1,0 +1,608 @@
+package service
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
+	"github.com/fino-io/core/go/fino/core"
+	"github.com/google/uuid"
+)
+
+const (
+	MaxProjectRecommendations   = 100
+	maxProjectPathRunes         = 1024
+	maxProjectNameRunes         = 200
+	maxSourceClientRunes        = 64
+	maxSummaryRunes             = 1000
+	maxReasonRunes              = 500
+	maxPurposeRunes             = 300
+	maxKeyRuleRunes             = 200
+	maxKeyRulesPerProposal      = 10
+	maxProjectTags              = 20
+	maxLocalRecommendations     = 30
+	maxDiscoveryRecommendations = 20
+	maxCustomProposals          = 10
+)
+
+type LocalSkillRecommendation struct {
+	SkillID   string `json:"skillId"`
+	Priority  string `json:"priority"`
+	Reason    string `json:"reason"`
+	Dismissed bool   `json:"dismissed,omitempty"`
+}
+
+type DiscoverySkillRecommendation struct {
+	Provider   string `json:"provider"`
+	ExternalID string `json:"externalId"`
+	Name       string `json:"name"`
+	Source     string `json:"source"`
+	Reason     string `json:"reason"`
+	Dismissed  bool   `json:"dismissed,omitempty"`
+}
+
+type CustomSkillProposal struct {
+	SuggestedName string   `json:"suggestedName"`
+	Purpose       string   `json:"purpose"`
+	KeyRules      []string `json:"keyRules,omitempty"`
+	Reason        string   `json:"reason"`
+	Dismissed     bool     `json:"dismissed,omitempty"`
+}
+
+type ProjectRecommendationInput struct {
+	ProjectPath     string
+	ProjectName     string
+	SourceClient    string
+	ProjectTags     []string
+	Summary         string
+	LocalSkills     []LocalSkillRecommendation
+	DiscoverySkills []DiscoverySkillRecommendation
+	CustomProposals []CustomSkillProposal
+}
+
+type ProjectRecommendationRecord struct {
+	ID              string
+	ProjectPath     string
+	ProjectName     string
+	SourceClient    string
+	ProjectTags     []string
+	Summary         string
+	LocalSkills     []LocalSkillRecommendation
+	DiscoverySkills []DiscoverySkillRecommendation
+	CustomProposals []CustomSkillProposal
+	CreateTime      time.Time
+	UpdateTime      time.Time
+}
+
+type SubmitRecommendationResult struct {
+	RecommendationID       string
+	AcceptedLocalCount     int
+	InvalidSkillIDs        []string
+	AcceptedDiscoveryCount int
+	AcceptedCustomCount    int
+}
+
+type RecommendationStore interface {
+	List(ctx context.Context) ([]*model.ProjectRecommendation, error)
+	GetByID(ctx context.Context, id model.ProjectRecommendationID) (*model.ProjectRecommendation, error)
+	GetByProjectPath(ctx context.Context, projectPath string) (*model.ProjectRecommendation, error)
+	Upsert(ctx context.Context, entity *model.ProjectRecommendation, maxRecords int) (*model.ProjectRecommendation, error)
+	Update(ctx context.Context, entity *model.ProjectRecommendation) error
+	Delete(ctx context.Context, id model.ProjectRecommendationID) error
+}
+
+type SkillExistenceChecker interface {
+	Skill(ctx context.Context, id string) (model.SkillSnapshot, error)
+}
+
+type RecommendationService struct {
+	store  RecommendationStore
+	skills SkillExistenceChecker
+}
+
+func NewRecommendationService(store RecommendationStore, skills SkillExistenceChecker) *RecommendationService {
+	return &RecommendationService{
+		store:  store,
+		skills: skills,
+	}
+}
+
+func NormalizeProjectPath(raw string) (string, error) {
+	cleaned := strings.TrimSpace(raw)
+	if cleaned == "" || len([]rune(cleaned)) > maxProjectPathRunes || !filepath.IsAbs(cleaned) {
+		return "", fmt.Errorf("%w: projectPath must be an absolute path", ErrInvalid)
+	}
+
+	cleaned = filepath.Clean(cleaned)
+	if len(cleaned) > 1 {
+		cleaned = strings.TrimRight(cleaned, string(filepath.Separator))
+	}
+	if cleaned == "" {
+		cleaned = string(filepath.Separator)
+	}
+	return cleaned, nil
+}
+
+func (s *RecommendationService) Submit(ctx context.Context, in ProjectRecommendationInput) (SubmitRecommendationResult, error) {
+	if s == nil || s.store == nil || s.skills == nil {
+		return SubmitRecommendationResult{}, ErrInvalid
+	}
+
+	projectPath, err := NormalizeProjectPath(in.ProjectPath)
+	if err != nil {
+		return SubmitRecommendationResult{}, err
+	}
+
+	projectName := strings.TrimSpace(in.ProjectName)
+	if projectName == "" {
+		projectName = filepath.Base(projectPath)
+	}
+	if len([]rune(projectName)) > maxProjectNameRunes {
+		return SubmitRecommendationResult{}, fmt.Errorf("%w: projectName too long", ErrInvalid)
+	}
+
+	sourceClient := strings.TrimSpace(in.SourceClient)
+	if len([]rune(sourceClient)) > maxSourceClientRunes {
+		return SubmitRecommendationResult{}, fmt.Errorf("%w: sourceClient too long", ErrInvalid)
+	}
+
+	summary := strings.TrimSpace(in.Summary)
+	if len([]rune(summary)) > maxSummaryRunes {
+		return SubmitRecommendationResult{}, fmt.Errorf("%w: summary too long", ErrInvalid)
+	}
+
+	tags, err := sanitizeTags(in.ProjectTags, maxProjectTags)
+	if err != nil {
+		return SubmitRecommendationResult{}, err
+	}
+
+	localItems, invalidIDs, err := s.validateLocalSkills(ctx, in.LocalSkills)
+	if err != nil {
+		return SubmitRecommendationResult{}, err
+	}
+
+	discoveryItems, err := validateDiscoverySkills(in.DiscoverySkills)
+	if err != nil {
+		return SubmitRecommendationResult{}, err
+	}
+
+	customProposals, err := validateCustomProposals(in.CustomProposals)
+	if err != nil {
+		return SubmitRecommendationResult{}, err
+	}
+
+	tagsJSON, err := marshalJSONSlice(tags)
+	if err != nil {
+		return SubmitRecommendationResult{}, err
+	}
+	localJSON, err := marshalJSONSlice(localItems)
+	if err != nil {
+		return SubmitRecommendationResult{}, err
+	}
+	discoveryJSON, err := marshalJSONSlice(discoveryItems)
+	if err != nil {
+		return SubmitRecommendationResult{}, err
+	}
+	customJSON, err := marshalJSONSlice(customProposals)
+	if err != nil {
+		return SubmitRecommendationResult{}, err
+	}
+
+	entity, err := model.NewProjectRecommendation(model.CreateProjectRecommendationInput{
+		ProjectPath:         projectPath,
+		ProjectName:         projectName,
+		SourceClient:        sourceClient,
+		ProjectTagsJson:     tagsJSON,
+		Summary:             summary,
+		LocalItemsJson:      localJSON,
+		DiscoveryItemsJson:  discoveryJSON,
+		CustomProposalsJson: customJSON,
+	})
+	if err != nil {
+		return SubmitRecommendationResult{}, err
+	}
+
+	saved, err := s.store.Upsert(ctx, entity, MaxProjectRecommendations)
+	if err != nil {
+		return SubmitRecommendationResult{}, err
+	}
+
+	return SubmitRecommendationResult{
+		RecommendationID:       string(saved.ID()),
+		AcceptedLocalCount:     len(localItems),
+		InvalidSkillIDs:        invalidIDs,
+		AcceptedDiscoveryCount: len(discoveryItems),
+		AcceptedCustomCount:    len(customProposals),
+	}, nil
+}
+
+func (s *RecommendationService) List(ctx context.Context) ([]ProjectRecommendationRecord, error) {
+	if s == nil || s.store == nil {
+		return nil, ErrInvalid
+	}
+
+	entities, err := s.store.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	records := make([]ProjectRecommendationRecord, 0, len(entities))
+	for _, entity := range entities {
+		records = append(records, decodeRecommendation(entity))
+	}
+	return records, nil
+}
+
+func (s *RecommendationService) Get(ctx context.Context, id, projectPath string) (ProjectRecommendationRecord, error) {
+	if s == nil || s.store == nil {
+		return ProjectRecommendationRecord{}, ErrInvalid
+	}
+
+	id = strings.TrimSpace(id)
+	projectPath = strings.TrimSpace(projectPath)
+	if id == "" && projectPath == "" {
+		return ProjectRecommendationRecord{}, fmt.Errorf("%w: recommendationId or projectPath is required", ErrInvalid)
+	}
+
+	var (
+		entity *model.ProjectRecommendation
+		err    error
+	)
+	if id != "" {
+		if _, parseErr := uuid.Parse(id); parseErr != nil {
+			return ProjectRecommendationRecord{}, fmt.Errorf("%w: invalid recommendationId", ErrInvalid)
+		}
+		entity, err = s.store.GetByID(ctx, model.ProjectRecommendationID(id))
+	} else {
+		normalized, normErr := NormalizeProjectPath(projectPath)
+		if normErr != nil {
+			return ProjectRecommendationRecord{}, normErr
+		}
+		entity, err = s.store.GetByProjectPath(ctx, normalized)
+	}
+	if err != nil {
+		return ProjectRecommendationRecord{}, err
+	}
+
+	return decodeRecommendation(entity), nil
+}
+
+func (s *RecommendationService) DismissItem(ctx context.Context, id, kind, itemKey string, dismissed bool) error {
+	if s == nil || s.store == nil {
+		return ErrInvalid
+	}
+
+	id = strings.TrimSpace(id)
+	if _, err := uuid.Parse(id); err != nil {
+		return fmt.Errorf("%w: invalid recommendationId", ErrInvalid)
+	}
+
+	kind = strings.TrimSpace(kind)
+	itemKey = strings.TrimSpace(itemKey)
+	if itemKey == "" {
+		return fmt.Errorf("%w: itemKey is required", ErrInvalid)
+	}
+
+	entity, err := s.store.GetByID(ctx, model.ProjectRecommendationID(id))
+	if err != nil {
+		return err
+	}
+
+	record := decodeRecommendation(entity)
+	matched := false
+	updateInput := model.UpdateProjectRecommendationInput{
+		UpdateTime: core.Now(),
+		UpdateMask: []string{"updateTime"},
+	}
+
+	switch kind {
+	case "local":
+		for i := range record.LocalSkills {
+			if record.LocalSkills[i].SkillID == itemKey {
+				record.LocalSkills[i].Dismissed = dismissed
+				matched = true
+			}
+		}
+		if matched {
+			encoded, err := marshalJSONSlice(record.LocalSkills)
+			if err != nil {
+				return err
+			}
+			updateInput.LocalItemsJson = encoded
+			updateInput.UpdateMask = append(updateInput.UpdateMask, "localItemsJson")
+		}
+	case "discovery":
+		for i := range record.DiscoverySkills {
+			if record.DiscoverySkills[i].ExternalID == itemKey {
+				record.DiscoverySkills[i].Dismissed = dismissed
+				matched = true
+			}
+		}
+		if matched {
+			encoded, err := marshalJSONSlice(record.DiscoverySkills)
+			if err != nil {
+				return err
+			}
+			updateInput.DiscoveryItemsJson = encoded
+			updateInput.UpdateMask = append(updateInput.UpdateMask, "discoveryItemsJson")
+		}
+	case "custom":
+		for i := range record.CustomProposals {
+			if record.CustomProposals[i].SuggestedName == itemKey {
+				record.CustomProposals[i].Dismissed = dismissed
+				matched = true
+			}
+		}
+		if matched {
+			encoded, err := marshalJSONSlice(record.CustomProposals)
+			if err != nil {
+				return err
+			}
+			updateInput.CustomProposalsJson = encoded
+			updateInput.UpdateMask = append(updateInput.UpdateMask, "customProposalsJson")
+		}
+	default:
+		return fmt.Errorf("%w: unsupported item kind %q", ErrInvalid, kind)
+	}
+
+	if !matched {
+		return repo.ErrNotFound
+	}
+	if err := entity.ApplyUpdate(updateInput); err != nil {
+		return err
+	}
+	return s.store.Update(ctx, entity)
+}
+
+func (s *RecommendationService) Delete(ctx context.Context, id string) error {
+	if s == nil || s.store == nil {
+		return ErrInvalid
+	}
+
+	id = strings.TrimSpace(id)
+	if _, err := uuid.Parse(id); err != nil {
+		return fmt.Errorf("%w: invalid recommendationId", ErrInvalid)
+	}
+	return s.store.Delete(ctx, model.ProjectRecommendationID(id))
+}
+
+func (s *RecommendationService) validateLocalSkills(ctx context.Context, items []LocalSkillRecommendation) ([]LocalSkillRecommendation, []string, error) {
+	if len(items) > maxLocalRecommendations {
+		return nil, nil, fmt.Errorf("%w: too many localSkills", ErrInvalid)
+	}
+
+	accepted := make([]LocalSkillRecommendation, 0, len(items))
+	invalidIDs := make([]string, 0)
+	seen := make(map[string]struct{}, len(items))
+
+	for _, item := range items {
+		skillID := strings.TrimSpace(item.SkillID)
+		if skillID == "" {
+			continue
+		}
+		if _, dup := seen[skillID]; dup {
+			continue
+		}
+		seen[skillID] = struct{}{}
+
+		priority, err := normalizePriority(item.Priority)
+		if err != nil {
+			return nil, nil, err
+		}
+
+		reason := strings.TrimSpace(item.Reason)
+		if len([]rune(reason)) > maxReasonRunes {
+			return nil, nil, fmt.Errorf("%w: local skill reason too long", ErrInvalid)
+		}
+
+		if _, err := uuid.Parse(skillID); err != nil {
+			invalidIDs = append(invalidIDs, skillID)
+			continue
+		}
+		if _, err := s.skills.Skill(ctx, skillID); err != nil {
+			if errors.Is(err, repo.ErrNotFound) {
+				invalidIDs = append(invalidIDs, skillID)
+				continue
+			}
+			return nil, nil, err
+		}
+
+		accepted = append(accepted, LocalSkillRecommendation{
+			SkillID:  skillID,
+			Priority: priority,
+			Reason:   reason,
+		})
+	}
+	return accepted, invalidIDs, nil
+}
+
+func validateDiscoverySkills(items []DiscoverySkillRecommendation) ([]DiscoverySkillRecommendation, error) {
+	if len(items) > maxDiscoveryRecommendations {
+		return nil, fmt.Errorf("%w: too many discoverySkills", ErrInvalid)
+	}
+
+	accepted := make([]DiscoverySkillRecommendation, 0, len(items))
+	seen := make(map[string]struct{}, len(items))
+
+	for _, item := range items {
+		provider := strings.TrimSpace(item.Provider)
+		if provider == "" {
+			provider = "skills.sh"
+		}
+		if provider != "skills.sh" {
+			return nil, fmt.Errorf("%w: unsupported discovery provider %q", ErrInvalid, provider)
+		}
+
+		externalID := strings.TrimSpace(item.ExternalID)
+		name := strings.TrimSpace(item.Name)
+		source := strings.TrimSpace(item.Source)
+		if externalID == "" || name == "" || source == "" {
+			return nil, fmt.Errorf("%w: discovery skill requires externalId, name and source", ErrInvalid)
+		}
+		if len([]rune(externalID)) > 200 || len([]rune(name)) > 200 || len([]rune(source)) > 300 {
+			return nil, fmt.Errorf("%w: discovery skill field too long", ErrInvalid)
+		}
+
+		reason := strings.TrimSpace(item.Reason)
+		if len([]rune(reason)) > maxReasonRunes {
+			return nil, fmt.Errorf("%w: discovery skill reason too long", ErrInvalid)
+		}
+
+		if _, dup := seen[externalID]; dup {
+			continue
+		}
+		seen[externalID] = struct{}{}
+
+		accepted = append(accepted, DiscoverySkillRecommendation{
+			Provider:   provider,
+			ExternalID: externalID,
+			Name:       name,
+			Source:     source,
+			Reason:     reason,
+		})
+	}
+	return accepted, nil
+}
+
+func validateCustomProposals(items []CustomSkillProposal) ([]CustomSkillProposal, error) {
+	if len(items) > maxCustomProposals {
+		return nil, fmt.Errorf("%w: too many customProposals", ErrInvalid)
+	}
+
+	accepted := make([]CustomSkillProposal, 0, len(items))
+	seen := make(map[string]struct{}, len(items))
+
+	for _, item := range items {
+		name := strings.TrimSpace(item.SuggestedName)
+		if name == "" || len([]rune(name)) > 200 {
+			return nil, fmt.Errorf("%w: invalid suggestedName", ErrInvalid)
+		}
+
+		purpose := strings.TrimSpace(item.Purpose)
+		if len([]rune(purpose)) > maxPurposeRunes {
+			return nil, fmt.Errorf("%w: custom proposal purpose too long", ErrInvalid)
+		}
+
+		reason := strings.TrimSpace(item.Reason)
+		if len([]rune(reason)) > maxReasonRunes {
+			return nil, fmt.Errorf("%w: custom proposal reason too long", ErrInvalid)
+		}
+
+		if len(item.KeyRules) > maxKeyRulesPerProposal {
+			return nil, fmt.Errorf("%w: too many keyRules", ErrInvalid)
+		}
+		rules := make([]string, 0, len(item.KeyRules))
+		for _, rule := range item.KeyRules {
+			rule = strings.TrimSpace(rule)
+			if rule == "" {
+				continue
+			}
+			if len([]rune(rule)) > maxKeyRuleRunes {
+				return nil, fmt.Errorf("%w: keyRule too long", ErrInvalid)
+			}
+			rules = append(rules, rule)
+		}
+
+		if _, dup := seen[name]; dup {
+			continue
+		}
+		seen[name] = struct{}{}
+
+		accepted = append(accepted, CustomSkillProposal{
+			SuggestedName: name,
+			Purpose:       purpose,
+			KeyRules:      rules,
+			Reason:        reason,
+		})
+	}
+	return accepted, nil
+}
+
+func sanitizeTags(raw []string, limit int) ([]string, error) {
+	if len(raw) > limit {
+		return nil, fmt.Errorf("%w: too many projectTags", ErrInvalid)
+	}
+
+	tags := make([]string, 0, len(raw))
+	seen := make(map[string]struct{}, len(raw))
+	for _, tag := range raw {
+		tag = strings.TrimSpace(tag)
+		if tag == "" {
+			continue
+		}
+		if len([]rune(tag)) > 64 {
+			return nil, fmt.Errorf("%w: projectTag too long", ErrInvalid)
+		}
+		key := strings.ToLower(tag)
+		if _, dup := seen[key]; dup {
+			continue
+		}
+		seen[key] = struct{}{}
+		tags = append(tags, tag)
+	}
+	return tags, nil
+}
+
+func normalizePriority(raw string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", "medium":
+		return "medium", nil
+	case "high":
+		return "high", nil
+	case "low":
+		return "low", nil
+	default:
+		return "", fmt.Errorf("%w: unsupported priority %q", ErrInvalid, raw)
+	}
+}
+
+func marshalJSONSlice[T any](items []T) (string, error) {
+	if items == nil {
+		items = []T{}
+	}
+	data, err := json.Marshal(items)
+	if err != nil {
+		return "", err
+	}
+	return string(data), nil
+}
+
+func decodeRecommendation(entity *model.ProjectRecommendation) ProjectRecommendationRecord {
+	var (
+		tags      []string
+		local     []LocalSkillRecommendation
+		discovery []DiscoverySkillRecommendation
+		custom    []CustomSkillProposal
+	)
+	_ = json.Unmarshal([]byte(entity.ProjectTagsJson()), &tags)
+	_ = json.Unmarshal([]byte(entity.LocalItemsJson()), &local)
+	_ = json.Unmarshal([]byte(entity.DiscoveryItemsJson()), &discovery)
+	_ = json.Unmarshal([]byte(entity.CustomProposalsJson()), &custom)
+
+	return ProjectRecommendationRecord{
+		ID:              string(entity.ID()),
+		ProjectPath:     entity.ProjectPath(),
+		ProjectName:     entity.ProjectName(),
+		SourceClient:    entity.SourceClient(),
+		ProjectTags:     tags,
+		Summary:         entity.Summary(),
+		LocalSkills:     local,
+		DiscoverySkills: discovery,
+		CustomProposals: custom,
+		CreateTime:      timestampToTime(entity.CreateTime()),
+		UpdateTime:      timestampToTime(entity.UpdateTime()),
+	}
+}
+
+func timestampToTime(ts *core.Timestamp) time.Time {
+	if ts == nil {
+		return time.Time{}
+	}
+	return ts.ToTime().UTC()
+}

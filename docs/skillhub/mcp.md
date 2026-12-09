@@ -66,3 +66,22 @@ McpSyncOperation 保存单文件同步的崩溃恢复信息，不包含配置明
 | `baselineRecorded` | `boolean` |  | 否 |  | 已记录写入前归属状态，旧记录不可自动恢复 |
 | `createTime` | `string` | `Timestamp` | 否 |  | 创建时间 |
 | `updateTime` | `string` | `Timestamp` | 否 |  | 更新时间 |
+
+
+## `skillhub.ProjectRecommendation`
+
+ProjectRecommendation 保存外部 MCP 客户端提交的项目技能推荐草稿。
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  | 主键 |
+| `projectPath` | `string` |  | 否 |  | 规范化后的项目绝对路径 |
+| `projectName` | `string` |  | 否 |  | 项目展示名 |
+| `sourceClient` | `string` |  | 否 |  | 来源客户端 |
+| `projectTagsJson` | `string` |  | 否 |  | 项目特征标签 JSON 数组 |
+| `summary` | `string` |  | 否 |  | 项目推荐总结 |
+| `localItemsJson` | `string` |  | 否 |  | 本地技能推荐项 JSON 数组 |
+| `discoveryItemsJson` | `string` |  | 否 |  | 外部发现推荐项 JSON 数组 |
+| `customProposalsJson` | `string` |  | 否 |  | 定制技能建议 JSON 数组 |
+| `createTime` | `string` | `Timestamp` | 否 |  | 创建时间 |
+| `updateTime` | `string` | `Timestamp` | 否 |  | 更新时间 |

@@ -31,6 +31,9 @@ erDiagram
     "skillhub.McpSyncTarget"["McpSyncTarget"] {
         id string PK "主键"
     }
+    "skillhub.ProjectRecommendation"["ProjectRecommendation"] {
+        id string PK "主键"
+    }
     "skillhub.Skill"["Skill"] {
         id string PK "主键"
     }
@@ -164,6 +167,24 @@ erDiagram
 | `target_path` | `string` | 长度 2048 | 规范化目标路径 |
 | `server_id` | `string` | 长度 36；索引 （自动命名） | 管理该条目的服务 ID |
 | `entry_digest` | `string` | 长度 64 | 上次同步的条目摘要 |
+| `create_time` | `timestamp` |  | 创建时间 |
+| `update_time` | `timestamp` |  | 更新时间 |
+
+### `skillhub.ProjectRecommendation`
+
+来源：[skillhub/mcp.proto](../proto/skillhub/mcp.proto)
+
+| 字段 | 模型类型 | DB 标注 | 说明 |
+|---|---|---|---|
+| `id` | `string` | PK（默认约定）；长度 36 | 主键 |
+| `project_path` | `string` | 长度 1024；唯一索引 （自动命名） | 规范化后的项目绝对路径 |
+| `project_name` | `string` | 长度 256 | 项目展示名 |
+| `source_client` | `string` | 长度 64 | 来源客户端 |
+| `project_tags_json` | `string` | 长度 65535 | 项目特征标签 JSON 数组 |
+| `summary` | `string` | 长度 2048 | 项目推荐总结 |
+| `local_items_json` | `string` | 长度 65535 | 本地技能推荐项 JSON 数组 |
+| `discovery_items_json` | `string` | 长度 65535 | 外部发现推荐项 JSON 数组 |
+| `custom_proposals_json` | `string` | 长度 65535 | 定制技能建议 JSON 数组 |
 | `create_time` | `timestamp` |  | 创建时间 |
 | `update_time` | `timestamp` |  | 更新时间 |
 

@@ -50,6 +50,30 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 	}
 	// SkillhubService
 	return &grpcServer{
+		listProjectRecommendations: grpctransport.NewServer(
+			endpoints.ListProjectRecommendationsEndpoint,
+			DecodeGRPCListProjectRecommendationsRequest,
+			EncodeGRPCListProjectRecommendationsResponse,
+			serverOptions...,
+		),
+		getProjectRecommendation: grpctransport.NewServer(
+			endpoints.GetProjectRecommendationEndpoint,
+			DecodeGRPCGetProjectRecommendationRequest,
+			EncodeGRPCGetProjectRecommendationResponse,
+			serverOptions...,
+		),
+		dismissProjectRecommendationItem: grpctransport.NewServer(
+			endpoints.DismissProjectRecommendationItemEndpoint,
+			DecodeGRPCDismissProjectRecommendationItemRequest,
+			EncodeGRPCDismissProjectRecommendationItemResponse,
+			serverOptions...,
+		),
+		deleteProjectRecommendation: grpctransport.NewServer(
+			endpoints.DeleteProjectRecommendationEndpoint,
+			DecodeGRPCDeleteProjectRecommendationRequest,
+			EncodeGRPCDeleteProjectRecommendationResponse,
+			serverOptions...,
+		),
 		getMcpAccess: grpctransport.NewServer(
 			endpoints.GetMcpAccessEndpoint,
 			DecodeGRPCGetMcpAccessRequest,
@@ -453,75 +477,111 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 type grpcServer struct {
 	pb.UnimplementedSkillhubServiceServer
 
-	getMcpAccess             grpctransport.Handler
-	setMcpAccess             grpctransport.Handler
-	deleteMcpSyncBackup      grpctransport.Handler
-	keepMcpSyncConflict      grpctransport.Handler
-	listMcpSyncHistory       grpctransport.Handler
-	restoreMcpSync           grpctransport.Handler
-	previewMcpSync           grpctransport.Handler
-	applyMcpSync             grpctransport.Handler
-	getSkillhubMcp           grpctransport.Handler
-	setSkillhubMcp           grpctransport.Handler
-	testSkillhubMcp          grpctransport.Handler
-	scanMcpClients           grpctransport.Handler
-	importMcpCandidate       grpctransport.Handler
-	testMcpServer            grpctransport.Handler
-	listMcpServers           grpctransport.Handler
-	saveMcpServer            grpctransport.Handler
-	deleteMcpServer          grpctransport.Handler
-	getGitHubUpdateSettings  grpctransport.Handler
-	setGitHubUpdateSettings  grpctransport.Handler
-	getGitHubUpdate          grpctransport.Handler
-	setGitHubUpdate          grpctransport.Handler
-	listGitHubUpdates        grpctransport.Handler
-	checkGitHubUpdates       grpctransport.Handler
-	listSkills               grpctransport.Handler
-	getSkill                 grpctransport.Handler
-	updateSkill              grpctransport.Handler
-	deleteSkill              grpctransport.Handler
-	batchDeleteSkills        grpctransport.Handler
-	listVersions             grpctransport.Handler
-	createVersion            grpctransport.Handler
-	scanProject              grpctransport.Handler
-	manageWorkspaceSkill     grpctransport.Handler
-	listWorkspaceTrash       grpctransport.Handler
-	getWorkspaceSkill        grpctransport.Handler
-	previewWorkspaceImport   grpctransport.Handler
-	commitWorkspaceImport    grpctransport.Handler
-	getWorkspaceLink         grpctransport.Handler
-	setWorkspaceLink         grpctransport.Handler
-	deleteWorkspaceLink      grpctransport.Handler
-	saveWorkspaceVersion     grpctransport.Handler
-	applyWorkspaceVersion    grpctransport.Handler
-	listUserWorkspaces       grpctransport.Handler
-	listDiscovery            grpctransport.Handler
-	searchDiscovery          grpctransport.Handler
-	previewImport            grpctransport.Handler
-	findGitHubSkill          grpctransport.Handler
-	importSkill              grpctransport.Handler
-	setDefaultVersion        grpctransport.Handler
-	deleteVersion            grpctransport.Handler
-	getVersionContent        grpctransport.Handler
-	getVersionFile           grpctransport.Handler
-	downloadZip              grpctransport.Handler
-	selectLocalDirectory     grpctransport.Handler
-	exportVersionToDirectory grpctransport.Handler
-	repairVersion            grpctransport.Handler
-	listFacets               grpctransport.Handler
-	batchUpdateSkillMetadata grpctransport.Handler
-	uploadZip                grpctransport.Handler
-	commitUpload             grpctransport.Handler
-	compareSkills            grpctransport.Handler
-	getInstallCommand        grpctransport.Handler
-	exportLibrary            grpctransport.Handler
-	previewLibraryImport     grpctransport.Handler
-	commitLibraryImport      grpctransport.Handler
-	previewSkillMerge        grpctransport.Handler
-	mergeSkill               grpctransport.Handler
+	listProjectRecommendations       grpctransport.Handler
+	getProjectRecommendation         grpctransport.Handler
+	dismissProjectRecommendationItem grpctransport.Handler
+	deleteProjectRecommendation      grpctransport.Handler
+	getMcpAccess                     grpctransport.Handler
+	setMcpAccess                     grpctransport.Handler
+	deleteMcpSyncBackup              grpctransport.Handler
+	keepMcpSyncConflict              grpctransport.Handler
+	listMcpSyncHistory               grpctransport.Handler
+	restoreMcpSync                   grpctransport.Handler
+	previewMcpSync                   grpctransport.Handler
+	applyMcpSync                     grpctransport.Handler
+	getSkillhubMcp                   grpctransport.Handler
+	setSkillhubMcp                   grpctransport.Handler
+	testSkillhubMcp                  grpctransport.Handler
+	scanMcpClients                   grpctransport.Handler
+	importMcpCandidate               grpctransport.Handler
+	testMcpServer                    grpctransport.Handler
+	listMcpServers                   grpctransport.Handler
+	saveMcpServer                    grpctransport.Handler
+	deleteMcpServer                  grpctransport.Handler
+	getGitHubUpdateSettings          grpctransport.Handler
+	setGitHubUpdateSettings          grpctransport.Handler
+	getGitHubUpdate                  grpctransport.Handler
+	setGitHubUpdate                  grpctransport.Handler
+	listGitHubUpdates                grpctransport.Handler
+	checkGitHubUpdates               grpctransport.Handler
+	listSkills                       grpctransport.Handler
+	getSkill                         grpctransport.Handler
+	updateSkill                      grpctransport.Handler
+	deleteSkill                      grpctransport.Handler
+	batchDeleteSkills                grpctransport.Handler
+	listVersions                     grpctransport.Handler
+	createVersion                    grpctransport.Handler
+	scanProject                      grpctransport.Handler
+	manageWorkspaceSkill             grpctransport.Handler
+	listWorkspaceTrash               grpctransport.Handler
+	getWorkspaceSkill                grpctransport.Handler
+	previewWorkspaceImport           grpctransport.Handler
+	commitWorkspaceImport            grpctransport.Handler
+	getWorkspaceLink                 grpctransport.Handler
+	setWorkspaceLink                 grpctransport.Handler
+	deleteWorkspaceLink              grpctransport.Handler
+	saveWorkspaceVersion             grpctransport.Handler
+	applyWorkspaceVersion            grpctransport.Handler
+	listUserWorkspaces               grpctransport.Handler
+	listDiscovery                    grpctransport.Handler
+	searchDiscovery                  grpctransport.Handler
+	previewImport                    grpctransport.Handler
+	findGitHubSkill                  grpctransport.Handler
+	importSkill                      grpctransport.Handler
+	setDefaultVersion                grpctransport.Handler
+	deleteVersion                    grpctransport.Handler
+	getVersionContent                grpctransport.Handler
+	getVersionFile                   grpctransport.Handler
+	downloadZip                      grpctransport.Handler
+	selectLocalDirectory             grpctransport.Handler
+	exportVersionToDirectory         grpctransport.Handler
+	repairVersion                    grpctransport.Handler
+	listFacets                       grpctransport.Handler
+	batchUpdateSkillMetadata         grpctransport.Handler
+	uploadZip                        grpctransport.Handler
+	commitUpload                     grpctransport.Handler
+	compareSkills                    grpctransport.Handler
+	getInstallCommand                grpctransport.Handler
+	exportLibrary                    grpctransport.Handler
+	previewLibraryImport             grpctransport.Handler
+	commitLibraryImport              grpctransport.Handler
+	previewSkillMerge                grpctransport.Handler
+	mergeSkill                       grpctransport.Handler
 }
 
 // Methods for grpcServer to implement SkillhubServiceServer interface
+
+func (s *grpcServer) ListProjectRecommendations(ctx context.Context, req *pb.ListProjectRecommendationsRequest) (*pb.ListProjectRecommendationsResponse, error) {
+	_, rep, err := s.listProjectRecommendations.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ListProjectRecommendationsResponse), nil
+}
+
+func (s *grpcServer) GetProjectRecommendation(ctx context.Context, req *pb.GetProjectRecommendationRequest) (*pb.GetProjectRecommendationResponse, error) {
+	_, rep, err := s.getProjectRecommendation.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetProjectRecommendationResponse), nil
+}
+
+func (s *grpcServer) DismissProjectRecommendationItem(ctx context.Context, req *pb.DismissProjectRecommendationItemRequest) (*core.Null, error) {
+	_, rep, err := s.dismissProjectRecommendationItem.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*core.Null), nil
+}
+
+func (s *grpcServer) DeleteProjectRecommendation(ctx context.Context, req *pb.DeleteProjectRecommendationRequest) (*core.Null, error) {
+	_, rep, err := s.deleteProjectRecommendation.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*core.Null), nil
+}
 
 func (s *grpcServer) GetMcpAccess(ctx context.Context, req *pb.GetMcpAccessRequest) (*pb.McpAccessResponse, error) {
 	_, rep, err := s.getMcpAccess.ServeGRPC(ctx, req)
@@ -1053,6 +1113,34 @@ func (s *grpcServer) MergeSkill(ctx context.Context, req *pb.SkillMergeRequest) 
 
 // Server Decode
 
+// DecodeGRPCListProjectRecommendationsRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ListProjectRecommendations request to a user-domain ListProjectRecommendations request. Primarily useful in a server.
+func DecodeGRPCListProjectRecommendationsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ListProjectRecommendationsRequest)
+	return req, nil
+}
+
+// DecodeGRPCGetProjectRecommendationRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC GetProjectRecommendation request to a user-domain GetProjectRecommendation request. Primarily useful in a server.
+func DecodeGRPCGetProjectRecommendationRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.GetProjectRecommendationRequest)
+	return req, nil
+}
+
+// DecodeGRPCDismissProjectRecommendationItemRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC DismissProjectRecommendationItem request to a user-domain DismissProjectRecommendationItem request. Primarily useful in a server.
+func DecodeGRPCDismissProjectRecommendationItemRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.DismissProjectRecommendationItemRequest)
+	return req, nil
+}
+
+// DecodeGRPCDeleteProjectRecommendationRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC DeleteProjectRecommendation request to a user-domain DeleteProjectRecommendation request. Primarily useful in a server.
+func DecodeGRPCDeleteProjectRecommendationRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.DeleteProjectRecommendationRequest)
+	return req, nil
+}
+
 // DecodeGRPCGetMcpAccessRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC GetMcpAccess request to a user-domain GetMcpAccess request. Primarily useful in a server.
 func DecodeGRPCGetMcpAccessRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -1516,6 +1604,34 @@ func DecodeGRPCMergeSkillRequest(_ context.Context, grpcReq interface{}) (interf
 }
 
 // Server Encode
+
+// EncodeGRPCListProjectRecommendationsResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ListProjectRecommendations response to a gRPC ListProjectRecommendations reply. Primarily useful in a server.
+func EncodeGRPCListProjectRecommendationsResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ListProjectRecommendationsResponse)
+	return resp, nil
+}
+
+// EncodeGRPCGetProjectRecommendationResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain GetProjectRecommendation response to a gRPC GetProjectRecommendation reply. Primarily useful in a server.
+func EncodeGRPCGetProjectRecommendationResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetProjectRecommendationResponse)
+	return resp, nil
+}
+
+// EncodeGRPCDismissProjectRecommendationItemResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain DismissProjectRecommendationItem response to a gRPC DismissProjectRecommendationItem reply. Primarily useful in a server.
+func EncodeGRPCDismissProjectRecommendationItemResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*core.Null)
+	return resp, nil
+}
+
+// EncodeGRPCDeleteProjectRecommendationResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain DeleteProjectRecommendation response to a gRPC DeleteProjectRecommendation reply. Primarily useful in a server.
+func EncodeGRPCDeleteProjectRecommendationResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*core.Null)
+	return resp, nil
+}
 
 // EncodeGRPCGetMcpAccessResponse is a transport/grpc.EncodeResponseFunc that converts a
 // user-domain GetMcpAccess response to a gRPC GetMcpAccess reply. Primarily useful in a server.

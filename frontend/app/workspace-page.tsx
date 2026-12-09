@@ -2,10 +2,11 @@ import { FolderPlus, SlidersHorizontal } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
-import { listUserWorkspaces, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
+import { listProjectRecommendations, listUserWorkspaces, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
 import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
 import { Loading } from "./loading";
-import { Dialog, Failure, OperationFeedback, OverlayStack, SearchInput, useConfirm } from "./skill-ui";
+import { buildRecommendationPrompt, normalizeProjectPath, workspaceProjectRoot } from "./recommendation-prompt";
+import { CopyButton, Dialog, Failure, OperationFeedback, OverlayStack, SearchInput, useConfirm } from "./skill-ui";
 import { ProjectIcon, projectIconColors, projectIcons } from "./workspace-icons";
 import WorkspaceImport from "./workspace-import";
 import { WorkspaceAdd, WorkspaceBatchUpdate, WorkspaceSkillActions, WorkspaceTrash, type WorkspaceLinkStatus } from "./workspace-manage";
@@ -254,6 +255,45 @@ export default function WorkspacePage() {
     workspaceNavigation.workspaceId = "";
   }, [selected.id, selected.path, defaultWorkspace, defaultResult, result]);
 
+  const [projectRecommendation, setProjectRecommendation] = useState<{
+    id: string;
+    sourceClient?: string;
+    pendingCount: number;
+  } | null>(null);
+  const selectedProjectRoot = selected.scope === "project" ? workspaceProjectRoot(selected.path) : "";
+
+  useEffect(() => {
+    if (!selectedProjectRoot) {
+      setProjectRecommendation(null);
+      return;
+    }
+    const controller = new AbortController();
+    void listProjectRecommendations<{
+      recommendations?: Array<{
+        id: string;
+        projectPath: string;
+        sourceClient?: string;
+        pendingLocalCount?: number;
+        pendingDiscoveryCount?: number;
+        pendingCustomCount?: number;
+      }>;
+    }>({}, { signal: controller.signal }).then((res) => {
+      if (controller.signal.aborted) return;
+      const matched = (res.recommendations ?? []).find(
+        (item) => normalizeProjectPath(item.projectPath) === selectedProjectRoot,
+      );
+      if (!matched) {
+        setProjectRecommendation(null);
+        return;
+      }
+      const pendingCount = (matched.pendingLocalCount ?? 0) + (matched.pendingDiscoveryCount ?? 0) + (matched.pendingCustomCount ?? 0);
+      setProjectRecommendation({ id: matched.id, sourceClient: matched.sourceClient, pendingCount });
+    }).catch(() => {
+      if (!controller.signal.aborted) setProjectRecommendation(null);
+    });
+    return () => controller.abort();
+  }, [selectedProjectRoot, projectRevision]);
+
   async function chooseDirectory() {
     if (!editing) return;
     setFeedback("");
@@ -409,6 +449,21 @@ export default function WorkspacePage() {
           </div>
 
           {feedback && !editing && <p className="inline-alert" role="alert">{feedback}</p>}
+          {selected.scope === "project" && projectRecommendation && projectRecommendation.pendingCount > 0 && (
+            <div className="recommendation-banner" role="status">
+              <span>
+                收到{projectRecommendation.sourceClient ? `来自 ${projectRecommendation.sourceClient} 的 ` : " "}
+                {projectRecommendation.pendingCount} 条 AI 技能推荐。
+              </span>
+              <Link to={`/discover/recommendations?id=${encodeURIComponent(projectRecommendation.id)}`}>查看推荐方案</Link>
+            </div>
+          )}
+          {selected.scope === "project" && selectedProjectRoot && !projectRecommendation && showProjectList && result && result.skills.length === 0 && (
+            <div className="recommendation-banner">
+              <span>当前项目尚无技能，可复制指令让已接入 SkillHub MCP 的 AI 为本项目推荐技能。</span>
+              <CopyButton value={buildRecommendationPrompt(selectedProjectRoot)} label="复制 AI 推荐指令" />
+            </div>
+          )}
           {defaultWorkspace && userError && <p className="inline-alert" role="alert">{userError}</p>}
           {defaultWorkspace && defaultResult?.missing && (
             <div className="empty-state"><strong>目录不存在</strong><p>添加 Skill 时会创建该目录。</p></div>

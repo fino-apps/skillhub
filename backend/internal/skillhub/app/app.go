@@ -22,27 +22,30 @@ import (
 )
 
 type ServiceDeps struct {
-	Library    *service.Library
-	Mcp        *service.McpManager
-	McpRuntime *mcpserver.Runtime
-	McpConfig  McpConfigChecker
+	Library         *service.Library
+	Recommendations *service.RecommendationService
+	Mcp             *service.McpManager
+	McpRuntime      *mcpserver.Runtime
+	McpConfig       McpConfigChecker
 }
 
 type skillhubServer struct {
 	pb.UnimplementedSkillhubServiceServer
 
-	library    *service.Library
-	mcp        *service.McpManager
-	mcpRuntime *mcpserver.Runtime
-	mcpConfig  McpConfigChecker
+	library         *service.Library
+	recommendations *service.RecommendationService
+	mcp             *service.McpManager
+	mcpRuntime      *mcpserver.Runtime
+	mcpConfig       McpConfigChecker
 }
 
 func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
 	return skillhubServer{
-		library:    deps.Library,
-		mcp:        deps.Mcp,
-		mcpRuntime: deps.McpRuntime,
-		mcpConfig:  deps.McpConfig,
+		library:         deps.Library,
+		recommendations: deps.Recommendations,
+		mcp:             deps.Mcp,
+		mcpRuntime:      deps.McpRuntime,
+		mcpConfig:       deps.McpConfig,
 	}
 }
 
@@ -1679,4 +1682,70 @@ func (s skillhubServer) TestSkillhubMcp(ctx context.Context, in *pb.TestSkillhub
 	}
 
 	return response, nil
+}
+
+// ListProjectRecommendations implements Interface. fino:req-fields
+func (s skillhubServer) ListProjectRecommendations(ctx context.Context, in *pb.ListProjectRecommendationsRequest) (*pb.ListProjectRecommendationsResponse, error) {
+	logs.Ctx(ctx).Debugw("ListProjectRecommendations")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid list_project_recommendations request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	records, err := s.recommendations.List(ctx)
+	if err != nil {
+		return nil, rpcError(ctx, "ListProjectRecommendations", err)
+	}
+
+	views := make([]*pb.ProjectRecommendationSummaryView, 0, len(records))
+	for _, record := range records {
+		views = append(views, recommendationSummaryView(record))
+	}
+	return &pb.ListProjectRecommendationsResponse{Recommendations: views}, nil
+}
+
+// GetProjectRecommendation implements Interface. fino:req-fields 1=RecommendationId,2=ProjectPath
+func (s skillhubServer) GetProjectRecommendation(ctx context.Context, in *pb.GetProjectRecommendationRequest) (*pb.GetProjectRecommendationResponse, error) {
+	logs.Ctx(ctx).Debugw("GetProjectRecommendation")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid get_project_recommendation request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	record, err := s.recommendations.Get(ctx, in.GetRecommendationId(), in.GetProjectPath())
+	if err != nil {
+		return nil, rpcError(ctx, "GetProjectRecommendation", err)
+	}
+
+	return &pb.GetProjectRecommendationResponse{
+		Recommendation: s.recommendationView(ctx, record),
+	}, nil
+}
+
+// DismissProjectRecommendationItem implements Interface. fino:req-fields 1=RecommendationId,2=Kind,3=ItemKey,4=Dismissed
+func (s skillhubServer) DismissProjectRecommendationItem(ctx context.Context, in *pb.DismissProjectRecommendationItemRequest) (*core.Null, error) {
+	logs.Ctx(ctx).Debugw("DismissProjectRecommendationItem")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid dismiss_project_recommendation_item request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if err := s.recommendations.DismissItem(ctx, in.GetRecommendationId(), in.GetKind(), in.GetItemKey(), in.GetDismissed()); err != nil {
+		return nil, rpcError(ctx, "DismissProjectRecommendationItem", err)
+	}
+	return &core.Null{}, nil
+}
+
+// DeleteProjectRecommendation implements Interface. fino:req-fields 1=RecommendationId
+func (s skillhubServer) DeleteProjectRecommendation(ctx context.Context, in *pb.DeleteProjectRecommendationRequest) (*core.Null, error) {
+	logs.Ctx(ctx).Debugw("DeleteProjectRecommendation")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid delete_project_recommendation request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if err := s.recommendations.Delete(ctx, in.GetRecommendationId()); err != nil {
+		return nil, rpcError(ctx, "DeleteProjectRecommendation", err)
+	}
+	return &core.Null{}, nil
 }

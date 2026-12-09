@@ -20,10 +20,15 @@ type Library interface {
 	ListVersions(context.Context, *pb.ListVersionsRequest) (*pb.ListVersionsResponse, error)
 	GetVersionContent(context.Context, *pb.GetVersionContentRequest) (*pb.GetVersionContentResponse, error)
 	GetVersionFile(context.Context, *pb.GetVersionFileRequest) (*pb.GetVersionFileResponse, error)
+	SearchDiscovery(context.Context, *pb.SearchDiscoveryRequest) (*pb.SearchDiscoveryResponse, error)
 }
 
 type MetadataWriter interface {
 	OrganizeFromMCP(context.Context, []service.MetadataChange) error
+}
+
+type RecommendationWriter interface {
+	Submit(context.Context, service.ProjectRecommendationInput) (service.SubmitRecommendationResult, error)
 }
 
 type metadataChange struct {
@@ -66,6 +71,22 @@ type fileInput struct {
 	SkillID   string `json:"skillId" jsonschema:"Skill ID"`
 	VersionID string `json:"versionId" jsonschema:"Version ID"`
 	Path      string `json:"path" jsonschema:"Relative path in the skill version"`
+}
+
+type discoverySearchInput struct {
+	Query string `json:"query" jsonschema:"Search query for skills.sh (2-200 characters)"`
+	Limit int    `json:"limit,omitempty" jsonschema:"Maximum number of results, between 1 and 20"`
+}
+
+type submitRecommendationInput struct {
+	ProjectPath     string                                 `json:"projectPath" jsonschema:"Absolute path to the target project directory"`
+	ProjectName     string                                 `json:"projectName,omitempty" jsonschema:"Display name for the project"`
+	SourceClient    string                                 `json:"sourceClient,omitempty" jsonschema:"Client name such as codex, claude, gemini or antigravity"`
+	ProjectTags     []string                               `json:"projectTags,omitempty" jsonschema:"Detected technology stack or domain tags"`
+	Summary         string                                 `json:"summary,omitempty" jsonschema:"Short summary of the recommendation plan"`
+	LocalSkills     []service.LocalSkillRecommendation     `json:"localSkills,omitempty" jsonschema:"Recommended skills from the local SkillHub library"`
+	DiscoverySkills []service.DiscoverySkillRecommendation `json:"discoverySkills,omitempty" jsonschema:"Recommended skills found via search_discovery_skills on skills.sh"`
+	CustomProposals []service.CustomSkillProposal          `json:"customProposals,omitempty" jsonschema:"Proposals for new project-specific custom skills"`
 }
 
 type skillView struct {
@@ -120,7 +141,7 @@ func validID(id string) bool {
 }
 
 // New builds a server without starting a transport or any background worker.
-func New(library Library, writer MetadataWriter) *mcp.Server {
+func New(library Library, writer MetadataWriter, recommendations RecommendationWriter) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{
 		Name:    "skillhub",
 		Version: "1.0.0",
@@ -134,7 +155,7 @@ func New(library Library, writer MetadataWriter) *mcp.Server {
 		}
 	}
 
-	mcp.AddTool(server, tool("search_skills", "Search the SkillHub library."), func(ctx context.Context, _ *mcp.CallToolRequest, in searchInput) (*mcp.CallToolResult, any, error) {
+	mcp.AddTool(server, tool("search_skills", "Search the SkillHub library. Leave keyword, categories and tags empty to browse all skills with pagination."), func(ctx context.Context, _ *mcp.CallToolRequest, in searchInput) (*mcp.CallToolResult, any, error) {
 		if len(in.Keyword) > 240 || !validPage(in.PageSize, in.PageToken) || len(in.Categories) > 100 || len(in.Tags) > 100 {
 			return result(nil, errors.New("invalid input"))
 		}
@@ -269,6 +290,84 @@ func New(library Library, writer MetadataWriter) *mcp.Server {
 			}
 
 			return result(map[string]int{"updatedCount": len(changes)}, nil)
+		})
+	}
+
+	mcp.AddTool(server, tool("search_discovery_skills", "Search public skills on skills.sh to recommend skills not yet in the local library."), func(ctx context.Context, _ *mcp.CallToolRequest, in discoverySearchInput) (*mcp.CallToolResult, any, error) {
+		query := strings.TrimSpace(in.Query)
+		if len([]rune(query)) < 2 || len([]rune(query)) > 200 {
+			return nil, nil, errors.New("搜索词长度需在 2 至 200 个字符之间")
+		}
+
+		limit := in.Limit
+		if limit <= 0 {
+			limit = 10
+		}
+		if limit > 20 {
+			limit = 20
+		}
+
+		response, err := library.SearchDiscovery(ctx, &pb.SearchDiscoveryRequest{Query: query})
+		if err != nil {
+			return nil, nil, errors.New("skills.sh 搜索暂不可用，可跳过外部推荐继续提交方案")
+		}
+
+		items := response.GetSkills()
+		if len(items) > limit {
+			items = items[:limit]
+		}
+
+		type discoveryView struct {
+			ID       string `json:"id"`
+			Name     string `json:"name"`
+			Source   string `json:"source"`
+			Installs int64  `json:"installs"`
+		}
+		skills := make([]discoveryView, 0, len(items))
+		for _, item := range items {
+			if item == nil {
+				continue
+			}
+			skills = append(skills, discoveryView{
+				ID:       item.GetId(),
+				Name:     item.GetName(),
+				Source:   item.GetSource(),
+				Installs: item.GetInstalls(),
+			})
+		}
+
+		return result(map[string]any{"skills": skills}, nil)
+	})
+
+	if recommendations != nil {
+		mcp.AddTool(server, &mcp.Tool{
+			Name:        "submit_project_recommendations",
+			Description: "Submit a draft skill recommendation plan for a project so the user can review and install skills in SkillHub. Does not modify project files or library metadata.",
+		}, func(ctx context.Context, _ *mcp.CallToolRequest, in submitRecommendationInput) (*mcp.CallToolResult, any, error) {
+			res, err := recommendations.Submit(ctx, service.ProjectRecommendationInput{
+				ProjectPath:     in.ProjectPath,
+				ProjectName:     in.ProjectName,
+				SourceClient:    in.SourceClient,
+				ProjectTags:     in.ProjectTags,
+				Summary:         in.Summary,
+				LocalSkills:     in.LocalSkills,
+				DiscoverySkills: in.DiscoverySkills,
+				CustomProposals: in.CustomProposals,
+			})
+			if err != nil {
+				if errors.Is(err, service.ErrInvalid) {
+					return nil, nil, err
+				}
+				return result(nil, err)
+			}
+
+			return result(map[string]any{
+				"recommendationId":       res.RecommendationID,
+				"acceptedLocalCount":     res.AcceptedLocalCount,
+				"invalidSkillIds":        res.InvalidSkillIDs,
+				"acceptedDiscoveryCount": res.AcceptedDiscoveryCount,
+				"acceptedCustomCount":    res.AcceptedCustomCount,
+			}, nil)
 		})
 	}
 

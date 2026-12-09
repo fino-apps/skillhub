@@ -34,6 +34,9 @@ func migrateSchema(provider db.Provider) error {
 	if err := dao.AutoMigrateMcpSyncTarget(provider); err != nil {
 		return fmt.Errorf("migrate mcp_sync_target schema: %w", err)
 	}
+	if err := dao.AutoMigrateProjectRecommendation(provider); err != nil {
+		return fmt.Errorf("migrate project_recommendation schema: %w", err)
+	}
 	if err := dao.AutoMigrateSkill(provider); err != nil {
 		return fmt.Errorf("migrate skill schema: %w", err)
 	}

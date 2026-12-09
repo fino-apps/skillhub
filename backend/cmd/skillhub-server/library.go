@@ -61,10 +61,15 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		})
 	}
 
+	recommendationService := service.NewRecommendationService(
+		infrarepo.NewProjectRecommendationStore(deps.DB),
+		libraryService,
+	)
+
 	libraryApp := app.NewService(app.ServiceDeps{Library: libraryService})
 	runtime, err := mcpserver.NewRuntime(
 		filepath.Join(filepath.Dir(paths.snapshots), "mcp-settings.json"),
-		mcpserver.New(libraryApp, libraryService),
+		mcpserver.New(libraryApp, libraryService, recommendationService),
 	)
 	if err != nil {
 		libraryService.Close()
@@ -79,10 +84,11 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 	}()
 
 	return app.NewService(app.ServiceDeps{
-			Library:    libraryService,
-			Mcp:        mcp,
-			McpRuntime: runtime,
-			McpConfig:  scanner,
+			Library:         libraryService,
+			Recommendations: recommendationService,
+			Mcp:             mcp,
+			McpRuntime:      runtime,
+			McpConfig:       scanner,
 		}), func() {
 			cancel()
 			<-done
