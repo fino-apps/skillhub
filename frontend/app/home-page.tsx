@@ -9,7 +9,7 @@ import LibraryBackup, { downloadLibraryBackup } from "./library-backup";
 import { Loading } from "./loading";
 import { UploadIntake } from "./local-intake";
 import { mergeSummaryText } from "./skill-merge";
-import { BatchMetadata } from "./skill-metadata";
+import SkillMetadata, { BatchMetadata } from "./skill-metadata";
 import { Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, useConfirm, useSkillOperation } from "./skill-ui";
 import { WorkspaceInstall } from "./workspace-install";
 
@@ -18,6 +18,7 @@ type Panel =
   | { kind: "backup" }
   | { kind: "export"; skillId: string; versionId: string }
   | { kind: "workspace"; skillId: string; skillName: string; versionId: string }
+  | { kind: "metadata"; skill: Skill }
   | { kind: "batch"; skills: Skill[] }
   | { kind: "file"; zip?: boolean };
 
@@ -255,6 +256,16 @@ export default function HomePage() {
     setParams(next, { replace: true });
   }
 
+  function toggleFacetFilter(name: "category" | "tag", value: string) {
+    const next = new URLSearchParams(params);
+    const currentValues = next.getAll(name);
+    next.delete(name);
+    if (!(currentValues.length === 1 && currentValues[0] === value)) {
+      next.append(name, value);
+    }
+    updateFilters(next);
+  }
+
   function reload() {
     setSelected([]);
     setRefresh((value) => value + 1);
@@ -305,6 +316,8 @@ export default function HomePage() {
   }, [selected.length, allSelected, current]);
 
   const library = scope ? `/?${scope}` : "/";
+  const activeCategories = new Set(params.getAll("category"));
+  const activeTags = new Set(params.getAll("tag"));
 
   return (
     <main className="page-shell">
@@ -398,7 +411,8 @@ export default function HomePage() {
               const version = skill.defaultVersion;
               const source = sourceLabel(skill);
               const url = sourceURL(skill);
-              const tags = (skill.tags ?? []).join(" · ");
+              const skillTags = skill.tags ?? [];
+              const tags = skillTags.join(" · ");
               const purpose = skill.purpose?.trim() || skill.description;
               const update = githubUpdates[skill.id];
               return (
@@ -435,8 +449,41 @@ export default function HomePage() {
                   <td className="col-source">
                     {url ? <a className="source-kind" href={url} title={url} target="_blank" rel="noreferrer">{source}</a> : <span className="source-kind">{source}</span>}
                   </td>
-                  <td className="col-category"><span title={skill.category || undefined}>{skill.category || "未分类"}</span></td>
-                  <td className="col-tags"><span title={tags || undefined}>{tags || "—"}</span></td>
+                  <td className="col-category">
+                    {skill.category ? (
+                      <button
+                        type="button"
+                        className="table-category-button"
+                        aria-pressed={activeCategories.has(`c:${skill.category}`)}
+                        title={`按分类「${skill.category}」筛选`}
+                        onClick={() => toggleFacetFilter("category", `c:${skill.category}`)}
+                      >
+                        {skill.category}
+                      </button>
+                    ) : (
+                      <span className="table-empty-cell">未分类</span>
+                    )}
+                  </td>
+                  <td className="col-tags">
+                    {skillTags.length > 0 ? (
+                      <div className="table-tag-list">
+                        {skillTags.map((tag) => (
+                          <button
+                            key={tag}
+                            type="button"
+                            className="table-tag-pill"
+                            aria-pressed={activeTags.has(`t:${tag}`)}
+                            title={`按标签「${tag}」筛选`}
+                            onClick={() => toggleFacetFilter("tag", `t:${tag}`)}
+                          >
+                            {tag}
+                          </button>
+                        ))}
+                      </div>
+                    ) : (
+                      <span className="table-empty-cell">—</span>
+                    )}
+                  </td>
                   <td className="row-actions-cell">
                     <div className="row-controls">
                       {version && (version.available ? (
@@ -462,11 +509,12 @@ export default function HomePage() {
                           补齐版本
                         </button>
                       ))}
-                      {version?.available && (
-                        <Menu label={`${skill.name} 更多操作`}>
+                      <Menu label={`${skill.name} 更多操作`}>
+                        <button type="button" onClick={() => setPanel({ kind: "metadata", skill })}>编辑整理信息</button>
+                        {version?.available && (
                           <button type="button" onClick={() => { operation.dismiss(); setPanel({ kind: "export", skillId: skill.id, versionId: version.id }); }}>导出</button>
-                        </Menu>
-                      )}
+                        )}
+                      </Menu>
                     </div>
                     {skill.repositoryUrl && (
                       <div className="row-substatus">
@@ -518,6 +566,22 @@ export default function HomePage() {
               reload();
               const stats = `新增 ${result.addedCount ?? 0} 项，合并 ${result.mergedCount ?? 0} 项，跳过 ${result.skippedCount ?? 0} 项。`;
               operation.setNotice((result.mergedCount ?? 0) > 0 && result.versions ? `${stats}${mergeSummaryText(result.versions)}` : stats);
+            }}
+          />
+        </Dialog>
+      )}
+      {panel?.kind === "metadata" && (
+        <Dialog title="编辑整理信息" compact disableClose={panelBusy} onClose={closePanel}>
+          <SkillMetadata
+            skill={panel.skill}
+            categories={facets.categories ?? []}
+            existingTags={facets.tags ?? []}
+            onBusyChange={setPanelBusy}
+            onCancel={closePanel}
+            onSaved={() => {
+              closePanel();
+              reload();
+              operation.setNotice("整理信息已保存。");
             }}
           />
         </Dialog>
