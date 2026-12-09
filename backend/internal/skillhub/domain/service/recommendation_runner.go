@@ -51,7 +51,7 @@ type RecommendationRunnerDeps struct {
 	EndpointProvider func() (RecommendationEndpoint, error)
 	Lookup           func(ctx context.Context, projectPath string) (ProjectRecommendationRecord, error)
 	LookPath         func(name string) (string, error)
-	Exec             func(ctx context.Context, dir, name string, args []string) (string, error)
+	Exec             func(ctx context.Context, dir, name string, args, extraEnv []string) (string, error)
 	Timeout          time.Duration
 }
 
@@ -84,15 +84,16 @@ type RecommendationRunner struct {
 	endpointProvider func() (RecommendationEndpoint, error)
 	lookup           func(ctx context.Context, projectPath string) (ProjectRecommendationRecord, error)
 	lookPath         func(name string) (string, error)
-	execCmd          func(ctx context.Context, dir, name string, args []string) (string, error)
+	execCmd          func(ctx context.Context, dir, name string, args, extraEnv []string) (string, error)
 	timeout          time.Duration
 
 	baseCtx    context.Context
 	baseCancel context.CancelFunc
 	wg         sync.WaitGroup
 
-	mu    sync.Mutex
-	tasks map[string]*runningRecommendation
+	mu     sync.Mutex
+	closed bool
+	tasks  map[string]*runningRecommendation
 }
 
 func NewRecommendationRunner(deps RecommendationRunnerDeps) *RecommendationRunner {
@@ -198,6 +199,10 @@ func (r *RecommendationRunner) Start(projectPath, requestedAgent string) (Recomm
 	}
 
 	r.mu.Lock()
+	if r.closed {
+		r.mu.Unlock()
+		return RecommendationTask{}, fmt.Errorf("%w: recommendation runner is closed", ErrInvalid)
+	}
 	if existing, ok := r.tasks[normalized]; ok && existing.task.Status == RecommendationTaskRunning {
 		task := existing.task
 		r.mu.Unlock()
@@ -217,9 +222,9 @@ func (r *RecommendationRunner) Start(projectPath, requestedAgent string) (Recomm
 	}
 	r.tasks[normalized] = entry
 	snapshot := entry.task
+	r.wg.Add(1)
 	r.mu.Unlock()
 
-	r.wg.Add(1)
 	go r.execute(taskCtx, entry, agent, endpoint)
 
 	return snapshot, nil
@@ -247,6 +252,10 @@ func (r *RecommendationRunner) Cancel(projectPath string) error {
 }
 
 func (r *RecommendationRunner) Close() {
+	r.mu.Lock()
+	r.closed = true
+	r.mu.Unlock()
+
 	r.baseCancel()
 	r.wg.Wait()
 }
@@ -287,7 +296,7 @@ func (r *RecommendationRunner) execute(
 	}
 
 	prompt := BuildRecommendationPrompt(entry.task.ProjectPath)
-	args, cleanup, err := buildAgentArgs(agent.ID, entry.task.ProjectPath, endpoint, prompt)
+	args, extraEnv, cleanup, err := buildAgentInvocation(agent.ID, entry.task.ProjectPath, endpoint, prompt)
 	if cleanup != nil {
 		defer cleanup()
 	}
@@ -296,7 +305,7 @@ func (r *RecommendationRunner) execute(
 		return
 	}
 
-	output, runErr := r.execCmd(ctx, entry.task.ProjectPath, agent.BinaryPath, args)
+	output, runErr := r.execCmd(ctx, entry.task.ProjectPath, agent.BinaryPath, args, extraEnv)
 	if errors.Is(ctx.Err(), context.Canceled) {
 		r.finish(entry, RecommendationTaskCancelled, "", "已取消分析")
 		return
@@ -343,12 +352,12 @@ func (r *RecommendationRunner) finish(entry *runningRecommendation, status, reco
 	entry.task.FinishedAt = time.Now().UTC()
 }
 
-func buildAgentArgs(agentID, projectPath string, endpoint RecommendationEndpoint, prompt string) ([]string, func(), error) {
+func buildAgentInvocation(agentID, projectPath string, endpoint RecommendationEndpoint, prompt string) ([]string, []string, func(), error) {
 	switch agentID {
 	case "claude":
 		tmpDir, err := os.MkdirTemp("", "skillhub-mcp-*")
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		cleanup := func() {
 			_ = os.RemoveAll(tmpDir)
@@ -368,13 +377,13 @@ func buildAgentArgs(agentID, projectPath string, endpoint RecommendationEndpoint
 		data, err := json.Marshal(cfg)
 		if err != nil {
 			cleanup()
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 
 		cfgPath := filepath.Join(tmpDir, "mcp.json")
 		if err := os.WriteFile(cfgPath, data, 0600); err != nil {
 			cleanup()
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 
 		allowedTools := strings.Join([]string{
@@ -395,9 +404,10 @@ func buildAgentArgs(agentID, projectPath string, endpoint RecommendationEndpoint
 			"--mcp-config", cfgPath,
 			"--allowed-tools", allowedTools,
 			prompt,
-		}, cleanup, nil
+		}, nil, cleanup, nil
 
 	case "codex":
+		const tokenEnvName = "SKILLHUB_MCP_TOKEN"
 		return []string{
 			"exec",
 			"--sandbox", "read-only",
@@ -405,23 +415,26 @@ func buildAgentArgs(agentID, projectPath string, endpoint RecommendationEndpoint
 			"--ephemeral",
 			"-C", projectPath,
 			"-c", "mcp_servers.skillhub.url=" + strconv.Quote(endpoint.URL),
-			"-c", "mcp_servers.skillhub.http_headers={Authorization=" + strconv.Quote("Bearer "+endpoint.Token) + "}",
+			"-c", "mcp_servers.skillhub.bearer_token_env_var=" + strconv.Quote(tokenEnvName),
 			prompt,
+		}, []string{
+			tokenEnvName + "=" + endpoint.Token,
 		}, nil, nil
 
 	case "gemini":
 		return []string{
 			"-p", prompt,
-		}, nil, nil
+		}, nil, nil, nil
 
 	default:
-		return nil, nil, fmt.Errorf("%w: unsupported agent %q", ErrInvalid, agentID)
+		return nil, nil, nil, fmt.Errorf("%w: unsupported agent %q", ErrInvalid, agentID)
 	}
 }
 
-func runAgentCommand(ctx context.Context, dir, name string, args []string) (string, error) {
+func runAgentCommand(ctx context.Context, dir, name string, args, extraEnv []string) (string, error) {
 	cmd := exec.CommandContext(ctx, name, args...) // #nosec G204 -- name is resolved from the fixed allowlist of local CLI binaries.
 	cmd.Dir = dir
+	cmd.Env = buildChildEnv(os.Environ(), filepath.Dir(name), extraEnv)
 
 	var buf limitedBuffer
 	cmd.Stdout = &buf
@@ -431,11 +444,58 @@ func runAgentCommand(ctx context.Context, dir, name string, args []string) (stri
 	return buf.String(), err
 }
 
+func buildChildEnv(baseEnv []string, binaryDir string, extraEnv []string) []string {
+	prependDirs := []string{
+		binaryDir,
+		"/opt/homebrew/bin",
+		"/usr/local/bin",
+	}
+
+	var existingPath string
+	filtered := make([]string, 0, len(baseEnv)+len(extraEnv)+1)
+	for _, entry := range baseEnv {
+		if strings.HasPrefix(entry, "PATH=") {
+			existingPath = strings.TrimPrefix(entry, "PATH=")
+			continue
+		}
+		filtered = append(filtered, entry)
+	}
+
+	seen := make(map[string]struct{}, len(prependDirs)+8)
+	parts := make([]string, 0, len(prependDirs)+8)
+	addDir := func(dir string) {
+		trimmed := strings.TrimSpace(dir)
+		if trimmed == "" || trimmed == "." {
+			return
+		}
+		if _, ok := seen[trimmed]; ok {
+			return
+		}
+		seen[trimmed] = struct{}{}
+		parts = append(parts, trimmed)
+	}
+
+	for _, dir := range prependDirs {
+		addDir(dir)
+	}
+	for _, dir := range filepath.SplitList(existingPath) {
+		addDir(dir)
+	}
+
+	filtered = append(filtered, "PATH="+strings.Join(parts, string(os.PathListSeparator)))
+	filtered = append(filtered, extraEnv...)
+	return filtered
+}
+
 type limitedBuffer struct {
+	mu  sync.Mutex
 	buf bytes.Buffer
 }
 
 func (b *limitedBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
 	total := len(p)
 	if total >= maxCapturedCommandOutput {
 		b.buf.Reset()
@@ -451,6 +511,9 @@ func (b *limitedBuffer) Write(p []byte) (int, error) {
 }
 
 func (b *limitedBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
 	return strings.TrimSpace(b.buf.String())
 }
 

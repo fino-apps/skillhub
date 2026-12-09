@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -40,7 +41,7 @@ func TestRecommendationRunnerLifecycle(t *testing.T) {
 			}
 			return "", os.ErrNotExist
 		},
-		Exec: func(_ context.Context, dir, _ string, args []string) (string, error) {
+		Exec: func(_ context.Context, dir, _ string, args, _ []string) (string, error) {
 			if dir != projectDir {
 				t.Errorf("expected dir %q, got %q", projectDir, dir)
 			}
@@ -113,7 +114,7 @@ func TestRecommendationRunnerCancel(t *testing.T) {
 			}
 			return "", os.ErrNotExist
 		},
-		Exec: func(ctx context.Context, _ string, _ string, _ []string) (string, error) {
+		Exec: func(ctx context.Context, _ string, _ string, _, _ []string) (string, error) {
 			close(started)
 			<-ctx.Done()
 			return "", ctx.Err()
@@ -144,14 +145,14 @@ func TestRecommendationRunnerCancel(t *testing.T) {
 	t.Fatal("timed out waiting for cancellation")
 }
 
-func TestBuildCodexAgentArgsInjectsMCP(t *testing.T) {
+func TestBuildCodexAgentInvocationUsesEnvToken(t *testing.T) {
 	projectDir := filepath.Join("/tmp", "my-brew")
-	args, cleanup, err := buildAgentArgs("codex", projectDir, RecommendationEndpoint{
+	args, extraEnv, cleanup, err := buildAgentInvocation("codex", projectDir, RecommendationEndpoint{
 		URL:   "http://127.0.0.1:31201/mcp",
 		Token: "secret-tok",
 	}, "analyze")
 	if err != nil {
-		t.Fatalf("buildAgentArgs failed: %v", err)
+		t.Fatalf("buildAgentInvocation failed: %v", err)
 	}
 	if cleanup != nil {
 		cleanup()
@@ -164,7 +165,64 @@ func TestBuildCodexAgentArgsInjectsMCP(t *testing.T) {
 	if !strings.Contains(joined, `mcp_servers.skillhub.url="http://127.0.0.1:31201/mcp"`) {
 		t.Fatalf("expected mcp url injection, got %q", joined)
 	}
-	if !strings.Contains(joined, `Bearer secret-tok`) {
-		t.Fatalf("expected bearer token injection, got %q", joined)
+	if !strings.Contains(joined, `mcp_servers.skillhub.bearer_token_env_var="SKILLHUB_MCP_TOKEN"`) {
+		t.Fatalf("expected bearer_token_env_var config, got %q", joined)
+	}
+	if strings.Contains(joined, "secret-tok") {
+		t.Fatalf("token must not appear in CLI args: %q", joined)
+	}
+	if len(extraEnv) != 1 || extraEnv[0] != "SKILLHUB_MCP_TOKEN=secret-tok" {
+		t.Fatalf("expected token in extraEnv, got %+v", extraEnv)
+	}
+}
+
+func TestBuildChildEnvPrependsBinaryDirAndDeduplicates(t *testing.T) {
+	env := buildChildEnv(
+		[]string{"HOME=/Users/dev", "PATH=/usr/bin:/usr/local/bin"},
+		"/Users/dev/.nvm/versions/node/v20/bin",
+		[]string{"SKILLHUB_MCP_TOKEN=abc"},
+	)
+
+	var pathVal string
+	var hasToken bool
+	for _, entry := range env {
+		if strings.HasPrefix(entry, "PATH=") {
+			pathVal = strings.TrimPrefix(entry, "PATH=")
+		}
+		if entry == "SKILLHUB_MCP_TOKEN=abc" {
+			hasToken = true
+		}
+	}
+	if !hasToken {
+		t.Fatalf("expected extraEnv token in %+v", env)
+	}
+	expectedPath := strings.Join([]string{
+		"/Users/dev/.nvm/versions/node/v20/bin",
+		"/opt/homebrew/bin",
+		"/usr/local/bin",
+		"/usr/bin",
+	}, string(os.PathListSeparator))
+	if pathVal != expectedPath {
+		t.Fatalf("expected PATH %q, got %q", expectedPath, pathVal)
+	}
+}
+
+func TestLimitedBufferConcurrentWrites(t *testing.T) {
+	var buf limitedBuffer
+	var wg sync.WaitGroup
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < 200; j++ {
+				_, _ = buf.Write([]byte("line-output-0123456789\n"))
+			}
+		}()
+	}
+	wg.Wait()
+
+	out := buf.String()
+	if len(out) == 0 || len(out) > maxCapturedCommandOutput {
+		t.Fatalf("unexpected captured length: %d", len(out))
 	}
 }
