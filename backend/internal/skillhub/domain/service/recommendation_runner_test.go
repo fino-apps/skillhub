@@ -234,9 +234,18 @@ func TestLimitedBufferConcurrentWrites(t *testing.T) {
 }
 
 func TestBuildRecommendationPromptCustomGuidance(t *testing.T) {
+	template := RecommendationPromptTemplate()
+	if !strings.Contains(template, RecommendationPromptProjectPlaceholder) {
+		t.Fatalf("expected template to contain placeholder %q", RecommendationPromptProjectPlaceholder)
+	}
+	if !strings.Contains(BuildRecommendationPrompt(""), "当前工作区根目录") {
+		t.Fatalf("expected empty project path fallback in prompt")
+	}
+
 	prompt := BuildRecommendationPrompt("/tmp/demo")
 	for _, want := range []string{
 		"/tmp/demo",
+		"pageSize: 100",
 		"跳过项目现有技能目录中已安装的技能",
 		"customProposals 留空",
 		"AGENTS.md",

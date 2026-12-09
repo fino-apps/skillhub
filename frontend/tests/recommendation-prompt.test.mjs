@@ -9,8 +9,8 @@ const source = ts.transpileModule(
 ).outputText;
 const {
   buildCustomSkillPrompt,
-  buildRecommendationPrompt,
   compactProjectPath,
+  formatRecommendationPrompt,
   projectSkillDirectories,
   projectSkillsSubdir,
   workspaceProjectRoot,
@@ -49,11 +49,14 @@ test("compactProjectPath keeps short paths and compacts deep paths", () => {
   assert.equal(compactProjectPath("/Users/alice/work/team/skillhub"), "…/work/team/skillhub");
 });
 
-test("buildRecommendationPrompt guides targeted search and skipping installed skills", () => {
-  const prompt = buildRecommendationPrompt("/repo/demo");
-  assert.match(prompt, /\/repo\/demo/);
-  assert.match(prompt, /search_skills/);
-  assert.match(prompt, /跳过项目现有技能目录中已安装的技能/);
+test("formatRecommendationPrompt substitutes project path or fallback", () => {
+  const template = "目标项目路径：{{PROJECT_PATH}}\n1. 调用 search_skills";
+  assert.equal(formatRecommendationPrompt("", "/repo/demo"), "");
+  assert.equal(
+    formatRecommendationPrompt(template, "/repo/demo/"),
+    "目标项目路径：/repo/demo\n1. 调用 search_skills",
+  );
+  assert.match(formatRecommendationPrompt(template, ""), /当前工作区根目录/);
 });
 
 test("buildCustomSkillPrompt honors custom skills subdir", () => {

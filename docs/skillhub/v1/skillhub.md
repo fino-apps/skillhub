@@ -147,6 +147,7 @@ GET /skillhub/v1/project-recommendations:runner-status
 | `availableAgents` | `Array<skillhub.v1.RecommendationAgentView>` |  | 否 |  |  |
 | `mcpRunning` | `boolean` |  | 否 |  |  |
 | `tasks` | `Array<skillhub.v1.RecommendationTaskView>` |  | 否 |  |  |
+| `promptTemplate` | `string` |  | 否 |  |  |
 
 
 ## Start Project Recommendation

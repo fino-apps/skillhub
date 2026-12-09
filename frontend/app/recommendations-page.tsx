@@ -18,14 +18,15 @@ import { canPickDirectory, fetchAllSkills, message, pickDirectory, type Candidat
 import { Loading } from "./loading";
 import {
   buildCustomSkillPrompt,
-  buildRecommendationPrompt,
   compactProjectPath,
+  formatRecommendationPrompt,
   normalizeProjectPath,
   projectSkillDirectories,
   projectSkillsSubdir,
   workspaceProjectRoot,
   type CustomSkillProposal,
 } from "./recommendation-prompt";
+import { useRecommendationPromptTemplate } from "./use-recommendation-runner";
 import { CopyButton, Dialog, Failure, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, Tabs, useConfirm } from "./skill-ui";
 import type { WorkspaceContext } from "./workspace-state";
 
@@ -616,7 +617,8 @@ export default function RecommendationsPage() {
     setPromptDialogOpen(true);
   }
 
-  const promptText = useMemo(() => buildRecommendationPrompt(promptPath), [promptPath]);
+  const promptTemplate = useRecommendationPromptTemplate();
+  const promptText = useMemo(() => formatRecommendationPrompt(promptTemplate, promptPath), [promptTemplate, promptPath]);
   const activeSkillsSubdir = useMemo(() => projectSkillsSubdir(matchedWorkspace?.path), [matchedWorkspace?.path]);
 
   function refreshAll() {
@@ -736,8 +738,8 @@ export default function RecommendationsPage() {
       <h1 className="page-heading">项目推荐</h1>
       {projectPicker}
       <div className="action-row">
-        {detail && (
-          <CopyButton value={buildRecommendationPrompt(detail.projectPath)} label="复制推荐指令" variant="secondary" withIcon />
+        {detail && promptTemplate && (
+          <CopyButton value={formatRecommendationPrompt(promptTemplate, detail.projectPath)} label="复制推荐指令" variant="secondary" withIcon />
         )}
         <button type="button" className={detail ? "secondary" : undefined} onClick={openNewPromptDialog}>
           <FolderPlus size={15} strokeWidth={1.7} aria-hidden="true" />
@@ -827,7 +829,9 @@ export default function RecommendationsPage() {
   const statusToasts = unmatchedRequestedProject && summaries.length > 0 ? (
     <div className="recommendation-toast" role="status">
       <span><code>{compactProjectPath(unmatchedRequestedProject)}</code> 尚未生成推荐</span>
-      <CopyButton value={buildRecommendationPrompt(unmatchedRequestedProject)} label="复制推荐指令" variant="secondary" withIcon />
+      {promptTemplate && (
+        <CopyButton value={formatRecommendationPrompt(promptTemplate, unmatchedRequestedProject)} label="复制推荐指令" variant="secondary" withIcon />
+      )}
     </div>
   ) : null;
 
@@ -881,10 +885,10 @@ export default function RecommendationsPage() {
           <> 本机 MCP 尚未启动，<Link to="/mcp" onClick={() => setPromptDialogOpen(false)}>前往启用</Link>。</>
         )}
       </p>
-      <pre className="code-block recommendation-prompt-preview">{promptText}</pre>
+      <pre className="code-block recommendation-prompt-preview">{promptText || "正在加载推荐指令…"}</pre>
       <div className="dialog-actions">
         {inDialog && <button type="button" className="secondary" onClick={() => setPromptDialogOpen(false)}>关闭</button>}
-        <CopyButton value={promptText} label="复制推荐指令" variant="primary" withIcon />
+        {promptText && <CopyButton value={promptText} label="复制推荐指令" variant="primary" withIcon />}
       </div>
     </div>
   );

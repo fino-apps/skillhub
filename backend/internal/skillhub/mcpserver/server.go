@@ -48,7 +48,7 @@ type searchInput struct {
 	Keyword    string   `json:"keyword,omitempty" jsonschema:"Search name, description, purpose or tags"`
 	Categories []string `json:"categories,omitempty" jsonschema:"Filter by category"`
 	Tags       []string `json:"tags,omitempty" jsonschema:"Filter by tags"`
-	PageSize   int32    `json:"pageSize,omitempty" jsonschema:"Number of results, between 1 and 100"`
+	PageSize   int32    `json:"pageSize,omitempty" jsonschema:"Number of results, between 1 and 100 (use 100 when browsing)"`
 	PageToken  string   `json:"pageToken,omitempty" jsonschema:"Token returned by a previous search"`
 }
 

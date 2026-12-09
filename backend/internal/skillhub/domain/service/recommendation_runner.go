@@ -127,21 +127,25 @@ func NewRecommendationRunner(deps RecommendationRunnerDeps) *RecommendationRunne
 	}
 }
 
-func BuildRecommendationPrompt(projectPath string) string {
-	cleaned := strings.TrimSpace(projectPath)
-	pathLine := "目标项目路径：当前工作区根目录（请填写绝对路径）"
-	if cleaned != "" {
-		pathLine = "目标项目路径：" + cleaned
-	}
+const RecommendationPromptProjectPlaceholder = "{{PROJECT_PATH}}"
 
+func RecommendationPromptTemplate() string {
 	return strings.Join([]string{
 		"请分析当前项目的技术栈、目录结构与工程规范，并通过 SkillHub MCP 为该项目生成技能推荐方案：",
-		pathLine,
-		"1. 结合项目技术栈调用 search_skills 按关键词或分类检索本地 SkillHub 技能库（必要时可留空参数分页浏览补充），跳过项目现有技能目录中已安装的技能，挑选最适合本项目的已有技能（按 high/medium/low 标注优先级并说明理由）。",
+		"目标项目路径：" + RecommendationPromptProjectPlaceholder,
+		"1. 结合项目技术栈调用 search_skills 按关键词/分类检索，或用 pageSize: 100 分页浏览本地 SkillHub 技能库摘要，跳过项目现有技能目录中已安装的技能，挑选最适合本项目的已有技能（按 high/medium/low 标注优先级并说明理由）。",
 		"2. 若本地库缺少某项关键能力，调用 search_discovery_skills 在 skills.sh 中检索真实存在的外部技能作为补充建议（不要编造外部链接）。",
 		"3. 专属定制建议（可选，宁缺毋滥）：先检查项目现有技能目录（如 .agents/skills、.claude/skills 等）及 AGENTS.md/CLAUDE.md。仅当项目存在现有技能与通用技能均未覆盖、且值得沉淀为独立按场景触发 Skill（而非简单写在 AGENTS.md）的专属规范或流程时，才提出 1-3 个定制技能蓝图（名称、用途、核心规则要点）；若无需定制，请将 customProposals 留空（[]），不要勉强凑数，也不要重复推荐项目已有的技能。",
 		"4. 调用 submit_project_recommendations 提交上述推荐方案。请勿修改任何项目文件，也不要在摘要或理由中写入任何密钥、凭据或敏感源码。",
 	}, "\n")
+}
+
+func BuildRecommendationPrompt(projectPath string) string {
+	target := strings.TrimSpace(projectPath)
+	if target == "" {
+		target = "当前工作区根目录（请填写绝对路径）"
+	}
+	return strings.ReplaceAll(RecommendationPromptTemplate(), RecommendationPromptProjectPlaceholder, target)
 }
 
 func (r *RecommendationRunner) AvailableAgents() []RecommendationAgent {

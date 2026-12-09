@@ -5,7 +5,8 @@ import { Link, useNavigate, useOutletContext, useSearchParams } from "react-rout
 import { getSkillhubMcp, listProjectRecommendations, listUserWorkspaces, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
 import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
 import { Loading } from "./loading";
-import { buildRecommendationPrompt, normalizeProjectPath, workspaceProjectRoot } from "./recommendation-prompt";
+import { formatRecommendationPrompt, normalizeProjectPath, workspaceProjectRoot } from "./recommendation-prompt";
+import { useRecommendationPromptTemplate } from "./use-recommendation-runner";
 import { CopyButton, Dialog, Failure, Menu, OperationFeedback, OverlayStack, SearchInput, useConfirm } from "./skill-ui";
 import { ProjectIcon, projectIconColors, projectIcons } from "./workspace-icons";
 import WorkspaceImport from "./workspace-import";
@@ -446,10 +447,13 @@ export default function WorkspacePage() {
     />
   ) : null;
 
+  const promptTemplate = useRecommendationPromptTemplate();
+  const promptText = formatRecommendationPrompt(promptTemplate, selectedProjectRoot);
+
   const emptyHint = selected.scope === "project" && selectedProjectRoot && !projectRecommendation ? (
     <div className="action-row">
       {mcpSupported && !mcpRunning && <Link to="/mcp">启用 MCP</Link>}
-      <CopyButton value={buildRecommendationPrompt(selectedProjectRoot)} label="复制 AI 推荐指令" variant="primary" withIcon />
+      {promptText && <CopyButton value={promptText} label="复制 AI 推荐指令" variant="primary" withIcon />}
     </div>
   ) : null;
 
@@ -556,7 +560,7 @@ export default function WorkspacePage() {
         <Dialog title={`为「${selected.name}」生成 AI 推荐指令`} compact onClose={() => setPromptOpen(false)}>
           <div className="form-stack">
             <p className="hint">复制下方指令到已接入 SkillHub MCP 的 AI Agent（Codex / Claude Code / Gemini CLI / Antigravity），分析完成后切回此页将自动检测并提示，也可前往「发现 → 项目推荐」统一审阅。{mcpSupported && !mcpRunning && <> 本机 MCP 尚未启动，<Link to="/mcp" onClick={() => setPromptOpen(false)}>前往启用</Link>。</>}</p>
-            <pre className="code-block recommendation-prompt-preview">{buildRecommendationPrompt(selectedProjectRoot)}</pre>
+            <pre className="code-block recommendation-prompt-preview">{promptText || "正在加载推荐指令…"}</pre>
             <div className="dialog-actions">
               <button
                 type="button"
@@ -569,7 +573,7 @@ export default function WorkspacePage() {
                 前往项目推荐页
               </button>
               <button type="button" className="secondary" onClick={() => setPromptOpen(false)}>关闭</button>
-              <CopyButton value={buildRecommendationPrompt(selectedProjectRoot)} label="复制推荐指令" variant="primary" withIcon />
+              {promptText && <CopyButton value={promptText} label="复制推荐指令" variant="primary" withIcon />}
             </div>
           </div>
         </Dialog>

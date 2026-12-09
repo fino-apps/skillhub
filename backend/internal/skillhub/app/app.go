@@ -1762,7 +1762,8 @@ func (s skillhubServer) GetRecommendationRunnerStatus(ctx context.Context, in *p
 	}
 
 	resp := &pb.RecommendationRunnerStatusResponse{
-		McpRunning: s.mcpRuntime != nil && s.mcpRuntime.Status().Running,
+		McpRunning:     s.mcpRuntime != nil && s.mcpRuntime.Status().Running,
+		PromptTemplate: service.RecommendationPromptTemplate(),
 	}
 	if s.recommendationRunner == nil {
 		return resp, nil

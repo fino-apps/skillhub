@@ -26,7 +26,46 @@ type RunnerStatusResponse = {
   availableAgents?: RecommendationAgent[];
   mcpRunning?: boolean;
   tasks?: RecommendationTask[];
+  promptTemplate?: string;
 };
+
+let cachedPromptTemplate = "";
+let pendingPromptTemplate: Promise<string> | null = null;
+
+function loadPromptTemplate(): Promise<string> {
+  if (cachedPromptTemplate) return Promise.resolve(cachedPromptTemplate);
+  if (pendingPromptTemplate) return pendingPromptTemplate;
+
+  pendingPromptTemplate = getRecommendationRunnerStatus<RunnerStatusResponse>({})
+    .then((res) => {
+      const template = res.promptTemplate?.trim() || "";
+      if (template) cachedPromptTemplate = template;
+      return cachedPromptTemplate;
+    })
+    .catch(() => "")
+    .finally(() => {
+      pendingPromptTemplate = null;
+    });
+
+  return pendingPromptTemplate;
+}
+
+export function useRecommendationPromptTemplate(): string {
+  const [template, setTemplate] = useState(cachedPromptTemplate);
+
+  useEffect(() => {
+    if (template) return;
+    let active = true;
+    void loadPromptTemplate().then((loaded) => {
+      if (active && loaded) setTemplate(loaded);
+    });
+    return () => {
+      active = false;
+    };
+  }, [template]);
+
+  return template;
+}
 
 const AGENT_STORAGE_KEY = "skillhub-recommendation-agent";
 

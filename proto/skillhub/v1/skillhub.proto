@@ -1191,6 +1191,7 @@ message RecommendationRunnerStatusResponse {
   repeated RecommendationAgentView available_agents = 1;
   bool mcp_running = 2;
   repeated RecommendationTaskView tasks = 3;
+  string prompt_template = 4;
 }
 
 message StartProjectRecommendationRequest {

@@ -2801,6 +2801,8 @@ components:
             $ref: '#/components/schemas/skillhub.v1.RecommendationAgentView'
         mcpRunning:
           type: boolean
+        promptTemplate:
+          type: string
         tasks:
           type: array
           items:
