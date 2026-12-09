@@ -222,10 +222,6 @@
 }
 
 /* ===== Library & Intake ===== */
-.library-import-actions {
-  margin-inline-start: auto;
-}
-
 .active-filter-bar {
   display: flex;
   flex-wrap: wrap;
@@ -263,20 +259,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.library-table {
-  transition: opacity 120ms ease;
-}
-
-.library-table[data-refreshing] {
-  opacity: 0.58;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .library-table {
-    transition: none;
-  }
 }
 
 .library-table thead th:nth-child(1) { width: 42px; }
@@ -391,13 +373,6 @@
 .data-entry a.entry-update-badge:is(:hover, :focus-visible) {
   text-decoration: underline;
   text-underline-offset: 2px;
-}
-
-.list-end-note {
-  margin-top: 16px;
-  color: var(--muted);
-  font-size: 12px;
-  text-align: center;
 }
 
 .mobile-meta {
@@ -720,10 +695,6 @@
 }
 
 /* ===== Discover ===== */
-.discover-toolbar-actions {
-  margin-inline-start: auto;
-}
-
 .discover-board {
   display: none;
   flex: none;
@@ -820,11 +791,6 @@ button.text-button.discover-reimport-action:is(:hover, :focus-visible) {
   white-space: nowrap;
 }
 
-.discover-table[data-refreshing] {
-  opacity: 0.62;
-  transition: opacity 0.14s ease;
-}
-
 .discover-table thead th:nth-child(1) { width: 42px; }
 .discover-table thead .col-rank { width: 72px; white-space: nowrap; }
 .discover-table thead .col-source { width: 24%; }
@@ -845,21 +811,6 @@ button.text-button.discover-reimport-action:is(:hover, :focus-visible) {
 
 .discover-table .data-entry td {
   vertical-align: middle;
-}
-
-.discover-mobile-count {
-  display: none;
-}
-
-.discover-load-more {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 16px 0 8px;
-  color: var(--muted);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
 }
 
 .discover-batch-summary {
@@ -990,12 +941,6 @@ button.text-button.discover-reimport-action:is(:hover, :focus-visible) {
 @container app-content (max-width: 808px) {
   .discover-table :is(.col-source, .col-count) {
     display: none;
-  }
-
-  .discover-mobile-count {
-    display: block;
-    color: var(--muted);
-    font-size: 12px;
   }
 
   .discover-table thead .col-rank { width: 56px; }

@@ -17,7 +17,7 @@ description: SkillHub 项目专属的前端实现与样式基线，叠加在 fin
 | 路由与兜底页 | `frontend/router.tsx` | 路由懒加载、中文 `RouteLoading`／`RouteError`／`NotFoundPage`（`.route-fallback`） |
 | 应用外壳与侧栏 | `frontend/app/app-layout.tsx`、`frontend/app/theme-toggle.tsx` | `.desktop-app`、`.desktop-sidebar`、`.desktop-content`、技能库／MCP／发现／工作区导航、浅/深模式切换 |
 | 语义 token 与全局控件 | `frontend/app/globals.css` | 浅／深主题 × `original`／`codex`／`goland` 配色变量；`button` / `.secondary` / `.danger` / `.danger-text` / `.text-button`；全局 `input` / `select` / `textarea` / `checkbox` / `radio` / `file`；`:focus-visible`；侧栏 `720px` 折叠 |
-| 共享布局与原语样式 | `frontend/app/ui.css` | `.page-shell`、`.page-detail-shell`、`.page-toolbar`、`.page-heading`、`.page-detail-heading`、`.detail-back`、`.filter-bar`、`.data-table`、`.empty-state`、`.app-dialog` / `.dialog-actions`、`.form-stack` / `.field-group` / `.field-card` / `.checkbox-row`、`.page-tabs` / `.segmented-control`、`.overlay-stack` / `.selection-bar` / `.operation-feedback`、`.compare-*`、`.code-block` / `.skill-markdown` |
+| 共享布局与原语样式 | `frontend/app/ui.css` | `.page-shell`、`.page-detail-shell`、`.page-toolbar`（含 `> .action-row` 自动靠右）、`.page-heading`、`.page-detail-heading`、`.detail-back`、`.filter-bar`、`.data-table`（含 `[data-refreshing]`）、`.load-more` / `.list-end-note`、`.empty-state`、`.app-dialog` / `.dialog-actions`、`.form-stack` / `.field-group` / `.field-card` / `.checkbox-row`、`.page-tabs` / `.segmented-control`、`.overlay-stack`（按侧栏宽度居中于主内容区）/ `.selection-bar` / `.operation-feedback`、`.compare-*`、`.code-block` / `.skill-markdown` |
 | 页面局部样式 | `frontend/app/pages.css` | 设置/外观、技能库、发现、工作区、详情/版本、MCP 各节独立样式与容器断点 |
 | 共享交互原语 | `frontend/app/skill-ui.tsx`、`frontend/app/loading.tsx` | `Dialog`、`ConfirmDialog` / `useConfirm`、`Popover`、`Menu`、`SearchInput`、`CopyButton` / `useCopyFeedback`、`Tabs`、`SegmentedControl`、`OverlayStack`、`OperationFeedback`、`useSkillOperation`、`Failure`、`ExportVersionDialog`、`Loading` |
 | 全局设置与备份 | `frontend/app/settings-dialog.tsx` | 侧栏固定入口弹窗、外观配色预览、GitHub 更新设置、应用备份导出与恢复 |
@@ -48,7 +48,7 @@ description: SkillHub 项目专属的前端实现与样式基线，叠加在 fin
 | 页面类型 | 参照实现（均位于 `frontend/app/`） | 复用重点 |
 |---|---|---|
 | 技能库列表、筛选与批量栏 | `home-page.tsx` | `SearchInput`、`.filter-bar`、`.data-table`、`OverlayStack`、`useConfirm` |
-| 发现榜单与批量入库 | `discover-page.tsx`、`discovery-batch.tsx` | URL `board` 筛选、榜单列结构、带链接的浮动反馈、逐项批量结果 |
+| 发现榜单与批量入库 | `discover-page.tsx`、`discovery-batch.tsx` | URL `board` / `q` / `uninstalled` 筛选、已收录直达徽章、单一 `OverlayStack` 合并浮动反馈与批量栏、自动扫描与完成自清理的批量弹窗 |
 | 工作区管理与回收站 | `workspace-page.tsx`、`workspace-manage.tsx` | 技能库／工作区双向动作、单一 `OverlayStack` 合并撤销提示与批量栏、回收站恢复 |
 | 详情、版本与差异对比 | `skill-detail.tsx`、`workspace-skill-detail.tsx`、`version-panel.tsx`、`compare-panel.tsx` | `.detail-back`、`Tabs`（同步 URL）、`.detail-layout.has-sidebar`、`use-detail-tab-scroll.ts`、全配色 `CompareResults` |
 | MCP 分步接入与服务管理 | `mcp-page.tsx` | `.mcp-connect-group`、`.mcp-step-number`、`.mcp-setting`、`<details className="mcp-advanced">`、`CopyButton`、`useConfirm` |

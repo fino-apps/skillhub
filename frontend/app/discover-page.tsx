@@ -1,6 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { listDiscovery, listFacets, searchDiscovery } from "@/generated/api-client";
 import DiscoveryBatch, { isGitHubSource, readDiscoveryBatch, type DiscoverySkill } from "./discovery-batch";
 import {
@@ -13,7 +13,7 @@ import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import GitHubIntake from "./github-intake";
 import { fetchAllSkills, libraryNavigation, type Facets } from "./library-api";
 import { Loading } from "./loading";
-import { Dialog, Menu, OperationFeedback, OverlayStack, SearchInput } from "./skill-ui";
+import { Dialog, Menu, OperationFeedback, OverlayStack, SearchInput, useSkillOperation } from "./skill-ui";
 
 const RECOMMENDED_REPOS = [
   { name: "Vercel Agent Skills", repo: "vercel-labs/agent-skills", url: "https://github.com/vercel-labs/agent-skills" },
@@ -24,6 +24,7 @@ const PAGE_STEP = 30;
 const EMPTY_INSTALLED: InstalledDiscoveryIndex = { repos: new Set(), skills: new Map() };
 
 export default function DiscoverPage() {
+  const { libraryRevision } = useOutletContext<{ libraryRevision: number }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const board = discoveryBoard(searchParams.toString());
   const query = searchParams.get("q") ?? "";
@@ -36,7 +37,7 @@ export default function DiscoverPage() {
   const [facets, setFacets] = useState<Facets>({});
   const [installedIndex, setInstalledIndex] = useState<InstalledDiscoveryIndex>(EMPTY_INSTALLED);
   const [formKey, setFormKey] = useState(0);
-  const [notice, setNotice] = useState("");
+  const operation = useSkillOperation(0);
   const [source, setSource] = useState<{ url: string; skillId?: string } | null>(null);
   const [intakeBusy, setIntakeBusy] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -100,7 +101,7 @@ export default function DiscoverPage() {
       () => {},
     );
     return () => controller.abort();
-  }, [formKey]);
+  }, [formKey, libraryRevision]);
 
   const hasError = failedScope === targetScope;
   const hasCurrentData = loadedScope === targetScope && !hasError;
@@ -155,6 +156,16 @@ export default function DiscoverPage() {
     setSearchParams(next, { replace: true });
   }
 
+  function clearFilters() {
+    const next = new URLSearchParams(searchParams);
+    next.delete("q");
+    next.delete("uninstalled");
+    setVisibleCount(PAGE_STEP);
+    setSelected(new Set());
+    lastCheckedIndex.current = null;
+    setSearchParams(next, { replace: true });
+  }
+
   function updateBoard(nextBoard: string) {
     const next = new URLSearchParams(searchParams);
     next.set("board", nextBoard);
@@ -163,7 +174,7 @@ export default function DiscoverPage() {
   }
 
   function selectSource(url = "", skillId?: string) {
-    setNotice("");
+    operation.dismiss();
     setSource({ url, skillId });
   }
 
@@ -228,13 +239,13 @@ export default function DiscoverPage() {
     selectAllRef.current?.focus({ preventScroll: true });
   }
 
-  const showOverlay = Boolean(notice) || selected.size > 0;
+  const hasActiveFilters = Boolean(query) || hideInstalled;
 
   return (
     <main className="page-shell">
       <div className="page-toolbar">
         <h1 className="page-heading">发现 / {searching ? "搜索结果" : boardLabel}</h1>
-        <div className="action-row discover-toolbar-actions">
+        <div className="action-row">
           {savedBatch && savedBatchSummary && (
             <button
               type="button"
@@ -289,33 +300,35 @@ export default function DiscoverPage() {
             <span className="discover-search-hint">输入至少 2 个字符以搜索</span>
           ) : (
             <span className="result-count">
-              {hasCurrentData
-                ? hideInstalled
+              {refreshing ? (
+                <Loading>正在加载…</Loading>
+              ) : hasCurrentData ? (
+                hideInstalled
                   ? `未收录 ${filteredResults.length} / ${results.length} 项`
                   : `共 ${results.length} 项`
-                : ""}
+              ) : ""}
             </span>
           )}
-          {query && (
-            <button type="button" className="text-button" onClick={() => updateQuery("")}>清除搜索</button>
+          {hasActiveFilters && (
+            <button type="button" className="text-button" onClick={clearFilters}>清除筛选</button>
           )}
         </div>
       </div>
 
-      {showOverlay && (
-        <OverlayStack>
-          {notice && (
-            <OperationFeedback notice={notice} action={<Link to="/">查看技能库</Link>} floating dismiss={() => setNotice("")} />
-          )}
-          {selected.size > 0 && (
-            <div className="action-row selection-bar" role="group" aria-label="批量导入操作">
-              <span role="status">已选 {selected.size} 项</span>
-              <button type="button" onClick={startBatchImport}>批量导入</button>
-              <button type="button" className="text-button" onClick={clearSelection}>清除选择</button>
-            </div>
-          )}
-        </OverlayStack>
-      )}
+      <OverlayStack>
+        <OperationFeedback
+          {...operation}
+          floating
+          action={operation.notice ? <Link to="/">查看技能库</Link> : undefined}
+        />
+        {selected.size > 0 && (
+          <div className="action-row selection-bar" role="group" aria-label="批量导入操作">
+            <span role="status">已选 {selected.size} 项</span>
+            <button type="button" onClick={startBatchImport}>批量导入</button>
+            <button type="button" className="text-button" onClick={clearSelection}>清除选择</button>
+          </div>
+        )}
+      </OverlayStack>
 
       {loading && !showTable && (
         <div className="empty-state" role="status">
@@ -402,8 +415,13 @@ export default function DiscoverPage() {
                           <span className="badge" title="本地技能库已收录同仓库其他技能">同仓库</span>
                         )}
                       </div>
-                      <span className="mobile-meta">来源：{sourceURL ? <a href={sourceURL} target="_blank" rel="noreferrer">{skill.source}</a> : skill.source}</span>
-                      <span className="discover-mobile-count">{Number(skill.installs).toLocaleString()} 次安装</span>
+                      <div className="mobile-meta">
+                        <span className="mobile-meta-source">
+                          {sourceURL ? <a href={sourceURL} target="_blank" rel="noreferrer">{skill.source}</a> : skill.source}
+                        </span>
+                        <span className="mobile-meta-sep" aria-hidden="true">·</span>
+                        <span>{Number(skill.installs).toLocaleString()} 次安装</span>
+                      </div>
                     </td>
                     <td className="col-source">
                       {sourceURL ? (
@@ -442,13 +460,15 @@ export default function DiscoverPage() {
               })}
             </tbody>
           </table>
-          {visibleCount < filteredResults.length && (
-            <div ref={loadMore} className="discover-load-more">
+          {visibleCount < filteredResults.length ? (
+            <div ref={loadMore} className="load-more">
               <span>已显示 {visibleCount} / {filteredResults.length} 项</span>
               <button type="button" className="text-button" onClick={() => setVisibleCount((value) => value + PAGE_STEP)}>
                 加载更多
               </button>
             </div>
+          ) : filteredResults.length > PAGE_STEP && (
+            <p className="list-end-note">已显示全部 {filteredResults.length} 项</p>
           )}
         </>
       )}
@@ -481,7 +501,7 @@ export default function DiscoverPage() {
             onBusyChange={setIntakeBusy}
             onComplete={(result) => {
               libraryNavigation.revision += 1;
-              setNotice(`新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项。`);
+              operation.setNotice(`新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项。`);
               if (!result.failures?.length) {
                 setSource(null);
                 setIntakeBusy(false);
@@ -539,7 +559,7 @@ export default function DiscoverPage() {
             lastCheckedIndex.current = null;
             setFormKey((value) => value + 1);
           }}
-          onComplete={() => setNotice("批量导入已更新技能库。")}
+          onComplete={() => operation.setNotice("批量导入已更新技能库。")}
         />
       )}
     </main>

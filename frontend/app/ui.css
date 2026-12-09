@@ -36,6 +36,10 @@
   gap: 8px 12px;
 }
 
+.page-toolbar > .action-row {
+  margin-inline-start: auto;
+}
+
 .page-heading {
   margin: 0;
   font-size: 22px;
@@ -525,6 +529,17 @@
   border-collapse: collapse;
   table-layout: fixed;
   font-size: 14px;
+  transition: opacity 0.14s ease;
+}
+
+.data-table[data-refreshing] {
+  opacity: 0.58;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .data-table {
+    transition: none;
+  }
 }
 
 .data-table th,
@@ -671,7 +686,25 @@
 }
 
 .load-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   margin-top: 16px;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.load-more > .inline-alert {
+  width: 100%;
+}
+
+.list-end-note {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
 }
 
 .git-commit {
