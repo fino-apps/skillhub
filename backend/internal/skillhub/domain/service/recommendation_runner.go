@@ -422,7 +422,7 @@ func buildAgentInvocation(agentID, projectPath string, endpoint RecommendationEn
 		}, nil, prompt, cleanup, nil
 
 	case "codex":
-		const tokenEnvName = "SKILLHUB_MCP_TOKEN"
+		const tokenEnvName = "SKILLHUB_MCP_TOKEN" // #nosec G101 -- Environment variable name, not a credential.
 		return []string{
 			"exec",
 			"--sandbox", "read-only",

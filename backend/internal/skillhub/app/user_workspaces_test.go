@@ -28,7 +28,7 @@ func TestListUserWorkspaces(t *testing.T) {
 		t.Fatalf("unexpected shared workspaces: %v, %v", shared, err)
 	}
 	items := response.GetWorkspaces()
-	if len(items) != 9 || !items[0].GetMissing() || !items[1].GetMissing() || items[2].GetPath() != filepath.Join(home, ".claude", "skills") || len(items[2].GetSkills()) != 1 || items[2].GetSkills()[0].GetName() != "sample" {
+	if len(items) != 11 || !items[0].GetMissing() || !items[1].GetMissing() || items[2].GetPath() != filepath.Join(home, ".claude", "skills") || len(items[2].GetSkills()) != 1 || items[2].GetSkills()[0].GetName() != "sample" {
 		t.Fatalf("unexpected workspaces: %v", items)
 	}
 }
