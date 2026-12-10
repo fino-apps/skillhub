@@ -27,6 +27,8 @@ export function CandidatePicker({
 }) {
   const group = useId();
   const available = items.filter((item) => !item.problem);
+  const limitCount = Math.min(available.length, importLimit);
+  const allSelected = available.length > 0 && selected.length === limitCount;
 
   return (
     <fieldset className="candidate-picker">
@@ -40,12 +42,11 @@ export function CandidatePicker({
           <button
             type="button"
             className="text-button"
-            disabled={disabled || selected.length === Math.min(available.length, importLimit)}
-            onClick={() => onChange(available.slice(0, importLimit).map(({ path }) => path ?? ""))}
+            disabled={disabled || !available.length}
+            onClick={() => onChange(allSelected ? [] : available.slice(0, importLimit).map(({ path }) => path ?? ""))}
           >
-            {available.length > importLimit ? "选择前 100 项" : "全选"}
+            {allSelected ? "全不选" : available.length > importLimit ? "选择前 100 项" : "全选"}
           </button>
-          <button type="button" className="text-button" disabled={disabled || !selected.length} onClick={() => onChange([])}>清空</button>
         </div>
       )}
       <ul className="candidate-list">

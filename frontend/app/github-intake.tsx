@@ -110,7 +110,7 @@ export default function GitHubIntake({
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!preview || !selected.length || busy || (preview.skillId && lookup.state !== "missing")) return;
+    if (!preview || !selected.length || busy || (preview.skillId && selected.length === 1 && lookup.state !== "missing")) return;
     const form = event.currentTarget;
     setBusy(true);
     setError("");
@@ -135,6 +135,10 @@ export default function GitHubIntake({
     }
   }
 
+  const singleMatch = Boolean(preview?.skillId && preview.matchCount === 1);
+  const displayedItems = preview
+    ? (preview.skillId && preview.matchCount ? matchDiscoveryCandidates(preview.result.skills ?? [], preview.skillId) : preview.result.skills ?? [])
+    : [];
   const hiddenProblems = preview?.skillId && preview.matchCount
     ? (preview.result.skills ?? []).filter((item) => item.problem && !matchDiscoveryCandidates([item], preview.skillId!).length)
     : [];
@@ -183,17 +187,17 @@ export default function GitHubIntake({
               {preview.skillId && preview.matchCount !== 1 && (
                 <p className="hint" role="status">
                   {preview.matchCount
-                    ? `找到多个与 ${preview.skillId} 匹配的技能，请确认目录。`
-                    : `未找到与 ${preview.skillId} 匹配的技能，请确认要收录的目录。`}
+                    ? `找到多个与 ${preview.skillId} 匹配的技能，请确认要收录的技能。`
+                    : `未精确匹配到 ${preview.skillId}，已列出仓库中的全部技能，请选择要收录的技能。`}
                 </p>
               )}
               <CandidatePicker
-                items={preview.skillId && preview.matchCount ? matchDiscoveryCandidates(preview.result.skills ?? [], preview.skillId) : preview.result.skills ?? []}
+                items={displayedItems}
                 selected={selected}
                 onChange={(items) => { setLookup({ state: "idle" }); setSelected(items); }}
                 disabled={busy}
-                single={!!preview.skillId}
-                showPath={!!preview.skillId}
+                single={singleMatch}
+                showPath={!!preview.skillId || displayedItems.length > 1}
               />
               {hiddenProblems.length > 0 && (
                 <div className="hint" role="status">
@@ -211,7 +215,7 @@ export default function GitHubIntake({
               {preview.skillId && lookup.state === "found" && (
                 <p role="status">此 Skill 已收录。 <Link to={`/skills/${lookup.skillId}`}>查看技能</Link></p>
               )}
-              {(!preview.skillId || lookup.state === "missing") && (
+              {(!preview.skillId || selected.length !== 1 || lookup.state !== "found") && (
                 <>
                   <ImportMetadataFields
                     categories={categories}
@@ -222,7 +226,10 @@ export default function GitHubIntake({
                     initiallyOpen={!!preview.skillId}
                   />
                   <div className="dialog-actions">
-                    <button type="submit" disabled={busy || !selected.length}>
+                    <button
+                      type="submit"
+                      disabled={busy || !selected.length || (!!preview.skillId && selected.length === 1 && lookup.state !== "missing")}
+                    >
                       {busy ? <Loading>收录中…</Loading> : `收录 ${selected.length} 项`}
                     </button>
                   </div>

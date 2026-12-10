@@ -1697,18 +1697,23 @@ export default function RecommendationsPage() {
       )}
 
       {intakeSource && (
-        <Dialog title="从 GitHub 预览并收录" compact disableClose={intakeBusy} onClose={() => setIntakeSource(null)}>
+        <Dialog title="从 GitHub 预览并收录" compact disableClose={intakeBusy} onClose={() => { setIntakeSource(null); setIntakeBusy(false); }}>
           <GitHubIntake
             categories={facets.categories ?? []}
             existingTags={facets.tags ?? []}
             initialLink={intakeSource.url}
             initialSkillId={intakeSource.skillId}
             onBusyChange={setIntakeBusy}
-            onComplete={() => {
-              setIntakeSource(null);
+            onComplete={(result) => {
               setIntakeKey((k) => k + 1);
               setLastInstalledTarget(null);
-              setNotice("已收录到本地技能库，现在可直接点击「安装到项目」。");
+              if (!result.failures?.length) {
+                setIntakeSource(null);
+                setIntakeBusy(false);
+                setNotice(`已收录到本地技能库（新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项），现在可直接点击「安装到项目」。`);
+              } else {
+                setNotice(`已处理收录（新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项，失败 ${result.failures.length} 项）。`);
+              }
             }}
           />
         </Dialog>
