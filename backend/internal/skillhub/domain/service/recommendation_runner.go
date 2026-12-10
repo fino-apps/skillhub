@@ -134,11 +134,11 @@ func RecommendationPromptTemplate() string {
 		"请分析当前项目的技术栈、目录结构与工程规范，并通过 SkillHub MCP 为该项目整理现有技能并生成技能推荐方案：",
 		"目标项目路径：" + RecommendationPromptProjectPlaceholder,
 		"1. 先调用 get_project_recommendations 检查是否已有推荐记录；若已存在，直接根据返回的 skillName 对照现有技能，保持仍然适用的推荐稳定，移除现已安装的技能，避开 dismissed: true 的项，仅针对新增需求或技术栈变化做增量补充。",
-		"2. 盘点项目现有技能目录（如 .agents/skills、.claude/skills、.codex/skills、.github/skills）与 SKILL.md，尽量合并为单次只读探测命令并仅提取 frontmatter（name/description 等前 10–15 行核心元信息）。先检查各目录的真实物理路径（如软链接指向），共享同一物理目录仅按主目录保留一份评估并注明共享关系，切勿将软链接副本标为 remove；仅对物理路径不同且内容重复的冗余项标为 remove。结合技术栈在 existingSkills 中逐一给出评估：name、directory（相对项目根目录）、verdict（keep / remove / replace）与 reason（replace 时尽量填写 replacementSkillId 与 replacementName）。",
+		"2. 盘点项目现有技能目录（如 .agents/skills、.claude/skills、.codex/skills、.github/skills）与 SKILL.md，用单次只读探测命令同时核对真实物理路径（软链接指向）并仅提取各 SKILL.md 的 YAML frontmatter（--- 之间的 name/description，通常前 10–12 行），避免逐个 read_file 50 行；仅对描述模糊的技能按需补读正文。共享同一物理目录仅按主目录保留一份评估并注明共享关系，切勿将软链接副本标为 remove；仅对物理路径不同且内容重复的冗余项标为 remove。结合技术栈在 existingSkills 中逐一给出评估：name、directory（相对项目根目录）、verdict（keep / remove / replace）与 reason（replace 时尽量填写 replacementSkillId 与 replacementName）。",
 		"3. 结合项目技术栈调用 search_skills，优先将核心技术词按 4–8 个分批传入 keywords 数组或结合 categories/tags 过滤（支持大小写不敏感匹配，go、ui、ai 等超短词优先用 tags 过滤以减少误匹配）；仅在首次全面建档且定向检索不足时再用 pageSize: 100 分页浏览，增量更新场景避免全量翻页，跳过已安装技能，挑选最适合本项目的已有技能（按 high/medium/low 标注优先级并说明理由）。",
-		"4. 若本地库缺少某项关键能力，调用 search_discovery_skills 在 skills.sh 中检索真实存在的外部技能作为补充建议（不要编造外部链接）。",
+		"4. 仅针对本地库明确缺失的关键技术栈能力，调用 search_discovery_skills 在 skills.sh 中发起 2–3 次精准检索作为补充建议（不要编造外部链接，避免对已覆盖领域发散搜索）。",
 		"5. 专属定制建议（可选，宁缺毋滥）：结合项目现有技能目录及 AGENTS.md/CLAUDE.md，仅当项目存在现有技能与通用技能均未覆盖、且值得沉淀为独立按场景触发 Skill（而非简单写在 AGENTS.md）的专属规范或流程时，才提出 1-3 个定制技能蓝图（名称、用途、核心规则要点）；若无需定制，请将 customProposals 留空（[]），不要勉强凑数，也不要重复推荐项目已有的技能。",
-		"6. 调用 submit_project_recommendations 提交上述评估与推荐方案。请勿修改任何项目文件，也不要在摘要或理由中写入任何密钥、凭据或敏感源码。",
+		"6. 调用 submit_project_recommendations 提交上述评估与推荐方案（localSkills 建议同时附带 skillName 作为兜底）。请勿修改任何项目文件，也不要在摘要或理由中写入任何密钥、凭据或敏感源码。",
 	}, "\n")
 }
 

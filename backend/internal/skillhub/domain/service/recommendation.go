@@ -119,6 +119,10 @@ type SkillExistenceChecker interface {
 	Skill(ctx context.Context, id string) (model.SkillSnapshot, error)
 }
 
+type SkillByNameFinder interface {
+	Skills(ctx context.Context, filter repo.SkillFilter, size int, token string) ([]model.SkillSnapshot, string, error)
+}
+
 type RecommendationService struct {
 	store  RecommendationStore
 	skills SkillExistenceChecker
@@ -463,27 +467,63 @@ func (s *RecommendationService) validateLocalSkills(ctx context.Context, items [
 			return nil, nil, fmt.Errorf("%w: local skill reason too long", ErrInvalid)
 		}
 
-		if _, err := uuid.Parse(skillID); err != nil {
+		snapshot, resolved, err := s.resolveLocalSkill(ctx, skillID, item.SkillName)
+		if err != nil {
+			return nil, nil, err
+		}
+		if !resolved {
 			invalidIDs = append(invalidIDs, skillID)
 			continue
 		}
-		snapshot, err := s.skills.Skill(ctx, skillID)
-		if err != nil {
-			if errors.Is(err, repo.ErrNotFound) {
-				invalidIDs = append(invalidIDs, skillID)
-				continue
-			}
-			return nil, nil, err
-		}
 
+		resolvedID := strings.TrimSpace(string(snapshot.ID))
+		if resolvedID == "" {
+			resolvedID = skillID
+		}
 		accepted = append(accepted, LocalSkillRecommendation{
-			SkillID:   skillID,
+			SkillID:   resolvedID,
 			SkillName: strings.TrimSpace(snapshot.Name),
 			Priority:  priority,
 			Reason:    reason,
 		})
 	}
 	return accepted, invalidIDs, nil
+}
+
+func (s *RecommendationService) resolveLocalSkill(ctx context.Context, skillID, skillName string) (model.SkillSnapshot, bool, error) {
+	if _, err := uuid.Parse(skillID); err == nil {
+		snapshot, err := s.skills.Skill(ctx, skillID)
+		if err == nil {
+			return snapshot, true, nil
+		}
+		if !errors.Is(err, repo.ErrNotFound) {
+			return model.SkillSnapshot{}, false, err
+		}
+	}
+
+	name := strings.TrimSpace(skillName)
+	finder, ok := s.skills.(SkillByNameFinder)
+	if !ok || name == "" {
+		return model.SkillSnapshot{}, false, nil
+	}
+
+	candidates, _, err := finder.Skills(ctx, repo.SkillFilter{Keyword: name}, 20, "")
+	if err != nil {
+		return model.SkillSnapshot{}, false, err
+	}
+
+	var matched model.SkillSnapshot
+	matchCount := 0
+	for _, candidate := range candidates {
+		if strings.EqualFold(strings.TrimSpace(candidate.Name), name) {
+			matched = candidate
+			matchCount++
+		}
+	}
+	if matchCount != 1 {
+		return model.SkillSnapshot{}, false, nil
+	}
+	return matched, true, nil
 }
 
 func validateDiscoverySkills(items []DiscoverySkillRecommendation) ([]DiscoverySkillRecommendation, error) {

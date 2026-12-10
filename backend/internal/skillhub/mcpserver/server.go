@@ -87,9 +87,10 @@ type discoverySearchInput struct {
 const maxSummaryDescriptionRunes = 120
 
 type localSkillRecommendationInput struct {
-	SkillID  string `json:"skillId" jsonschema:"Skill ID from search_skills"`
-	Priority string `json:"priority" jsonschema:"Priority level: high, medium, or low"`
-	Reason   string `json:"reason" jsonschema:"Why this skill fits the project"`
+	SkillID   string `json:"skillId" jsonschema:"Skill ID from search_skills"`
+	SkillName string `json:"skillName,omitempty" jsonschema:"Optional skill name fallback if skillId has a typo"`
+	Priority  string `json:"priority" jsonschema:"Priority level: high, medium, or low"`
+	Reason    string `json:"reason" jsonschema:"Why this skill fits the project"`
 }
 
 type discoverySkillRecommendationInput struct {
@@ -174,9 +175,10 @@ func toProjectRecommendationInput(in submitRecommendationInput) service.ProjectR
 	localSkills := make([]service.LocalSkillRecommendation, 0, len(in.LocalSkills))
 	for _, item := range in.LocalSkills {
 		localSkills = append(localSkills, service.LocalSkillRecommendation{
-			SkillID:  item.SkillID,
-			Priority: item.Priority,
-			Reason:   item.Reason,
+			SkillID:   item.SkillID,
+			SkillName: item.SkillName,
+			Priority:  item.Priority,
+			Reason:    item.Reason,
 		})
 	}
 

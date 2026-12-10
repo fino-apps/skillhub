@@ -332,3 +332,52 @@ func TestRecommendationServicePreservesDismissedOnResubmit(t *testing.T) {
 		t.Fatalf("expected omitted dismissed existing skill to be carried over, got %#v", got.ExistingSkills)
 	}
 }
+
+type fakeSkillFinder struct {
+	fakeSkillChecker
+	byName map[string]model.SkillSnapshot
+}
+
+func (f fakeSkillFinder) Skills(_ context.Context, filter repo.SkillFilter, _ int, _ string) ([]model.SkillSnapshot, string, error) {
+	if snap, ok := f.byName[filter.Keyword]; ok {
+		return []model.SkillSnapshot{snap}, "", nil
+	}
+	return nil, "", nil
+}
+
+func TestRecommendationServiceSkillNameFallback(t *testing.T) {
+	ctx := context.Background()
+	validID := "01a2346e-8812-7b65-9137-3ff453784607"
+	typoID := "01a2346e-8812-7b65-9137-3ff45378460"
+
+	svc := NewRecommendationService(newMemoryRecommendationStore(), fakeSkillFinder{
+		fakeSkillChecker: fakeSkillChecker{existing: map[string]bool{validID: true}},
+		byName: map[string]model.SkillSnapshot{
+			"shipping-and-launch": {
+				ID:   model.SkillID(validID),
+				Name: "shipping-and-launch",
+			},
+		},
+	})
+
+	res, err := svc.Submit(ctx, ProjectRecommendationInput{
+		ProjectPath: "/tmp/demo-name-fallback",
+		LocalSkills: []LocalSkillRecommendation{
+			{SkillID: typoID, SkillName: "shipping-and-launch", Priority: "medium", Reason: "Launch checklist"},
+		},
+	})
+	if err != nil {
+		t.Fatalf("submit failed: %v", err)
+	}
+	if res.AcceptedLocalCount != 1 || len(res.InvalidSkillIDs) != 0 {
+		t.Fatalf("expected name fallback to accept skill, got %#v", res)
+	}
+
+	got, err := svc.Get(ctx, res.RecommendationID, "")
+	if err != nil {
+		t.Fatalf("get failed: %v", err)
+	}
+	if len(got.LocalSkills) != 1 || got.LocalSkills[0].SkillID != validID {
+		t.Fatalf("expected resolved skill ID %s, got %#v", validID, got.LocalSkills)
+	}
+}
