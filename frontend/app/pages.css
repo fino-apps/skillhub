@@ -2797,29 +2797,32 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 .mcp-variables {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 8px;
   min-width: 0;
-  margin: 0;
+  margin: 4px 0 0;
   padding: 12px 0 0;
   border: 0;
   border-top: 1px solid var(--line);
 }
 
 .mcp-variables legend {
-  padding-right: 8px;
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin: 0;
   font-size: 13px;
   font-weight: 700;
-}
-
-.mcp-variables > button {
-  justify-self: start;
+  line-height: 1.4;
 }
 
 .mcp-variable {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: 8px;
+  width: 100%;
 }
 
 .mcp-import-list,
