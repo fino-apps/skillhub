@@ -75,6 +75,15 @@ func TestManagerEnv(t *testing.T) {
 	offEnv := m.Env(base)
 	require.Equal(t, []string{"PATH=/usr/bin"}, offEnv)
 	require.Equal(t, []string{"PATH=/usr/bin"}, m.EnvForSubprocess(base))
+
+	require.NoError(t, m.Apply(Config{
+		Mode:                ModeManual,
+		ProxyURL:            "socks5://127.0.0.1:7891",
+		ApplyToSubprocesses: true,
+	}))
+	socksEnv := m.Env(base)
+	require.Contains(t, socksEnv, "HTTP_PROXY=socks5h://127.0.0.1:7891")
+	require.Contains(t, socksEnv, "ALL_PROXY=socks5h://127.0.0.1:7891")
 }
 
 func TestManagerHotReloadAndRouting(t *testing.T) {
@@ -116,4 +125,17 @@ func TestManagerHotReloadAndRouting(t *testing.T) {
 	localTarget, err := manualProxy(localReq)
 	require.NoError(t, err)
 	require.Nil(t, localTarget)
+
+	// Even when NoProxy is empty, loopback hosts must still bypass the proxy.
+	require.NoError(t, m.Apply(Config{
+		Mode:     ModeManual,
+		ProxyURL: "http://127.0.0.1:7890",
+		NoProxy:  "",
+	}))
+	m.mu.RLock()
+	emptyNoProxy := m.transport.Proxy
+	m.mu.RUnlock()
+	loopbackTarget, err := emptyNoProxy(localReq)
+	require.NoError(t, err)
+	require.Nil(t, loopbackTarget)
 }

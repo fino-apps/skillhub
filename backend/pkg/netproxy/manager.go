@@ -299,6 +299,9 @@ func buildTransport(cfg Config) (*http.Transport, error) {
 		}
 		proxyFunc := proxyCfg.ProxyFunc()
 		tr.Proxy = func(req *http.Request) (*url.URL, error) {
+			if isLoopbackHost(req.URL.Hostname()) {
+				return nil, nil
+			}
 			return proxyFunc(req.URL)
 		}
 	default:
@@ -325,14 +328,15 @@ func applyProxyEnv(base []string, cfg Config) []string {
 		return filtered
 	}
 
+	envProxyURL := subprocessProxyURL(cfg.ProxyURL)
 	filtered = append(
 		filtered,
-		"HTTP_PROXY="+cfg.ProxyURL,
-		"HTTPS_PROXY="+cfg.ProxyURL,
-		"ALL_PROXY="+cfg.ProxyURL,
-		"http_proxy="+cfg.ProxyURL,
-		"https_proxy="+cfg.ProxyURL,
-		"all_proxy="+cfg.ProxyURL,
+		"HTTP_PROXY="+envProxyURL,
+		"HTTPS_PROXY="+envProxyURL,
+		"ALL_PROXY="+envProxyURL,
+		"http_proxy="+envProxyURL,
+		"https_proxy="+envProxyURL,
+		"all_proxy="+envProxyURL,
 	)
 	if cfg.NoProxy != "" {
 		filtered = append(
@@ -356,4 +360,20 @@ func isProxyEnvKey(entry string) bool {
 	default:
 		return false
 	}
+}
+
+func isLoopbackHost(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+// subprocessProxyURL 将 socks5:// 转为 socks5h://，使 git/curl 等子进程通过代理远程解析 DNS。
+func subprocessProxyURL(raw string) string {
+	if strings.HasPrefix(strings.ToLower(raw), "socks5://") {
+		return "socks5h://" + raw[len("socks5://"):]
+	}
+	return raw
 }

@@ -126,6 +126,8 @@ export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
               onChange={(value) => {
                 const mode: ProxyMode = value === "manual" || value === "off" ? value : "system";
                 setSaved(false);
+                setError("");
+                setNotice("");
                 setSettings({
                   ...settings,
                   mode,
