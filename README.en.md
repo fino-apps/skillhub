@@ -2,18 +2,22 @@
 
 [中文](README.md) | English
 
-skillhub is a local-first graphical tool for managing AI agent skills. Collect skills from local folders, projects and GitHub, compare versions, and reuse them across workspaces.
+**skillhub** is a local-first graphical tool for managing AI agent skills. Collect skills from local folders, projects, and GitHub, compare versions, and reuse them across workspaces.
 
-- Discover skills on skills.sh and import from GitHub, local folders or ZIP files.
-- Inspect files, compare changes, keep version history and check GitHub sources for updates.
-- Manage skills in user and project workspaces, and back up or migrate your library.
+- **Multi-source import**: Discover skills on `skills.sh`, or import from GitHub repositories, local folders, and ZIP archives.
+- **Versions & diffs**: Inspect files, compare version changes, keep history snapshots, and track upstream GitHub updates.
+- **Workspaces & migration**: Manage user- and project-level workspaces in one place, and back up, restore, or migrate your library.
 
 ## Getting started
 
-- **macOS desktop:** macOS 13 or later, on Apple Silicon or Intel. Check the [Releases page](https://github.com/fino-apps/skillhub/releases) for an installer for your Mac, or follow the [desktop build instructions](deploy/desktop/README.md). Current builds are not configured for Apple Developer ID signing or notarization.
-- **Docker Compose:** the existing configuration has not been adapted to the loopback-only server.
+The recommended ways to run skillhub right now are the **macOS desktop app** or **running from source**:
 
-In the app, use Discover to browse skills or import a local folder or ZIP, then use Workspaces to manage the skills you use. The detailed deployment instructions and application interface are currently in Chinese.
+- **macOS desktop**: Supports macOS 13 or later on Apple Silicon and Intel Macs. Check the [Releases page](https://github.com/fino-apps/skillhub/releases) for an installer, or follow the [desktop build instructions](deploy/desktop/README.md).
+  > Current builds are not configured for Apple Developer ID signing or notarization.
+- **Run from source**: Follow [Local development](#local-development) below to start the backend and frontend.
+- **Docker Compose**: The server currently only supports loopback listeners, and the [existing Compose configuration](deploy/compose/README.md) has not been adapted yet.
+
+In the app, use **Discover** to browse or import skills, and **Workspaces** to manage installed skills across agent directories. The application UI and detailed deployment instructions are currently in Chinese.
 
 ## Preview
 
@@ -21,18 +25,70 @@ In the app, use Discover to browse skills or import a local folder or ZIP, then 
 
 ![Import and browse skills](docs/images/skillhub-overview.gif)
 
-The preview uses sample data in a separate demo environment.
+*The preview uses sample data in a separate demo environment.*
+
+## Features
+
+### Discover and import
+- Browse trending and popular skills on `skills.sh` or search by keyword.
+- Preview GitHub repositories before importing, or import from local directories and ZIP files.
+- Add purpose, category, tags, and source metadata during import for easier lookup.
+
+### Organize your library
+- Filter skills by name, source, category, and tags, and inspect documentation and file trees.
+- Compare diffs between similar or duplicate skills before merging or keeping them separate.
+- Export skills as directories or ZIP archives for sharing and migration.
+
+### Manage workspaces
+- View user-level and project-level skill directories in one interface.
+- Apply default versions from your library to workspaces (with diff preview), or save workspace skills back to the library.
+- Restore accidentally deleted workspace skills from the trash.
+
+### Track versions and updates
+- Maintain multiple saved versions per skill, inspect historical contents, compare diffs, and switch the default version.
+- Track upstream changes for GitHub-sourced skills with on-demand update checks or automatic version saving.
+
+### Backup and restore
+- Export and restore skill libraries or application backups for machine migration.
+- Preview changes before restoring, and choose to merge, import separately, or skip existing entries.
+
+### MCP integration
+- **Built-in MCP server**: Enabled by default on first run. Toggle the server, adjust the local port, and copy the client configuration in **MCP Services** (the server stops when SkillHub closes).
+  - The skill library itself is read-only by default. Explicitly enabling metadata write access in the desktop UI allows clients to update skill categories, purposes, and tags.
+  - Clients can search public `skills.sh` skills and submit **project recommendation drafts**, which users review and confirm in **Discover → Project Recommendations** or in a project workspace before installation.
+- **Connect Codex**: Add the copied configuration (which contains an access token—keep it safe) to `~/.codex/config.toml`, then verify with `codex mcp list` and test in a new Codex session.
+- **External MCP management (macOS desktop)**: Save local command or remote HTTP MCP definitions, scan and import supported user configurations from Codex, Claude Code, and Cursor, and test connections to inspect available tools.
+
+> For permission boundaries, Codex configuration checks, plaintext storage notes, and troubleshooting, see [MCP integration notes](docs/mcp.md) (in Chinese).
 
 ## Workspaces and data
 
-The desktop app has user-directory presets for `~/.agents/skills`, Codex, Claude Code, Cursor, GitHub Copilot, OpenCode, CodeBuddy, Junie and Pi. A missing directory is shown as missing. These presets describe the paths skillhub checks; they do not imply that every version of each agent has been tested. Project directories can also be scanned as workspaces.
+- **User-directory presets (desktop)**: Checks `~/.agents/skills`, plus user skill directories for Codex, Claude Code, Cursor, GitHub Copilot, OpenCode, CodeBuddy, Junie, and Pi (missing directories are shown as missing; presets indicate checked paths and do not imply every agent version has been tested). Project directories can also be scanned as workspaces.
+- **Data and logs (macOS desktop)**:
+  - Database and snapshots: `~/Library/Application Support/SkillHub/`
+  - Logs: `~/Library/Logs/SkillHub/app.log`
+- **Network vs. offline**: Discovery, GitHub imports, and upstream update checks require network access. Local skills and saved versions can be viewed and exported offline.
 
-On macOS, the database and snapshots are stored in `~/Library/Application Support/SkillHub/`, and logs in `~/Library/Logs/SkillHub/app.log`. Docker uses a persistent volume; see the [deployment instructions](deploy/compose/README.md). Discovery, GitHub imports and upstream update checks require network access. Local skills and saved versions can be viewed and exported offline.
+## Local development
 
-The macOS desktop app can save and edit local or remote MCP service definitions, import supported user configurations from Codex, Claude Code and Cursor, and test connections on request. Entries that cannot be represented completely are marked unsupported. Testing a local server starts its configured command; a successful test does not mean another agent is connected. Environment variables and headers may be stored as plaintext in the local database; the interface shows their names without revealing saved values. Skill library backups do not currently include MCP definitions or credentials. Client synchronization is still under development.
+> Collaboration rules, file ownership, and Go style guidelines are documented in [AGENTS.md](AGENTS.md).
 
-For local Web development, run `go run ./cmd/skillhub-server` in `backend/` and `npm run dev` in `frontend/`. The local backend binds HTTP, gRPC and debug listeners to loopback and supports MCP management. The server only supports loopback listeners; the existing Compose configuration has not been adapted.
+1. **Start the backend** (binds to loopback only):
+   ```bash
+   cd backend
+   go run ./cmd/skillhub-server
+   ```
+2. **Start the frontend**:
+   ```bash
+   cd frontend
+   npm ci      # On first run or after dependency changes
+   npm run dev
+   ```
+3. **Verification and code generation**:
+   - Backend tests: run `go test ./...` in `backend/` (or `go/`)
+   - Frontend build: run `npm run build` in `frontend/`
+   - Regenerate from contracts: run `fino build --output=. --targets=<targets>` at the repository root
 
-Enable the built-in MCP service in the desktop app, choose a local port, and copy the Codex configuration. The service stops when SkillHub closes; the configuration contains an access token. SkillHub MCP is read-only by default. Explicitly enabling metadata access in the desktop UI permits clients to update skill categories, purposes and tags. Clients may not confirm every change; new writes are rejected after access is revoked. Desktop runtime validation is pending.
+## Technology
 
-skillhub is built with [Fino](https://fino-apps.github.io/), which generates Go services, frontend application scaffolding and deployment configuration from Protobuf contracts.
+skillhub is built with [Fino](https://fino-apps.github.io/), which generates Go services, frontend application scaffolding, and deployment configuration from `proto/` contracts.
