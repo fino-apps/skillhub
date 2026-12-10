@@ -2549,7 +2549,11 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 12px;
+  margin: 14px 0;
+}
+
+.mcp-connect-group > :last-child {
+  margin-bottom: 0;
 }
 
 .mcp-refresh .is-rotating {
@@ -2642,6 +2646,14 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   cursor: pointer;
   font-size: 13px;
   font-weight: 600;
+}
+
+.mcp-advanced > .copy-command {
+  margin: 0 0 12px;
+}
+
+.mcp-advanced + .mcp-step-note {
+  margin-top: 0;
 }
 
 .mcp-search-row {

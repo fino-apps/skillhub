@@ -110,6 +110,11 @@ func TestCheckSkillhubMultiClientConfig(t *testing.T) {
 			rel:    filepath.Join(".gemini", "antigravity", "mcp_config.json"),
 			config: `{"mcpServers":{"skillhub":{"serverUrl":"` + mcpURL + `","headers":{"Authorization":"Bearer ` + token + `"}}}}`,
 		},
+		{
+			client: "cursor",
+			rel:    filepath.Join(".cursor", "mcp.json"),
+			config: `{"mcpServers":{"skillhub":{"url":"` + mcpURL + `","headers":{"Authorization":"Bearer ` + token + `"}}}}`,
+		},
 	}
 
 	for _, tc := range cases {

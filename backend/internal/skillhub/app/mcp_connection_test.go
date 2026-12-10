@@ -117,4 +117,10 @@ http_headers = { Authorization = "Bearer test-token" }
 	agyConfig := `{"mcpServers":{"skillhub":{"serverUrl":"http://127.0.0.1:31201/mcp","headers":{"Authorization":"Bearer test-token"}}}}`
 	require.NoError(t, os.WriteFile(filepath.Join(dir, ".gemini", "antigravity", "mcp_config.json"), []byte(agyConfig), 0600))
 	check("antigravity", "", "match")
+
+	check("cursor", "", "missing")
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, ".cursor"), 0700))
+	cursorConfig := `{"mcpServers":{"skillhub":{"url":"http://127.0.0.1:31201/mcp","headers":{"Authorization":"Bearer test-token"}}}}`
+	require.NoError(t, os.WriteFile(filepath.Join(dir, ".cursor", "mcp.json"), []byte(cursorConfig), 0600))
+	check("cursor", "", "match")
 }

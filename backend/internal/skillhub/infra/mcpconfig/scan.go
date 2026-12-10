@@ -102,6 +102,9 @@ func clientConfigPath(home, client, directory string) (string, bool) {
 	case "antigravity":
 		fileName = "mcp_config.json"
 		defaultPath = filepath.Join(home, ".gemini", "antigravity", fileName)
+	case "cursor":
+		fileName = "mcp.json"
+		defaultPath = filepath.Join(home, ".cursor", fileName)
 	default:
 		return "", false
 	}
