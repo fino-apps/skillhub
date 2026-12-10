@@ -111,3 +111,14 @@ message GitHubUpdateEntry {
   string check_error = 11 [(fino.db) = {len: 1024 default: "''" comment: "最近检查错误"}];
   string save_error = 12 [(fino.db) = {len: 1024 default: "''" comment: "最近自动保存错误"}];
 }
+
+// ProxySettings 保存技能库全局网络代理设置。
+message ProxySettings {
+  option (fino.model) = {generate: true services: "SkillhubService"};
+
+  string id = 1 [(fino.db) = {len: 36 comment: "固定设置标识"}];
+  string mode = 2 [(fino.db) = {len: 16 default: "'system'" comment: "system、manual 或 off"}];
+  string proxy_url = 3 [(fino.db) = {len: 512 default: "''" comment: "手动代理地址"}];
+  string no_proxy = 4 [(fino.db) = {len: 1024 default: "''" comment: "绕过代理的地址列表"}];
+  bool apply_to_subprocesses = 5 [(fino.db) = {comment: "是否同步应用到 MCP 和本地命令子进程"}];
+}

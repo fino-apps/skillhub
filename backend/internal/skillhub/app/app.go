@@ -14,6 +14,7 @@ import (
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/mcpserver"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/safecount"
 	"github.com/fino-apps/skillhub/backend/pkg/errcode"
+	"github.com/fino-apps/skillhub/backend/pkg/netproxy"
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 	"github.com/fino-io/core/go/fino/core"
 	"github.com/fino-io/finokit/errorx"
@@ -23,6 +24,7 @@ import (
 
 type ServiceDeps struct {
 	Library              *service.Library
+	Proxy                *netproxy.Manager
 	Recommendations      *service.RecommendationService
 	RecommendationRunner *service.RecommendationRunner
 	Mcp                  *service.McpManager
@@ -42,6 +44,9 @@ type skillhubServer struct {
 }
 
 func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
+	if deps.Proxy != nil {
+		discoveryClient.Transport = deps.Proxy
+	}
 	return skillhubServer{
 		library:              deps.Library,
 		recommendations:      deps.Recommendations,
@@ -1814,4 +1819,96 @@ func (s skillhubServer) CancelProjectRecommendation(ctx context.Context, in *pb.
 		return nil, rpcError(ctx, "CancelProjectRecommendation", err)
 	}
 	return &core.Null{}, nil
+}
+
+// GetProxySettings implements Interface. fino:req-fields
+func (s skillhubServer) GetProxySettings(ctx context.Context, in *pb.GetProxySettingsRequest) (*pb.GetProxySettingsResponse, error) {
+	logs.Ctx(ctx).Debugw("GetProxySettings")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid get_proxy_settings request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	settings, err := s.library.ProxySettings(ctx)
+	if err != nil {
+		return nil, rpcError(ctx, "GetProxySettings", err)
+	}
+
+	return &pb.GetProxySettingsResponse{
+		Mode:                settings.Mode,
+		ProxyUrl:            netproxy.MaskProxyURL(settings.ProxyURL),
+		NoProxy:             settings.NoProxy,
+		ApplyToSubprocesses: settings.ApplyToSubprocesses,
+	}, nil
+}
+
+// SetProxySettings implements Interface. fino:req-fields 1=Mode,2=ProxyUrl,3=NoProxy,4=ApplyToSubprocesses
+func (s skillhubServer) SetProxySettings(ctx context.Context, in *pb.SetProxySettingsRequest) (*pb.GetProxySettingsResponse, error) {
+	logs.Ctx(ctx).Debugw("SetProxySettings")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid set_proxy_settings request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	settings, err := s.library.SetProxySettings(ctx, netproxy.Config{
+		Mode:                in.GetMode(),
+		ProxyURL:            in.GetProxyUrl(),
+		NoProxy:             in.GetNoProxy(),
+		ApplyToSubprocesses: in.GetApplyToSubprocesses(),
+	})
+	if err != nil {
+		return nil, rpcError(ctx, "SetProxySettings", err)
+	}
+
+	return &pb.GetProxySettingsResponse{
+		Mode:                settings.Mode,
+		ProxyUrl:            netproxy.MaskProxyURL(settings.ProxyURL),
+		NoProxy:             settings.NoProxy,
+		ApplyToSubprocesses: settings.ApplyToSubprocesses,
+	}, nil
+}
+
+// TestProxyConnection implements Interface. fino:req-fields 1=Mode,2=ProxyUrl,3=NoProxy,4=Target
+func (s skillhubServer) TestProxyConnection(ctx context.Context, in *pb.TestProxyConnectionRequest) (*pb.TestProxyConnectionResponse, error) {
+	logs.Ctx(ctx).Debugw("TestProxyConnection")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid test_proxy_connection request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	target := strings.ToLower(strings.TrimSpace(in.GetTarget()))
+	var targetURL string
+	switch target {
+	case "", "github":
+		target = "github"
+		targetURL = "https://github.com"
+	case "skills.sh":
+		targetURL = "https://skills.sh/api/search?q=skill"
+	default:
+		return nil, rpcError(ctx, "TestProxyConnection", errors.New("不支持的测试目标"))
+	}
+
+	cfg, err := s.library.ResolveProxyTestConfig(ctx, netproxy.Config{
+		Mode:     in.GetMode(),
+		ProxyURL: in.GetProxyUrl(),
+		NoProxy:  in.GetNoProxy(),
+	})
+	if err != nil {
+		return nil, rpcError(ctx, "TestProxyConnection", err)
+	}
+
+	latency, testErr := netproxy.TestConnection(ctx, cfg, targetURL)
+	if testErr != nil {
+		return &pb.TestProxyConnectionResponse{
+			Ok:     false,
+			Target: target,
+			Error:  testErr.Error(),
+		}, nil
+	}
+
+	return &pb.TestProxyConnectionResponse{
+		Ok:        true,
+		LatencyMs: latency.Milliseconds(),
+		Target:    target,
+	}, nil
 }

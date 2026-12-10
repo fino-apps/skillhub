@@ -67,7 +67,7 @@ func (s *Library) comparisonSource(ctx context.Context, location Location) (comp
 		var dir string
 		var err error
 		if github := location.GitHub; github != nil {
-			root, commit, cleanup, err := Checkout(ctx, github.Repository, github.Ref, []string{github.Path}, false)
+			root, commit, cleanup, err := s.checkoutGitHub(ctx, github.Repository, github.Ref, []string{github.Path}, false)
 			if err != nil {
 				return source, invalid(err)
 			}

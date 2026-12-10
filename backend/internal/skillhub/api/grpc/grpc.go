@@ -206,6 +206,24 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCSetGitHubUpdateSettingsResponse,
 			serverOptions...,
 		),
+		getProxySettings: grpctransport.NewServer(
+			endpoints.GetProxySettingsEndpoint,
+			DecodeGRPCGetProxySettingsRequest,
+			EncodeGRPCGetProxySettingsResponse,
+			serverOptions...,
+		),
+		setProxySettings: grpctransport.NewServer(
+			endpoints.SetProxySettingsEndpoint,
+			DecodeGRPCSetProxySettingsRequest,
+			EncodeGRPCSetProxySettingsResponse,
+			serverOptions...,
+		),
+		testProxyConnection: grpctransport.NewServer(
+			endpoints.TestProxyConnectionEndpoint,
+			DecodeGRPCTestProxyConnectionRequest,
+			EncodeGRPCTestProxyConnectionResponse,
+			serverOptions...,
+		),
 		getGitHubUpdate: grpctransport.NewServer(
 			endpoints.GetGitHubUpdateEndpoint,
 			DecodeGRPCGetGitHubUpdateRequest,
@@ -521,6 +539,9 @@ type grpcServer struct {
 	deleteMcpServer                  grpctransport.Handler
 	getGitHubUpdateSettings          grpctransport.Handler
 	setGitHubUpdateSettings          grpctransport.Handler
+	getProxySettings                 grpctransport.Handler
+	setProxySettings                 grpctransport.Handler
+	testProxyConnection              grpctransport.Handler
 	getGitHubUpdate                  grpctransport.Handler
 	setGitHubUpdate                  grpctransport.Handler
 	listGitHubUpdates                grpctransport.Handler
@@ -778,6 +799,30 @@ func (s *grpcServer) SetGitHubUpdateSettings(ctx context.Context, req *pb.SetGit
 		return nil, err
 	}
 	return rep.(*pb.GetGitHubUpdateSettingsResponse), nil
+}
+
+func (s *grpcServer) GetProxySettings(ctx context.Context, req *pb.GetProxySettingsRequest) (*pb.GetProxySettingsResponse, error) {
+	_, rep, err := s.getProxySettings.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetProxySettingsResponse), nil
+}
+
+func (s *grpcServer) SetProxySettings(ctx context.Context, req *pb.SetProxySettingsRequest) (*pb.GetProxySettingsResponse, error) {
+	_, rep, err := s.setProxySettings.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetProxySettingsResponse), nil
+}
+
+func (s *grpcServer) TestProxyConnection(ctx context.Context, req *pb.TestProxyConnectionRequest) (*pb.TestProxyConnectionResponse, error) {
+	_, rep, err := s.testProxyConnection.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.TestProxyConnectionResponse), nil
 }
 
 func (s *grpcServer) GetGitHubUpdate(ctx context.Context, req *pb.GetGitHubUpdateRequest) (*pb.GetGitHubUpdateResponse, error) {
@@ -1340,6 +1385,27 @@ func DecodeGRPCSetGitHubUpdateSettingsRequest(_ context.Context, grpcReq interfa
 	return req, nil
 }
 
+// DecodeGRPCGetProxySettingsRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC GetProxySettings request to a user-domain GetProxySettings request. Primarily useful in a server.
+func DecodeGRPCGetProxySettingsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.GetProxySettingsRequest)
+	return req, nil
+}
+
+// DecodeGRPCSetProxySettingsRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC SetProxySettings request to a user-domain SetProxySettings request. Primarily useful in a server.
+func DecodeGRPCSetProxySettingsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.SetProxySettingsRequest)
+	return req, nil
+}
+
+// DecodeGRPCTestProxyConnectionRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC TestProxyConnection request to a user-domain TestProxyConnection request. Primarily useful in a server.
+func DecodeGRPCTestProxyConnectionRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.TestProxyConnectionRequest)
+	return req, nil
+}
+
 // DecodeGRPCGetGitHubUpdateRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC GetGitHubUpdate request to a user-domain GetGitHubUpdate request. Primarily useful in a server.
 func DecodeGRPCGetGitHubUpdateRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -1850,6 +1916,27 @@ func EncodeGRPCGetGitHubUpdateSettingsResponse(_ context.Context, response inter
 // user-domain SetGitHubUpdateSettings response to a gRPC SetGitHubUpdateSettings reply. Primarily useful in a server.
 func EncodeGRPCSetGitHubUpdateSettingsResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.GetGitHubUpdateSettingsResponse)
+	return resp, nil
+}
+
+// EncodeGRPCGetProxySettingsResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain GetProxySettings response to a gRPC GetProxySettings reply. Primarily useful in a server.
+func EncodeGRPCGetProxySettingsResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetProxySettingsResponse)
+	return resp, nil
+}
+
+// EncodeGRPCSetProxySettingsResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain SetProxySettings response to a gRPC SetProxySettings reply. Primarily useful in a server.
+func EncodeGRPCSetProxySettingsResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetProxySettingsResponse)
+	return resp, nil
+}
+
+// EncodeGRPCTestProxyConnectionResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain TestProxyConnection response to a gRPC TestProxyConnection reply. Primarily useful in a server.
+func EncodeGRPCTestProxyConnectionResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.TestProxyConnectionResponse)
 	return resp, nil
 }
 

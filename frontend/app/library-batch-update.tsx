@@ -89,7 +89,7 @@ export function LibraryBatchUpdateDialog({
             </label>
             <ul className="candidate-list">
               {items.map(({ skill, update }) => (
-                <li key={skill.id}>
+                <li key={skill.id} className="batch-update-item">
                   <strong>{skill.name}</strong>
                   <small>
                     {update.sourceRef ? `${update.sourceRef} · ` : ""}

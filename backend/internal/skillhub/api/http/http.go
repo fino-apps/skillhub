@@ -602,6 +602,66 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "GetProxySettings",
+			BindingName: "GetProxySettings",
+			Method:      "GET",
+			Path:        "/skillhub/v1/proxy/settings",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.GetProxySettingsEndpoint,
+					DecodeHTTPGetProxySettingsRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "SetProxySettings",
+			BindingName: "SetProxySettings",
+			Method:      "PUT",
+			Path:        "/skillhub/v1/proxy/settings",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.SetProxySettingsEndpoint,
+					DecodeHTTPSetProxySettingsRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "TestProxyConnection",
+			BindingName: "TestProxyConnection",
+			Method:      "POST",
+			Path:        "/skillhub/v1/proxy/test",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.TestProxyConnectionEndpoint,
+					DecodeHTTPTestProxyConnectionRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "GetGitHubUpdate",
 			BindingName: "GetGitHubUpdate",
 			Method:      "GET",
@@ -2322,6 +2382,78 @@ func DecodeHTTPGetGitHubUpdateSettingsRequest(_ context.Context, r *http.Request
 // body. Primarily useful in a server.
 func DecodeHTTPSetGitHubUpdateSettingsRequest(_ context.Context, r *http.Request) (interface{}, error) {
 	var req pb.SetGitHubUpdateSettingsRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPGetProxySettingsRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded getproxysettings request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPGetProxySettingsRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.GetProxySettingsRequest
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPSetProxySettingsRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded setproxysettings request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPSetProxySettingsRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.SetProxySettingsRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPTestProxyConnectionRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded testproxyconnection request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPTestProxyConnectionRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.TestProxyConnectionRequest
 
 	buf, err := readHTTPBody(r)
 	if err != nil {

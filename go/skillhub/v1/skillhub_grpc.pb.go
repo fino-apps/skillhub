@@ -46,6 +46,9 @@ const (
 	SkillhubService_DeleteMcpServer_FullMethodName                  = "/skillhub.v1.SkillhubService/DeleteMcpServer"
 	SkillhubService_GetGitHubUpdateSettings_FullMethodName          = "/skillhub.v1.SkillhubService/GetGitHubUpdateSettings"
 	SkillhubService_SetGitHubUpdateSettings_FullMethodName          = "/skillhub.v1.SkillhubService/SetGitHubUpdateSettings"
+	SkillhubService_GetProxySettings_FullMethodName                 = "/skillhub.v1.SkillhubService/GetProxySettings"
+	SkillhubService_SetProxySettings_FullMethodName                 = "/skillhub.v1.SkillhubService/SetProxySettings"
+	SkillhubService_TestProxyConnection_FullMethodName              = "/skillhub.v1.SkillhubService/TestProxyConnection"
 	SkillhubService_GetGitHubUpdate_FullMethodName                  = "/skillhub.v1.SkillhubService/GetGitHubUpdate"
 	SkillhubService_SetGitHubUpdate_FullMethodName                  = "/skillhub.v1.SkillhubService/SetGitHubUpdate"
 	SkillhubService_ListGitHubUpdates_FullMethodName                = "/skillhub.v1.SkillhubService/ListGitHubUpdates"
@@ -125,6 +128,9 @@ type SkillhubServiceClient interface {
 	DeleteMcpServer(ctx context.Context, in *DeleteMcpServerRequest, opts ...grpc.CallOption) (*core.Null, error)
 	GetGitHubUpdateSettings(ctx context.Context, in *GetGitHubUpdateSettingsRequest, opts ...grpc.CallOption) (*GetGitHubUpdateSettingsResponse, error)
 	SetGitHubUpdateSettings(ctx context.Context, in *SetGitHubUpdateSettingsRequest, opts ...grpc.CallOption) (*GetGitHubUpdateSettingsResponse, error)
+	GetProxySettings(ctx context.Context, in *GetProxySettingsRequest, opts ...grpc.CallOption) (*GetProxySettingsResponse, error)
+	SetProxySettings(ctx context.Context, in *SetProxySettingsRequest, opts ...grpc.CallOption) (*GetProxySettingsResponse, error)
+	TestProxyConnection(ctx context.Context, in *TestProxyConnectionRequest, opts ...grpc.CallOption) (*TestProxyConnectionResponse, error)
 	GetGitHubUpdate(ctx context.Context, in *GetGitHubUpdateRequest, opts ...grpc.CallOption) (*GetGitHubUpdateResponse, error)
 	SetGitHubUpdate(ctx context.Context, in *SetGitHubUpdateRequest, opts ...grpc.CallOption) (*GetGitHubUpdateResponse, error)
 	ListGitHubUpdates(ctx context.Context, in *ListGitHubUpdatesRequest, opts ...grpc.CallOption) (*ListGitHubUpdatesResponse, error)
@@ -410,6 +416,33 @@ func (c *skillhubServiceClient) GetGitHubUpdateSettings(ctx context.Context, in 
 func (c *skillhubServiceClient) SetGitHubUpdateSettings(ctx context.Context, in *SetGitHubUpdateSettingsRequest, opts ...grpc.CallOption) (*GetGitHubUpdateSettingsResponse, error) {
 	out := new(GetGitHubUpdateSettingsResponse)
 	err := c.cc.Invoke(ctx, SkillhubService_SetGitHubUpdateSettings_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) GetProxySettings(ctx context.Context, in *GetProxySettingsRequest, opts ...grpc.CallOption) (*GetProxySettingsResponse, error) {
+	out := new(GetProxySettingsResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_GetProxySettings_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) SetProxySettings(ctx context.Context, in *SetProxySettingsRequest, opts ...grpc.CallOption) (*GetProxySettingsResponse, error) {
+	out := new(GetProxySettingsResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_SetProxySettings_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) TestProxyConnection(ctx context.Context, in *TestProxyConnectionRequest, opts ...grpc.CallOption) (*TestProxyConnectionResponse, error) {
+	out := new(TestProxyConnectionResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_TestProxyConnection_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -869,6 +902,9 @@ type SkillhubServiceServer interface {
 	DeleteMcpServer(context.Context, *DeleteMcpServerRequest) (*core.Null, error)
 	GetGitHubUpdateSettings(context.Context, *GetGitHubUpdateSettingsRequest) (*GetGitHubUpdateSettingsResponse, error)
 	SetGitHubUpdateSettings(context.Context, *SetGitHubUpdateSettingsRequest) (*GetGitHubUpdateSettingsResponse, error)
+	GetProxySettings(context.Context, *GetProxySettingsRequest) (*GetProxySettingsResponse, error)
+	SetProxySettings(context.Context, *SetProxySettingsRequest) (*GetProxySettingsResponse, error)
+	TestProxyConnection(context.Context, *TestProxyConnectionRequest) (*TestProxyConnectionResponse, error)
 	GetGitHubUpdate(context.Context, *GetGitHubUpdateRequest) (*GetGitHubUpdateResponse, error)
 	SetGitHubUpdate(context.Context, *SetGitHubUpdateRequest) (*GetGitHubUpdateResponse, error)
 	ListGitHubUpdates(context.Context, *ListGitHubUpdatesRequest) (*ListGitHubUpdatesResponse, error)
@@ -1000,6 +1036,15 @@ func (UnimplementedSkillhubServiceServer) GetGitHubUpdateSettings(context.Contex
 }
 func (UnimplementedSkillhubServiceServer) SetGitHubUpdateSettings(context.Context, *SetGitHubUpdateSettingsRequest) (*GetGitHubUpdateSettingsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SetGitHubUpdateSettings not implemented")
+}
+func (UnimplementedSkillhubServiceServer) GetProxySettings(context.Context, *GetProxySettingsRequest) (*GetProxySettingsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetProxySettings not implemented")
+}
+func (UnimplementedSkillhubServiceServer) SetProxySettings(context.Context, *SetProxySettingsRequest) (*GetProxySettingsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetProxySettings not implemented")
+}
+func (UnimplementedSkillhubServiceServer) TestProxyConnection(context.Context, *TestProxyConnectionRequest) (*TestProxyConnectionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method TestProxyConnection not implemented")
 }
 func (UnimplementedSkillhubServiceServer) GetGitHubUpdate(context.Context, *GetGitHubUpdateRequest) (*GetGitHubUpdateResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetGitHubUpdate not implemented")
@@ -1619,6 +1664,60 @@ func _SkillhubService_SetGitHubUpdateSettings_Handler(srv interface{}, ctx conte
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SkillhubServiceServer).SetGitHubUpdateSettings(ctx, req.(*SetGitHubUpdateSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_GetProxySettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProxySettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).GetProxySettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_GetProxySettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).GetProxySettings(ctx, req.(*GetProxySettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_SetProxySettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetProxySettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).SetProxySettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_SetProxySettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).SetProxySettings(ctx, req.(*SetProxySettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_TestProxyConnection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(TestProxyConnectionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).TestProxyConnection(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_TestProxyConnection_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).TestProxyConnection(ctx, req.(*TestProxyConnectionRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -2579,6 +2678,18 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SetGitHubUpdateSettings",
 			Handler:    _SkillhubService_SetGitHubUpdateSettings_Handler,
+		},
+		{
+			MethodName: "GetProxySettings",
+			Handler:    _SkillhubService_GetProxySettings_Handler,
+		},
+		{
+			MethodName: "SetProxySettings",
+			Handler:    _SkillhubService_SetProxySettings_Handler,
+		},
+		{
+			MethodName: "TestProxyConnection",
+			Handler:    _SkillhubService_TestProxyConnection_Handler,
 		},
 		{
 			MethodName: "GetGitHubUpdate",

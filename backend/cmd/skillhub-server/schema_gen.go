@@ -37,6 +37,9 @@ func migrateSchema(provider db.Provider) error {
 	if err := dao.AutoMigrateProjectRecommendation(provider); err != nil {
 		return fmt.Errorf("migrate project_recommendation schema: %w", err)
 	}
+	if err := dao.AutoMigrateProxySettings(provider); err != nil {
+		return fmt.Errorf("migrate proxy_settings schema: %w", err)
+	}
 	if err := dao.AutoMigrateSkill(provider); err != nil {
 		return fmt.Errorf("migrate skill schema: %w", err)
 	}

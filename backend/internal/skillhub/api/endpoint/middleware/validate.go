@@ -86,6 +86,10 @@ func validateRequest(request interface{}) error {
 		return validateStartProjectRecommendationRequest(request)
 	case *pb.CancelProjectRecommendationRequest:
 		return validateCancelProjectRecommendationRequest(request)
+	case *pb.SetProxySettingsRequest:
+		return validateSetProxySettingsRequest(request)
+	case *pb.TestProxyConnectionRequest:
+		return validateTestProxyConnectionRequest(request)
 	case *pb.GetGitHubUpdateRequest:
 		return validateGetGitHubUpdateRequest(request)
 	case *pb.SetGitHubUpdateRequest:
@@ -188,6 +192,42 @@ func validateStartProjectRecommendationRequest(req *pb.StartProjectRecommendatio
 func validateCancelProjectRecommendationRequest(req *pb.CancelProjectRecommendationRequest) error {
 	if err := requestValidator.Var(req.GetProjectPath(), "required,max=1024"); err != nil {
 		return newRequestValidationError("project_path", err)
+	}
+
+	return nil
+}
+
+func validateSetProxySettingsRequest(req *pb.SetProxySettingsRequest) error {
+	if err := requestValidator.Var(req.GetMode(), "required,max=16"); err != nil {
+		return newRequestValidationError("mode", err)
+	}
+
+	if err := requestValidator.Var(req.GetProxyUrl(), "omitempty,max=512"); err != nil {
+		return newRequestValidationError("proxy_url", err)
+	}
+
+	if err := requestValidator.Var(req.GetNoProxy(), "omitempty,max=1024"); err != nil {
+		return newRequestValidationError("no_proxy", err)
+	}
+
+	return nil
+}
+
+func validateTestProxyConnectionRequest(req *pb.TestProxyConnectionRequest) error {
+	if err := requestValidator.Var(req.GetMode(), "required,max=16"); err != nil {
+		return newRequestValidationError("mode", err)
+	}
+
+	if err := requestValidator.Var(req.GetProxyUrl(), "omitempty,max=512"); err != nil {
+		return newRequestValidationError("proxy_url", err)
+	}
+
+	if err := requestValidator.Var(req.GetNoProxy(), "omitempty,max=1024"); err != nil {
+		return newRequestValidationError("no_proxy", err)
+	}
+
+	if err := requestValidator.Var(req.GetTarget(), "omitempty,max=32"); err != nil {
+		return newRequestValidationError("target", err)
 	}
 
 	return nil

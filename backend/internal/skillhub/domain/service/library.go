@@ -12,6 +12,7 @@ import (
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
+	"github.com/fino-apps/skillhub/backend/pkg/netproxy"
 	"github.com/fino-io/core/go/fino/core"
 	"github.com/google/uuid"
 )
@@ -23,6 +24,7 @@ var (
 
 type Library struct {
 	store          repo.Library
+	proxy          *netproxy.Manager
 	snapshots      string
 	uploads        string
 	exports        string
@@ -43,6 +45,7 @@ func (s *Library) Close() {
 
 type LibraryDeps struct {
 	Store         repo.Library
+	Proxy         *netproxy.Manager
 	SnapshotDir   string
 	UploadDir     string
 	ExportDir     string
@@ -52,6 +55,7 @@ type LibraryDeps struct {
 func NewLibrary(deps LibraryDeps) *Library {
 	return &Library{
 		store:          deps.Store,
+		proxy:          deps.Proxy,
 		snapshots:      deps.SnapshotDir,
 		uploads:        deps.UploadDir,
 		exports:        deps.ExportDir,

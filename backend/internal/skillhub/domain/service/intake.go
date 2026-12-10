@@ -46,7 +46,7 @@ func (s *Library) PreviewGitHub(ctx context.Context, source Source, collection, 
 	if collection && path == "" {
 		path = "skills"
 	}
-	root, commit, clean, err := Checkout(ctx, repository, source.Ref, []string{path}, true)
+	root, commit, clean, err := s.checkoutGitHub(ctx, repository, source.Ref, []string{path}, true)
 	if err != nil {
 		return nil, invalid(err)
 	}
@@ -198,7 +198,7 @@ func (s *Library) ImportDirectories(ctx context.Context, repositoryURL, ref, sha
 			s.gitCache.mu.Lock()
 			s.gitCache.stats.Fetches++
 			s.gitCache.mu.Unlock()
-			dir, commit, cleanup, err := Checkout(ctx, repository, sha, selected, false)
+			dir, commit, cleanup, err := s.checkoutGitHub(ctx, repository, sha, selected, false)
 			if err != nil {
 				return nil, invalid(err)
 			}
@@ -411,7 +411,7 @@ func (s *Library) CreateVersion(ctx context.Context, skillID, path, ref, commitS
 			return model.SkillVersionSnapshot{}, ErrInvalid
 		}
 
-		root, commit, cleanup, err := Checkout(ctx, skill.RepositoryUrl, commitSHA, []string{skill.RepositoryPath}, false)
+		root, commit, cleanup, err := s.checkoutGitHub(ctx, skill.RepositoryUrl, commitSHA, []string{skill.RepositoryPath}, false)
 		if err != nil {
 			return model.SkillVersionSnapshot{}, invalid(err)
 		}

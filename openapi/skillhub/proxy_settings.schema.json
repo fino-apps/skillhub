@@ -1,0 +1,22 @@
+{
+  "title": "skillhub.ProxySettings",
+  "description": "ProxySettings 保存技能库全局网络代理设置。",
+  "type": "object",
+  "properties": {
+    "applyToSubprocesses": {
+      "type": "boolean"
+    },
+    "id": {
+      "type": "string"
+    },
+    "mode": {
+      "type": "string"
+    },
+    "noProxy": {
+      "type": "string"
+    },
+    "proxyUrl": {
+      "type": "string"
+    }
+  }
+}

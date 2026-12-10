@@ -115,6 +115,18 @@ service SkillhubService {
     option (google.api.http) = {put: "/skillhub/v1/github-updates/settings" body: "*"};
   }
 
+  rpc GetProxySettings(GetProxySettingsRequest) returns (GetProxySettingsResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/proxy/settings"};
+  }
+
+  rpc SetProxySettings(SetProxySettingsRequest) returns (GetProxySettingsResponse) {
+    option (google.api.http) = {put: "/skillhub/v1/proxy/settings" body: "*"};
+  }
+
+  rpc TestProxyConnection(TestProxyConnectionRequest) returns (TestProxyConnectionResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/proxy/test" body: "*"};
+  }
+
   rpc GetGitHubUpdate(GetGitHubUpdateRequest) returns (GetGitHubUpdateResponse) {
     option (google.api.http) = {get: "/skillhub/v1/skills/{skill_id}/github-update"};
   }
@@ -1213,4 +1225,30 @@ message StartProjectRecommendationRequest {
 
 message CancelProjectRecommendationRequest {
   string project_path = 1 [(fino.validate) = {required: true max: 1024}];
+}
+
+message GetProxySettingsRequest {}
+message GetProxySettingsResponse {
+  string mode = 1;
+  string proxy_url = 2;
+  string no_proxy = 3;
+  bool apply_to_subprocesses = 4;
+}
+message SetProxySettingsRequest {
+  string mode = 1 [(fino.validate) = {required: true max: 16}];
+  string proxy_url = 2 [(fino.validate) = {omitempty: true max: 512}];
+  string no_proxy = 3 [(fino.validate) = {omitempty: true max: 1024}];
+  bool apply_to_subprocesses = 4;
+}
+message TestProxyConnectionRequest {
+  string mode = 1 [(fino.validate) = {required: true max: 16}];
+  string proxy_url = 2 [(fino.validate) = {omitempty: true max: 512}];
+  string no_proxy = 3 [(fino.validate) = {omitempty: true max: 1024}];
+  string target = 4 [(fino.validate) = {omitempty: true max: 32}];
+}
+message TestProxyConnectionResponse {
+  bool ok = 1;
+  int64 latency_ms = 2;
+  string target = 3;
+  string error = 4;
 }

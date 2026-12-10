@@ -34,6 +34,9 @@ erDiagram
     "skillhub.ProjectRecommendation"["ProjectRecommendation"] {
         id string PK "主键"
     }
+    "skillhub.ProxySettings"["ProxySettings"] {
+        id string PK "固定设置标识"
+    }
     "skillhub.Skill"["Skill"] {
         id string PK "主键"
     }
@@ -188,6 +191,18 @@ erDiagram
 | `existing_skills_json` | `string` | 长度 65535；默认值 `''` | 项目现有技能评估 JSON 数组 |
 | `create_time` | `timestamp` |  | 创建时间 |
 | `update_time` | `timestamp` |  | 更新时间 |
+
+### `skillhub.ProxySettings`
+
+来源：[skillhub/skill.proto](../proto/skillhub/skill.proto)
+
+| 字段 | 模型类型 | DB 标注 | 说明 |
+|---|---|---|---|
+| `id` | `string` | PK（默认约定）；长度 36 | 固定设置标识 |
+| `mode` | `string` | 长度 16；默认值 `'system'` | system、manual 或 off |
+| `proxy_url` | `string` | 长度 512；默认值 `''` | 手动代理地址 |
+| `no_proxy` | `string` | 长度 1024；默认值 `''` | 绕过代理的地址列表 |
+| `apply_to_subprocesses` | `bool` |  | 是否同步应用到 MCP 和本地命令子进程 |
 
 ### `skillhub.Skill`
 

@@ -20,6 +20,7 @@ const responseLimit = 8 << 20
 
 type Tester struct {
 	HTTPTransport http.RoundTripper
+	EnvProvider   func([]string) []string
 }
 
 type limitedReadCloser struct {
@@ -72,6 +73,9 @@ func (tester Tester) Test(ctx context.Context, config service.McpConnection) ([]
 		configureProcess(command)
 		command.Stderr = io.Discard
 		env := os.Environ()
+		if tester.EnvProvider != nil {
+			env = tester.EnvProvider(env)
+		}
 		for key, value := range config.Env {
 			env = append(env, key+"="+value)
 		}

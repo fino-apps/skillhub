@@ -60,6 +60,9 @@ type Endpoints struct {
 	DeleteMcpServerEndpoint                  endpoint.Endpoint
 	GetGitHubUpdateSettingsEndpoint          endpoint.Endpoint
 	SetGitHubUpdateSettingsEndpoint          endpoint.Endpoint
+	GetProxySettingsEndpoint                 endpoint.Endpoint
+	SetProxySettingsEndpoint                 endpoint.Endpoint
+	TestProxyConnectionEndpoint              endpoint.Endpoint
 	GetGitHubUpdateEndpoint                  endpoint.Endpoint
 	SetGitHubUpdateEndpoint                  endpoint.Endpoint
 	ListGitHubUpdatesEndpoint                endpoint.Endpoint
@@ -138,6 +141,9 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		DeleteMcpServerEndpoint:                  MakeDeleteMcpServerEndpoint(service),
 		GetGitHubUpdateSettingsEndpoint:          MakeGetGitHubUpdateSettingsEndpoint(service),
 		SetGitHubUpdateSettingsEndpoint:          MakeSetGitHubUpdateSettingsEndpoint(service),
+		GetProxySettingsEndpoint:                 MakeGetProxySettingsEndpoint(service),
+		SetProxySettingsEndpoint:                 MakeSetProxySettingsEndpoint(service),
+		TestProxyConnectionEndpoint:              MakeTestProxyConnectionEndpoint(service),
 		GetGitHubUpdateEndpoint:                  MakeGetGitHubUpdateEndpoint(service),
 		SetGitHubUpdateEndpoint:                  MakeSetGitHubUpdateEndpoint(service),
 		ListGitHubUpdatesEndpoint:                MakeListGitHubUpdatesEndpoint(service),
@@ -625,6 +631,57 @@ func MakeSetGitHubUpdateSettingsEndpoint(s pb.SkillhubServiceServer) endpoint.En
 			return nil, fmt.Errorf("unexpected SetGitHubUpdateSettings request type %T", request)
 		}
 		v, err := s.SetGitHubUpdateSettings(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeGetProxySettingsEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint GetProxySettings")
+		}
+		req, ok := request.(*pb.GetProxySettingsRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected GetProxySettings request type %T", request)
+		}
+		v, err := s.GetProxySettings(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeSetProxySettingsEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint SetProxySettings")
+		}
+		req, ok := request.(*pb.SetProxySettingsRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected SetProxySettings request type %T", request)
+		}
+		v, err := s.SetProxySettings(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeTestProxyConnectionEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint TestProxyConnection")
+		}
+		req, ok := request.(*pb.TestProxyConnectionRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected TestProxyConnection request type %T", request)
+		}
+		v, err := s.TestProxyConnection(ctx, req)
 		if err != nil {
 			return nil, err
 		}
@@ -1462,6 +1519,9 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.DeleteMcpServerEndpoint = middleware(e.DeleteMcpServerEndpoint)
 	e.GetGitHubUpdateSettingsEndpoint = middleware(e.GetGitHubUpdateSettingsEndpoint)
 	e.SetGitHubUpdateSettingsEndpoint = middleware(e.SetGitHubUpdateSettingsEndpoint)
+	e.GetProxySettingsEndpoint = middleware(e.GetProxySettingsEndpoint)
+	e.SetProxySettingsEndpoint = middleware(e.SetProxySettingsEndpoint)
+	e.TestProxyConnectionEndpoint = middleware(e.TestProxyConnectionEndpoint)
 	e.GetGitHubUpdateEndpoint = middleware(e.GetGitHubUpdateEndpoint)
 	e.SetGitHubUpdateEndpoint = middleware(e.SetGitHubUpdateEndpoint)
 	e.ListGitHubUpdatesEndpoint = middleware(e.ListGitHubUpdatesEndpoint)
@@ -1545,6 +1605,9 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.DeleteMcpServerEndpoint = middleware("DeleteMcpServer", e.DeleteMcpServerEndpoint)
 	e.GetGitHubUpdateSettingsEndpoint = middleware("GetGitHubUpdateSettings", e.GetGitHubUpdateSettingsEndpoint)
 	e.SetGitHubUpdateSettingsEndpoint = middleware("SetGitHubUpdateSettings", e.SetGitHubUpdateSettingsEndpoint)
+	e.GetProxySettingsEndpoint = middleware("GetProxySettings", e.GetProxySettingsEndpoint)
+	e.SetProxySettingsEndpoint = middleware("SetProxySettings", e.SetProxySettingsEndpoint)
+	e.TestProxyConnectionEndpoint = middleware("TestProxyConnection", e.TestProxyConnectionEndpoint)
 	e.GetGitHubUpdateEndpoint = middleware("GetGitHubUpdate", e.GetGitHubUpdateEndpoint)
 	e.SetGitHubUpdateEndpoint = middleware("SetGitHubUpdate", e.SetGitHubUpdateEndpoint)
 	e.ListGitHubUpdatesEndpoint = middleware("ListGitHubUpdates", e.ListGitHubUpdatesEndpoint)

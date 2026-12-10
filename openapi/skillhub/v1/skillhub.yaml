@@ -624,6 +624,47 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.ScanProjectResponse'
+  /skillhub/v1/proxy/settings:
+    get:
+      operationId: GetProxySettings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetProxySettingsResponse'
+    put:
+      operationId: SetProxySettings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.SetProxySettingsRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetProxySettingsResponse'
+  /skillhub/v1/proxy/test:
+    post:
+      operationId: TestProxyConnection
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.TestProxyConnectionRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.TestProxyConnectionResponse'
   /skillhub/v1/skills:
     get:
       operationId: ListSkills
@@ -1901,6 +1942,21 @@ components:
       properties:
         recommendation:
           $ref: '#/components/schemas/skillhub.v1.ProjectRecommendationView'
+    skillhub.v1.GetProxySettingsRequest:
+      title: skillhub.v1.GetProxySettingsRequest
+      type: object
+    skillhub.v1.GetProxySettingsResponse:
+      title: skillhub.v1.GetProxySettingsResponse
+      type: object
+      properties:
+        applyToSubprocesses:
+          type: boolean
+        mode:
+          type: string
+        noProxy:
+          type: string
+        proxyUrl:
+          type: string
     skillhub.v1.GetRecommendationRunnerStatusRequest:
       title: skillhub.v1.GetRecommendationRunnerStatusRequest
       type: object
@@ -3022,6 +3078,23 @@ components:
       properties:
         metadataWriteEnabled:
           type: boolean
+    skillhub.v1.SetProxySettingsRequest:
+      title: skillhub.v1.SetProxySettingsRequest
+      type: object
+      properties:
+        applyToSubprocesses:
+          type: boolean
+        mode:
+          type: string
+          maxLength: 16
+        noProxy:
+          type: string
+          maxLength: 1024
+        proxyUrl:
+          type: string
+          maxLength: 512
+      required:
+        - mode
     skillhub.v1.SetSkillhubMcpRequest:
       title: skillhub.v1.SetSkillhubMcpRequest
       type: object
@@ -3220,6 +3293,37 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.McpToolView'
+    skillhub.v1.TestProxyConnectionRequest:
+      title: skillhub.v1.TestProxyConnectionRequest
+      type: object
+      properties:
+        mode:
+          type: string
+          maxLength: 16
+        noProxy:
+          type: string
+          maxLength: 1024
+        proxyUrl:
+          type: string
+          maxLength: 512
+        target:
+          type: string
+          maxLength: 32
+      required:
+        - mode
+    skillhub.v1.TestProxyConnectionResponse:
+      title: skillhub.v1.TestProxyConnectionResponse
+      type: object
+      properties:
+        error:
+          type: string
+        latencyMs:
+          type: string
+          format: int64
+        ok:
+          type: boolean
+        target:
+          type: string
     skillhub.v1.TestSkillhubMcpRequest:
       title: skillhub.v1.TestSkillhubMcpRequest
       type: object

@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, Download, ListTodo, Palette, RefreshCw, TerminalSquare, Upload } from "lucide-react";
+import { ArrowLeft, ChevronRight, Download, Globe, ListTodo, Palette, RefreshCw, TerminalSquare, Upload } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { setGitHubUpdateSettings } from "@/generated/api-client";
@@ -8,15 +8,17 @@ import { GitHubUpdateSettings } from "./github-update-settings";
 import { libraryNavigation } from "./library-api";
 import LibraryBackup from "./library-backup";
 import { Loading } from "./loading";
+import { ProxySettings } from "./proxy-settings";
 import { mergeSummaryText } from "./skill-merge";
 import { Dialog, OperationFeedback, useSkillOperation } from "./skill-ui";
 
-type Subview = "menu" | "appearance" | "updates" | "import";
+type Subview = "menu" | "appearance" | "updates" | "proxy" | "import";
 
 const titles: Record<Subview, string> = {
   menu: "设置",
   appearance: "外观",
   updates: "GitHub 更新",
+  proxy: "网络代理",
   import: "恢复应用备份",
 };
 
@@ -86,6 +88,15 @@ export default function SettingsDialog({ onClose, onImported }: { onClose: () =>
           </div>
           <GitHubUpdateSettings onBusyChange={setSubviewBusy} />
         </div>
+      ) : subview === "proxy" ? (
+        <div className="settings-subview">
+          <div>
+            <button type="button" className="text-button settings-back" autoFocus disabled={busy} onClick={() => backToMenu("proxy")}>
+              <ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回设置
+            </button>
+          </div>
+          <ProxySettings onBusyChange={setSubviewBusy} />
+        </div>
       ) : subview === "import" ? (
         <div className="settings-subview">
           <div>
@@ -151,6 +162,11 @@ export default function SettingsDialog({ onClose, onImported }: { onClose: () =>
             <button type="button" autoFocus={returned === "updates"} onClick={() => setSubview("updates")}>
               <RefreshCw className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />
               GitHub 更新
+              <ChevronRight className="settings-menu-chevron" size={16} strokeWidth={1.7} aria-hidden="true" />
+            </button>
+            <button type="button" autoFocus={returned === "proxy"} onClick={() => setSubview("proxy")}>
+              <Globe className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />
+              网络代理
               <ChevronRight className="settings-menu-chevron" size={16} strokeWidth={1.7} aria-hidden="true" />
             </button>
             <button

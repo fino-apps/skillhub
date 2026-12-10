@@ -313,6 +313,18 @@ export function setGitHubUpdateSettings<TResponse = unknown>(payload: ApiRequest
   return requestApi<TResponse>(apiRoutes.setGitHubUpdateSettings, payload, options);
 }
 
+export function getProxySettings<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.getProxySettings, payload, options);
+}
+
+export function setProxySettings<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.setProxySettings, payload, options);
+}
+
+export function testProxyConnection<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.testProxyConnection, payload, options);
+}
+
 export function getGitHubUpdate<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.getGitHubUpdate, payload, options);
 }

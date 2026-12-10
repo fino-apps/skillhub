@@ -727,6 +727,90 @@ PUT /skillhub/v1/github-updates/settings
 | `autoSave` | `boolean` |  | 否 |  |  |
 
 
+## Get Proxy Settings
+
+### 请求路径
+
+```http
+GET /skillhub/v1/proxy/settings
+```
+
+### 请求参数
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `mode` | `string` |  | 否 |  |  |
+| `proxyUrl` | `string` |  | 否 |  |  |
+| `noProxy` | `string` |  | 否 |  |  |
+| `applyToSubprocesses` | `boolean` |  | 否 |  |  |
+
+
+## Set Proxy Settings
+
+### 请求路径
+
+```http
+PUT /skillhub/v1/proxy/settings
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `mode` | `string` |  | 是 |  | 最大长度为 16 |
+| `proxyUrl` | `string` |  | 否 |  | 最大长度为 512 |
+| `noProxy` | `string` |  | 否 |  | 最大长度为 1024 |
+| `applyToSubprocesses` | `boolean` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `mode` | `string` |  | 否 |  |  |
+| `proxyUrl` | `string` |  | 否 |  |  |
+| `noProxy` | `string` |  | 否 |  |  |
+| `applyToSubprocesses` | `boolean` |  | 否 |  |  |
+
+
+## Test Proxy Connection
+
+### 请求路径
+
+```http
+POST /skillhub/v1/proxy/test
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `mode` | `string` |  | 是 |  | 最大长度为 16 |
+| `proxyUrl` | `string` |  | 否 |  | 最大长度为 512 |
+| `noProxy` | `string` |  | 否 |  | 最大长度为 1024 |
+| `target` | `string` |  | 否 |  | 最大长度为 32 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `ok` | `boolean` |  | 否 |  |  |
+| `latencyMs` | `integer` | `Int64` | 否 |  |  |
+| `target` | `string` |  | 否 |  |  |
+| `error` | `string` |  | 否 |  |  |
+
+
 ## Get Git Hub Update
 
 ### 请求路径

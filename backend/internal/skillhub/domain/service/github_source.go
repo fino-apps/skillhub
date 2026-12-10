@@ -60,15 +60,27 @@ func GitHubURL(raw string) (string, error) {
 	return "https://github.com/" + strings.ToLower(owner+"/"+name), nil
 }
 
+func (s *Library) checkoutGitHub(ctx context.Context, raw, ref string, paths []string, manifestsOnly bool) (string, string, func(), error) {
+	repository, err := GitHubURL(raw)
+	if err != nil {
+		return "", "", nil, err
+	}
+	return checkoutRepositoryWithEnv(ctx, repository, ref, paths, manifestsOnly, s.gitEnv())
+}
+
 func Checkout(ctx context.Context, raw, ref string, paths []string, manifestsOnly bool) (string, string, func(), error) {
 	repository, err := GitHubURL(raw)
 	if err != nil {
 		return "", "", nil, err
 	}
-	return checkoutRepository(ctx, repository, ref, paths, manifestsOnly)
+	return checkoutRepositoryWithEnv(ctx, repository, ref, paths, manifestsOnly, nil)
 }
 
 func checkoutRepository(ctx context.Context, repository, ref string, paths []string, manifestsOnly bool) (string, string, func(), error) {
+	return checkoutRepositoryWithEnv(ctx, repository, ref, paths, manifestsOnly, nil)
+}
+
+func checkoutRepositoryWithEnv(ctx context.Context, repository, ref string, paths []string, manifestsOnly bool, env []string) (string, string, func(), error) {
 	if ref == "" {
 		ref = "HEAD"
 	}
@@ -88,7 +100,7 @@ func checkoutRepository(ctx context.Context, repository, ref string, paths []str
 	}
 
 	run := func(input string, args ...string) (string, error) {
-		return runGit(ctx, dir, input, args...)
+		return runGitWithEnv(ctx, dir, input, env, args...)
 	}
 
 	type step struct {
@@ -161,9 +173,17 @@ func checkoutRepository(ctx context.Context, repository, ref string, paths []str
 }
 
 func runGit(ctx context.Context, dir, input string, args ...string) (string, error) {
+	return runGitWithEnv(ctx, dir, input, nil, args...)
+}
+
+func runGitWithEnv(ctx context.Context, dir, input string, env []string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", args...) // #nosec G204 -- arguments are passed without a shell.
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	baseEnv := env
+	if len(baseEnv) == 0 {
+		baseEnv = os.Environ()
+	}
+	cmd.Env = append(baseEnv, "GIT_TERMINAL_PROMPT=0")
 	cmd.Stdin = strings.NewReader(input)
 	out, err := cmd.CombinedOutput()
 	if err != nil {

@@ -43,6 +43,8 @@ type WorkspaceLink struct {
 type Library interface {
 	GitHubUpdateSettings(context.Context) (model.GitHubUpdateSettingsSnapshot, error)
 	PutGitHubUpdateSettings(context.Context, model.GitHubUpdateSettingsSnapshot) error
+	ProxySettings(context.Context) (model.ProxySettingsSnapshot, error)
+	PutProxySettings(context.Context, model.ProxySettingsSnapshot) error
 	GitHubUpdateEntry(context.Context, string) (model.GitHubUpdateEntrySnapshot, error)
 	PutGitHubUpdateEntry(context.Context, model.GitHubUpdateEntrySnapshot) error
 	GitHubUpdateCandidateIDs(context.Context) ([]string, error)

@@ -43,6 +43,32 @@ func TestBuildServerUpdateLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, settings.Enabled)
 	require.EqualValues(t, 24, settings.IntervalHours)
+
+	proxySettings, err := server.GetProxySettings(context.Background(), &pb.GetProxySettingsRequest{})
+	require.NoError(t, err)
+	require.Equal(t, "system", proxySettings.Mode)
+	require.True(t, proxySettings.ApplyToSubprocesses)
+
+	savedProxy, err := server.SetProxySettings(context.Background(), &pb.SetProxySettingsRequest{
+		Mode:                "manual",
+		ProxyUrl:            "http://user:secret@127.0.0.1:7890",
+		NoProxy:             "localhost,127.0.0.1",
+		ApplyToSubprocesses: false,
+	})
+	require.NoError(t, err)
+	require.Equal(t, "manual", savedProxy.Mode)
+	require.NotContains(t, savedProxy.ProxyUrl, "secret")
+	require.False(t, savedProxy.ApplyToSubprocesses)
+
+	updatedProxy, err := server.SetProxySettings(context.Background(), &pb.SetProxySettingsRequest{
+		Mode:                "manual",
+		ProxyUrl:            savedProxy.ProxyUrl,
+		NoProxy:             "localhost,127.0.0.1,.corp.local",
+		ApplyToSubprocesses: true,
+	})
+	require.NoError(t, err)
+	require.Equal(t, savedProxy.ProxyUrl, updatedProxy.ProxyUrl)
+	require.True(t, updatedProxy.ApplyToSubprocesses)
 	capability, err := server.GetSkillhubMcp(context.Background(), &pb.GetSkillhubMcpRequest{})
 	require.NoError(t, err)
 	require.True(t, capability.Supported)

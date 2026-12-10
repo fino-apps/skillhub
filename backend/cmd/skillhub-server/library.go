@@ -14,6 +14,7 @@ import (
 	infrarepo "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/dao"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/mcpserver"
+	"github.com/fino-apps/skillhub/backend/pkg/netproxy"
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 )
 
@@ -31,13 +32,23 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		return nil, nil, err
 	}
 
+	proxyManager, err := netproxy.NewManager(netproxy.DefaultConfig())
+	if err != nil {
+		return nil, nil, err
+	}
+
 	libraryService := service.NewLibrary(service.LibraryDeps{
 		Store:         libraryRepo,
+		Proxy:         proxyManager,
 		SnapshotDir:   paths.snapshots,
 		UploadDir:     paths.uploads,
 		ExportDir:     paths.exports,
 		PickDirectory: pickDirectory,
 	})
+	if err := libraryService.LoadProxySettings(ctx); err != nil {
+		libraryService.Close()
+		return nil, nil, err
+	}
 
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -49,7 +60,14 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		PageTokenCodec: deps.Pagination,
 	})
 	scanner := mcpconfig.NewScanner(home)
-	mcp := service.NewMcpManager(infrarepo.WithMcpServerLifecycle(store, deps.DB), mcpclient.Tester{}, scanner)
+	mcp := service.NewMcpManager(
+		infrarepo.WithMcpServerLifecycle(store, deps.DB),
+		mcpclient.Tester{
+			HTTPTransport: proxyManager,
+			EnvProvider:   proxyManager.EnvForSubprocess,
+		},
+		scanner,
+	)
 	// Automatic writes remain opt-in until the documented macOS client
 	// compatibility and recovery checks are complete.
 	if os.Getenv("SKILLHUB_MCP_SYNC_EXPERIMENTAL") == "1" {
@@ -104,6 +122,7 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		Lookup: func(lookupCtx context.Context, projectPath string) (service.ProjectRecommendationRecord, error) {
 			return recommendationService.Get(lookupCtx, "", projectPath)
 		},
+		EnvProvider: proxyManager.EnvForSubprocess,
 	})
 
 	workerCtx, cancel := context.WithCancel(ctx)
@@ -115,6 +134,7 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 
 	return app.NewService(app.ServiceDeps{
 			Library:              libraryService,
+			Proxy:                proxyManager,
 			Recommendations:      recommendationService,
 			RecommendationRunner: recommendationRunner,
 			Mcp:                  mcp,

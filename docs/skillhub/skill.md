@@ -110,3 +110,16 @@ GitHubUpdateEntry 保存单项策略和可重建的最新检查结果。
 | `attemptedAt` | `integer` | `Int64` | 否 |  | 最近检查尝试的 Unix 秒 |
 | `checkError` | `string` |  | 否 | '' | 最近检查错误 |
 | `saveError` | `string` |  | 否 | '' | 最近自动保存错误 |
+
+
+## `skillhub.ProxySettings`
+
+ProxySettings 保存技能库全局网络代理设置。
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  | 固定设置标识 |
+| `mode` | `string` |  | 否 | 'system' | system、manual 或 off |
+| `proxyUrl` | `string` |  | 否 | '' | 手动代理地址 |
+| `noProxy` | `string` |  | 否 | '' | 绕过代理的地址列表 |
+| `applyToSubprocesses` | `boolean` |  | 否 |  | 是否同步应用到 MCP 和本地命令子进程 |

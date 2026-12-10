@@ -512,6 +512,25 @@
   line-height: 1.45;
 }
 
+.candidate-list li.batch-update-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-right: 8px;
+}
+
+.candidate-list li.batch-update-item strong {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.candidate-list li.batch-update-item small {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+}
+
 .candidate-description {
   display: block;
 }

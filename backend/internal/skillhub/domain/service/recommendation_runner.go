@@ -53,6 +53,7 @@ type RecommendationRunnerDeps struct {
 	Lookup           func(ctx context.Context, projectPath string) (ProjectRecommendationRecord, error)
 	LookPath         func(name string) (string, error)
 	Exec             func(ctx context.Context, dir, name string, args, extraEnv []string, stdin string) (string, error)
+	EnvProvider      func(base []string) []string
 	Timeout          time.Duration
 }
 
@@ -105,7 +106,14 @@ func NewRecommendationRunner(deps RecommendationRunnerDeps) *RecommendationRunne
 
 	execCmd := deps.Exec
 	if execCmd == nil {
-		execCmd = runAgentCommand
+		envProvider := deps.EnvProvider
+		execCmd = func(ctx context.Context, dir, name string, args, extraEnv []string, stdin string) (string, error) {
+			baseEnv := os.Environ()
+			if envProvider != nil {
+				baseEnv = envProvider(baseEnv)
+			}
+			return runAgentCommandWithEnv(ctx, dir, name, args, baseEnv, extraEnv, stdin)
+		}
 	}
 
 	timeout := deps.Timeout
@@ -443,9 +451,13 @@ func buildAgentInvocation(agentID, projectPath string, endpoint RecommendationEn
 }
 
 func runAgentCommand(ctx context.Context, dir, name string, args, extraEnv []string, stdin string) (string, error) {
+	return runAgentCommandWithEnv(ctx, dir, name, args, os.Environ(), extraEnv, stdin)
+}
+
+func runAgentCommandWithEnv(ctx context.Context, dir, name string, args, baseEnv, extraEnv []string, stdin string) (string, error) {
 	cmd := exec.CommandContext(ctx, name, args...) // #nosec G204 -- name is resolved from the fixed allowlist of local CLI binaries.
 	cmd.Dir = dir
-	cmd.Env = buildChildEnv(os.Environ(), filepath.Dir(name), extraEnv)
+	cmd.Env = buildChildEnv(baseEnv, filepath.Dir(name), extraEnv)
 	if stdin != "" {
 		cmd.Stdin = strings.NewReader(stdin)
 	}

@@ -281,7 +281,7 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 	if shouldPrepare {
 		saveCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 		var root, commit string
-		root, commit, cleanup, prepareErr = Checkout(saveCtx, skill.RepositoryUrl, candidate.Commit, []string{skill.RepositoryPath}, false)
+		root, commit, cleanup, prepareErr = s.checkoutGitHub(saveCtx, skill.RepositoryUrl, candidate.Commit, []string{skill.RepositoryPath}, false)
 		if prepareErr == nil && commit != candidate.Commit {
 			prepareErr = ErrConflict
 		}

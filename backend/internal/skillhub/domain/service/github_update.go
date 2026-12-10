@@ -27,7 +27,7 @@ func (s *Library) CheckGitHubUpdate(ctx context.Context, skillID, ref string) (G
 		return GitHubUpdate{}, ErrInvalid
 	}
 
-	root, commit, cleanup, err := Checkout(ctx, skill.RepositoryUrl, ref, []string{skill.RepositoryPath}, false)
+	root, commit, cleanup, err := s.checkoutGitHub(ctx, skill.RepositoryUrl, ref, []string{skill.RepositoryPath}, false)
 	if err != nil {
 		return GitHubUpdate{}, err
 	}
