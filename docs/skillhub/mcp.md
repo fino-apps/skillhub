@@ -83,5 +83,6 @@ ProjectRecommendation 保存外部 MCP 客户端提交的项目技能推荐草�
 | `localItemsJson` | `string` |  | 否 |  | 本地技能推荐项 JSON 数组 |
 | `discoveryItemsJson` | `string` |  | 否 |  | 外部发现推荐项 JSON 数组 |
 | `customProposalsJson` | `string` |  | 否 |  | 定制技能建议 JSON 数组 |
+| `existingSkillsJson` | `string` |  | 否 | '' | 项目现有技能评估 JSON 数组 |
 | `createTime` | `string` | `Timestamp` | 否 |  | 创建时间 |
 | `updateTime` | `string` | `Timestamp` | 否 |  | 更新时间 |

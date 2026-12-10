@@ -31,6 +31,13 @@ func recommendationSummaryView(record service.ProjectRecommendationRecord) *pb.P
 		}
 	}
 
+	pendingCleanup := 0
+	for _, item := range record.ExistingSkills {
+		if !item.Dismissed && (item.Verdict == "remove" || item.Verdict == "replace") {
+			pendingCleanup++
+		}
+	}
+
 	return &pb.ProjectRecommendationSummaryView{
 		Id:                    record.ID,
 		ProjectPath:           record.ProjectPath,
@@ -41,6 +48,7 @@ func recommendationSummaryView(record service.ProjectRecommendationRecord) *pb.P
 		PendingLocalCount:     safecount.Int32(int64(pendingLocal)),
 		PendingDiscoveryCount: safecount.Int32(int64(pendingDiscovery)),
 		PendingCustomCount:    safecount.Int32(int64(pendingCustom)),
+		PendingCleanupCount:   safecount.Int32(int64(pendingCleanup)),
 		CreateTime:            formatRecommendationTime(record.CreateTime),
 		UpdateTime:            formatRecommendationTime(record.UpdateTime),
 	}
@@ -90,6 +98,19 @@ func (s skillhubServer) recommendationView(ctx context.Context, record service.P
 		})
 	}
 
+	existingViews := make([]*pb.ExistingSkillAssessmentView, 0, len(record.ExistingSkills))
+	for _, item := range record.ExistingSkills {
+		existingViews = append(existingViews, &pb.ExistingSkillAssessmentView{
+			Name:               item.Name,
+			Directory:          item.Directory,
+			Verdict:            item.Verdict,
+			Reason:             item.Reason,
+			ReplacementSkillId: item.ReplacementSkillID,
+			ReplacementName:    item.ReplacementName,
+			Dismissed:          item.Dismissed,
+		})
+	}
+
 	return &pb.ProjectRecommendationView{
 		Id:              record.ID,
 		ProjectPath:     record.ProjectPath,
@@ -100,6 +121,7 @@ func (s skillhubServer) recommendationView(ctx context.Context, record service.P
 		LocalSkills:     localViews,
 		DiscoverySkills: discoveryViews,
 		CustomProposals: customViews,
+		ExistingSkills:  existingViews,
 		CreateTime:      formatRecommendationTime(record.CreateTime),
 		UpdateTime:      formatRecommendationTime(record.UpdateTime),
 	}

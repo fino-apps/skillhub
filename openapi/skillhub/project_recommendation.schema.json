@@ -13,6 +13,9 @@
     "discoveryItemsJson": {
       "type": "string"
     },
+    "existingSkillsJson": {
+      "type": "string"
+    },
     "id": {
       "type": "string"
     },

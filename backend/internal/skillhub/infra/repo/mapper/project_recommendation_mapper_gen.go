@@ -26,6 +26,7 @@ func ProjectRecommendationToRecord(entity *model.ProjectRecommendation) *pmodel.
 		LocalItemsJson:      snapshot.LocalItemsJson,
 		DiscoveryItemsJson:  snapshot.DiscoveryItemsJson,
 		CustomProposalsJson: snapshot.CustomProposalsJson,
+		ExistingSkillsJson:  snapshot.ExistingSkillsJson,
 		CreateTime:          snapshot.CreateTime,
 		UpdateTime:          snapshot.UpdateTime,
 	}
@@ -46,6 +47,7 @@ func RecordToProjectRecommendation(record *pmodel.ProjectRecommendation) *model.
 		LocalItemsJson:      record.LocalItemsJson,
 		DiscoveryItemsJson:  record.DiscoveryItemsJson,
 		CustomProposalsJson: record.CustomProposalsJson,
+		ExistingSkillsJson:  record.ExistingSkillsJson,
 		CreateTime:          record.CreateTime,
 		UpdateTime:          record.UpdateTime,
 	})
@@ -84,6 +86,8 @@ func ProjectRecommendationFields(snapshot model.ProjectRecommendationSnapshot, u
 			fields["discovery_items_json"] = snapshot.DiscoveryItemsJson
 		case "customProposalsJson":
 			fields["custom_proposals_json"] = snapshot.CustomProposalsJson
+		case "existingSkillsJson":
+			fields["existing_skills_json"] = snapshot.ExistingSkillsJson
 		case "createTime":
 			fields["create_time"] = snapshot.CreateTime
 		case "updateTime":

@@ -185,6 +185,7 @@ erDiagram
 | `local_items_json` | `string` | 长度 65535 | 本地技能推荐项 JSON 数组 |
 | `discovery_items_json` | `string` | 长度 65535 | 外部发现推荐项 JSON 数组 |
 | `custom_proposals_json` | `string` | 长度 65535 | 定制技能建议 JSON 数组 |
+| `existing_skills_json` | `string` | 长度 65535；默认值 `''` | 项目现有技能评估 JSON 数组 |
 | `create_time` | `timestamp` |  | 创建时间 |
 | `update_time` | `timestamp` |  | 更新时间 |
 

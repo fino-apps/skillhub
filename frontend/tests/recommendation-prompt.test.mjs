@@ -10,9 +10,11 @@ const source = ts.transpileModule(
 const {
   buildCustomSkillPrompt,
   compactProjectPath,
+  existingSkillKey,
   formatRecommendationPrompt,
   projectSkillDirectories,
   projectSkillsSubdir,
+  relativeSkillDirectory,
   workspaceProjectRoot,
 } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
 
@@ -68,4 +70,12 @@ test("buildCustomSkillPrompt honors custom skills subdir", () => {
   assert.match(prompt, /\.claude\/skills\/api-guard\/SKILL\.md/);
   assert.match(prompt, /校验接口契约/);
   assert.match(prompt, /禁止绕过鉴权/);
+});
+
+test("existingSkillKey and relativeSkillDirectory normalize paths consistently", () => {
+  assert.equal(existingSkillKey(".agents/skills/", "legacy-skill"), ".agents/skills/legacy-skill");
+  assert.equal(existingSkillKey("\\.claude\\skills\\", "foo"), ".claude/skills/foo");
+  assert.equal(existingSkillKey("", "foo"), "foo");
+  assert.equal(relativeSkillDirectory("/repo/demo", "/repo/demo/.agents/skills/"), ".agents/skills");
+  assert.equal(relativeSkillDirectory("/repo/demo", "/repo/demo"), ".");
 });

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -29,6 +30,8 @@ const (
 	maxLocalRecommendations     = 30
 	maxDiscoveryRecommendations = 20
 	maxCustomProposals          = 10
+	maxExistingAssessments      = 100
+	maxExistingDirRunes         = 256
 )
 
 type LocalSkillRecommendation struct {
@@ -55,6 +58,16 @@ type CustomSkillProposal struct {
 	Dismissed     bool     `json:"dismissed,omitempty"`
 }
 
+type ExistingSkillAssessment struct {
+	Name               string `json:"name"`
+	Directory          string `json:"directory"`
+	Verdict            string `json:"verdict"`
+	Reason             string `json:"reason"`
+	ReplacementSkillID string `json:"replacementSkillId,omitempty"`
+	ReplacementName    string `json:"replacementName,omitempty"`
+	Dismissed          bool   `json:"dismissed,omitempty"`
+}
+
 type ProjectRecommendationInput struct {
 	ProjectPath     string
 	ProjectName     string
@@ -64,6 +77,7 @@ type ProjectRecommendationInput struct {
 	LocalSkills     []LocalSkillRecommendation
 	DiscoverySkills []DiscoverySkillRecommendation
 	CustomProposals []CustomSkillProposal
+	ExistingSkills  []ExistingSkillAssessment
 }
 
 type ProjectRecommendationRecord struct {
@@ -76,6 +90,7 @@ type ProjectRecommendationRecord struct {
 	LocalSkills     []LocalSkillRecommendation
 	DiscoverySkills []DiscoverySkillRecommendation
 	CustomProposals []CustomSkillProposal
+	ExistingSkills  []ExistingSkillAssessment
 	CreateTime      time.Time
 	UpdateTime      time.Time
 }
@@ -86,6 +101,7 @@ type SubmitRecommendationResult struct {
 	InvalidSkillIDs         []string
 	AcceptedDiscoveryCount  int
 	AcceptedCustomCount     int
+	AcceptedExistingCount   int
 	PreservedDismissedCount int
 }
 
@@ -178,17 +194,23 @@ func (s *RecommendationService) Submit(ctx context.Context, in ProjectRecommenda
 		return SubmitRecommendationResult{}, err
 	}
 
+	existingSkills, err := validateExistingSkills(in.ExistingSkills)
+	if err != nil {
+		return SubmitRecommendationResult{}, err
+	}
+
 	preservedDismissedCount := 0
 	existing, getErr := s.store.GetByProjectPath(ctx, projectPath)
 	if getErr != nil && !errors.Is(getErr, repo.ErrNotFound) {
 		return SubmitRecommendationResult{}, getErr
 	}
 	if getErr == nil && existing != nil {
-		localItems, discoveryItems, customProposals, preservedDismissedCount = mergeDismissedRecommendations(
+		localItems, discoveryItems, customProposals, existingSkills, preservedDismissedCount = mergeDismissedRecommendations(
 			decodeRecommendation(existing),
 			localItems,
 			discoveryItems,
 			customProposals,
+			existingSkills,
 		)
 	}
 
@@ -208,6 +230,10 @@ func (s *RecommendationService) Submit(ctx context.Context, in ProjectRecommenda
 	if err != nil {
 		return SubmitRecommendationResult{}, err
 	}
+	existingJSON, err := marshalJSONSlice(existingSkills)
+	if err != nil {
+		return SubmitRecommendationResult{}, err
+	}
 
 	entity, err := model.NewProjectRecommendation(model.CreateProjectRecommendationInput{
 		ProjectPath:         projectPath,
@@ -218,6 +244,7 @@ func (s *RecommendationService) Submit(ctx context.Context, in ProjectRecommenda
 		LocalItemsJson:      localJSON,
 		DiscoveryItemsJson:  discoveryJSON,
 		CustomProposalsJson: customJSON,
+		ExistingSkillsJson:  existingJSON,
 	})
 	if err != nil {
 		return SubmitRecommendationResult{}, err
@@ -234,6 +261,7 @@ func (s *RecommendationService) Submit(ctx context.Context, in ProjectRecommenda
 		InvalidSkillIDs:         invalidIDs,
 		AcceptedDiscoveryCount:  len(discoveryItems),
 		AcceptedCustomCount:     len(customProposals),
+		AcceptedExistingCount:   len(existingSkills),
 		PreservedDismissedCount: preservedDismissedCount,
 	}, nil
 }
@@ -319,49 +347,64 @@ func (s *RecommendationService) DismissItem(ctx context.Context, id, kind, itemK
 
 	switch kind {
 	case "local":
-		for i := range record.LocalSkills {
-			if record.LocalSkills[i].SkillID == itemKey {
-				record.LocalSkills[i].Dismissed = dismissed
-				matched = true
-			}
+		encoded, found, err := dismissSliceItem(
+			record.LocalSkills,
+			itemKey,
+			func(item LocalSkillRecommendation) string { return item.SkillID },
+			func(item *LocalSkillRecommendation) { item.Dismissed = dismissed },
+		)
+		if err != nil {
+			return err
 		}
-		if matched {
-			encoded, err := marshalJSONSlice(record.LocalSkills)
-			if err != nil {
-				return err
-			}
+		if found {
+			matched = true
 			updateInput.LocalItemsJson = encoded
 			updateInput.UpdateMask = append(updateInput.UpdateMask, "localItemsJson")
 		}
 	case "discovery":
-		for i := range record.DiscoverySkills {
-			if record.DiscoverySkills[i].ExternalID == itemKey {
-				record.DiscoverySkills[i].Dismissed = dismissed
-				matched = true
-			}
+		encoded, found, err := dismissSliceItem(
+			record.DiscoverySkills,
+			itemKey,
+			func(item DiscoverySkillRecommendation) string { return item.ExternalID },
+			func(item *DiscoverySkillRecommendation) { item.Dismissed = dismissed },
+		)
+		if err != nil {
+			return err
 		}
-		if matched {
-			encoded, err := marshalJSONSlice(record.DiscoverySkills)
-			if err != nil {
-				return err
-			}
+		if found {
+			matched = true
 			updateInput.DiscoveryItemsJson = encoded
 			updateInput.UpdateMask = append(updateInput.UpdateMask, "discoveryItemsJson")
 		}
 	case "custom":
-		for i := range record.CustomProposals {
-			if record.CustomProposals[i].SuggestedName == itemKey {
-				record.CustomProposals[i].Dismissed = dismissed
-				matched = true
-			}
+		encoded, found, err := dismissSliceItem(
+			record.CustomProposals,
+			itemKey,
+			func(item CustomSkillProposal) string { return item.SuggestedName },
+			func(item *CustomSkillProposal) { item.Dismissed = dismissed },
+		)
+		if err != nil {
+			return err
 		}
-		if matched {
-			encoded, err := marshalJSONSlice(record.CustomProposals)
-			if err != nil {
-				return err
-			}
+		if found {
+			matched = true
 			updateInput.CustomProposalsJson = encoded
 			updateInput.UpdateMask = append(updateInput.UpdateMask, "customProposalsJson")
+		}
+	case "existing":
+		encoded, found, err := dismissSliceItem(
+			record.ExistingSkills,
+			itemKey,
+			func(item ExistingSkillAssessment) string { return ExistingSkillKey(item.Directory, item.Name) },
+			func(item *ExistingSkillAssessment) { item.Dismissed = dismissed },
+		)
+		if err != nil {
+			return err
+		}
+		if found {
+			matched = true
+			updateInput.ExistingSkillsJson = encoded
+			updateInput.UpdateMask = append(updateInput.UpdateMask, "existingSkillsJson")
 		}
 	default:
 		return fmt.Errorf("%w: unsupported item kind %q", ErrInvalid, kind)
@@ -540,6 +583,129 @@ func validateCustomProposals(items []CustomSkillProposal) ([]CustomSkillProposal
 	return accepted, nil
 }
 
+func ExistingSkillKey(directory, name string) string {
+	dir := strings.Trim(strings.ReplaceAll(strings.TrimSpace(directory), `\`, "/"), "/")
+	skill := strings.TrimSpace(name)
+	if dir == "" {
+		return skill
+	}
+	if skill == "" {
+		return dir
+	}
+	return dir + "/" + skill
+}
+
+func normalizeExistingDirectory(raw string) (string, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || len([]rune(trimmed)) > maxExistingDirRunes {
+		return "", fmt.Errorf("%w: invalid existing skill directory", ErrInvalid)
+	}
+
+	slashed := strings.ReplaceAll(trimmed, `\`, "/")
+	if strings.HasPrefix(slashed, "/") || (len(slashed) >= 2 && slashed[1] == ':') {
+		return "", fmt.Errorf("%w: existing skill directory must be relative", ErrInvalid)
+	}
+
+	cleaned := path.Clean(strings.TrimRight(slashed, "/"))
+	if cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, "../") {
+		return "", fmt.Errorf("%w: existing skill directory escapes project root", ErrInvalid)
+	}
+	return cleaned, nil
+}
+
+func normalizeVerdict(raw string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "keep":
+		return "keep", nil
+	case "remove":
+		return "remove", nil
+	case "replace":
+		return "replace", nil
+	default:
+		return "", fmt.Errorf("%w: unsupported existing skill verdict %q", ErrInvalid, raw)
+	}
+}
+
+func validateExistingSkills(items []ExistingSkillAssessment) ([]ExistingSkillAssessment, error) {
+	if len(items) > maxExistingAssessments {
+		return nil, fmt.Errorf("%w: too many existingSkills", ErrInvalid)
+	}
+
+	accepted := make([]ExistingSkillAssessment, 0, len(items))
+	seen := make(map[string]struct{}, len(items))
+
+	for _, item := range items {
+		name := strings.TrimSpace(item.Name)
+		if name == "" || len([]rune(name)) > 200 || name == "." || name == ".." || strings.ContainsAny(name, `/\`) {
+			return nil, fmt.Errorf("%w: invalid existing skill name", ErrInvalid)
+		}
+
+		dir, err := normalizeExistingDirectory(item.Directory)
+		if err != nil {
+			return nil, err
+		}
+
+		verdict, err := normalizeVerdict(item.Verdict)
+		if err != nil {
+			return nil, err
+		}
+
+		reason := strings.TrimSpace(item.Reason)
+		if len([]rune(reason)) > maxReasonRunes {
+			return nil, fmt.Errorf("%w: existing skill reason too long", ErrInvalid)
+		}
+
+		replacementID := ""
+		replacementName := ""
+		if verdict == "replace" {
+			replacementID = strings.TrimSpace(item.ReplacementSkillID)
+			replacementName = strings.TrimSpace(item.ReplacementName)
+			if len([]rune(replacementID)) > 200 || len([]rune(replacementName)) > 200 {
+				return nil, fmt.Errorf("%w: replacement skill field too long", ErrInvalid)
+			}
+		}
+
+		key := ExistingSkillKey(dir, name)
+		if _, dup := seen[key]; dup {
+			continue
+		}
+		seen[key] = struct{}{}
+
+		accepted = append(accepted, ExistingSkillAssessment{
+			Name:               name,
+			Directory:          dir,
+			Verdict:            verdict,
+			Reason:             reason,
+			ReplacementSkillID: replacementID,
+			ReplacementName:    replacementName,
+		})
+	}
+	return accepted, nil
+}
+
+func dismissSliceItem[T any](
+	items []T,
+	itemKey string,
+	keyFn func(T) string,
+	setDismissed func(*T),
+) (string, bool, error) {
+	matched := false
+	for i := range items {
+		if keyFn(items[i]) == itemKey {
+			setDismissed(&items[i])
+			matched = true
+		}
+	}
+	if !matched {
+		return "", false, nil
+	}
+	encoded, err := marshalJSONSlice(items)
+	if err != nil {
+		return "", false, err
+	}
+	return encoded, true, nil
+}
+
 func sanitizeTags(raw []string, limit int) ([]string, error) {
 	if len(raw) > limit {
 		return nil, fmt.Errorf("%w: too many projectTags", ErrInvalid)
@@ -595,11 +761,13 @@ func decodeRecommendation(entity *model.ProjectRecommendation) ProjectRecommenda
 		local     []LocalSkillRecommendation
 		discovery []DiscoverySkillRecommendation
 		custom    []CustomSkillProposal
+		existing  []ExistingSkillAssessment
 	)
 	_ = json.Unmarshal([]byte(entity.ProjectTagsJson()), &tags)
 	_ = json.Unmarshal([]byte(entity.LocalItemsJson()), &local)
 	_ = json.Unmarshal([]byte(entity.DiscoveryItemsJson()), &discovery)
 	_ = json.Unmarshal([]byte(entity.CustomProposalsJson()), &custom)
+	_ = json.Unmarshal([]byte(entity.ExistingSkillsJson()), &existing)
 
 	return ProjectRecommendationRecord{
 		ID:              string(entity.ID()),
@@ -611,6 +779,7 @@ func decodeRecommendation(entity *model.ProjectRecommendation) ProjectRecommenda
 		LocalSkills:     local,
 		DiscoverySkills: discovery,
 		CustomProposals: custom,
+		ExistingSkills:  existing,
 		CreateTime:      timestampToTime(entity.CreateTime()),
 		UpdateTime:      timestampToTime(entity.UpdateTime()),
 	}
@@ -628,7 +797,8 @@ func mergeDismissedRecommendations(
 	local []LocalSkillRecommendation,
 	discovery []DiscoverySkillRecommendation,
 	custom []CustomSkillProposal,
-) ([]LocalSkillRecommendation, []DiscoverySkillRecommendation, []CustomSkillProposal, int) {
+	existing []ExistingSkillAssessment,
+) ([]LocalSkillRecommendation, []DiscoverySkillRecommendation, []CustomSkillProposal, []ExistingSkillAssessment, int) {
 	mergedLocal, localPreserved := mergeDismissedItems(
 		prev.LocalSkills,
 		local,
@@ -653,7 +823,15 @@ func mergeDismissedRecommendations(
 		func(item CustomSkillProposal) bool { return item.Dismissed },
 		func(item *CustomSkillProposal) { item.Dismissed = true },
 	)
-	return mergedLocal, mergedDiscovery, mergedCustom, localPreserved + discoveryPreserved + customPreserved
+	mergedExisting, existingPreserved := mergeDismissedItems(
+		prev.ExistingSkills,
+		existing,
+		maxExistingAssessments,
+		func(item ExistingSkillAssessment) string { return ExistingSkillKey(item.Directory, item.Name) },
+		func(item ExistingSkillAssessment) bool { return item.Dismissed },
+		func(item *ExistingSkillAssessment) { item.Dismissed = true },
+	)
+	return mergedLocal, mergedDiscovery, mergedCustom, mergedExisting, localPreserved + discoveryPreserved + customPreserved + existingPreserved
 }
 
 func mergeDismissedItems[T any](

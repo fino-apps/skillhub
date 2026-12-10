@@ -307,12 +307,15 @@ func TestMCPRecommendationTools(t *testing.T) {
 			"customProposals": []any{
 				map[string]any{"suggestedName": "repo-guard", "purpose": "Repo check", "keyRules": []string{"Keep clean"}, "reason": "Project specific"},
 			},
+			"existingSkills": []any{
+				map[string]any{"name": "legacy-python", "directory": ".agents/skills", "verdict": "remove", "reason": "Not used"},
+			},
 		},
 	})
 	if err != nil || submit.IsError {
 		t.Fatalf("submit: %#v %v", submit, err)
 	}
-	if recs.last.ProjectPath != "/tmp/demo-app" || len(recs.last.LocalSkills) != 1 || len(recs.last.DiscoverySkills) != 1 || len(recs.last.CustomProposals) != 1 {
+	if recs.last.ProjectPath != "/tmp/demo-app" || len(recs.last.LocalSkills) != 1 || len(recs.last.DiscoverySkills) != 1 || len(recs.last.CustomProposals) != 1 || len(recs.last.ExistingSkills) != 1 {
 		t.Fatalf("unexpected recorded input: %#v", recs.last)
 	}
 

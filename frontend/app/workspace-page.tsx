@@ -286,6 +286,7 @@ export default function WorkspacePage() {
             pendingLocalCount?: number;
             pendingDiscoveryCount?: number;
             pendingCustomCount?: number;
+            pendingCleanupCount?: number;
           }>;
         }>({}, { signal }),
       ]);
@@ -302,7 +303,8 @@ export default function WorkspacePage() {
       const pendingLocalCount = matched.pendingLocalCount ?? 0;
       const pendingDiscoveryCount = matched.pendingDiscoveryCount ?? 0;
       const pendingCustomCount = matched.pendingCustomCount ?? 0;
-      const pendingCount = pendingLocalCount + pendingDiscoveryCount + pendingCustomCount;
+      const pendingCleanupCount = matched.pendingCleanupCount ?? 0;
+      const pendingCount = pendingLocalCount + pendingDiscoveryCount + pendingCustomCount + pendingCleanupCount;
       setProjectRecommendation({
         id: matched.id,
         sourceClient: matched.sourceClient,

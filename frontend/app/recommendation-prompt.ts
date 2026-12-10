@@ -6,6 +6,34 @@ export type CustomSkillProposal = {
   dismissed?: boolean;
 };
 
+export type ExistingSkillAssessment = {
+  name: string;
+  directory: string;
+  verdict: "keep" | "remove" | "replace" | string;
+  reason?: string;
+  replacementSkillId?: string;
+  replacementName?: string;
+  dismissed?: boolean;
+};
+
+export function existingSkillKey(directory?: string, name?: string): string {
+  const dir = (directory || "").trim().replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+  const skill = (name || "").trim();
+  if (!dir) return skill;
+  if (!skill) return dir;
+  return `${dir}/${skill}`;
+}
+
+export function relativeSkillDirectory(projectPath: string, directory: string): string {
+  const root = workspaceProjectRoot(projectPath);
+  const dir = normalizeProjectPath(directory);
+  if (!root || !dir) return "";
+  if (dir === root) return ".";
+  const prefix = root === "/" ? "/" : `${root}/`;
+  if (dir.startsWith(prefix)) return dir.slice(prefix.length);
+  return dir;
+}
+
 const PROJECT_SKILL_SUBDIRS = [
   ".agents/skills",
   ".claude/skills",

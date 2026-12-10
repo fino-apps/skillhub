@@ -1726,6 +1726,24 @@ components:
           $ref: '#/components/schemas/google.api.HttpBody'
         filename:
           type: string
+    skillhub.v1.ExistingSkillAssessmentView:
+      title: skillhub.v1.ExistingSkillAssessmentView
+      type: object
+      properties:
+        directory:
+          type: string
+        dismissed:
+          type: boolean
+        name:
+          type: string
+        reason:
+          type: string
+        replacementName:
+          type: string
+        replacementSkillId:
+          type: string
+        verdict:
+          type: string
     skillhub.v1.ExportLibraryRequest:
       title: skillhub.v1.ExportLibraryRequest
       type: object
@@ -2724,6 +2742,9 @@ components:
           type: string
         id:
           type: string
+        pendingCleanupCount:
+          type: integer
+          format: int32
         pendingCustomCount:
           type: integer
           format: int32
@@ -2761,6 +2782,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.DiscoverySkillRecommendationView'
+        existingSkills:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.ExistingSkillAssessmentView'
         id:
           type: string
         localSkills:

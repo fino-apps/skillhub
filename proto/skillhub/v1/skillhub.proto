@@ -1109,6 +1109,7 @@ message ProjectRecommendationSummaryView {
   int32 pending_custom_count = 9;
   string create_time = 10;
   string update_time = 11;
+  int32 pending_cleanup_count = 12;
 }
 message ListProjectRecommendationsResponse {
   repeated ProjectRecommendationSummaryView recommendations = 1;
@@ -1141,6 +1142,15 @@ message CustomSkillProposalView {
   string reason = 4;
   bool dismissed = 5;
 }
+message ExistingSkillAssessmentView {
+  string name = 1;
+  string directory = 2;
+  string verdict = 3;
+  string reason = 4;
+  string replacement_skill_id = 5;
+  string replacement_name = 6;
+  bool dismissed = 7;
+}
 message ProjectRecommendationView {
   string id = 1;
   string project_path = 2;
@@ -1153,6 +1163,7 @@ message ProjectRecommendationView {
   repeated CustomSkillProposalView custom_proposals = 9;
   string create_time = 10;
   string update_time = 11;
+  repeated ExistingSkillAssessmentView existing_skills = 12;
 }
 message GetProjectRecommendationResponse {
   ProjectRecommendationView recommendation = 1;

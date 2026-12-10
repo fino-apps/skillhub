@@ -76,6 +76,7 @@ func (s *ProjectRecommendationStore) Upsert(ctx context.Context, entity *model.P
 				"local_items_json":      next.LocalItemsJson,
 				"discovery_items_json":  next.DiscoveryItemsJson,
 				"custom_proposals_json": next.CustomProposalsJson,
+				"existing_skills_json":  next.ExistingSkillsJson,
 				"update_time":           next.UpdateTime,
 			}).Error; err != nil {
 				return err
@@ -123,6 +124,7 @@ func (s *ProjectRecommendationStore) Update(ctx context.Context, entity *model.P
 			"local_items_json":      row.LocalItemsJson,
 			"discovery_items_json":  row.DiscoveryItemsJson,
 			"custom_proposals_json": row.CustomProposalsJson,
+			"existing_skills_json":  row.ExistingSkillsJson,
 			"update_time":           row.UpdateTime,
 		})
 	if result.Error != nil {

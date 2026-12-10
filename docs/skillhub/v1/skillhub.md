@@ -2103,6 +2103,7 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `pendingCustomCount` | `integer` | `Int32` | 否 |  |  |
 | `createTime` | `string` |  | 否 |  |  |
 | `updateTime` | `string` |  | 否 |  |  |
+| `pendingCleanupCount` | `integer` | `Int32` | 否 |  |  |
 
 ### `skillhub.v1.ProjectRecommendationView`
 
@@ -2119,6 +2120,7 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `customProposals` | `Array<skillhub.v1.CustomSkillProposalView>` |  | 否 |  |  |
 | `createTime` | `string` |  | 否 |  |  |
 | `updateTime` | `string` |  | 否 |  |  |
+| `existingSkills` | `Array<skillhub.v1.ExistingSkillAssessmentView>` |  | 否 |  |  |
 
 ### `skillhub.v1.LocalSkillRecommendationView`
 
@@ -2197,6 +2199,18 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `purpose` | `string` |  | 否 |  |  |
 | `keyRules` | `Array<string>` |  | 否 |  |  |
 | `reason` | `string` |  | 否 |  |  |
+| `dismissed` | `boolean` |  | 否 |  |  |
+
+### `skillhub.v1.ExistingSkillAssessmentView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `name` | `string` |  | 否 |  |  |
+| `directory` | `string` |  | 否 |  |  |
+| `verdict` | `string` |  | 否 |  |  |
+| `reason` | `string` |  | 否 |  |  |
+| `replacementSkillId` | `string` |  | 否 |  |  |
+| `replacementName` | `string` |  | 否 |  |  |
 | `dismissed` | `boolean` |  | 否 |  |  |
 
 ### `skillhub.v1.RecommendationAgentView`

@@ -3234,14 +3234,32 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   overflow-x: auto;
 }
 
-.recommendation-dismissed-toggle {
+.recommendation-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   margin-inline-start: auto;
+}
+
+.recommendation-filter-actions .text-button {
   white-space: nowrap;
 }
 
 .recommendation-table thead th:first-child { width: 42px; }
 .recommendation-table thead th:nth-child(3) { width: 22%; }
-.recommendation-table thead th:last-child { width: 144px; }
+.recommendation-table thead th:last-child { width: 156px; }
+
+.recommendation-existing-check {
+  color: var(--muted);
+  text-align: center;
+}
+
+.recommendation-existing-dir {
+  margin-inline-start: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
 
 .recommendation-table .data-entry.is-dismissed td {
   opacity: 0.6;

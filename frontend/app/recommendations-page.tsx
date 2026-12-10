@@ -1,11 +1,12 @@
 import { FolderPlus, Sparkles } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import {
   deleteProjectRecommendation,
   dismissProjectRecommendationItem,
   getProjectRecommendation,
   getSkillhubMcp,
+  getWorkspaceSkill,
   listFacets,
   listProjectRecommendations,
   manageWorkspaceSkill,
@@ -19,12 +20,15 @@ import { Loading } from "./loading";
 import {
   buildCustomSkillPrompt,
   compactProjectPath,
+  existingSkillKey,
   formatRecommendationPrompt,
   normalizeProjectPath,
   projectSkillDirectories,
   projectSkillsSubdir,
+  relativeSkillDirectory,
   workspaceProjectRoot,
   type CustomSkillProposal,
+  type ExistingSkillAssessment,
 } from "./recommendation-prompt";
 import { useRecommendationPromptTemplate } from "./use-recommendation-runner";
 import { CopyButton, Dialog, Failure, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, Tabs, useConfirm } from "./skill-ui";
@@ -40,6 +44,7 @@ type RecommendationSummary = {
   pendingLocalCount?: number;
   pendingDiscoveryCount?: number;
   pendingCustomCount?: number;
+  pendingCleanupCount?: number;
   createTime?: string;
   updateTime?: string;
 };
@@ -69,6 +74,7 @@ type RecommendationDetail = {
   sourceClient?: string;
   projectTags?: string[];
   summary?: string;
+  existingSkills?: ExistingSkillAssessment[];
   localSkills?: LocalRecommendationItem[];
   discoverySkills?: DiscoveryRecommendationItem[];
   customProposals?: CustomSkillProposal[];
@@ -76,21 +82,38 @@ type RecommendationDetail = {
   updateTime?: string;
 };
 
+type ScannedProjectSkill = {
+  directory: string;
+  relDir: string;
+  path: string;
+  name: string;
+  contentDigest: string;
+};
+
+type RecommendationKind = "existing" | "local" | "discovery" | "custom";
+
 type InstallTargetItem = {
   skillId: string;
   versionId: string;
   name: string;
 };
 
-type SectionTab = "all" | "local" | "discovery" | "custom";
+type SectionTab = "all" | "existing" | "local" | "discovery" | "custom";
 
 const EMPTY_INSTALLED: InstalledDiscoveryIndex = { repos: new Set(), skills: new Map() };
 const PRIORITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
+const VERDICT_ORDER: Record<string, number> = { remove: 0, replace: 1, keep: 2 };
 const INSTALL_DIR_PRESETS = [".agents/skills", ".claude/skills", ".codex/skills"] as const;
 
 function parseSectionTab(raw: string | null): SectionTab {
-  if (raw === "local" || raw === "discovery" || raw === "custom") return raw;
+  if (raw === "existing" || raw === "local" || raw === "discovery" || raw === "custom") return raw;
   return "all";
+}
+
+function verdictLabel(verdict?: string): string {
+  if (verdict === "remove") return "建议移出";
+  if (verdict === "replace") return "建议替换";
+  return "适用保留";
 }
 
 function priorityLabel(priority?: string): string {
@@ -100,7 +123,10 @@ function priorityLabel(priority?: string): string {
 }
 
 function pendingTotal(item: RecommendationSummary): number {
-  return (item.pendingLocalCount ?? 0) + (item.pendingDiscoveryCount ?? 0) + (item.pendingCustomCount ?? 0);
+  return (item.pendingCleanupCount ?? 0)
+    + (item.pendingLocalCount ?? 0)
+    + (item.pendingDiscoveryCount ?? 0)
+    + (item.pendingCustomCount ?? 0);
 }
 
 function formatRelativeTime(raw: string): string {
@@ -148,19 +174,21 @@ export default function RecommendationsPage() {
   const [lastInstalledTarget, setLastInstalledTarget] = useState<{ projectName: string; directory: string } | null>(null);
   const [lastDismissed, setLastDismissed] = useState<{
     recommendationId: string;
-    kind: "local" | "discovery" | "custom";
+    kind: RecommendationKind;
     itemKey: string;
     label: string;
     wasSelected?: boolean;
   } | null>(null);
   const [busyAction, setBusyAction] = useState(false);
   const [showDismissed, setShowDismissed] = useState(false);
+  const [showKeepExisting, setShowKeepExisting] = useState(false);
   const [projectQuery, setProjectQuery] = useState("");
 
   const [promptDialogOpen, setPromptDialogOpen] = useState(false);
   const [promptPath, setPromptPath] = useState(() => requestedProject || workspaceProjectRoot(projectWorkspaces[0]?.path || ""));
   const [selectedSkillIds, setSelectedSkillIds] = useState<Set<string>>(new Set());
   const [installedSkillNames, setInstalledSkillNames] = useState<Set<string>>(new Set());
+  const [installedByKey, setInstalledByKey] = useState<Map<string, ScannedProjectSkill>>(new Map());
   const [installedScanReadyFor, setInstalledScanReadyFor] = useState("");
   const [extraScanDirs, setExtraScanDirs] = useState<string[]>([]);
   const [installedIndex, setInstalledIndex] = useState<InstalledDiscoveryIndex>(EMPTY_INSTALLED);
@@ -270,31 +298,62 @@ export default function RecommendationsPage() {
     return projectWorkspaces.find((item) => workspaceProjectRoot(item.path) === normalizedProject);
   }, [detail?.projectPath, projectWorkspaces]);
 
+  const existingScanDirs = useMemo(() => {
+    if (!detail?.projectPath) return [];
+    const root = workspaceProjectRoot(detail.projectPath);
+    if (!root) return [];
+    const prefix = root === "/" ? "" : root;
+    const dirs: string[] = [];
+    for (const item of detail.existingSkills ?? []) {
+      const rel = existingSkillKey(item.directory);
+      if (!rel || rel === "." || rel.startsWith("/") || rel.includes("..")) continue;
+      dirs.push(`${prefix}/${rel}`);
+    }
+    return dirs;
+  }, [detail?.projectPath, detail?.existingSkills]);
+
   const scanTargetInstalled = useCallback(async (projectPath: string, extraDirs: string[] = []) => {
     const normalized = normalizeProjectPath(projectPath);
     if (!normalized) {
       setInstalledSkillNames(new Set());
+      setInstalledByKey(new Map());
       setInstalledScanReadyFor("");
       return;
     }
     const dirs = projectSkillDirectories(normalized, extraDirs);
     try {
       const results = await Promise.all(
-        dirs.map((dir) =>
-          scanProject<{ skills?: Candidate[] }>({ projectPath: dir }).catch(() => ({ skills: [] as Candidate[] })),
-        ),
+        dirs.map(async (dir) => ({
+          dir,
+          scanned: await scanProject<{ skills?: Candidate[] }>({ projectPath: dir }).catch(() => ({ skills: [] as Candidate[] })),
+        })),
       );
       const names = new Set<string>();
-      for (const scanned of results) {
+      const byKey = new Map<string, ScannedProjectSkill>();
+      for (const { dir, scanned } of results) {
+        const relDir = relativeSkillDirectory(normalized, dir);
         for (const item of scanned.skills ?? []) {
-          const name = item.name?.trim().toLowerCase();
-          if (name) names.add(name);
+          const name = item.name?.trim() || "";
+          const path = item.path?.trim() || name;
+          if (name) names.add(name.toLowerCase());
+          if (path && !path.includes("/")) names.add(path.toLowerCase());
+          const entry: ScannedProjectSkill = {
+            directory: dir,
+            relDir,
+            path,
+            name,
+            contentDigest: item.contentDigest || "",
+          };
+          if (path) byKey.set(existingSkillKey(relDir, path).toLowerCase(), entry);
+          if (name) byKey.set(existingSkillKey(relDir, name).toLowerCase(), entry);
         }
       }
       setInstalledSkillNames(names);
+      setInstalledByKey(byKey);
       setInstalledScanReadyFor(normalized);
     } catch {
       setInstalledSkillNames(new Set());
+      setInstalledByKey(new Map());
       setInstalledScanReadyFor(normalized);
     }
   }, []);
@@ -302,12 +361,17 @@ export default function RecommendationsPage() {
   useEffect(() => {
     if (!detail?.projectPath) {
       setInstalledSkillNames(new Set());
+      setInstalledByKey(new Map());
       setInstalledScanReadyFor("");
       return;
     }
-    const extra = matchedWorkspace?.path ? [matchedWorkspace.path, ...extraScanDirs] : extraScanDirs;
+    const extra = [
+      ...(matchedWorkspace?.path ? [matchedWorkspace.path] : []),
+      ...extraScanDirs,
+      ...existingScanDirs,
+    ];
     void scanTargetInstalled(detail.projectPath, extra);
-  }, [detail?.projectPath, matchedWorkspace?.path, extraScanDirs, scanTargetInstalled]);
+  }, [detail?.projectPath, matchedWorkspace?.path, extraScanDirs, existingScanDirs, scanTargetInstalled]);
 
   useEffect(() => {
     const refresh = () => {
@@ -315,7 +379,11 @@ export default function RecommendationsPage() {
         void loadList(true);
         if (selectedId) void loadDetail(selectedId, true);
         if (detail?.projectPath) {
-          const extra = matchedWorkspace?.path ? [matchedWorkspace.path, ...extraScanDirs] : extraScanDirs;
+          const extra = [
+            ...(matchedWorkspace?.path ? [matchedWorkspace.path] : []),
+            ...extraScanDirs,
+            ...existingScanDirs,
+          ];
           void scanTargetInstalled(detail.projectPath, extra);
         }
       }
@@ -326,7 +394,23 @@ export default function RecommendationsPage() {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [loadList, loadDetail, selectedId, detail?.projectPath, matchedWorkspace?.path, extraScanDirs, scanTargetInstalled]);
+  }, [loadList, loadDetail, selectedId, detail?.projectPath, matchedWorkspace?.path, extraScanDirs, existingScanDirs, scanTargetInstalled]);
+
+  const findScannedExisting = useCallback((item: ExistingSkillAssessment): ScannedProjectSkill | undefined => {
+    const key = existingSkillKey(item.directory, item.name).toLowerCase();
+    return installedByKey.get(key);
+  }, [installedByKey]);
+
+  const sortedExistingSkills = useMemo(() => {
+    const items = [...(detail?.existingSkills ?? [])];
+    items.sort((a, b) => {
+      const aPresent = Boolean(findScannedExisting(a));
+      const bPresent = Boolean(findScannedExisting(b));
+      if (aPresent !== bPresent) return aPresent ? -1 : 1;
+      return (VERDICT_ORDER[a.verdict] ?? 2) - (VERDICT_ORDER[b.verdict] ?? 2);
+    });
+    return items;
+  }, [detail?.existingSkills, findScannedExisting]);
 
   const sortedLocalSkills = useMemo(() => {
     const items = [...(detail?.localSkills ?? [])];
@@ -388,6 +472,26 @@ export default function RecommendationsPage() {
     });
   }, [detail?.id, detail?.projectPath, installedScanReadyFor, sortedLocalSkills, installedSkillNames, selectableSet]);
 
+  const visibleExistingSkills = useMemo(() => sortedExistingSkills.filter((item) => {
+    if (!showDismissed && item.dismissed) return false;
+    if (item.verdict === "keep") {
+      if (sectionTab === "existing") return showKeepExisting || Boolean(showDismissed && item.dismissed);
+      return Boolean(showDismissed && item.dismissed);
+    }
+    return true;
+  }), [sortedExistingSkills, showDismissed, sectionTab, showKeepExisting]);
+  const existingActionableCount = useMemo(
+    () => sortedExistingSkills.filter((item) => item.verdict !== "keep" && (showDismissed || !item.dismissed)).length,
+    [sortedExistingSkills, showDismissed],
+  );
+  const keepExistingCount = useMemo(
+    () => sortedExistingSkills.filter((item) => item.verdict === "keep" && !item.dismissed).length,
+    [sortedExistingSkills],
+  );
+  const cleanableExistingItems = useMemo(
+    () => sortedExistingSkills.filter((item) => !item.dismissed && item.verdict !== "keep" && Boolean(findScannedExisting(item))),
+    [sortedExistingSkills, findScannedExisting],
+  );
   const visibleLocalSkills = useMemo(
     () => sortedLocalSkills.filter((item) => showDismissed || !item.dismissed),
     [sortedLocalSkills, showDismissed],
@@ -401,6 +505,10 @@ export default function RecommendationsPage() {
     [detail?.customProposals, showDismissed],
   );
 
+  const dismissedExistingCount = useMemo(
+    () => (detail?.existingSkills ?? []).filter((item) => item.dismissed).length,
+    [detail?.existingSkills],
+  );
   const dismissedLocalCount = useMemo(
     () => (detail?.localSkills ?? []).filter((item) => item.dismissed).length,
     [detail?.localSkills],
@@ -413,7 +521,14 @@ export default function RecommendationsPage() {
     () => (detail?.customProposals ?? []).filter((item) => item.dismissed).length,
     [detail?.customProposals],
   );
-  const dismissedCount = dismissedLocalCount + dismissedDiscoveryCount + dismissedCustomCount;
+  const dismissedCount = dismissedExistingCount + dismissedLocalCount + dismissedDiscoveryCount + dismissedCustomCount;
+
+  const activeExistingStats = useMemo(() => {
+    const items = detail?.existingSkills ?? [];
+    const keep = items.filter((item) => item.verdict === "keep" && !item.dismissed).length;
+    const cleanup = items.filter((item) => !item.dismissed && (item.verdict === "remove" || item.verdict === "replace")).length;
+    return { total: items.length, keep, cleanup };
+  }, [detail?.existingSkills]);
 
   const activeLocalStats = useMemo(() => {
     const active = (detail?.localSkills ?? []).filter((item) => !item.dismissed && !item.missing);
@@ -427,13 +542,17 @@ export default function RecommendationsPage() {
     return exists ? "" : requestedProject;
   }, [requestedProject, summaries]);
 
-  const totalVisibleCount = visibleLocalSkills.length + visibleDiscoverySkills.length + visibleCustomProposals.length;
+  const totalVisibleCount = existingActionableCount
+    + visibleLocalSkills.length
+    + visibleDiscoverySkills.length
+    + visibleCustomProposals.length;
   const allUninstalledSelected = selectableUninstalledIds.length > 0
     && selectableUninstalledIds.every((id) => selectedSkillIds.has(id));
 
   function selectRecommendation(id: string) {
     setSelectedId(id);
     setShowDismissed(false);
+    setShowKeepExisting(false);
     const updated = new URLSearchParams(params);
     updated.set("id", id);
     updated.delete("project");
@@ -459,7 +578,7 @@ export default function RecommendationsPage() {
   }
 
   async function toggleDismiss(
-    kind: "local" | "discovery" | "custom",
+    kind: RecommendationKind,
     itemKey: string,
     dismissed: boolean,
     label?: string,
@@ -518,6 +637,129 @@ export default function RecommendationsPage() {
       setError(message(err));
     } finally {
       setBusyAction(false);
+    }
+  }
+
+  async function rescanCurrentProject(extraDirs: string[] = extraScanDirs) {
+    if (!detail?.projectPath) return;
+    const extra = [
+      ...(matchedWorkspace?.path ? [matchedWorkspace.path] : []),
+      ...extraDirs,
+      ...existingScanDirs,
+    ];
+    await scanTargetInstalled(detail.projectPath, extra);
+  }
+
+  async function trashScannedSkill(entry: ScannedProjectSkill) {
+    let expectedDigest = entry.contentDigest;
+    if (!expectedDigest) {
+      const status = await getWorkspaceSkill<{ workspaceDigest?: string }>({
+        directory: entry.directory,
+        path: entry.path,
+      });
+      expectedDigest = status.workspaceDigest || "";
+    }
+    await manageWorkspaceSkill({
+      action: "delete",
+      directory: entry.directory,
+      path: entry.path,
+      expectedDigest,
+    });
+  }
+
+  async function removeExistingItem(item: ExistingSkillAssessment) {
+    const entry = findScannedExisting(item);
+    if (!entry) {
+      await rescanCurrentProject();
+      return;
+    }
+    setBusyAction(true);
+    setError("");
+    setLastInstalledTarget(null);
+    setLastDismissed(null);
+    try {
+      await trashScannedSkill(entry);
+      await rescanCurrentProject();
+      setNotice(`已将「${item.name}」移入工作区回收站，可在工作区恢复。`);
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusyAction(false);
+    }
+  }
+
+  async function replaceExistingItem(item: ExistingSkillAssessment, replacement: Skill) {
+    const entry = findScannedExisting(item);
+    const versionId = replacement.defaultVersion?.id;
+    if (!entry || !versionId) return;
+
+    const confirmed = await confirm({
+      title: "移出并替换技能",
+      message: `将「${item.name}」移入工作区回收站，并安装「${replacement.name}」到 ${entry.relDir}？`,
+      confirmLabel: "移出并安装",
+    });
+    if (!confirmed) return;
+
+    setBusyAction(true);
+    setError("");
+    setLastDismissed(null);
+    try {
+      await trashScannedSkill(entry);
+      await manageWorkspaceSkill({
+        action: "install",
+        directory: entry.directory,
+        skillId: replacement.id,
+        versionId,
+      });
+      await rescanCurrentProject();
+      setLastInstalledTarget({ projectName: detail?.projectName || "", directory: entry.directory });
+      setNotice(`已将「${item.name}」替换为「${replacement.name}」。`);
+    } catch (err) {
+      await rescanCurrentProject();
+      setLastInstalledTarget(null);
+      setError(message(err));
+    } finally {
+      setBusyAction(false);
+    }
+  }
+
+  async function batchRemoveExisting() {
+    if (cleanableExistingItems.length === 0) return;
+    const confirmed = await confirm({
+      title: "批量移出待清理技能",
+      message: `确认将 ${cleanableExistingItems.length} 项待整理技能移入工作区回收站吗？误删可在工作区回收站恢复。`,
+      confirmLabel: `移出 ${cleanableExistingItems.length} 项`,
+      danger: true,
+    });
+    if (!confirmed) return;
+
+    setBusyAction(true);
+    setError("");
+    setLastInstalledTarget(null);
+    setLastDismissed(null);
+    let okCount = 0;
+    const failures: string[] = [];
+
+    for (const item of cleanableExistingItems) {
+      const entry = findScannedExisting(item);
+      if (!entry) continue;
+      try {
+        await trashScannedSkill(entry);
+        okCount++;
+      } catch (err) {
+        failures.push(`${item.name}：${message(err)}`);
+      }
+    }
+
+    await rescanCurrentProject();
+    setBusyAction(false);
+
+    if (failures.length === 0) {
+      setNotice(`已将 ${okCount} 项技能移入工作区回收站，可在工作区恢复。`);
+    } else if (okCount > 0) {
+      setError(`已移出 ${okCount} 项技能，${failures.length} 项失败：${failures[0]}`);
+    } else {
+      setError(`移出失败：${failures[0]}`);
     }
   }
 
@@ -628,8 +870,7 @@ export default function RecommendationsPage() {
     });
     const nextExtraDirs = extraScanDirs.includes(targetDir) ? extraScanDirs : [...extraScanDirs, targetDir];
     setExtraScanDirs(nextExtraDirs);
-    const extra = matchedWorkspace?.path ? [matchedWorkspace.path, ...nextExtraDirs] : nextExtraDirs;
-    await scanTargetInstalled(detail.projectPath, extra);
+    await rescanCurrentProject(nextExtraDirs);
 
     if (failures.length === 0) {
       setLastInstalledTarget({ projectName: detail.projectName, directory: targetDir });
@@ -680,10 +921,7 @@ export default function RecommendationsPage() {
   function refreshAll() {
     void loadList(false);
     if (selectedId) void loadDetail(selectedId, false);
-    if (detail?.projectPath) {
-      const extra = matchedWorkspace?.path ? [matchedWorkspace.path, ...extraScanDirs] : extraScanDirs;
-      void scanTargetInstalled(detail.projectPath, extra);
-    }
+    void rescanCurrentProject();
   }
 
   const currentSummary = summaries.find((item) => item.id === selectedId);
@@ -844,16 +1082,20 @@ export default function RecommendationsPage() {
     );
   }
 
+  const showExisting = sectionTab === "all" || sectionTab === "existing";
   const showLocal = sectionTab === "all" || sectionTab === "local";
   const showDiscovery = sectionTab === "all" || sectionTab === "discovery";
   const showCustom = sectionTab === "all" || sectionTab === "custom";
-  const tabVisibleCount = (showLocal ? visibleLocalSkills.length : 0)
+  const tabVisibleCount = (showExisting ? visibleExistingSkills.length : 0)
+    + (showLocal ? visibleLocalSkills.length : 0)
     + (showDiscovery ? visibleDiscoverySkills.length : 0)
     + (showCustom ? visibleCustomProposals.length : 0);
-  const tabDismissedCount = (showLocal ? dismissedLocalCount : 0)
+  const tabDismissedCount = (showExisting ? dismissedExistingCount : 0)
+    + (showLocal ? dismissedLocalCount : 0)
     + (showDiscovery ? dismissedDiscoveryCount : 0)
     + (showCustom ? dismissedCustomCount : 0);
   const selectedCount = selectableUninstalledIds.filter((id) => selectedSkillIds.has(id)).length;
+  const scanReadyForCurrent = detail ? installedScanReadyFor === normalizeProjectPath(detail.projectPath) : false;
 
   const selectAllBox = (
     <input
@@ -867,7 +1109,13 @@ export default function RecommendationsPage() {
     />
   );
 
-  function dismissControl(kind: "local" | "discovery" | "custom", key: string, dismissed?: boolean, label?: string) {
+  function dismissControl(
+    kind: RecommendationKind,
+    key: string,
+    dismissed?: boolean,
+    label?: string,
+    extraMenuActions?: ReactNode,
+  ) {
     if (dismissed) {
       return (
         <button type="button" className="text-button" disabled={busyAction} onClick={() => void toggleDismiss(kind, key, false, label)}>
@@ -877,7 +1125,10 @@ export default function RecommendationsPage() {
     }
     return (
       <Menu label="更多操作">
-        <button type="button" disabled={busyAction} onClick={() => void toggleDismiss(kind, key, true, label)}>忽略此推荐</button>
+        {extraMenuActions}
+        <button type="button" disabled={busyAction} onClick={() => void toggleDismiss(kind, key, true, label)}>
+          {kind === "existing" ? "忽略此建议" : "忽略此推荐"}
+        </button>
       </Menu>
     );
   }
@@ -1019,6 +1270,9 @@ export default function RecommendationsPage() {
                   <code>{detail.projectPath}</code>
                   {detail.sourceClient && <span>来自 {detail.sourceClient}</span>}
                   {detail.updateTime && <span>更新于 {formatTime(detail.updateTime)}</span>}
+                  {activeExistingStats.total > 0 && (
+                    <span>现有技能：适用 {activeExistingStats.keep} · 建议整理 {activeExistingStats.cleanup}</span>
+                  )}
                   {activeLocalStats.total > 0 && <span>本地技能已安装 {activeLocalStats.installed}/{activeLocalStats.total}</span>}
                 </p>
                 {detail.summary && <p className="recommendation-summary">{detail.summary}</p>}
@@ -1036,16 +1290,29 @@ export default function RecommendationsPage() {
                   onChange={setSectionTab}
                   items={[
                     { value: "all", label: `全部 (${totalVisibleCount})` },
+                    { value: "existing", label: `现有整理 (${existingActionableCount})` },
                     { value: "local", label: `本地技能 (${visibleLocalSkills.length})` },
                     { value: "discovery", label: `发现推荐 (${visibleDiscoverySkills.length})` },
                     { value: "custom", label: `专属定制 (${visibleCustomProposals.length})` },
                   ]}
                 />
-                {dismissedCount > 0 && (
-                  <button type="button" className="text-button recommendation-dismissed-toggle" onClick={() => setShowDismissed((v) => !v)}>
-                    {showDismissed ? "隐藏已忽略" : `显示已忽略 (${dismissedCount})`}
-                  </button>
-                )}
+                <div className="recommendation-filter-actions">
+                  {sectionTab === "existing" && keepExistingCount > 0 && (
+                    <button type="button" className="text-button" onClick={() => setShowKeepExisting((v) => !v)}>
+                      {showKeepExisting ? "隐藏适用保留" : `显示适用保留 (${keepExistingCount})`}
+                    </button>
+                  )}
+                  {sectionTab === "existing" && cleanableExistingItems.length > 0 && (
+                    <button type="button" className="secondary" disabled={busyAction} onClick={() => void batchRemoveExisting()}>
+                      批量移出 ({cleanableExistingItems.length})
+                    </button>
+                  )}
+                  {dismissedCount > 0 && (
+                    <button type="button" className="text-button" onClick={() => setShowDismissed((v) => !v)}>
+                      {showDismissed ? "隐藏已忽略" : `显示已忽略 (${dismissedCount})`}
+                    </button>
+                  )}
+                </div>
               </div>
 
               {tabVisibleCount === 0 ? (() => {
@@ -1054,6 +1321,14 @@ export default function RecommendationsPage() {
                 if (tabDismissedCount > 0) {
                   emptyTitle = "推荐项均已忽略";
                   emptyBody = "可恢复已忽略的推荐，或重新分析项目。";
+                } else if (sectionTab === "existing") {
+                  if (keepExistingCount > 0) {
+                    emptyTitle = "暂无待清理的现有技能";
+                    emptyBody = `当前有 ${keepExistingCount} 项已有技能评估为适用保留。`;
+                  } else {
+                    emptyTitle = "暂无现有技能评估记录";
+                    emptyBody = "重新分析项目后，AI 会一并盘点项目已安装的技能。";
+                  }
                 } else if (sectionTab === "custom") {
                   emptyTitle = "当前项目暂不需要专属定制技能";
                   emptyBody = "现有通用技能与项目配置已足够覆盖，或暂未发现需独立沉淀的专属流程。";
@@ -1068,6 +1343,11 @@ export default function RecommendationsPage() {
                   <div className="empty-state">
                     <strong>{emptyTitle}</strong>
                     <p>{emptyBody}</p>
+                    {sectionTab === "existing" && !showKeepExisting && keepExistingCount > 0 && (
+                      <button type="button" className="text-button" onClick={() => setShowKeepExisting(true)}>
+                        查看适用保留的 {keepExistingCount} 项
+                      </button>
+                    )}
                     {!showDismissed && tabDismissedCount > 0 && (
                       <button type="button" className="text-button" onClick={() => setShowDismissed(true)}>
                         查看已忽略的 {tabDismissedCount} 项
@@ -1084,12 +1364,99 @@ export default function RecommendationsPage() {
                   <thead>
                     <tr>
                       <th scope="col">{selectAllBox}</th>
-                      <th scope="col">技能 / 推荐理由</th>
+                      <th scope="col">技能 / 理由</th>
                       <th scope="col">类型</th>
                       <th scope="col">操作</th>
                     </tr>
                   </thead>
                   <tbody>
+                    {showExisting && visibleExistingSkills.map((item) => {
+                      const key = existingSkillKey(item.directory, item.name);
+                      const scanned = findScannedExisting(item);
+                      const alreadyRemoved = scanReadyForCurrent && !scanned;
+                      const replacementSkill = item.replacementSkillId
+                        ? librarySkillsById.get(item.replacementSkillId)
+                        : undefined;
+                      const replacementInstalled = Boolean(
+                        replacementSkill?.name && installedSkillNames.has(replacementSkill.name.trim().toLowerCase()),
+                      );
+                      const canReplaceInstall = Boolean(
+                        !item.dismissed
+                        && item.verdict === "replace"
+                        && scanned
+                        && replacementSkill?.defaultVersion?.id
+                        && !replacementInstalled,
+                      );
+                      const canRemove = Boolean(!item.dismissed && item.verdict !== "keep" && scanned);
+                      const verdictClass = item.verdict === "remove"
+                        ? " is-danger"
+                        : item.verdict === "replace"
+                          ? " is-accent"
+                          : " is-ok";
+                      const replacementLabel = replacementSkill?.name || item.replacementName;
+                      const summaryText = [
+                        item.reason,
+                        item.verdict === "replace" && replacementLabel ? `建议替换为 ${replacementLabel}` : "",
+                      ].filter(Boolean).join(" → ");
+                      return (
+                        <tr key={`existing:${key}`} className={`data-entry${item.dismissed ? " is-dismissed" : ""}`}>
+                          <td className="recommendation-existing-check">
+                            <span aria-hidden="true">—</span>
+                          </td>
+                          <td>
+                            <strong className="entry-title">{item.name}</strong>
+                            <code className="recommendation-existing-dir">{item.directory}</code>
+                            {alreadyRemoved && <span className="badge is-ok recommendation-state">已移出</span>}
+                            {summaryText && <span className="entry-summary" title={summaryText}>{summaryText}</span>}
+                          </td>
+                          <td>
+                            <span className={`badge${verdictClass}`}>{verdictLabel(item.verdict)}</span>
+                          </td>
+                          <td className="row-actions-cell">
+                            <div className="row-controls">
+                              {canReplaceInstall && replacementSkill ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="text-button"
+                                    disabled={busyAction}
+                                    onClick={() => void replaceExistingItem(item, replacementSkill)}
+                                  >
+                                    移出并替换
+                                  </button>
+                                  {dismissControl(
+                                    "existing",
+                                    key,
+                                    item.dismissed,
+                                    item.name,
+                                    <button type="button" className="danger-text" disabled={busyAction} onClick={() => void removeExistingItem(item)}>
+                                      仅移出项目
+                                    </button>,
+                                  )}
+                                </>
+                              ) : canRemove ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    className="text-button danger-text"
+                                    disabled={busyAction}
+                                    onClick={() => void removeExistingItem(item)}
+                                  >
+                                    移出项目
+                                  </button>
+                                  {dismissControl("existing", key, item.dismissed, item.name)}
+                                </>
+                              ) : (
+                                <>
+                                  <span />
+                                  {dismissControl("existing", key, item.dismissed, item.name)}
+                                </>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                     {showLocal && visibleLocalSkills.map((item) => {
                       const skillName = item.skill?.name || item.skillId;
                       const isInstalled = Boolean(item.skill?.name && installedSkillNames.has(item.skill.name.trim().toLowerCase()));

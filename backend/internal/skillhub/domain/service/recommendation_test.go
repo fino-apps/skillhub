@@ -133,11 +133,16 @@ func TestRecommendationServiceLifecycle(t *testing.T) {
 		CustomProposals: []CustomSkillProposal{
 			{SuggestedName: "demo-api", Purpose: "API rules", KeyRules: []string{"Rule 1"}, Reason: "Custom"},
 		},
+		ExistingSkills: []ExistingSkillAssessment{
+			{Name: "old-python", Directory: ".agents/skills/", Verdict: "REMOVE", Reason: "Unused in Go repo", ReplacementName: "ignored-name"},
+			{Name: "old-python", Directory: ".agents/skills", Verdict: "keep", Reason: "Duplicate"},
+			{Name: "generic-ui", Directory: ".claude/skills", Verdict: "replace", Reason: "Use fino-frontend", ReplacementSkillID: validSkillID, ReplacementName: "fino-frontend"},
+		},
 	})
 	if err != nil {
 		t.Fatalf("submit failed: %v", err)
 	}
-	if res.AcceptedLocalCount != 1 || len(res.InvalidSkillIDs) != 2 || res.AcceptedDiscoveryCount != 1 || res.AcceptedCustomCount != 1 {
+	if res.AcceptedLocalCount != 1 || len(res.InvalidSkillIDs) != 2 || res.AcceptedDiscoveryCount != 1 || res.AcceptedCustomCount != 1 || res.AcceptedExistingCount != 2 {
 		t.Fatalf("unexpected submit result: %#v", res)
 	}
 
@@ -150,6 +155,9 @@ func TestRecommendationServiceLifecycle(t *testing.T) {
 	}
 	if len(got.ProjectTags) != 2 {
 		t.Fatalf("expected deduped tags, got %#v", got.ProjectTags)
+	}
+	if len(got.ExistingSkills) != 2 || got.ExistingSkills[0].Verdict != "remove" || got.ExistingSkills[0].ReplacementName != "" || got.ExistingSkills[1].ReplacementSkillID != validSkillID {
+		t.Fatalf("unexpected existing skills: %#v", got.ExistingSkills)
 	}
 
 	// Overwrite same project path preserves recommendation ID.
@@ -197,6 +205,22 @@ func TestRecommendationServiceValidationAndLimit(t *testing.T) {
 
 	if _, err := svc.Submit(ctx, ProjectRecommendationInput{ProjectPath: "relative/path"}); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("expected ErrInvalid for relative path, got %v", err)
+	}
+	if _, err := svc.Submit(ctx, ProjectRecommendationInput{
+		ProjectPath: "/tmp/invalid-existing-dir",
+		ExistingSkills: []ExistingSkillAssessment{
+			{Name: "bad", Directory: "../outside", Verdict: "remove", Reason: "escape"},
+		},
+	}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("expected ErrInvalid for escaping directory, got %v", err)
+	}
+	if _, err := svc.Submit(ctx, ProjectRecommendationInput{
+		ProjectPath: "/tmp/invalid-existing-verdict",
+		ExistingSkills: []ExistingSkillAssessment{
+			{Name: "bad", Directory: ".agents/skills", Verdict: "unknown", Reason: "bad verdict"},
+		},
+	}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("expected ErrInvalid for unsupported verdict, got %v", err)
 	}
 
 	for i := 0; i < MaxProjectRecommendations+5; i++ {
@@ -246,6 +270,9 @@ func TestRecommendationServicePreservesDismissedOnResubmit(t *testing.T) {
 		CustomProposals: []CustomSkillProposal{
 			{SuggestedName: "custom-1", Purpose: "deploy", Reason: "internal"},
 		},
+		ExistingSkills: []ExistingSkillAssessment{
+			{Name: "legacy-skill", Directory: ".agents/skills", Verdict: "remove", Reason: "outdated"},
+		},
 	})
 	if err != nil {
 		t.Fatalf("initial submit failed: %v", err)
@@ -260,9 +287,12 @@ func TestRecommendationServicePreservesDismissedOnResubmit(t *testing.T) {
 	if err := svc.DismissItem(ctx, initial.RecommendationID, "custom", "custom-1", true); err != nil {
 		t.Fatalf("dismiss custom failed: %v", err)
 	}
+	if err := svc.DismissItem(ctx, initial.RecommendationID, "existing", ".agents/skills/legacy-skill", true); err != nil {
+		t.Fatalf("dismiss existing failed: %v", err)
+	}
 
 	// Re-submit: skillA is re-recommended, skillB is kept active, skillC is newly added,
-	// while ext-1 and custom-1 are omitted by the agent after reading existing state.
+	// while ext-1, custom-1, and legacy-skill are omitted by the agent after reading existing state.
 	res, err := svc.Submit(ctx, ProjectRecommendationInput{
 		ProjectPath: "/tmp/demo-smart-upsert",
 		Summary:     "second pass",
@@ -275,8 +305,8 @@ func TestRecommendationServicePreservesDismissedOnResubmit(t *testing.T) {
 	if err != nil {
 		t.Fatalf("second submit failed: %v", err)
 	}
-	if res.PreservedDismissedCount != 3 {
-		t.Fatalf("expected 3 preserved dismissed items, got %d", res.PreservedDismissedCount)
+	if res.PreservedDismissedCount != 4 {
+		t.Fatalf("expected 4 preserved dismissed items, got %d", res.PreservedDismissedCount)
 	}
 
 	got, err := svc.Get(ctx, res.RecommendationID, "")
@@ -291,5 +321,8 @@ func TestRecommendationServicePreservesDismissedOnResubmit(t *testing.T) {
 	}
 	if len(got.CustomProposals) != 1 || !got.CustomProposals[0].Dismissed || got.CustomProposals[0].SuggestedName != "custom-1" {
 		t.Fatalf("expected omitted dismissed custom proposal to be carried over, got %#v", got.CustomProposals)
+	}
+	if len(got.ExistingSkills) != 1 || !got.ExistingSkills[0].Dismissed || got.ExistingSkills[0].Name != "legacy-skill" {
+		t.Fatalf("expected omitted dismissed existing skill to be carried over, got %#v", got.ExistingSkills)
 	}
 }

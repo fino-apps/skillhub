@@ -21,6 +21,7 @@ type ProjectRecommendation struct {
 	LocalItemsJson      string                              `gorm:"type:text;not null;comment:本地技能推荐项 JSON 数组"`
 	DiscoveryItemsJson  string                              `gorm:"type:text;not null;comment:外部发现推荐项 JSON 数组"`
 	CustomProposalsJson string                              `gorm:"type:text;not null;comment:定制技能建议 JSON 数组"`
+	ExistingSkillsJson  string                              `gorm:"type:text;not null;default:'';comment:项目现有技能评估 JSON 数组"`
 	CreateTime          *core.Timestamp                     `gorm:"type:datetime;not null;comment:创建时间"`
 	UpdateTime          *core.Timestamp                     `gorm:"type:datetime;not null;comment:更新时间"`
 }

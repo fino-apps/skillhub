@@ -41,6 +41,7 @@ func TestProjectRecommendationStoreUpsertEvictAndDelete(t *testing.T) {
 		LocalItemsJson:      `[]`,
 		DiscoveryItemsJson:  `[]`,
 		CustomProposalsJson: `[]`,
+		ExistingSkillsJson:  `[{"name":"legacy","directory":".agents/skills","verdict":"remove","reason":"unused"}]`,
 		CreateTime:          core.FromTime(baseTime),
 		UpdateTime:          core.FromTime(baseTime),
 	})
@@ -63,6 +64,7 @@ func TestProjectRecommendationStoreUpsertEvictAndDelete(t *testing.T) {
 		LocalItemsJson:      `[]`,
 		DiscoveryItemsJson:  `[]`,
 		CustomProposalsJson: `[]`,
+		ExistingSkillsJson:  `[{"name":"fino","directory":".agents/skills","verdict":"keep","reason":"core"}]`,
 		CreateTime:          core.FromTime(baseTime.Add(time.Minute)),
 		UpdateTime:          core.FromTime(baseTime.Add(time.Minute)),
 	})
@@ -74,8 +76,26 @@ func TestProjectRecommendationStoreUpsertEvictAndDelete(t *testing.T) {
 	if err != nil {
 		t.Fatalf("overwrite upsert: %v", err)
 	}
-	if overwritten.ID() != saved.ID() || overwritten.Summary() != "v2" {
+	if overwritten.ID() != saved.ID() || overwritten.Summary() != "v2" || overwritten.ExistingSkillsJson() != updatedInput.ExistingSkillsJson() {
 		t.Fatalf("unexpected overwrite result: %+v", overwritten.Snapshot())
+	}
+
+	if err := overwritten.ApplyUpdate(model.UpdateProjectRecommendationInput{
+		ExistingSkillsJson: `[{"name":"fino","directory":".agents/skills","verdict":"keep","reason":"core","dismissed":true}]`,
+		UpdateTime:         core.FromTime(baseTime.Add(90 * time.Second)),
+		UpdateMask:         []string{"existingSkillsJson", "updateTime"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Update(ctx, overwritten); err != nil {
+		t.Fatalf("update: %v", err)
+	}
+	reloaded, err := store.GetByID(ctx, overwritten.ID())
+	if err != nil {
+		t.Fatalf("get after update: %v", err)
+	}
+	if reloaded.ExistingSkillsJson() != overwritten.ExistingSkillsJson() {
+		t.Fatalf("expected persisted existing_skills_json %q, got %q", overwritten.ExistingSkillsJson(), reloaded.ExistingSkillsJson())
 	}
 
 	// Insert 3 more projects with maxRecords=3 to verify oldest eviction.
@@ -115,5 +135,59 @@ func TestProjectRecommendationStoreUpsertEvictAndDelete(t *testing.T) {
 	}
 	if err := store.Delete(ctx, list[0].ID()); !errors.Is(err, domainrepo.ErrNotFound) {
 		t.Fatalf("expected ErrNotFound on second delete, got %v", err)
+	}
+}
+
+func TestProjectRecommendationAutoMigrateLegacyTable(t *testing.T) {
+	ctx := context.Background()
+	provider, err := db.NewWithConfig(&db.Config{
+		Driver: db.SqliteDriver,
+		DSN:    filepath.Join(t.TempDir(), "legacy_recommendations.db"),
+	})
+	if err != nil {
+		t.Fatalf("open sqlite: %v", err)
+	}
+	t.Cleanup(func() { _ = provider.Close() })
+
+	gdb := provider.NewSession(ctx)
+	if err := gdb.Exec(`
+		CREATE TABLE project_recommendation (
+			id char(36) PRIMARY KEY,
+			project_path text NOT NULL,
+			project_name text NOT NULL,
+			source_client text NOT NULL,
+			project_tags_json text NOT NULL,
+			summary text NOT NULL,
+			local_items_json text NOT NULL,
+			discovery_items_json text NOT NULL,
+			custom_proposals_json text NOT NULL,
+			create_time datetime NOT NULL,
+			update_time datetime NOT NULL
+		);
+		CREATE UNIQUE INDEX idx_project_recommendation_project_path ON project_recommendation(project_path);
+		INSERT INTO project_recommendation (
+			id, project_path, project_name, source_client, project_tags_json,
+			summary, local_items_json, discovery_items_json, custom_proposals_json,
+			create_time, update_time
+		) VALUES (
+			'018f7ca2-6813-7000-8000-000000000001', '/tmp/legacy-app', 'legacy-app', 'codex', '["Go"]',
+			'legacy summary', '[]', '[]', '[]',
+			'2026-12-01 10:00:00', '2026-12-01 10:00:00'
+		);
+	`).Error; err != nil {
+		t.Fatalf("seed legacy table: %v", err)
+	}
+
+	if err := dao.AutoMigrateProjectRecommendation(provider); err != nil {
+		t.Fatalf("auto migrate legacy table: %v", err)
+	}
+
+	store := NewProjectRecommendationStore(provider)
+	list, err := store.List(ctx)
+	if err != nil {
+		t.Fatalf("list after migrate: %v", err)
+	}
+	if len(list) != 1 || list[0].ProjectPath() != "/tmp/legacy-app" || list[0].ExistingSkillsJson() != "" {
+		t.Fatalf("unexpected migrated row: %+v", list)
 	}
 }

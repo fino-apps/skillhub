@@ -24,6 +24,7 @@ type CreateProjectRecommendationInput struct {
 	LocalItemsJson      string
 	DiscoveryItemsJson  string
 	CustomProposalsJson string
+	ExistingSkillsJson  string
 	CreateTime          *core.Timestamp
 	UpdateTime          *core.Timestamp
 }
@@ -37,6 +38,7 @@ type UpdateProjectRecommendationInput struct {
 	LocalItemsJson      string
 	DiscoveryItemsJson  string
 	CustomProposalsJson string
+	ExistingSkillsJson  string
 	CreateTime          *core.Timestamp
 	UpdateTime          *core.Timestamp
 	UpdateMask          []string
@@ -61,6 +63,7 @@ type ProjectRecommendationSnapshot struct {
 	LocalItemsJson      string
 	DiscoveryItemsJson  string
 	CustomProposalsJson string
+	ExistingSkillsJson  string
 	CreateTime          *core.Timestamp
 	UpdateTime          *core.Timestamp
 }
@@ -75,6 +78,7 @@ type ProjectRecommendation struct {
 	localItemsJson      string
 	discoveryItemsJson  string
 	customProposalsJson string
+	existingSkillsJson  string
 	createTime          *core.Timestamp
 	updateTime          *core.Timestamp
 }
@@ -103,6 +107,7 @@ func NewProjectRecommendation(input CreateProjectRecommendationInput) (*ProjectR
 		localItemsJson:      input.LocalItemsJson,
 		discoveryItemsJson:  input.DiscoveryItemsJson,
 		customProposalsJson: input.CustomProposalsJson,
+		existingSkillsJson:  input.ExistingSkillsJson,
 		createTime:          input.CreateTime,
 		updateTime:          input.UpdateTime,
 	}, nil
@@ -119,6 +124,7 @@ func RebuildProjectRecommendation(snapshot ProjectRecommendationSnapshot) *Proje
 		localItemsJson:      snapshot.LocalItemsJson,
 		discoveryItemsJson:  snapshot.DiscoveryItemsJson,
 		customProposalsJson: snapshot.CustomProposalsJson,
+		existingSkillsJson:  snapshot.ExistingSkillsJson,
 		createTime:          snapshot.CreateTime,
 		updateTime:          snapshot.UpdateTime,
 	}
@@ -152,6 +158,8 @@ func (e *ProjectRecommendation) ApplyUpdate(input UpdateProjectRecommendationInp
 			updated.discoveryItemsJson = input.DiscoveryItemsJson
 		case "customProposalsJson":
 			updated.customProposalsJson = input.CustomProposalsJson
+		case "existingSkillsJson":
+			updated.existingSkillsJson = input.ExistingSkillsJson
 		case "createTime":
 			updated.createTime = input.CreateTime
 		case "updateTime":
@@ -180,6 +188,7 @@ func (e *ProjectRecommendation) Snapshot() ProjectRecommendationSnapshot {
 		LocalItemsJson:      e.localItemsJson,
 		DiscoveryItemsJson:  e.discoveryItemsJson,
 		CustomProposalsJson: e.customProposalsJson,
+		ExistingSkillsJson:  e.existingSkillsJson,
 		CreateTime:          e.createTime,
 		UpdateTime:          e.updateTime,
 	}
@@ -255,6 +264,14 @@ func (e *ProjectRecommendation) CustomProposalsJson() string {
 		return zero
 	}
 	return e.customProposalsJson
+}
+
+func (e *ProjectRecommendation) ExistingSkillsJson() string {
+	if e == nil {
+		var zero string
+		return zero
+	}
+	return e.existingSkillsJson
 }
 
 func (e *ProjectRecommendation) CreateTime() *core.Timestamp {

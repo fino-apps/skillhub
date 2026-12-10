@@ -106,12 +106,22 @@ type customSkillProposalInput struct {
 	Reason        string   `json:"reason" jsonschema:"Why existing or general skills do not cover this"`
 }
 
+type existingSkillAssessmentInput struct {
+	Name               string `json:"name" jsonschema:"Installed skill directory name"`
+	Directory          string `json:"directory" jsonschema:"Skill directory relative to project root, such as .agents/skills or .claude/skills"`
+	Verdict            string `json:"verdict" jsonschema:"Assessment verdict: keep, remove, or replace"`
+	Reason             string `json:"reason" jsonschema:"Why this existing skill should be kept, removed, or replaced"`
+	ReplacementSkillID string `json:"replacementSkillId,omitempty" jsonschema:"Optional local SkillHub skill ID when verdict is replace"`
+	ReplacementName    string `json:"replacementName,omitempty" jsonschema:"Optional replacement skill name when verdict is replace"`
+}
+
 type submitRecommendationInput struct {
 	ProjectPath     string                              `json:"projectPath" jsonschema:"Absolute path to the target project directory"`
 	ProjectName     string                              `json:"projectName,omitempty" jsonschema:"Display name for the project"`
 	SourceClient    string                              `json:"sourceClient,omitempty" jsonschema:"Client name such as codex, claude, gemini or antigravity"`
 	ProjectTags     []string                            `json:"projectTags,omitempty" jsonschema:"Detected technology stack or domain tags"`
 	Summary         string                              `json:"summary,omitempty" jsonschema:"Short summary of the recommendation plan"`
+	ExistingSkills  []existingSkillAssessmentInput      `json:"existingSkills,omitempty" jsonschema:"Audit of skills already installed in the project with keep, remove, or replace verdicts"`
 	LocalSkills     []localSkillRecommendationInput     `json:"localSkills,omitempty" jsonschema:"Recommended skills from the local SkillHub library"`
 	DiscoverySkills []discoverySkillRecommendationInput `json:"discoverySkills,omitempty" jsonschema:"Recommended skills found via search_discovery_skills on skills.sh"`
 	CustomProposals []customSkillProposalInput          `json:"customProposals,omitempty" jsonschema:"Optional proposals for new project-specific custom skills. Leave empty if existing or general skills already cover the project or if the rules belong in AGENTS.md; do not duplicate skills already present in the project."`
@@ -190,6 +200,18 @@ func toProjectRecommendationInput(in submitRecommendationInput) service.ProjectR
 		})
 	}
 
+	existingSkills := make([]service.ExistingSkillAssessment, 0, len(in.ExistingSkills))
+	for _, item := range in.ExistingSkills {
+		existingSkills = append(existingSkills, service.ExistingSkillAssessment{
+			Name:               item.Name,
+			Directory:          item.Directory,
+			Verdict:            item.Verdict,
+			Reason:             item.Reason,
+			ReplacementSkillID: item.ReplacementSkillID,
+			ReplacementName:    item.ReplacementName,
+		})
+	}
+
 	return service.ProjectRecommendationInput{
 		ProjectPath:     in.ProjectPath,
 		ProjectName:     in.ProjectName,
@@ -199,6 +221,7 @@ func toProjectRecommendationInput(in submitRecommendationInput) service.ProjectR
 		LocalSkills:     localSkills,
 		DiscoverySkills: discoverySkills,
 		CustomProposals: customProposals,
+		ExistingSkills:  existingSkills,
 	}
 }
 
@@ -464,7 +487,7 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 
 		mcp.AddTool(server, &mcp.Tool{
 			Name:        "submit_project_recommendations",
-			Description: "Submit a draft skill recommendation plan for a project so the user can review and install skills in SkillHub. Does not modify project files or library metadata. Re-submitting for the same projectPath updates the existing draft while preserving dismissed items; invalid skillIds are ignored and returned in invalidSkillIds.",
+			Description: "Submit an existing-skill audit and draft skill recommendation plan for a project so the user can organize installed skills and install new ones in SkillHub. Does not modify project files or library metadata. Re-submitting for the same projectPath updates the existing draft while preserving dismissed items; invalid skillIds are ignored and returned in invalidSkillIds.",
 		}, func(ctx context.Context, _ *mcp.CallToolRequest, in submitRecommendationInput) (*mcp.CallToolResult, any, error) {
 			res, err := recommendations.Submit(ctx, toProjectRecommendationInput(in))
 			if err != nil {
@@ -476,6 +499,7 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 
 			return result(map[string]any{
 				"recommendationId":        res.RecommendationID,
+				"acceptedExistingCount":   res.AcceptedExistingCount,
 				"acceptedLocalCount":      res.AcceptedLocalCount,
 				"invalidSkillIds":         res.InvalidSkillIDs,
 				"acceptedDiscoveryCount":  res.AcceptedDiscoveryCount,
@@ -486,8 +510,8 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 
 		server.AddPrompt(&mcp.Prompt{
 			Name:        "recommend_project_skills",
-			Title:       "为当前项目推荐 SkillHub 技能",
-			Description: "分析项目技术栈与工程规范，从本地技能库和 skills.sh 筛选合适技能并提交推荐方案到 SkillHub。",
+			Title:       "整理并推荐当前项目的 SkillHub 技能",
+			Description: "分析项目技术栈与工程规范，盘点已有技能的适用性，并从本地技能库和 skills.sh 筛选合适技能提交方案到 SkillHub。",
 			Arguments: []*mcp.PromptArgument{
 				{
 					Name:        "project_path",

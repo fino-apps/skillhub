@@ -81,6 +81,7 @@ message ProjectRecommendation {
   string local_items_json = 7 [(fino.db) = {len: 65535 comment: "本地技能推荐项 JSON 数组"}];
   string discovery_items_json = 8 [(fino.db) = {len: 65535 comment: "外部发现推荐项 JSON 数组"}];
   string custom_proposals_json = 9 [(fino.db) = {len: 65535 comment: "定制技能建议 JSON 数组"}];
+  string existing_skills_json = 10 [(fino.db) = {len: 65535 default: "''" comment: "项目现有技能评估 JSON 数组"}];
   fino.core.Timestamp create_time = 98 [(fino.db) = {comment: "创建时间"}];
   fino.core.Timestamp update_time = 99 [(fino.db) = {comment: "更新时间"}];
 }
