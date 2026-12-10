@@ -245,9 +245,12 @@ func TestBuildRecommendationPromptCustomGuidance(t *testing.T) {
 	prompt := BuildRecommendationPrompt("/tmp/demo")
 	for _, want := range []string{
 		"/tmp/demo",
+		"skillName",
 		"existingSkills",
+		"软链接",
+		"keywords",
 		"pageSize: 100",
-		"跳过项目现有技能目录中已安装的技能",
+		"跳过已安装技能",
 		"customProposals 留空",
 		"AGENTS.md",
 		"不要重复推荐项目已有的技能",

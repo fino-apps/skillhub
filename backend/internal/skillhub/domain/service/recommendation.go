@@ -36,6 +36,7 @@ const (
 
 type LocalSkillRecommendation struct {
 	SkillID   string `json:"skillId"`
+	SkillName string `json:"skillName,omitempty"`
 	Priority  string `json:"priority"`
 	Reason    string `json:"reason"`
 	Dismissed bool   `json:"dismissed,omitempty"`
@@ -314,7 +315,9 @@ func (s *RecommendationService) Get(ctx context.Context, id, projectPath string)
 		return ProjectRecommendationRecord{}, err
 	}
 
-	return decodeRecommendation(entity), nil
+	record := decodeRecommendation(entity)
+	s.hydrateLocalSkillNames(ctx, &record)
+	return record, nil
 }
 
 func (s *RecommendationService) DismissItem(ctx context.Context, id, kind, itemKey string, dismissed bool) error {
@@ -464,7 +467,8 @@ func (s *RecommendationService) validateLocalSkills(ctx context.Context, items [
 			invalidIDs = append(invalidIDs, skillID)
 			continue
 		}
-		if _, err := s.skills.Skill(ctx, skillID); err != nil {
+		snapshot, err := s.skills.Skill(ctx, skillID)
+		if err != nil {
 			if errors.Is(err, repo.ErrNotFound) {
 				invalidIDs = append(invalidIDs, skillID)
 				continue
@@ -473,9 +477,10 @@ func (s *RecommendationService) validateLocalSkills(ctx context.Context, items [
 		}
 
 		accepted = append(accepted, LocalSkillRecommendation{
-			SkillID:  skillID,
-			Priority: priority,
-			Reason:   reason,
+			SkillID:   skillID,
+			SkillName: strings.TrimSpace(snapshot.Name),
+			Priority:  priority,
+			Reason:    reason,
 		})
 	}
 	return accepted, invalidIDs, nil
@@ -885,4 +890,19 @@ func mergeDismissedItems[T any](
 	}
 
 	return merged, preserved
+}
+
+func (s *RecommendationService) hydrateLocalSkillNames(ctx context.Context, record *ProjectRecommendationRecord) {
+	if s.skills == nil || record == nil {
+		return
+	}
+
+	for i := range record.LocalSkills {
+		if record.LocalSkills[i].SkillName != "" {
+			continue
+		}
+		if snapshot, err := s.skills.Skill(ctx, record.LocalSkills[i].SkillID); err == nil {
+			record.LocalSkills[i].SkillName = strings.TrimSpace(snapshot.Name)
+		}
+	}
 }

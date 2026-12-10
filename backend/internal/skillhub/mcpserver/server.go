@@ -51,7 +51,7 @@ type organizeInput struct {
 }
 
 type searchInput struct {
-	Keyword    string   `json:"keyword,omitempty" jsonschema:"Search name, description, purpose or tags"`
+	Keywords   []string `json:"keywords,omitempty" jsonschema:"Search keywords (OR-matched against name, description, purpose or tags)"`
 	Categories []string `json:"categories,omitempty" jsonschema:"Filter by category"`
 	Tags       []string `json:"tags,omitempty" jsonschema:"Filter by tags"`
 	PageSize   int32    `json:"pageSize,omitempty" jsonschema:"Number of results, between 1 and 100 (use 100 when browsing)"`
@@ -260,6 +260,102 @@ func validPage(size int32, token string) bool {
 	return size >= 0 && size <= 100 && len(token) <= 512
 }
 
+func normalizeKeywords(raw []string) ([]string, bool) {
+	if len(raw) > 10 {
+		return nil, false
+	}
+
+	seen := make(map[string]struct{}, len(raw))
+	keywords := make([]string, 0, len(raw))
+	for _, item := range raw {
+		kw := strings.TrimSpace(item)
+		if kw == "" {
+			continue
+		}
+		if len(kw) > 240 {
+			return nil, false
+		}
+		key := strings.ToLower(kw)
+		if _, dup := seen[key]; dup {
+			continue
+		}
+		seen[key] = struct{}{}
+		keywords = append(keywords, kw)
+	}
+	return keywords, true
+}
+
+func handleSearchSkills(ctx context.Context, library Library, in searchInput) (*mcp.CallToolResult, any, error) {
+	keywords, ok := normalizeKeywords(in.Keywords)
+	if !ok || !validPage(in.PageSize, in.PageToken) || len(in.Categories) > 100 || len(in.Tags) > 100 {
+		return result(nil, errors.New("invalid input"))
+	}
+
+	if len(keywords) <= 1 {
+		keyword := ""
+		if len(keywords) == 1 {
+			keyword = keywords[0]
+		}
+		response, err := library.ListSkills(ctx, &pb.ListSkillsRequest{
+			Keyword:    keyword,
+			Categories: in.Categories,
+			Tags:       in.Tags,
+			PageSize:   in.PageSize,
+			PageToken:  in.PageToken,
+		})
+		if err != nil {
+			return result(nil, err)
+		}
+
+		skills := make([]skillSummary, 0, len(response.GetSkills()))
+		for _, skill := range response.GetSkills() {
+			if skill != nil {
+				skills = append(skills, viewSkillSummary(skill))
+			}
+		}
+		return result(map[string]any{
+			"skills":        skills,
+			"totalCount":    response.GetTotalCount(),
+			"nextPageToken": response.GetNextPageToken(),
+		}, nil)
+	}
+
+	pageSize := in.PageSize
+	if pageSize == 0 {
+		pageSize = 50
+	}
+
+	seen := make(map[string]struct{})
+	skills := make([]skillSummary, 0)
+	for _, keyword := range keywords {
+		response, err := library.ListSkills(ctx, &pb.ListSkillsRequest{
+			Keyword:    keyword,
+			Categories: in.Categories,
+			Tags:       in.Tags,
+			PageSize:   pageSize,
+		})
+		if err != nil {
+			return result(nil, err)
+		}
+		for _, skill := range response.GetSkills() {
+			if skill == nil {
+				continue
+			}
+			if _, dup := seen[skill.GetId()]; dup {
+				continue
+			}
+			seen[skill.GetId()] = struct{}{}
+			skills = append(skills, viewSkillSummary(skill))
+		}
+	}
+
+	return result(map[string]any{
+		"skills":        skills,
+		"totalCount":    len(skills),
+		"nextPageToken": "",
+	}, nil)
+}
+
 func validID(id string) bool {
 	_, err := uuid.Parse(id)
 	return err == nil && len(id) == 36
@@ -280,34 +376,8 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 		}
 	}
 
-	mcp.AddTool(server, tool("search_skills", "Search the SkillHub library and return compact skill summaries (use get_skill for full description and version details). Leave keyword, categories and tags empty to browse all skills with pagination."), func(ctx context.Context, _ *mcp.CallToolRequest, in searchInput) (*mcp.CallToolResult, any, error) {
-		if len(in.Keyword) > 240 || !validPage(in.PageSize, in.PageToken) || len(in.Categories) > 100 || len(in.Tags) > 100 {
-			return result(nil, errors.New("invalid input"))
-		}
-
-		response, err := library.ListSkills(ctx, &pb.ListSkillsRequest{
-			Keyword:    in.Keyword,
-			Categories: in.Categories,
-			Tags:       in.Tags,
-			PageSize:   in.PageSize,
-			PageToken:  in.PageToken,
-		})
-		if err != nil {
-			return result(nil, err)
-		}
-
-		skills := make([]skillSummary, 0, len(response.GetSkills()))
-		for _, skill := range response.GetSkills() {
-			if skill != nil {
-				skills = append(skills, viewSkillSummary(skill))
-			}
-		}
-
-		return result(map[string]any{
-			"skills":        skills,
-			"totalCount":    response.GetTotalCount(),
-			"nextPageToken": response.GetNextPageToken(),
-		}, nil)
+	mcp.AddTool(server, tool("search_skills", "Search the SkillHub library and return compact skill summaries (use get_skill for full description and version details). Pass keywords to OR-match multiple terms, or leave keywords, categories and tags empty to browse with pagination."), func(ctx context.Context, _ *mcp.CallToolRequest, in searchInput) (*mcp.CallToolResult, any, error) {
+		return handleSearchSkills(ctx, library, in)
 	})
 
 	mcp.AddTool(server, tool("get_skill", "Read a skill's metadata and default version."), func(ctx context.Context, _ *mcp.CallToolRequest, in skillInput) (*mcp.CallToolResult, any, error) {

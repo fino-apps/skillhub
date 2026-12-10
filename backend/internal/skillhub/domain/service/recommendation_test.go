@@ -103,7 +103,10 @@ func (f fakeSkillChecker) Skill(_ context.Context, id string) (model.SkillSnapsh
 	if !f.existing[id] {
 		return model.SkillSnapshot{}, repo.ErrNotFound
 	}
-	return model.SkillSnapshot{}, nil
+	return model.SkillSnapshot{
+		ID:   model.SkillID(id),
+		Name: "skill-" + id[len(id)-4:],
+	}, nil
 }
 
 func TestRecommendationServiceLifecycle(t *testing.T) {
@@ -155,6 +158,9 @@ func TestRecommendationServiceLifecycle(t *testing.T) {
 	}
 	if len(got.ProjectTags) != 2 {
 		t.Fatalf("expected deduped tags, got %#v", got.ProjectTags)
+	}
+	if len(got.LocalSkills) != 1 || got.LocalSkills[0].SkillName != "skill-0010" {
+		t.Fatalf("expected hydrated skillName, got %#v", got.LocalSkills)
 	}
 	if len(got.ExistingSkills) != 2 || got.ExistingSkills[0].Verdict != "remove" || got.ExistingSkills[0].ReplacementName != "" || got.ExistingSkills[1].ReplacementSkillID != validSkillID {
 		t.Fatalf("unexpected existing skills: %#v", got.ExistingSkills)

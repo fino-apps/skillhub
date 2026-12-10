@@ -110,7 +110,7 @@ func TestMCPTools(t *testing.T) {
 	if !strings.Contains(detailText, `"revision":"revision-value"`) || !strings.Contains(detailText, `"defaultVersionId":"`+versionID+`"`) {
 		t.Fatalf("skill detail missing fields: %s", detailText)
 	}
-	search, err := client.CallTool(ctx, &mcp.CallToolParams{Name: "search_skills", Arguments: map[string]any{"keyword": "example", "pageSize": 10, "tags": []string{"go"}}})
+	search, err := client.CallTool(ctx, &mcp.CallToolParams{Name: "search_skills", Arguments: map[string]any{"keywords": []string{"example"}, "pageSize": 10, "tags": []string{"go"}}})
 	if err != nil || search.IsError {
 		t.Fatalf("search: %#v %v", search, err)
 	}
@@ -140,6 +140,14 @@ func TestMCPTools(t *testing.T) {
 	invalid, err := client.CallTool(ctx, &mcp.CallToolParams{Name: "search_skills", Arguments: map[string]any{"pageSize": 101}})
 	if err != nil || !invalid.IsError {
 		t.Fatalf("invalid input: %#v %v", invalid, err)
+	}
+	multi, err := client.CallTool(ctx, &mcp.CallToolParams{Name: "search_skills", Arguments: map[string]any{"keywords": []string{"example", "go", "example"}, "pageSize": 5}})
+	if err != nil || multi.IsError {
+		t.Fatalf("multi-keyword search: %#v %v", multi, err)
+	}
+	multiText := multi.Content[0].(*mcp.TextContent).Text
+	if !strings.Contains(multiText, skillID) || !strings.Contains(multiText, `"totalCount":2`) {
+		t.Fatalf("unexpected multi-keyword search result: %s", multiText)
 	}
 }
 
