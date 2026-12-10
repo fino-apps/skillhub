@@ -149,6 +149,10 @@ func TestMCPTools(t *testing.T) {
 	if !strings.Contains(multiText, skillID) || !strings.Contains(multiText, `"totalCount":2`) {
 		t.Fatalf("unexpected multi-keyword search result: %s", multiText)
 	}
+	multiPaged, err := client.CallTool(ctx, &mcp.CallToolParams{Name: "search_skills", Arguments: map[string]any{"keywords": []string{"example", "go"}, "pageToken": "next"}})
+	if err != nil || !multiPaged.IsError {
+		t.Fatalf("expected error for multi-keyword pageToken: %#v %v", multiPaged, err)
+	}
 }
 
 type testWriter struct {

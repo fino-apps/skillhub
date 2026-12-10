@@ -55,7 +55,7 @@ type searchInput struct {
 	Categories []string `json:"categories,omitempty" jsonschema:"Filter by category"`
 	Tags       []string `json:"tags,omitempty" jsonschema:"Filter by tags"`
 	PageSize   int32    `json:"pageSize,omitempty" jsonschema:"Number of results, between 1 and 100 (use 100 when browsing)"`
-	PageToken  string   `json:"pageToken,omitempty" jsonschema:"Token returned by a previous search"`
+	PageToken  string   `json:"pageToken,omitempty" jsonschema:"Token returned by a previous search (only supported with 0 or 1 keyword)"`
 }
 
 type skillInput struct {
@@ -287,7 +287,7 @@ func normalizeKeywords(raw []string) ([]string, bool) {
 
 func handleSearchSkills(ctx context.Context, library Library, in searchInput) (*mcp.CallToolResult, any, error) {
 	keywords, ok := normalizeKeywords(in.Keywords)
-	if !ok || !validPage(in.PageSize, in.PageToken) || len(in.Categories) > 100 || len(in.Tags) > 100 {
+	if !ok || !validPage(in.PageSize, in.PageToken) || (len(keywords) > 1 && in.PageToken != "") || len(in.Categories) > 100 || len(in.Tags) > 100 {
 		return result(nil, errors.New("invalid input"))
 	}
 
