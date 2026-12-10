@@ -1,5 +1,5 @@
 import { FileArchive, FolderPlus } from "lucide-react";
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { commitUpload } from "@/generated/api-client";
 import { fetchAllSkills, fetchAllVersions, isWebURL, message, sourceLabel, sourceNames, stageZip, tagsFrom, type Candidate, type ImportResult, type Skill } from "./library-api";
 import { Loading } from "./loading";
@@ -26,49 +26,81 @@ export function CandidatePicker({
   detail?: (item: Candidate) => ReactNode;
 }) {
   const group = useId();
+  const selectAllRef = useRef<HTMLInputElement>(null);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const available = items.filter((item) => !item.problem);
   const limitCount = Math.min(available.length, importLimit);
   const allSelected = available.length > 0 && selected.length === limitCount;
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = selected.length > 0 && !allSelected;
+    }
+  }, [selected.length, allSelected]);
 
   return (
     <fieldset className="candidate-picker">
       <legend className="sr-only">选择要收录的技能</legend>
       {!single && (
-        <div className="action-row candidate-selection">
-          <span role="status">
-            已选 <span className="candidate-selection-count">{selected.length}</span> / {available.length} 项
-            {available.length > importLimit && "（每次最多 100 项）"}
-          </span>
-          <button
-            type="button"
-            className="text-button"
+        <label className="checkbox-row candidate-selection">
+          <input
+            ref={selectAllRef}
+            type="checkbox"
+            checked={allSelected}
             disabled={disabled || !available.length}
-            onClick={() => onChange(allSelected ? [] : available.slice(0, importLimit).map(({ path }) => path ?? ""))}
-          >
-            {allSelected ? "全不选" : available.length > importLimit ? "选择前 100 项" : "全选"}
-          </button>
-        </div>
+            aria-label={available.length > importLimit ? `选择前 ${importLimit} 项` : "全选"}
+            onChange={() => onChange(allSelected ? [] : available.slice(0, importLimit).map(({ path }) => path ?? ""))}
+          />
+          <span role="status">
+            全选（已选 <span className="candidate-selection-count">{selected.length}</span> / {available.length} 项
+            {available.length > importLimit && "，每次最多 100 项"}）
+          </span>
+        </label>
       )}
       <ul className="candidate-list">
         {items.map((item) => {
           const path = item.path ?? "";
           const checked = selected.includes(path);
+          const description = item.problem || item.description || "";
+          const isExpanded = !!expanded[path];
+          const canExpand = !item.problem && (description.length > 48 || description.includes("\n"));
           return (
             <li key={path}>
-              <label className="checkbox-row">
-                <input
-                  type={single ? "radio" : "checkbox"}
-                  name={group}
-                  checked={checked}
-                  disabled={disabled || !!item.problem || (!checked && selected.length >= importLimit)}
-                  onChange={() => onChange(single ? [path] : checked ? selected.filter((value) => value !== path) : [...selected, path])}
-                />
-                <span>
-                  <strong>{item.name}</strong>
-                  <span className="candidate-description">{item.problem || item.description}</span>
-                  {(showPath || item.problem) && <small>{path || "仓库根目录"}</small>}
-                </span>
-              </label>
+              <div className="candidate-item-row">
+                <label className="checkbox-row">
+                  <input
+                    type={single ? "radio" : "checkbox"}
+                    name={group}
+                    checked={checked}
+                    disabled={disabled || !!item.problem || (!checked && selected.length >= importLimit)}
+                    onChange={() => onChange(single ? [path] : checked ? selected.filter((value) => value !== path) : [...selected, path])}
+                  />
+                  <span className="candidate-item-content">
+                    <span className="candidate-item-header">
+                      <strong>{item.name}</strong>
+                      {(showPath || item.problem) && <small>{path || "仓库根目录"}</small>}
+                    </span>
+                    {description && (
+                      <span
+                        className={`candidate-description${!item.problem && !isExpanded ? " is-clamped" : ""}`}
+                        title={!item.problem && !isExpanded ? description : undefined}
+                      >
+                        {description}
+                      </span>
+                    )}
+                  </span>
+                </label>
+                {canExpand && (
+                  <button
+                    type="button"
+                    className="text-button candidate-description-toggle"
+                    aria-expanded={isExpanded}
+                    onClick={() => setExpanded((current) => ({ ...current, [path]: !current[path] }))}
+                  >
+                    {isExpanded ? "收起" : "展开"}
+                  </button>
+                )}
+              </div>
               {checked && detail?.(item)}
             </li>
           );

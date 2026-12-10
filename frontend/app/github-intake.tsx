@@ -184,11 +184,9 @@ export default function GitHubIntake({
           </div>
           {(preview.result.skills?.length ?? 0) > 0 ? (
             <form className="form-stack" onSubmit={save}>
-              {preview.skillId && preview.matchCount !== 1 && (
+              {preview.skillId && (preview.matchCount ?? 0) > 1 && (
                 <p className="hint" role="status">
-                  {preview.matchCount
-                    ? `找到多个与 ${preview.skillId} 匹配的技能，请确认要收录的技能。`
-                    : `未精确匹配到 ${preview.skillId}，已列出仓库中的全部技能，请选择要收录的技能。`}
+                  找到多个与 {preview.skillId} 匹配的技能，请确认要收录的技能。
                 </p>
               )}
               <CandidatePicker
