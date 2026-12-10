@@ -469,6 +469,7 @@ GET /skillhub/v1/mcp-connection
 | `error` | `string` |  | 否 |  |  |
 | `supported` | `boolean` |  | 否 |  |  |
 | `configStatus` | `string` |  | 否 |  |  |
+| `connectedClients` | `Array<skillhub.v1.McpConnectedClientView>` |  | 否 |  |  |
 
 
 ## Set Skillhub Mcp
@@ -502,6 +503,7 @@ PUT /skillhub/v1/mcp-connection
 | `error` | `string` |  | 否 |  |  |
 | `supported` | `boolean` |  | 否 |  |  |
 | `configStatus` | `string` |  | 否 |  |  |
+| `connectedClients` | `Array<skillhub.v1.McpConnectedClientView>` |  | 否 |  |  |
 
 
 ## Test Skillhub Mcp
@@ -2347,6 +2349,15 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `client` | `string` |  | 否 |  |  |
 | `status` | `string` |  | 否 |  |  |
 | `operationId` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.McpConnectedClientView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `name` | `string` |  | 否 |  |  |
+| `version` | `string` |  | 否 |  |  |
+| `activeCount` | `integer` | `Int32` | 否 |  |  |
+| `lastSeenAt` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.McpToolView`
 

@@ -7985,25 +7985,97 @@ func (x *GetSkillhubMcpRequest) GetConfigDirectory() string {
 	return ""
 }
 
+type McpConnectedClientView struct {
+	state         protoimpl.MessageState
+	sizeCache     protoimpl.SizeCache
+	unknownFields protoimpl.UnknownFields
+
+	Name        string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Version     string `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
+	ActiveCount int32  `protobuf:"varint,3,opt,name=active_count,json=activeCount,proto3" json:"activeCount,omitempty"`
+	LastSeenAt  string `protobuf:"bytes,4,opt,name=last_seen_at,json=lastSeenAt,proto3" json:"lastSeenAt,omitempty"`
+}
+
+func (x *McpConnectedClientView) Reset() {
+	*x = McpConnectedClientView{}
+	if protoimpl.UnsafeEnabled {
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[123]
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		ms.StoreMessageInfo(mi)
+	}
+}
+
+func (x *McpConnectedClientView) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*McpConnectedClientView) ProtoMessage() {}
+
+func (x *McpConnectedClientView) ProtoReflect() protoreflect.Message {
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[123]
+	if protoimpl.UnsafeEnabled && x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use McpConnectedClientView.ProtoReflect.Descriptor instead.
+func (*McpConnectedClientView) Descriptor() ([]byte, []int) {
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{123}
+}
+
+func (x *McpConnectedClientView) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *McpConnectedClientView) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *McpConnectedClientView) GetActiveCount() int32 {
+	if x != nil {
+		return x.ActiveCount
+	}
+	return 0
+}
+
+func (x *McpConnectedClientView) GetLastSeenAt() string {
+	if x != nil {
+		return x.LastSeenAt
+	}
+	return ""
+}
+
 type GetSkillhubMcpResponse struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Enabled       bool   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	Port          int32  `protobuf:"varint,2,opt,name=port,proto3" json:"port,omitempty"`
-	SyncAvailable bool   `protobuf:"varint,3,opt,name=sync_available,json=syncAvailable,proto3" json:"syncAvailable,omitempty"`
-	Running       bool   `protobuf:"varint,4,opt,name=running,proto3" json:"running,omitempty"`
-	Token         string `protobuf:"bytes,5,opt,name=token,proto3" json:"token,omitempty"`
-	Error         string `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
-	Supported     bool   `protobuf:"varint,7,opt,name=supported,proto3" json:"supported,omitempty"`
-	ConfigStatus  string `protobuf:"bytes,8,opt,name=config_status,json=configStatus,proto3" json:"configStatus,omitempty"`
+	Enabled          bool                      `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Port             int32                     `protobuf:"varint,2,opt,name=port,proto3" json:"port,omitempty"`
+	SyncAvailable    bool                      `protobuf:"varint,3,opt,name=sync_available,json=syncAvailable,proto3" json:"syncAvailable,omitempty"`
+	Running          bool                      `protobuf:"varint,4,opt,name=running,proto3" json:"running,omitempty"`
+	Token            string                    `protobuf:"bytes,5,opt,name=token,proto3" json:"token,omitempty"`
+	Error            string                    `protobuf:"bytes,6,opt,name=error,proto3" json:"error,omitempty"`
+	Supported        bool                      `protobuf:"varint,7,opt,name=supported,proto3" json:"supported,omitempty"`
+	ConfigStatus     string                    `protobuf:"bytes,8,opt,name=config_status,json=configStatus,proto3" json:"configStatus,omitempty"`
+	ConnectedClients []*McpConnectedClientView `protobuf:"bytes,9,rep,name=connected_clients,json=connectedClients,proto3" json:"connectedClients,omitempty"`
 }
 
 func (x *GetSkillhubMcpResponse) Reset() {
 	*x = GetSkillhubMcpResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[123]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[124]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8016,7 +8088,7 @@ func (x *GetSkillhubMcpResponse) String() string {
 func (*GetSkillhubMcpResponse) ProtoMessage() {}
 
 func (x *GetSkillhubMcpResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[123]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[124]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8029,7 +8101,7 @@ func (x *GetSkillhubMcpResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSkillhubMcpResponse.ProtoReflect.Descriptor instead.
 func (*GetSkillhubMcpResponse) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{123}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{124}
 }
 
 func (x *GetSkillhubMcpResponse) GetEnabled() bool {
@@ -8088,6 +8160,13 @@ func (x *GetSkillhubMcpResponse) GetConfigStatus() string {
 	return ""
 }
 
+func (x *GetSkillhubMcpResponse) GetConnectedClients() []*McpConnectedClientView {
+	if x != nil {
+		return x.ConnectedClients
+	}
+	return nil
+}
+
 type SetSkillhubMcpRequest struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
@@ -8100,7 +8179,7 @@ type SetSkillhubMcpRequest struct {
 func (x *SetSkillhubMcpRequest) Reset() {
 	*x = SetSkillhubMcpRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[124]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[125]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8113,7 +8192,7 @@ func (x *SetSkillhubMcpRequest) String() string {
 func (*SetSkillhubMcpRequest) ProtoMessage() {}
 
 func (x *SetSkillhubMcpRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[124]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[125]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8126,7 +8205,7 @@ func (x *SetSkillhubMcpRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetSkillhubMcpRequest.ProtoReflect.Descriptor instead.
 func (*SetSkillhubMcpRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{124}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{125}
 }
 
 func (x *SetSkillhubMcpRequest) GetEnabled() bool {
@@ -8152,7 +8231,7 @@ type TestSkillhubMcpRequest struct {
 func (x *TestSkillhubMcpRequest) Reset() {
 	*x = TestSkillhubMcpRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[125]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[126]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8165,7 +8244,7 @@ func (x *TestSkillhubMcpRequest) String() string {
 func (*TestSkillhubMcpRequest) ProtoMessage() {}
 
 func (x *TestSkillhubMcpRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[125]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[126]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8178,7 +8257,7 @@ func (x *TestSkillhubMcpRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestSkillhubMcpRequest.ProtoReflect.Descriptor instead.
 func (*TestSkillhubMcpRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{125}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{126}
 }
 
 type PreviewMcpSyncRequest struct {
@@ -8195,7 +8274,7 @@ type PreviewMcpSyncRequest struct {
 func (x *PreviewMcpSyncRequest) Reset() {
 	*x = PreviewMcpSyncRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[126]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[127]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8208,7 +8287,7 @@ func (x *PreviewMcpSyncRequest) String() string {
 func (*PreviewMcpSyncRequest) ProtoMessage() {}
 
 func (x *PreviewMcpSyncRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[126]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[127]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8221,7 +8300,7 @@ func (x *PreviewMcpSyncRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewMcpSyncRequest.ProtoReflect.Descriptor instead.
 func (*PreviewMcpSyncRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{126}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{127}
 }
 
 func (x *PreviewMcpSyncRequest) GetServerId() string {
@@ -8267,7 +8346,7 @@ type McpSyncPreviewView struct {
 func (x *McpSyncPreviewView) Reset() {
 	*x = McpSyncPreviewView{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[127]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[128]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8280,7 +8359,7 @@ func (x *McpSyncPreviewView) String() string {
 func (*McpSyncPreviewView) ProtoMessage() {}
 
 func (x *McpSyncPreviewView) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[127]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[128]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8293,7 +8372,7 @@ func (x *McpSyncPreviewView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpSyncPreviewView.ProtoReflect.Descriptor instead.
 func (*McpSyncPreviewView) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{127}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{128}
 }
 
 func (x *McpSyncPreviewView) GetClient() string {
@@ -8343,7 +8422,7 @@ type PreviewMcpSyncResponse struct {
 func (x *PreviewMcpSyncResponse) Reset() {
 	*x = PreviewMcpSyncResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[128]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[129]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8356,7 +8435,7 @@ func (x *PreviewMcpSyncResponse) String() string {
 func (*PreviewMcpSyncResponse) ProtoMessage() {}
 
 func (x *PreviewMcpSyncResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[128]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[129]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8369,7 +8448,7 @@ func (x *PreviewMcpSyncResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewMcpSyncResponse.ProtoReflect.Descriptor instead.
 func (*PreviewMcpSyncResponse) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{128}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{129}
 }
 
 func (x *PreviewMcpSyncResponse) GetToken() string {
@@ -8398,7 +8477,7 @@ type ApplyMcpSyncRequest struct {
 func (x *ApplyMcpSyncRequest) Reset() {
 	*x = ApplyMcpSyncRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[129]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[130]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8411,7 +8490,7 @@ func (x *ApplyMcpSyncRequest) String() string {
 func (*ApplyMcpSyncRequest) ProtoMessage() {}
 
 func (x *ApplyMcpSyncRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[129]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[130]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8424,7 +8503,7 @@ func (x *ApplyMcpSyncRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyMcpSyncRequest.ProtoReflect.Descriptor instead.
 func (*ApplyMcpSyncRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{129}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{130}
 }
 
 func (x *ApplyMcpSyncRequest) GetServerId() string {
@@ -8454,7 +8533,7 @@ type McpSyncResultView struct {
 func (x *McpSyncResultView) Reset() {
 	*x = McpSyncResultView{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[130]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[131]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8467,7 +8546,7 @@ func (x *McpSyncResultView) String() string {
 func (*McpSyncResultView) ProtoMessage() {}
 
 func (x *McpSyncResultView) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[130]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[131]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8480,7 +8559,7 @@ func (x *McpSyncResultView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpSyncResultView.ProtoReflect.Descriptor instead.
 func (*McpSyncResultView) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{130}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{131}
 }
 
 func (x *McpSyncResultView) GetClient() string {
@@ -8515,7 +8594,7 @@ type ApplyMcpSyncResponse struct {
 func (x *ApplyMcpSyncResponse) Reset() {
 	*x = ApplyMcpSyncResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[131]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[132]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8528,7 +8607,7 @@ func (x *ApplyMcpSyncResponse) String() string {
 func (*ApplyMcpSyncResponse) ProtoMessage() {}
 
 func (x *ApplyMcpSyncResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[131]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[132]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8541,7 +8620,7 @@ func (x *ApplyMcpSyncResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyMcpSyncResponse.ProtoReflect.Descriptor instead.
 func (*ApplyMcpSyncResponse) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{131}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{132}
 }
 
 func (x *ApplyMcpSyncResponse) GetResults() []*McpSyncResultView {
@@ -8564,7 +8643,7 @@ type RestoreMcpSyncRequest struct {
 func (x *RestoreMcpSyncRequest) Reset() {
 	*x = RestoreMcpSyncRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[132]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[133]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8577,7 +8656,7 @@ func (x *RestoreMcpSyncRequest) String() string {
 func (*RestoreMcpSyncRequest) ProtoMessage() {}
 
 func (x *RestoreMcpSyncRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[132]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[133]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8590,7 +8669,7 @@ func (x *RestoreMcpSyncRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreMcpSyncRequest.ProtoReflect.Descriptor instead.
 func (*RestoreMcpSyncRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{132}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{133}
 }
 
 func (x *RestoreMcpSyncRequest) GetServerId() string {
@@ -8625,7 +8704,7 @@ type RestoreMcpSyncResponse struct {
 func (x *RestoreMcpSyncResponse) Reset() {
 	*x = RestoreMcpSyncResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[133]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[134]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8638,7 +8717,7 @@ func (x *RestoreMcpSyncResponse) String() string {
 func (*RestoreMcpSyncResponse) ProtoMessage() {}
 
 func (x *RestoreMcpSyncResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[133]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[134]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8651,7 +8730,7 @@ func (x *RestoreMcpSyncResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreMcpSyncResponse.ProtoReflect.Descriptor instead.
 func (*RestoreMcpSyncResponse) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{133}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{134}
 }
 
 func (x *RestoreMcpSyncResponse) GetOperationId() string {
@@ -8673,7 +8752,7 @@ type ListMcpSyncHistoryRequest struct {
 func (x *ListMcpSyncHistoryRequest) Reset() {
 	*x = ListMcpSyncHistoryRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[134]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[135]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8686,7 +8765,7 @@ func (x *ListMcpSyncHistoryRequest) String() string {
 func (*ListMcpSyncHistoryRequest) ProtoMessage() {}
 
 func (x *ListMcpSyncHistoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[134]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[135]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8699,7 +8778,7 @@ func (x *ListMcpSyncHistoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMcpSyncHistoryRequest.ProtoReflect.Descriptor instead.
 func (*ListMcpSyncHistoryRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{134}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{135}
 }
 
 func (x *ListMcpSyncHistoryRequest) GetServerId() string {
@@ -8733,7 +8812,7 @@ type McpSyncHistoryView struct {
 func (x *McpSyncHistoryView) Reset() {
 	*x = McpSyncHistoryView{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[135]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[136]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8746,7 +8825,7 @@ func (x *McpSyncHistoryView) String() string {
 func (*McpSyncHistoryView) ProtoMessage() {}
 
 func (x *McpSyncHistoryView) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[135]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[136]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8759,7 +8838,7 @@ func (x *McpSyncHistoryView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpSyncHistoryView.ProtoReflect.Descriptor instead.
 func (*McpSyncHistoryView) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{135}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{136}
 }
 
 func (x *McpSyncHistoryView) GetClient() string {
@@ -8823,7 +8902,7 @@ type ListMcpSyncHistoryResponse struct {
 func (x *ListMcpSyncHistoryResponse) Reset() {
 	*x = ListMcpSyncHistoryResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[136]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[137]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8836,7 +8915,7 @@ func (x *ListMcpSyncHistoryResponse) String() string {
 func (*ListMcpSyncHistoryResponse) ProtoMessage() {}
 
 func (x *ListMcpSyncHistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[136]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[137]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8849,7 +8928,7 @@ func (x *ListMcpSyncHistoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListMcpSyncHistoryResponse.ProtoReflect.Descriptor instead.
 func (*ListMcpSyncHistoryResponse) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{136}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{137}
 }
 
 func (x *ListMcpSyncHistoryResponse) GetOperations() []*McpSyncHistoryView {
@@ -8879,7 +8958,7 @@ type KeepMcpSyncConflictRequest struct {
 func (x *KeepMcpSyncConflictRequest) Reset() {
 	*x = KeepMcpSyncConflictRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[137]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[138]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8892,7 +8971,7 @@ func (x *KeepMcpSyncConflictRequest) String() string {
 func (*KeepMcpSyncConflictRequest) ProtoMessage() {}
 
 func (x *KeepMcpSyncConflictRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[137]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[138]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8905,7 +8984,7 @@ func (x *KeepMcpSyncConflictRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeepMcpSyncConflictRequest.ProtoReflect.Descriptor instead.
 func (*KeepMcpSyncConflictRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{137}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{138}
 }
 
 func (x *KeepMcpSyncConflictRequest) GetServerId() string {
@@ -8942,7 +9021,7 @@ type DeleteMcpSyncBackupRequest struct {
 func (x *DeleteMcpSyncBackupRequest) Reset() {
 	*x = DeleteMcpSyncBackupRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[138]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[139]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -8955,7 +9034,7 @@ func (x *DeleteMcpSyncBackupRequest) String() string {
 func (*DeleteMcpSyncBackupRequest) ProtoMessage() {}
 
 func (x *DeleteMcpSyncBackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[138]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[139]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8968,7 +9047,7 @@ func (x *DeleteMcpSyncBackupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteMcpSyncBackupRequest.ProtoReflect.Descriptor instead.
 func (*DeleteMcpSyncBackupRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{138}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{139}
 }
 
 func (x *DeleteMcpSyncBackupRequest) GetServerId() string {
@@ -9001,7 +9080,7 @@ type GetMcpAccessRequest struct {
 func (x *GetMcpAccessRequest) Reset() {
 	*x = GetMcpAccessRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[139]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[140]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -9014,7 +9093,7 @@ func (x *GetMcpAccessRequest) String() string {
 func (*GetMcpAccessRequest) ProtoMessage() {}
 
 func (x *GetMcpAccessRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[139]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[140]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9027,7 +9106,7 @@ func (x *GetMcpAccessRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMcpAccessRequest.ProtoReflect.Descriptor instead.
 func (*GetMcpAccessRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{139}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{140}
 }
 
 type SetMcpAccessRequest struct {
@@ -9041,7 +9120,7 @@ type SetMcpAccessRequest struct {
 func (x *SetMcpAccessRequest) Reset() {
 	*x = SetMcpAccessRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[140]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[141]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -9054,7 +9133,7 @@ func (x *SetMcpAccessRequest) String() string {
 func (*SetMcpAccessRequest) ProtoMessage() {}
 
 func (x *SetMcpAccessRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[140]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[141]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9067,7 +9146,7 @@ func (x *SetMcpAccessRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetMcpAccessRequest.ProtoReflect.Descriptor instead.
 func (*SetMcpAccessRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{140}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{141}
 }
 
 func (x *SetMcpAccessRequest) GetMetadataWriteEnabled() bool {
@@ -9088,7 +9167,7 @@ type McpAccessResponse struct {
 func (x *McpAccessResponse) Reset() {
 	*x = McpAccessResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[141]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[142]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -9101,7 +9180,7 @@ func (x *McpAccessResponse) String() string {
 func (*McpAccessResponse) ProtoMessage() {}
 
 func (x *McpAccessResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[141]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[142]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9114,7 +9193,7 @@ func (x *McpAccessResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use McpAccessResponse.ProtoReflect.Descriptor instead.
 func (*McpAccessResponse) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{141}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{142}
 }
 
 func (x *McpAccessResponse) GetMetadataWriteEnabled() bool {
@@ -9133,7 +9212,7 @@ type ListProjectRecommendationsRequest struct {
 func (x *ListProjectRecommendationsRequest) Reset() {
 	*x = ListProjectRecommendationsRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[142]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[143]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -9146,7 +9225,7 @@ func (x *ListProjectRecommendationsRequest) String() string {
 func (*ListProjectRecommendationsRequest) ProtoMessage() {}
 
 func (x *ListProjectRecommendationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[142]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[143]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9159,7 +9238,7 @@ func (x *ListProjectRecommendationsRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use ListProjectRecommendationsRequest.ProtoReflect.Descriptor instead.
 func (*ListProjectRecommendationsRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{142}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{143}
 }
 
 type ProjectRecommendationSummaryView struct {
@@ -9184,7 +9263,7 @@ type ProjectRecommendationSummaryView struct {
 func (x *ProjectRecommendationSummaryView) Reset() {
 	*x = ProjectRecommendationSummaryView{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[143]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[144]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -9197,7 +9276,7 @@ func (x *ProjectRecommendationSummaryView) String() string {
 func (*ProjectRecommendationSummaryView) ProtoMessage() {}
 
 func (x *ProjectRecommendationSummaryView) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[143]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[144]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9210,7 +9289,7 @@ func (x *ProjectRecommendationSummaryView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectRecommendationSummaryView.ProtoReflect.Descriptor instead.
 func (*ProjectRecommendationSummaryView) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{143}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{144}
 }
 
 func (x *ProjectRecommendationSummaryView) GetId() string {
@@ -9308,7 +9387,7 @@ type ListProjectRecommendationsResponse struct {
 func (x *ListProjectRecommendationsResponse) Reset() {
 	*x = ListProjectRecommendationsResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[144]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[145]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -9321,7 +9400,7 @@ func (x *ListProjectRecommendationsResponse) String() string {
 func (*ListProjectRecommendationsResponse) ProtoMessage() {}
 
 func (x *ListProjectRecommendationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[144]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[145]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9334,7 +9413,7 @@ func (x *ListProjectRecommendationsResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use ListProjectRecommendationsResponse.ProtoReflect.Descriptor instead.
 func (*ListProjectRecommendationsResponse) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{144}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{145}
 }
 
 func (x *ListProjectRecommendationsResponse) GetRecommendations() []*ProjectRecommendationSummaryView {
@@ -9356,7 +9435,7 @@ type GetProjectRecommendationRequest struct {
 func (x *GetProjectRecommendationRequest) Reset() {
 	*x = GetProjectRecommendationRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[145]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[146]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -9369,7 +9448,7 @@ func (x *GetProjectRecommendationRequest) String() string {
 func (*GetProjectRecommendationRequest) ProtoMessage() {}
 
 func (x *GetProjectRecommendationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[145]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[146]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9382,7 +9461,7 @@ func (x *GetProjectRecommendationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectRecommendationRequest.ProtoReflect.Descriptor instead.
 func (*GetProjectRecommendationRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{145}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{146}
 }
 
 func (x *GetProjectRecommendationRequest) GetRecommendationId() string {
@@ -9415,7 +9494,7 @@ type LocalSkillRecommendationView struct {
 func (x *LocalSkillRecommendationView) Reset() {
 	*x = LocalSkillRecommendationView{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[146]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[147]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -9428,7 +9507,7 @@ func (x *LocalSkillRecommendationView) String() string {
 func (*LocalSkillRecommendationView) ProtoMessage() {}
 
 func (x *LocalSkillRecommendationView) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[146]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[147]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9441,7 +9520,7 @@ func (x *LocalSkillRecommendationView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LocalSkillRecommendationView.ProtoReflect.Descriptor instead.
 func (*LocalSkillRecommendationView) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{146}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{147}
 }
 
 func (x *LocalSkillRecommendationView) GetSkillId() string {
@@ -9502,7 +9581,7 @@ type DiscoverySkillRecommendationView struct {
 func (x *DiscoverySkillRecommendationView) Reset() {
 	*x = DiscoverySkillRecommendationView{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[147]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[148]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -9515,7 +9594,7 @@ func (x *DiscoverySkillRecommendationView) String() string {
 func (*DiscoverySkillRecommendationView) ProtoMessage() {}
 
 func (x *DiscoverySkillRecommendationView) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[147]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[148]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9528,7 +9607,7 @@ func (x *DiscoverySkillRecommendationView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoverySkillRecommendationView.ProtoReflect.Descriptor instead.
 func (*DiscoverySkillRecommendationView) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{147}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{148}
 }
 
 func (x *DiscoverySkillRecommendationView) GetProvider() string {
@@ -9588,7 +9667,7 @@ type CustomSkillProposalView struct {
 func (x *CustomSkillProposalView) Reset() {
 	*x = CustomSkillProposalView{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[148]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[149]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -9601,7 +9680,7 @@ func (x *CustomSkillProposalView) String() string {
 func (*CustomSkillProposalView) ProtoMessage() {}
 
 func (x *CustomSkillProposalView) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[148]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[149]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9614,7 +9693,7 @@ func (x *CustomSkillProposalView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CustomSkillProposalView.ProtoReflect.Descriptor instead.
 func (*CustomSkillProposalView) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{148}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{149}
 }
 
 func (x *CustomSkillProposalView) GetSuggestedName() string {
@@ -9669,7 +9748,7 @@ type ExistingSkillAssessmentView struct {
 func (x *ExistingSkillAssessmentView) Reset() {
 	*x = ExistingSkillAssessmentView{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[149]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[150]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -9682,7 +9761,7 @@ func (x *ExistingSkillAssessmentView) String() string {
 func (*ExistingSkillAssessmentView) ProtoMessage() {}
 
 func (x *ExistingSkillAssessmentView) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[149]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[150]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9695,7 +9774,7 @@ func (x *ExistingSkillAssessmentView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExistingSkillAssessmentView.ProtoReflect.Descriptor instead.
 func (*ExistingSkillAssessmentView) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{149}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{150}
 }
 
 func (x *ExistingSkillAssessmentView) GetName() string {
@@ -9769,7 +9848,7 @@ type ProjectRecommendationView struct {
 func (x *ProjectRecommendationView) Reset() {
 	*x = ProjectRecommendationView{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[150]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[151]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -9782,7 +9861,7 @@ func (x *ProjectRecommendationView) String() string {
 func (*ProjectRecommendationView) ProtoMessage() {}
 
 func (x *ProjectRecommendationView) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[150]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[151]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9795,7 +9874,7 @@ func (x *ProjectRecommendationView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProjectRecommendationView.ProtoReflect.Descriptor instead.
 func (*ProjectRecommendationView) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{150}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{151}
 }
 
 func (x *ProjectRecommendationView) GetId() string {
@@ -9893,7 +9972,7 @@ type GetProjectRecommendationResponse struct {
 func (x *GetProjectRecommendationResponse) Reset() {
 	*x = GetProjectRecommendationResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[151]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[152]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -9906,7 +9985,7 @@ func (x *GetProjectRecommendationResponse) String() string {
 func (*GetProjectRecommendationResponse) ProtoMessage() {}
 
 func (x *GetProjectRecommendationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[151]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[152]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9919,7 +9998,7 @@ func (x *GetProjectRecommendationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProjectRecommendationResponse.ProtoReflect.Descriptor instead.
 func (*GetProjectRecommendationResponse) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{151}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{152}
 }
 
 func (x *GetProjectRecommendationResponse) GetRecommendation() *ProjectRecommendationView {
@@ -9943,7 +10022,7 @@ type DismissProjectRecommendationItemRequest struct {
 func (x *DismissProjectRecommendationItemRequest) Reset() {
 	*x = DismissProjectRecommendationItemRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[152]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[153]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -9956,7 +10035,7 @@ func (x *DismissProjectRecommendationItemRequest) String() string {
 func (*DismissProjectRecommendationItemRequest) ProtoMessage() {}
 
 func (x *DismissProjectRecommendationItemRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[152]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[153]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9969,7 +10048,7 @@ func (x *DismissProjectRecommendationItemRequest) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use DismissProjectRecommendationItemRequest.ProtoReflect.Descriptor instead.
 func (*DismissProjectRecommendationItemRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{152}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{153}
 }
 
 func (x *DismissProjectRecommendationItemRequest) GetRecommendationId() string {
@@ -10011,7 +10090,7 @@ type DeleteProjectRecommendationRequest struct {
 func (x *DeleteProjectRecommendationRequest) Reset() {
 	*x = DeleteProjectRecommendationRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[153]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[154]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -10024,7 +10103,7 @@ func (x *DeleteProjectRecommendationRequest) String() string {
 func (*DeleteProjectRecommendationRequest) ProtoMessage() {}
 
 func (x *DeleteProjectRecommendationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[153]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[154]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10037,7 +10116,7 @@ func (x *DeleteProjectRecommendationRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use DeleteProjectRecommendationRequest.ProtoReflect.Descriptor instead.
 func (*DeleteProjectRecommendationRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{153}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{154}
 }
 
 func (x *DeleteProjectRecommendationRequest) GetRecommendationId() string {
@@ -10056,7 +10135,7 @@ type GetRecommendationRunnerStatusRequest struct {
 func (x *GetRecommendationRunnerStatusRequest) Reset() {
 	*x = GetRecommendationRunnerStatusRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[154]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[155]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -10069,7 +10148,7 @@ func (x *GetRecommendationRunnerStatusRequest) String() string {
 func (*GetRecommendationRunnerStatusRequest) ProtoMessage() {}
 
 func (x *GetRecommendationRunnerStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[154]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[155]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10082,7 +10161,7 @@ func (x *GetRecommendationRunnerStatusRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use GetRecommendationRunnerStatusRequest.ProtoReflect.Descriptor instead.
 func (*GetRecommendationRunnerStatusRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{154}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{155}
 }
 
 type RecommendationAgentView struct {
@@ -10098,7 +10177,7 @@ type RecommendationAgentView struct {
 func (x *RecommendationAgentView) Reset() {
 	*x = RecommendationAgentView{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[155]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[156]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -10111,7 +10190,7 @@ func (x *RecommendationAgentView) String() string {
 func (*RecommendationAgentView) ProtoMessage() {}
 
 func (x *RecommendationAgentView) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[155]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[156]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10124,7 +10203,7 @@ func (x *RecommendationAgentView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecommendationAgentView.ProtoReflect.Descriptor instead.
 func (*RecommendationAgentView) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{155}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{156}
 }
 
 func (x *RecommendationAgentView) GetId() string {
@@ -10165,7 +10244,7 @@ type RecommendationTaskView struct {
 func (x *RecommendationTaskView) Reset() {
 	*x = RecommendationTaskView{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[156]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[157]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -10178,7 +10257,7 @@ func (x *RecommendationTaskView) String() string {
 func (*RecommendationTaskView) ProtoMessage() {}
 
 func (x *RecommendationTaskView) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[156]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[157]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10191,7 +10270,7 @@ func (x *RecommendationTaskView) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecommendationTaskView.ProtoReflect.Descriptor instead.
 func (*RecommendationTaskView) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{156}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{157}
 }
 
 func (x *RecommendationTaskView) GetProjectPath() string {
@@ -10257,7 +10336,7 @@ type RecommendationRunnerStatusResponse struct {
 func (x *RecommendationRunnerStatusResponse) Reset() {
 	*x = RecommendationRunnerStatusResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[157]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[158]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -10270,7 +10349,7 @@ func (x *RecommendationRunnerStatusResponse) String() string {
 func (*RecommendationRunnerStatusResponse) ProtoMessage() {}
 
 func (x *RecommendationRunnerStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[157]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[158]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10283,7 +10362,7 @@ func (x *RecommendationRunnerStatusResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use RecommendationRunnerStatusResponse.ProtoReflect.Descriptor instead.
 func (*RecommendationRunnerStatusResponse) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{157}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{158}
 }
 
 func (x *RecommendationRunnerStatusResponse) GetAvailableAgents() []*RecommendationAgentView {
@@ -10326,7 +10405,7 @@ type StartProjectRecommendationRequest struct {
 func (x *StartProjectRecommendationRequest) Reset() {
 	*x = StartProjectRecommendationRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[158]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[159]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -10339,7 +10418,7 @@ func (x *StartProjectRecommendationRequest) String() string {
 func (*StartProjectRecommendationRequest) ProtoMessage() {}
 
 func (x *StartProjectRecommendationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[158]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[159]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10352,7 +10431,7 @@ func (x *StartProjectRecommendationRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use StartProjectRecommendationRequest.ProtoReflect.Descriptor instead.
 func (*StartProjectRecommendationRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{158}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{159}
 }
 
 func (x *StartProjectRecommendationRequest) GetProjectPath() string {
@@ -10380,7 +10459,7 @@ type CancelProjectRecommendationRequest struct {
 func (x *CancelProjectRecommendationRequest) Reset() {
 	*x = CancelProjectRecommendationRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[159]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[160]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -10393,7 +10472,7 @@ func (x *CancelProjectRecommendationRequest) String() string {
 func (*CancelProjectRecommendationRequest) ProtoMessage() {}
 
 func (x *CancelProjectRecommendationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[159]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[160]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10406,7 +10485,7 @@ func (x *CancelProjectRecommendationRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use CancelProjectRecommendationRequest.ProtoReflect.Descriptor instead.
 func (*CancelProjectRecommendationRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{159}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{160}
 }
 
 func (x *CancelProjectRecommendationRequest) GetProjectPath() string {
@@ -10425,7 +10504,7 @@ type GetProxySettingsRequest struct {
 func (x *GetProxySettingsRequest) Reset() {
 	*x = GetProxySettingsRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[160]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[161]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -10438,7 +10517,7 @@ func (x *GetProxySettingsRequest) String() string {
 func (*GetProxySettingsRequest) ProtoMessage() {}
 
 func (x *GetProxySettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[160]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[161]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10451,7 +10530,7 @@ func (x *GetProxySettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProxySettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetProxySettingsRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{160}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{161}
 }
 
 type GetProxySettingsResponse struct {
@@ -10468,7 +10547,7 @@ type GetProxySettingsResponse struct {
 func (x *GetProxySettingsResponse) Reset() {
 	*x = GetProxySettingsResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[161]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[162]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -10481,7 +10560,7 @@ func (x *GetProxySettingsResponse) String() string {
 func (*GetProxySettingsResponse) ProtoMessage() {}
 
 func (x *GetProxySettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[161]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[162]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10494,7 +10573,7 @@ func (x *GetProxySettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetProxySettingsResponse.ProtoReflect.Descriptor instead.
 func (*GetProxySettingsResponse) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{161}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{162}
 }
 
 func (x *GetProxySettingsResponse) GetMode() string {
@@ -10539,7 +10618,7 @@ type SetProxySettingsRequest struct {
 func (x *SetProxySettingsRequest) Reset() {
 	*x = SetProxySettingsRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[162]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[163]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -10552,7 +10631,7 @@ func (x *SetProxySettingsRequest) String() string {
 func (*SetProxySettingsRequest) ProtoMessage() {}
 
 func (x *SetProxySettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[162]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[163]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10565,7 +10644,7 @@ func (x *SetProxySettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetProxySettingsRequest.ProtoReflect.Descriptor instead.
 func (*SetProxySettingsRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{162}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{163}
 }
 
 func (x *SetProxySettingsRequest) GetMode() string {
@@ -10610,7 +10689,7 @@ type TestProxyConnectionRequest struct {
 func (x *TestProxyConnectionRequest) Reset() {
 	*x = TestProxyConnectionRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[163]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[164]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -10623,7 +10702,7 @@ func (x *TestProxyConnectionRequest) String() string {
 func (*TestProxyConnectionRequest) ProtoMessage() {}
 
 func (x *TestProxyConnectionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[163]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[164]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10636,7 +10715,7 @@ func (x *TestProxyConnectionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestProxyConnectionRequest.ProtoReflect.Descriptor instead.
 func (*TestProxyConnectionRequest) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{163}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{164}
 }
 
 func (x *TestProxyConnectionRequest) GetMode() string {
@@ -10681,7 +10760,7 @@ type TestProxyConnectionResponse struct {
 func (x *TestProxyConnectionResponse) Reset() {
 	*x = TestProxyConnectionResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_skillhub_v1_skillhub_proto_msgTypes[164]
+		mi := &file_skillhub_v1_skillhub_proto_msgTypes[165]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -10694,7 +10773,7 @@ func (x *TestProxyConnectionResponse) String() string {
 func (*TestProxyConnectionResponse) ProtoMessage() {}
 
 func (x *TestProxyConnectionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_skillhub_v1_skillhub_proto_msgTypes[164]
+	mi := &file_skillhub_v1_skillhub_proto_msgTypes[165]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10707,7 +10786,7 @@ func (x *TestProxyConnectionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TestProxyConnectionResponse.ProtoReflect.Descriptor instead.
 func (*TestProxyConnectionResponse) Descriptor() ([]byte, []int) {
-	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{164}
+	return file_skillhub_v1_skillhub_proto_rawDescGZIP(), []int{165}
 }
 
 func (x *TestProxyConnectionResponse) GetOk() bool {
@@ -11837,22 +11916,36 @@ var file_skillhub_v1_skillhub_proto_rawDesc = []byte{
 	0x63, 0x6c, 0x69, 0x65, 0x6e, 0x74, 0x12, 0x29, 0x0a, 0x10, 0x63, 0x6f, 0x6e, 0x66, 0x69, 0x67,
 	0x5f, 0x64, 0x69, 0x72, 0x65, 0x63, 0x74, 0x6f, 0x72, 0x79, 0x18, 0x02, 0x20, 0x01, 0x28, 0x09,
 	0x52, 0x0f, 0x63, 0x6f, 0x6e, 0x66, 0x69, 0x67, 0x44, 0x69, 0x72, 0x65, 0x63, 0x74, 0x6f, 0x72,
-	0x79, 0x22, 0xf6, 0x01, 0x0a, 0x16, 0x47, 0x65, 0x74, 0x53, 0x6b, 0x69, 0x6c, 0x6c, 0x68, 0x75,
-	0x62, 0x4d, 0x63, 0x70, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x18, 0x0a, 0x07,
-	0x65, 0x6e, 0x61, 0x62, 0x6c, 0x65, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28, 0x08, 0x52, 0x07, 0x65,
-	0x6e, 0x61, 0x62, 0x6c, 0x65, 0x64, 0x12, 0x12, 0x0a, 0x04, 0x70, 0x6f, 0x72, 0x74, 0x18, 0x02,
-	0x20, 0x01, 0x28, 0x05, 0x52, 0x04, 0x70, 0x6f, 0x72, 0x74, 0x12, 0x25, 0x0a, 0x0e, 0x73, 0x79,
-	0x6e, 0x63, 0x5f, 0x61, 0x76, 0x61, 0x69, 0x6c, 0x61, 0x62, 0x6c, 0x65, 0x18, 0x03, 0x20, 0x01,
-	0x28, 0x08, 0x52, 0x0d, 0x73, 0x79, 0x6e, 0x63, 0x41, 0x76, 0x61, 0x69, 0x6c, 0x61, 0x62, 0x6c,
-	0x65, 0x12, 0x18, 0x0a, 0x07, 0x72, 0x75, 0x6e, 0x6e, 0x69, 0x6e, 0x67, 0x18, 0x04, 0x20, 0x01,
-	0x28, 0x08, 0x52, 0x07, 0x72, 0x75, 0x6e, 0x6e, 0x69, 0x6e, 0x67, 0x12, 0x14, 0x0a, 0x05, 0x74,
-	0x6f, 0x6b, 0x65, 0x6e, 0x18, 0x05, 0x20, 0x01, 0x28, 0x09, 0x52, 0x05, 0x74, 0x6f, 0x6b, 0x65,
-	0x6e, 0x12, 0x14, 0x0a, 0x05, 0x65, 0x72, 0x72, 0x6f, 0x72, 0x18, 0x06, 0x20, 0x01, 0x28, 0x09,
-	0x52, 0x05, 0x65, 0x72, 0x72, 0x6f, 0x72, 0x12, 0x1c, 0x0a, 0x09, 0x73, 0x75, 0x70, 0x70, 0x6f,
-	0x72, 0x74, 0x65, 0x64, 0x18, 0x07, 0x20, 0x01, 0x28, 0x08, 0x52, 0x09, 0x73, 0x75, 0x70, 0x70,
-	0x6f, 0x72, 0x74, 0x65, 0x64, 0x12, 0x23, 0x0a, 0x0d, 0x63, 0x6f, 0x6e, 0x66, 0x69, 0x67, 0x5f,
-	0x73, 0x74, 0x61, 0x74, 0x75, 0x73, 0x18, 0x08, 0x20, 0x01, 0x28, 0x09, 0x52, 0x0c, 0x63, 0x6f,
-	0x6e, 0x66, 0x69, 0x67, 0x53, 0x74, 0x61, 0x74, 0x75, 0x73, 0x22, 0x45, 0x0a, 0x15, 0x53, 0x65,
+	0x79, 0x22, 0x8b, 0x01, 0x0a, 0x16, 0x4d, 0x63, 0x70, 0x43, 0x6f, 0x6e, 0x6e, 0x65, 0x63, 0x74,
+	0x65, 0x64, 0x43, 0x6c, 0x69, 0x65, 0x6e, 0x74, 0x56, 0x69, 0x65, 0x77, 0x12, 0x12, 0x0a, 0x04,
+	0x6e, 0x61, 0x6d, 0x65, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x52, 0x04, 0x6e, 0x61, 0x6d, 0x65,
+	0x12, 0x18, 0x0a, 0x07, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x18, 0x02, 0x20, 0x01, 0x28,
+	0x09, 0x52, 0x07, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x12, 0x21, 0x0a, 0x0c, 0x61, 0x63,
+	0x74, 0x69, 0x76, 0x65, 0x5f, 0x63, 0x6f, 0x75, 0x6e, 0x74, 0x18, 0x03, 0x20, 0x01, 0x28, 0x05,
+	0x52, 0x0b, 0x61, 0x63, 0x74, 0x69, 0x76, 0x65, 0x43, 0x6f, 0x75, 0x6e, 0x74, 0x12, 0x20, 0x0a,
+	0x0c, 0x6c, 0x61, 0x73, 0x74, 0x5f, 0x73, 0x65, 0x65, 0x6e, 0x5f, 0x61, 0x74, 0x18, 0x04, 0x20,
+	0x01, 0x28, 0x09, 0x52, 0x0a, 0x6c, 0x61, 0x73, 0x74, 0x53, 0x65, 0x65, 0x6e, 0x41, 0x74, 0x22,
+	0xc8, 0x02, 0x0a, 0x16, 0x47, 0x65, 0x74, 0x53, 0x6b, 0x69, 0x6c, 0x6c, 0x68, 0x75, 0x62, 0x4d,
+	0x63, 0x70, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x18, 0x0a, 0x07, 0x65, 0x6e,
+	0x61, 0x62, 0x6c, 0x65, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28, 0x08, 0x52, 0x07, 0x65, 0x6e, 0x61,
+	0x62, 0x6c, 0x65, 0x64, 0x12, 0x12, 0x0a, 0x04, 0x70, 0x6f, 0x72, 0x74, 0x18, 0x02, 0x20, 0x01,
+	0x28, 0x05, 0x52, 0x04, 0x70, 0x6f, 0x72, 0x74, 0x12, 0x25, 0x0a, 0x0e, 0x73, 0x79, 0x6e, 0x63,
+	0x5f, 0x61, 0x76, 0x61, 0x69, 0x6c, 0x61, 0x62, 0x6c, 0x65, 0x18, 0x03, 0x20, 0x01, 0x28, 0x08,
+	0x52, 0x0d, 0x73, 0x79, 0x6e, 0x63, 0x41, 0x76, 0x61, 0x69, 0x6c, 0x61, 0x62, 0x6c, 0x65, 0x12,
+	0x18, 0x0a, 0x07, 0x72, 0x75, 0x6e, 0x6e, 0x69, 0x6e, 0x67, 0x18, 0x04, 0x20, 0x01, 0x28, 0x08,
+	0x52, 0x07, 0x72, 0x75, 0x6e, 0x6e, 0x69, 0x6e, 0x67, 0x12, 0x14, 0x0a, 0x05, 0x74, 0x6f, 0x6b,
+	0x65, 0x6e, 0x18, 0x05, 0x20, 0x01, 0x28, 0x09, 0x52, 0x05, 0x74, 0x6f, 0x6b, 0x65, 0x6e, 0x12,
+	0x14, 0x0a, 0x05, 0x65, 0x72, 0x72, 0x6f, 0x72, 0x18, 0x06, 0x20, 0x01, 0x28, 0x09, 0x52, 0x05,
+	0x65, 0x72, 0x72, 0x6f, 0x72, 0x12, 0x1c, 0x0a, 0x09, 0x73, 0x75, 0x70, 0x70, 0x6f, 0x72, 0x74,
+	0x65, 0x64, 0x18, 0x07, 0x20, 0x01, 0x28, 0x08, 0x52, 0x09, 0x73, 0x75, 0x70, 0x70, 0x6f, 0x72,
+	0x74, 0x65, 0x64, 0x12, 0x23, 0x0a, 0x0d, 0x63, 0x6f, 0x6e, 0x66, 0x69, 0x67, 0x5f, 0x73, 0x74,
+	0x61, 0x74, 0x75, 0x73, 0x18, 0x08, 0x20, 0x01, 0x28, 0x09, 0x52, 0x0c, 0x63, 0x6f, 0x6e, 0x66,
+	0x69, 0x67, 0x53, 0x74, 0x61, 0x74, 0x75, 0x73, 0x12, 0x50, 0x0a, 0x11, 0x63, 0x6f, 0x6e, 0x6e,
+	0x65, 0x63, 0x74, 0x65, 0x64, 0x5f, 0x63, 0x6c, 0x69, 0x65, 0x6e, 0x74, 0x73, 0x18, 0x09, 0x20,
+	0x03, 0x28, 0x0b, 0x32, 0x23, 0x2e, 0x73, 0x6b, 0x69, 0x6c, 0x6c, 0x68, 0x75, 0x62, 0x2e, 0x76,
+	0x31, 0x2e, 0x4d, 0x63, 0x70, 0x43, 0x6f, 0x6e, 0x6e, 0x65, 0x63, 0x74, 0x65, 0x64, 0x43, 0x6c,
+	0x69, 0x65, 0x6e, 0x74, 0x56, 0x69, 0x65, 0x77, 0x52, 0x10, 0x63, 0x6f, 0x6e, 0x6e, 0x65, 0x63,
+	0x74, 0x65, 0x64, 0x43, 0x6c, 0x69, 0x65, 0x6e, 0x74, 0x73, 0x22, 0x45, 0x0a, 0x15, 0x53, 0x65,
 	0x74, 0x53, 0x6b, 0x69, 0x6c, 0x6c, 0x68, 0x75, 0x62, 0x4d, 0x63, 0x70, 0x52, 0x65, 0x71, 0x75,
 	0x65, 0x73, 0x74, 0x12, 0x18, 0x0a, 0x07, 0x65, 0x6e, 0x61, 0x62, 0x6c, 0x65, 0x64, 0x18, 0x01,
 	0x20, 0x01, 0x28, 0x08, 0x52, 0x07, 0x65, 0x6e, 0x61, 0x62, 0x6c, 0x65, 0x64, 0x12, 0x12, 0x0a,
@@ -12942,7 +13035,7 @@ func file_skillhub_v1_skillhub_proto_rawDescGZIP() []byte {
 }
 
 var file_skillhub_v1_skillhub_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_skillhub_v1_skillhub_proto_msgTypes = make([]protoimpl.MessageInfo, 165)
+var file_skillhub_v1_skillhub_proto_msgTypes = make([]protoimpl.MessageInfo, 166)
 var file_skillhub_v1_skillhub_proto_goTypes = []interface{}{
 	(FileChangeKind)(0),                             // 0: skillhub.v1.FileChangeKind
 	(*ListSkillsRequest)(nil),                       // 1: skillhub.v1.ListSkillsRequest
@@ -13068,62 +13161,63 @@ var file_skillhub_v1_skillhub_proto_goTypes = []interface{}{
 	(*ScanMcpClientsResponse)(nil),                  // 121: skillhub.v1.ScanMcpClientsResponse
 	(*ImportMcpCandidateRequest)(nil),               // 122: skillhub.v1.ImportMcpCandidateRequest
 	(*GetSkillhubMcpRequest)(nil),                   // 123: skillhub.v1.GetSkillhubMcpRequest
-	(*GetSkillhubMcpResponse)(nil),                  // 124: skillhub.v1.GetSkillhubMcpResponse
-	(*SetSkillhubMcpRequest)(nil),                   // 125: skillhub.v1.SetSkillhubMcpRequest
-	(*TestSkillhubMcpRequest)(nil),                  // 126: skillhub.v1.TestSkillhubMcpRequest
-	(*PreviewMcpSyncRequest)(nil),                   // 127: skillhub.v1.PreviewMcpSyncRequest
-	(*McpSyncPreviewView)(nil),                      // 128: skillhub.v1.McpSyncPreviewView
-	(*PreviewMcpSyncResponse)(nil),                  // 129: skillhub.v1.PreviewMcpSyncResponse
-	(*ApplyMcpSyncRequest)(nil),                     // 130: skillhub.v1.ApplyMcpSyncRequest
-	(*McpSyncResultView)(nil),                       // 131: skillhub.v1.McpSyncResultView
-	(*ApplyMcpSyncResponse)(nil),                    // 132: skillhub.v1.ApplyMcpSyncResponse
-	(*RestoreMcpSyncRequest)(nil),                   // 133: skillhub.v1.RestoreMcpSyncRequest
-	(*RestoreMcpSyncResponse)(nil),                  // 134: skillhub.v1.RestoreMcpSyncResponse
-	(*ListMcpSyncHistoryRequest)(nil),               // 135: skillhub.v1.ListMcpSyncHistoryRequest
-	(*McpSyncHistoryView)(nil),                      // 136: skillhub.v1.McpSyncHistoryView
-	(*ListMcpSyncHistoryResponse)(nil),              // 137: skillhub.v1.ListMcpSyncHistoryResponse
-	(*KeepMcpSyncConflictRequest)(nil),              // 138: skillhub.v1.KeepMcpSyncConflictRequest
-	(*DeleteMcpSyncBackupRequest)(nil),              // 139: skillhub.v1.DeleteMcpSyncBackupRequest
-	(*GetMcpAccessRequest)(nil),                     // 140: skillhub.v1.GetMcpAccessRequest
-	(*SetMcpAccessRequest)(nil),                     // 141: skillhub.v1.SetMcpAccessRequest
-	(*McpAccessResponse)(nil),                       // 142: skillhub.v1.McpAccessResponse
-	(*ListProjectRecommendationsRequest)(nil),       // 143: skillhub.v1.ListProjectRecommendationsRequest
-	(*ProjectRecommendationSummaryView)(nil),        // 144: skillhub.v1.ProjectRecommendationSummaryView
-	(*ListProjectRecommendationsResponse)(nil),      // 145: skillhub.v1.ListProjectRecommendationsResponse
-	(*GetProjectRecommendationRequest)(nil),         // 146: skillhub.v1.GetProjectRecommendationRequest
-	(*LocalSkillRecommendationView)(nil),            // 147: skillhub.v1.LocalSkillRecommendationView
-	(*DiscoverySkillRecommendationView)(nil),        // 148: skillhub.v1.DiscoverySkillRecommendationView
-	(*CustomSkillProposalView)(nil),                 // 149: skillhub.v1.CustomSkillProposalView
-	(*ExistingSkillAssessmentView)(nil),             // 150: skillhub.v1.ExistingSkillAssessmentView
-	(*ProjectRecommendationView)(nil),               // 151: skillhub.v1.ProjectRecommendationView
-	(*GetProjectRecommendationResponse)(nil),        // 152: skillhub.v1.GetProjectRecommendationResponse
-	(*DismissProjectRecommendationItemRequest)(nil), // 153: skillhub.v1.DismissProjectRecommendationItemRequest
-	(*DeleteProjectRecommendationRequest)(nil),      // 154: skillhub.v1.DeleteProjectRecommendationRequest
-	(*GetRecommendationRunnerStatusRequest)(nil),    // 155: skillhub.v1.GetRecommendationRunnerStatusRequest
-	(*RecommendationAgentView)(nil),                 // 156: skillhub.v1.RecommendationAgentView
-	(*RecommendationTaskView)(nil),                  // 157: skillhub.v1.RecommendationTaskView
-	(*RecommendationRunnerStatusResponse)(nil),      // 158: skillhub.v1.RecommendationRunnerStatusResponse
-	(*StartProjectRecommendationRequest)(nil),       // 159: skillhub.v1.StartProjectRecommendationRequest
-	(*CancelProjectRecommendationRequest)(nil),      // 160: skillhub.v1.CancelProjectRecommendationRequest
-	(*GetProxySettingsRequest)(nil),                 // 161: skillhub.v1.GetProxySettingsRequest
-	(*GetProxySettingsResponse)(nil),                // 162: skillhub.v1.GetProxySettingsResponse
-	(*SetProxySettingsRequest)(nil),                 // 163: skillhub.v1.SetProxySettingsRequest
-	(*TestProxyConnectionRequest)(nil),              // 164: skillhub.v1.TestProxyConnectionRequest
-	(*TestProxyConnectionResponse)(nil),             // 165: skillhub.v1.TestProxyConnectionResponse
-	(*core.Timestamp)(nil),                          // 166: fino.core.Timestamp
-	(*httpbody.HttpBody)(nil),                       // 167: google.api.HttpBody
-	(*core.Null)(nil),                               // 168: fino.core.Null
+	(*McpConnectedClientView)(nil),                  // 124: skillhub.v1.McpConnectedClientView
+	(*GetSkillhubMcpResponse)(nil),                  // 125: skillhub.v1.GetSkillhubMcpResponse
+	(*SetSkillhubMcpRequest)(nil),                   // 126: skillhub.v1.SetSkillhubMcpRequest
+	(*TestSkillhubMcpRequest)(nil),                  // 127: skillhub.v1.TestSkillhubMcpRequest
+	(*PreviewMcpSyncRequest)(nil),                   // 128: skillhub.v1.PreviewMcpSyncRequest
+	(*McpSyncPreviewView)(nil),                      // 129: skillhub.v1.McpSyncPreviewView
+	(*PreviewMcpSyncResponse)(nil),                  // 130: skillhub.v1.PreviewMcpSyncResponse
+	(*ApplyMcpSyncRequest)(nil),                     // 131: skillhub.v1.ApplyMcpSyncRequest
+	(*McpSyncResultView)(nil),                       // 132: skillhub.v1.McpSyncResultView
+	(*ApplyMcpSyncResponse)(nil),                    // 133: skillhub.v1.ApplyMcpSyncResponse
+	(*RestoreMcpSyncRequest)(nil),                   // 134: skillhub.v1.RestoreMcpSyncRequest
+	(*RestoreMcpSyncResponse)(nil),                  // 135: skillhub.v1.RestoreMcpSyncResponse
+	(*ListMcpSyncHistoryRequest)(nil),               // 136: skillhub.v1.ListMcpSyncHistoryRequest
+	(*McpSyncHistoryView)(nil),                      // 137: skillhub.v1.McpSyncHistoryView
+	(*ListMcpSyncHistoryResponse)(nil),              // 138: skillhub.v1.ListMcpSyncHistoryResponse
+	(*KeepMcpSyncConflictRequest)(nil),              // 139: skillhub.v1.KeepMcpSyncConflictRequest
+	(*DeleteMcpSyncBackupRequest)(nil),              // 140: skillhub.v1.DeleteMcpSyncBackupRequest
+	(*GetMcpAccessRequest)(nil),                     // 141: skillhub.v1.GetMcpAccessRequest
+	(*SetMcpAccessRequest)(nil),                     // 142: skillhub.v1.SetMcpAccessRequest
+	(*McpAccessResponse)(nil),                       // 143: skillhub.v1.McpAccessResponse
+	(*ListProjectRecommendationsRequest)(nil),       // 144: skillhub.v1.ListProjectRecommendationsRequest
+	(*ProjectRecommendationSummaryView)(nil),        // 145: skillhub.v1.ProjectRecommendationSummaryView
+	(*ListProjectRecommendationsResponse)(nil),      // 146: skillhub.v1.ListProjectRecommendationsResponse
+	(*GetProjectRecommendationRequest)(nil),         // 147: skillhub.v1.GetProjectRecommendationRequest
+	(*LocalSkillRecommendationView)(nil),            // 148: skillhub.v1.LocalSkillRecommendationView
+	(*DiscoverySkillRecommendationView)(nil),        // 149: skillhub.v1.DiscoverySkillRecommendationView
+	(*CustomSkillProposalView)(nil),                 // 150: skillhub.v1.CustomSkillProposalView
+	(*ExistingSkillAssessmentView)(nil),             // 151: skillhub.v1.ExistingSkillAssessmentView
+	(*ProjectRecommendationView)(nil),               // 152: skillhub.v1.ProjectRecommendationView
+	(*GetProjectRecommendationResponse)(nil),        // 153: skillhub.v1.GetProjectRecommendationResponse
+	(*DismissProjectRecommendationItemRequest)(nil), // 154: skillhub.v1.DismissProjectRecommendationItemRequest
+	(*DeleteProjectRecommendationRequest)(nil),      // 155: skillhub.v1.DeleteProjectRecommendationRequest
+	(*GetRecommendationRunnerStatusRequest)(nil),    // 156: skillhub.v1.GetRecommendationRunnerStatusRequest
+	(*RecommendationAgentView)(nil),                 // 157: skillhub.v1.RecommendationAgentView
+	(*RecommendationTaskView)(nil),                  // 158: skillhub.v1.RecommendationTaskView
+	(*RecommendationRunnerStatusResponse)(nil),      // 159: skillhub.v1.RecommendationRunnerStatusResponse
+	(*StartProjectRecommendationRequest)(nil),       // 160: skillhub.v1.StartProjectRecommendationRequest
+	(*CancelProjectRecommendationRequest)(nil),      // 161: skillhub.v1.CancelProjectRecommendationRequest
+	(*GetProxySettingsRequest)(nil),                 // 162: skillhub.v1.GetProxySettingsRequest
+	(*GetProxySettingsResponse)(nil),                // 163: skillhub.v1.GetProxySettingsResponse
+	(*SetProxySettingsRequest)(nil),                 // 164: skillhub.v1.SetProxySettingsRequest
+	(*TestProxyConnectionRequest)(nil),              // 165: skillhub.v1.TestProxyConnectionRequest
+	(*TestProxyConnectionResponse)(nil),             // 166: skillhub.v1.TestProxyConnectionResponse
+	(*core.Timestamp)(nil),                          // 167: fino.core.Timestamp
+	(*httpbody.HttpBody)(nil),                       // 168: google.api.HttpBody
+	(*core.Null)(nil),                               // 169: fino.core.Null
 }
 var file_skillhub_v1_skillhub_proto_depIdxs = []int32{
 	4,   // 0: skillhub.v1.ListSkillsResponse.skills:type_name -> skillhub.v1.SkillView
 	13,  // 1: skillhub.v1.SkillView.default_version:type_name -> skillhub.v1.VersionView
 	3,   // 2: skillhub.v1.SkillView.contribution_projects:type_name -> skillhub.v1.ContributionProject
-	166, // 3: skillhub.v1.SkillView.create_time:type_name -> fino.core.Timestamp
-	166, // 4: skillhub.v1.SkillView.update_time:type_name -> fino.core.Timestamp
+	167, // 3: skillhub.v1.SkillView.create_time:type_name -> fino.core.Timestamp
+	167, // 4: skillhub.v1.SkillView.update_time:type_name -> fino.core.Timestamp
 	4,   // 5: skillhub.v1.GetSkillResponse.skill:type_name -> skillhub.v1.SkillView
 	8,   // 6: skillhub.v1.UpdateSkillRequest.skill:type_name -> skillhub.v1.UpdateSkillInput
 	4,   // 7: skillhub.v1.UpdateSkillResponse.skill:type_name -> skillhub.v1.SkillView
-	166, // 8: skillhub.v1.VersionView.create_time:type_name -> fino.core.Timestamp
+	167, // 8: skillhub.v1.VersionView.create_time:type_name -> fino.core.Timestamp
 	13,  // 9: skillhub.v1.ListVersionsResponse.versions:type_name -> skillhub.v1.VersionView
 	15,  // 10: skillhub.v1.CreateVersionRequest.version:type_name -> skillhub.v1.VersionInput
 	13,  // 11: skillhub.v1.CreateVersionResponse.version:type_name -> skillhub.v1.VersionView
@@ -13145,10 +13239,10 @@ var file_skillhub_v1_skillhub_proto_depIdxs = []int32{
 	51,  // 27: skillhub.v1.CompareSkillsResponse.files:type_name -> skillhub.v1.FileChangeView
 	68,  // 28: skillhub.v1.ListFacetsResponse.source_options:type_name -> skillhub.v1.SourceOption
 	69,  // 29: skillhub.v1.BatchUpdateSkillMetadataRequest.changes:type_name -> skillhub.v1.SkillMetadataChange
-	167, // 30: skillhub.v1.DownloadZipResponse.archive:type_name -> google.api.HttpBody
+	168, // 30: skillhub.v1.DownloadZipResponse.archive:type_name -> google.api.HttpBody
 	21,  // 31: skillhub.v1.UploadZipResponse.skills:type_name -> skillhub.v1.SkillCandidate
 	47,  // 32: skillhub.v1.CommitUploadRequest.metadata:type_name -> skillhub.v1.ImportMetadata
-	167, // 33: skillhub.v1.ExportLibraryResponse.archive:type_name -> google.api.HttpBody
+	168, // 33: skillhub.v1.ExportLibraryResponse.archive:type_name -> google.api.HttpBody
 	81,  // 34: skillhub.v1.VersionMergeSummary.changes:type_name -> skillhub.v1.VersionMergeChange
 	80,  // 35: skillhub.v1.BackupMergeCandidate.summary:type_name -> skillhub.v1.VersionMergeSummary
 	79,  // 36: skillhub.v1.BackupImportItem.skill:type_name -> skillhub.v1.MergeSkillEntry
@@ -13169,175 +13263,176 @@ var file_skillhub_v1_skillhub_proto_depIdxs = []int32{
 	116, // 51: skillhub.v1.TestMcpServerResponse.tools:type_name -> skillhub.v1.McpToolView
 	119, // 52: skillhub.v1.McpScanSourceView.candidates:type_name -> skillhub.v1.McpImportCandidateView
 	120, // 53: skillhub.v1.ScanMcpClientsResponse.sources:type_name -> skillhub.v1.McpScanSourceView
-	128, // 54: skillhub.v1.PreviewMcpSyncResponse.targets:type_name -> skillhub.v1.McpSyncPreviewView
-	131, // 55: skillhub.v1.ApplyMcpSyncResponse.results:type_name -> skillhub.v1.McpSyncResultView
-	136, // 56: skillhub.v1.ListMcpSyncHistoryResponse.operations:type_name -> skillhub.v1.McpSyncHistoryView
-	144, // 57: skillhub.v1.ListProjectRecommendationsResponse.recommendations:type_name -> skillhub.v1.ProjectRecommendationSummaryView
-	4,   // 58: skillhub.v1.LocalSkillRecommendationView.skill:type_name -> skillhub.v1.SkillView
-	147, // 59: skillhub.v1.ProjectRecommendationView.local_skills:type_name -> skillhub.v1.LocalSkillRecommendationView
-	148, // 60: skillhub.v1.ProjectRecommendationView.discovery_skills:type_name -> skillhub.v1.DiscoverySkillRecommendationView
-	149, // 61: skillhub.v1.ProjectRecommendationView.custom_proposals:type_name -> skillhub.v1.CustomSkillProposalView
-	150, // 62: skillhub.v1.ProjectRecommendationView.existing_skills:type_name -> skillhub.v1.ExistingSkillAssessmentView
-	151, // 63: skillhub.v1.GetProjectRecommendationResponse.recommendation:type_name -> skillhub.v1.ProjectRecommendationView
-	156, // 64: skillhub.v1.RecommendationRunnerStatusResponse.available_agents:type_name -> skillhub.v1.RecommendationAgentView
-	157, // 65: skillhub.v1.RecommendationRunnerStatusResponse.tasks:type_name -> skillhub.v1.RecommendationTaskView
-	143, // 66: skillhub.v1.SkillhubService.ListProjectRecommendations:input_type -> skillhub.v1.ListProjectRecommendationsRequest
-	146, // 67: skillhub.v1.SkillhubService.GetProjectRecommendation:input_type -> skillhub.v1.GetProjectRecommendationRequest
-	153, // 68: skillhub.v1.SkillhubService.DismissProjectRecommendationItem:input_type -> skillhub.v1.DismissProjectRecommendationItemRequest
-	154, // 69: skillhub.v1.SkillhubService.DeleteProjectRecommendation:input_type -> skillhub.v1.DeleteProjectRecommendationRequest
-	155, // 70: skillhub.v1.SkillhubService.GetRecommendationRunnerStatus:input_type -> skillhub.v1.GetRecommendationRunnerStatusRequest
-	159, // 71: skillhub.v1.SkillhubService.StartProjectRecommendation:input_type -> skillhub.v1.StartProjectRecommendationRequest
-	160, // 72: skillhub.v1.SkillhubService.CancelProjectRecommendation:input_type -> skillhub.v1.CancelProjectRecommendationRequest
-	140, // 73: skillhub.v1.SkillhubService.GetMcpAccess:input_type -> skillhub.v1.GetMcpAccessRequest
-	141, // 74: skillhub.v1.SkillhubService.SetMcpAccess:input_type -> skillhub.v1.SetMcpAccessRequest
-	139, // 75: skillhub.v1.SkillhubService.DeleteMcpSyncBackup:input_type -> skillhub.v1.DeleteMcpSyncBackupRequest
-	138, // 76: skillhub.v1.SkillhubService.KeepMcpSyncConflict:input_type -> skillhub.v1.KeepMcpSyncConflictRequest
-	135, // 77: skillhub.v1.SkillhubService.ListMcpSyncHistory:input_type -> skillhub.v1.ListMcpSyncHistoryRequest
-	133, // 78: skillhub.v1.SkillhubService.RestoreMcpSync:input_type -> skillhub.v1.RestoreMcpSyncRequest
-	127, // 79: skillhub.v1.SkillhubService.PreviewMcpSync:input_type -> skillhub.v1.PreviewMcpSyncRequest
-	130, // 80: skillhub.v1.SkillhubService.ApplyMcpSync:input_type -> skillhub.v1.ApplyMcpSyncRequest
-	123, // 81: skillhub.v1.SkillhubService.GetSkillhubMcp:input_type -> skillhub.v1.GetSkillhubMcpRequest
-	125, // 82: skillhub.v1.SkillhubService.SetSkillhubMcp:input_type -> skillhub.v1.SetSkillhubMcpRequest
-	126, // 83: skillhub.v1.SkillhubService.TestSkillhubMcp:input_type -> skillhub.v1.TestSkillhubMcpRequest
-	118, // 84: skillhub.v1.SkillhubService.ScanMcpClients:input_type -> skillhub.v1.ScanMcpClientsRequest
-	122, // 85: skillhub.v1.SkillhubService.ImportMcpCandidate:input_type -> skillhub.v1.ImportMcpCandidateRequest
-	115, // 86: skillhub.v1.SkillhubService.TestMcpServer:input_type -> skillhub.v1.TestMcpServerRequest
-	110, // 87: skillhub.v1.SkillhubService.ListMcpServers:input_type -> skillhub.v1.ListMcpServersRequest
-	112, // 88: skillhub.v1.SkillhubService.SaveMcpServer:input_type -> skillhub.v1.SaveMcpServerRequest
-	114, // 89: skillhub.v1.SkillhubService.DeleteMcpServer:input_type -> skillhub.v1.DeleteMcpServerRequest
-	97,  // 90: skillhub.v1.SkillhubService.GetGitHubUpdateSettings:input_type -> skillhub.v1.GetGitHubUpdateSettingsRequest
-	99,  // 91: skillhub.v1.SkillhubService.SetGitHubUpdateSettings:input_type -> skillhub.v1.SetGitHubUpdateSettingsRequest
-	161, // 92: skillhub.v1.SkillhubService.GetProxySettings:input_type -> skillhub.v1.GetProxySettingsRequest
-	163, // 93: skillhub.v1.SkillhubService.SetProxySettings:input_type -> skillhub.v1.SetProxySettingsRequest
-	164, // 94: skillhub.v1.SkillhubService.TestProxyConnection:input_type -> skillhub.v1.TestProxyConnectionRequest
-	100, // 95: skillhub.v1.SkillhubService.GetGitHubUpdate:input_type -> skillhub.v1.GetGitHubUpdateRequest
-	101, // 96: skillhub.v1.SkillhubService.SetGitHubUpdate:input_type -> skillhub.v1.SetGitHubUpdateRequest
-	105, // 97: skillhub.v1.SkillhubService.ListGitHubUpdates:input_type -> skillhub.v1.ListGitHubUpdatesRequest
-	104, // 98: skillhub.v1.SkillhubService.CheckGitHubUpdates:input_type -> skillhub.v1.CheckGitHubUpdatesRequest
-	1,   // 99: skillhub.v1.SkillhubService.ListSkills:input_type -> skillhub.v1.ListSkillsRequest
-	5,   // 100: skillhub.v1.SkillhubService.GetSkill:input_type -> skillhub.v1.GetSkillRequest
-	7,   // 101: skillhub.v1.SkillhubService.UpdateSkill:input_type -> skillhub.v1.UpdateSkillRequest
-	10,  // 102: skillhub.v1.SkillhubService.DeleteSkill:input_type -> skillhub.v1.DeleteSkillRequest
-	11,  // 103: skillhub.v1.SkillhubService.BatchDeleteSkills:input_type -> skillhub.v1.BatchDeleteSkillsRequest
-	12,  // 104: skillhub.v1.SkillhubService.ListVersions:input_type -> skillhub.v1.ListVersionsRequest
-	16,  // 105: skillhub.v1.SkillhubService.CreateVersion:input_type -> skillhub.v1.CreateVersionRequest
-	20,  // 106: skillhub.v1.SkillhubService.ScanProject:input_type -> skillhub.v1.ScanProjectRequest
-	23,  // 107: skillhub.v1.SkillhubService.ManageWorkspaceSkill:input_type -> skillhub.v1.ManageWorkspaceSkillRequest
-	25,  // 108: skillhub.v1.SkillhubService.ListWorkspaceTrash:input_type -> skillhub.v1.ListWorkspaceTrashRequest
-	28,  // 109: skillhub.v1.SkillhubService.GetWorkspaceSkill:input_type -> skillhub.v1.GetWorkspaceSkillRequest
-	30,  // 110: skillhub.v1.SkillhubService.PreviewWorkspaceImport:input_type -> skillhub.v1.PreviewWorkspaceImportRequest
-	33,  // 111: skillhub.v1.SkillhubService.CommitWorkspaceImport:input_type -> skillhub.v1.CommitWorkspaceImportRequest
-	35,  // 112: skillhub.v1.SkillhubService.GetWorkspaceLink:input_type -> skillhub.v1.GetWorkspaceLinkRequest
-	37,  // 113: skillhub.v1.SkillhubService.SetWorkspaceLink:input_type -> skillhub.v1.SetWorkspaceLinkRequest
-	38,  // 114: skillhub.v1.SkillhubService.DeleteWorkspaceLink:input_type -> skillhub.v1.DeleteWorkspaceLinkRequest
-	39,  // 115: skillhub.v1.SkillhubService.SaveWorkspaceVersion:input_type -> skillhub.v1.SaveWorkspaceVersionRequest
-	40,  // 116: skillhub.v1.SkillhubService.ApplyWorkspaceVersion:input_type -> skillhub.v1.ApplyWorkspaceVersionRequest
-	41,  // 117: skillhub.v1.SkillhubService.ListUserWorkspaces:input_type -> skillhub.v1.ListUserWorkspacesRequest
-	93,  // 118: skillhub.v1.SkillhubService.ListDiscovery:input_type -> skillhub.v1.ListDiscoveryRequest
-	90,  // 119: skillhub.v1.SkillhubService.SearchDiscovery:input_type -> skillhub.v1.SearchDiscoveryRequest
-	44,  // 120: skillhub.v1.SkillhubService.PreviewImport:input_type -> skillhub.v1.PreviewImportRequest
-	95,  // 121: skillhub.v1.SkillhubService.FindGitHubSkill:input_type -> skillhub.v1.FindGitHubSkillRequest
-	46,  // 122: skillhub.v1.SkillhubService.ImportSkill:input_type -> skillhub.v1.ImportSkillRequest
-	55,  // 123: skillhub.v1.SkillhubService.SetDefaultVersion:input_type -> skillhub.v1.SetDefaultVersionRequest
-	56,  // 124: skillhub.v1.SkillhubService.DeleteVersion:input_type -> skillhub.v1.DeleteVersionRequest
-	57,  // 125: skillhub.v1.SkillhubService.GetVersionContent:input_type -> skillhub.v1.GetVersionContentRequest
-	59,  // 126: skillhub.v1.SkillhubService.GetVersionFile:input_type -> skillhub.v1.GetVersionFileRequest
-	71,  // 127: skillhub.v1.SkillhubService.DownloadZip:input_type -> skillhub.v1.DownloadZipRequest
-	61,  // 128: skillhub.v1.SkillhubService.SelectLocalDirectory:input_type -> skillhub.v1.SelectLocalDirectoryRequest
-	63,  // 129: skillhub.v1.SkillhubService.ExportVersionToDirectory:input_type -> skillhub.v1.ExportVersionToDirectoryRequest
-	65,  // 130: skillhub.v1.SkillhubService.RepairVersion:input_type -> skillhub.v1.RepairVersionRequest
-	66,  // 131: skillhub.v1.SkillhubService.ListFacets:input_type -> skillhub.v1.ListFacetsRequest
-	70,  // 132: skillhub.v1.SkillhubService.BatchUpdateSkillMetadata:input_type -> skillhub.v1.BatchUpdateSkillMetadataRequest
-	73,  // 133: skillhub.v1.SkillhubService.UploadZip:input_type -> skillhub.v1.UploadZipRequest
-	75,  // 134: skillhub.v1.SkillhubService.CommitUpload:input_type -> skillhub.v1.CommitUploadRequest
-	50,  // 135: skillhub.v1.SkillhubService.CompareSkills:input_type -> skillhub.v1.CompareSkillsRequest
-	53,  // 136: skillhub.v1.SkillhubService.GetInstallCommand:input_type -> skillhub.v1.GetInstallCommandRequest
-	76,  // 137: skillhub.v1.SkillhubService.ExportLibrary:input_type -> skillhub.v1.ExportLibraryRequest
-	78,  // 138: skillhub.v1.SkillhubService.PreviewLibraryImport:input_type -> skillhub.v1.PreviewLibraryImportRequest
-	86,  // 139: skillhub.v1.SkillhubService.CommitLibraryImport:input_type -> skillhub.v1.CommitLibraryImportRequest
-	88,  // 140: skillhub.v1.SkillhubService.PreviewSkillMerge:input_type -> skillhub.v1.PreviewSkillMergeRequest
-	89,  // 141: skillhub.v1.SkillhubService.MergeSkill:input_type -> skillhub.v1.SkillMergeRequest
-	145, // 142: skillhub.v1.SkillhubService.ListProjectRecommendations:output_type -> skillhub.v1.ListProjectRecommendationsResponse
-	152, // 143: skillhub.v1.SkillhubService.GetProjectRecommendation:output_type -> skillhub.v1.GetProjectRecommendationResponse
-	168, // 144: skillhub.v1.SkillhubService.DismissProjectRecommendationItem:output_type -> fino.core.Null
-	168, // 145: skillhub.v1.SkillhubService.DeleteProjectRecommendation:output_type -> fino.core.Null
-	158, // 146: skillhub.v1.SkillhubService.GetRecommendationRunnerStatus:output_type -> skillhub.v1.RecommendationRunnerStatusResponse
-	157, // 147: skillhub.v1.SkillhubService.StartProjectRecommendation:output_type -> skillhub.v1.RecommendationTaskView
-	168, // 148: skillhub.v1.SkillhubService.CancelProjectRecommendation:output_type -> fino.core.Null
-	142, // 149: skillhub.v1.SkillhubService.GetMcpAccess:output_type -> skillhub.v1.McpAccessResponse
-	142, // 150: skillhub.v1.SkillhubService.SetMcpAccess:output_type -> skillhub.v1.McpAccessResponse
-	168, // 151: skillhub.v1.SkillhubService.DeleteMcpSyncBackup:output_type -> fino.core.Null
-	168, // 152: skillhub.v1.SkillhubService.KeepMcpSyncConflict:output_type -> fino.core.Null
-	137, // 153: skillhub.v1.SkillhubService.ListMcpSyncHistory:output_type -> skillhub.v1.ListMcpSyncHistoryResponse
-	134, // 154: skillhub.v1.SkillhubService.RestoreMcpSync:output_type -> skillhub.v1.RestoreMcpSyncResponse
-	129, // 155: skillhub.v1.SkillhubService.PreviewMcpSync:output_type -> skillhub.v1.PreviewMcpSyncResponse
-	132, // 156: skillhub.v1.SkillhubService.ApplyMcpSync:output_type -> skillhub.v1.ApplyMcpSyncResponse
-	124, // 157: skillhub.v1.SkillhubService.GetSkillhubMcp:output_type -> skillhub.v1.GetSkillhubMcpResponse
-	124, // 158: skillhub.v1.SkillhubService.SetSkillhubMcp:output_type -> skillhub.v1.GetSkillhubMcpResponse
-	117, // 159: skillhub.v1.SkillhubService.TestSkillhubMcp:output_type -> skillhub.v1.TestMcpServerResponse
-	121, // 160: skillhub.v1.SkillhubService.ScanMcpClients:output_type -> skillhub.v1.ScanMcpClientsResponse
-	113, // 161: skillhub.v1.SkillhubService.ImportMcpCandidate:output_type -> skillhub.v1.SaveMcpServerResponse
-	117, // 162: skillhub.v1.SkillhubService.TestMcpServer:output_type -> skillhub.v1.TestMcpServerResponse
-	111, // 163: skillhub.v1.SkillhubService.ListMcpServers:output_type -> skillhub.v1.ListMcpServersResponse
-	113, // 164: skillhub.v1.SkillhubService.SaveMcpServer:output_type -> skillhub.v1.SaveMcpServerResponse
-	168, // 165: skillhub.v1.SkillhubService.DeleteMcpServer:output_type -> fino.core.Null
-	98,  // 166: skillhub.v1.SkillhubService.GetGitHubUpdateSettings:output_type -> skillhub.v1.GetGitHubUpdateSettingsResponse
-	98,  // 167: skillhub.v1.SkillhubService.SetGitHubUpdateSettings:output_type -> skillhub.v1.GetGitHubUpdateSettingsResponse
-	162, // 168: skillhub.v1.SkillhubService.GetProxySettings:output_type -> skillhub.v1.GetProxySettingsResponse
-	162, // 169: skillhub.v1.SkillhubService.SetProxySettings:output_type -> skillhub.v1.GetProxySettingsResponse
-	165, // 170: skillhub.v1.SkillhubService.TestProxyConnection:output_type -> skillhub.v1.TestProxyConnectionResponse
-	103, // 171: skillhub.v1.SkillhubService.GetGitHubUpdate:output_type -> skillhub.v1.GetGitHubUpdateResponse
-	103, // 172: skillhub.v1.SkillhubService.SetGitHubUpdate:output_type -> skillhub.v1.GetGitHubUpdateResponse
-	106, // 173: skillhub.v1.SkillhubService.ListGitHubUpdates:output_type -> skillhub.v1.ListGitHubUpdatesResponse
-	168, // 174: skillhub.v1.SkillhubService.CheckGitHubUpdates:output_type -> fino.core.Null
-	2,   // 175: skillhub.v1.SkillhubService.ListSkills:output_type -> skillhub.v1.ListSkillsResponse
-	6,   // 176: skillhub.v1.SkillhubService.GetSkill:output_type -> skillhub.v1.GetSkillResponse
-	9,   // 177: skillhub.v1.SkillhubService.UpdateSkill:output_type -> skillhub.v1.UpdateSkillResponse
-	168, // 178: skillhub.v1.SkillhubService.DeleteSkill:output_type -> fino.core.Null
-	168, // 179: skillhub.v1.SkillhubService.BatchDeleteSkills:output_type -> fino.core.Null
-	14,  // 180: skillhub.v1.SkillhubService.ListVersions:output_type -> skillhub.v1.ListVersionsResponse
-	17,  // 181: skillhub.v1.SkillhubService.CreateVersion:output_type -> skillhub.v1.CreateVersionResponse
-	22,  // 182: skillhub.v1.SkillhubService.ScanProject:output_type -> skillhub.v1.ScanProjectResponse
-	24,  // 183: skillhub.v1.SkillhubService.ManageWorkspaceSkill:output_type -> skillhub.v1.ManageWorkspaceSkillResponse
-	27,  // 184: skillhub.v1.SkillhubService.ListWorkspaceTrash:output_type -> skillhub.v1.ListWorkspaceTrashResponse
-	29,  // 185: skillhub.v1.SkillhubService.GetWorkspaceSkill:output_type -> skillhub.v1.GetWorkspaceSkillResponse
-	32,  // 186: skillhub.v1.SkillhubService.PreviewWorkspaceImport:output_type -> skillhub.v1.PreviewWorkspaceImportResponse
-	34,  // 187: skillhub.v1.SkillhubService.CommitWorkspaceImport:output_type -> skillhub.v1.CommitWorkspaceImportResponse
-	36,  // 188: skillhub.v1.SkillhubService.GetWorkspaceLink:output_type -> skillhub.v1.GetWorkspaceLinkResponse
-	36,  // 189: skillhub.v1.SkillhubService.SetWorkspaceLink:output_type -> skillhub.v1.GetWorkspaceLinkResponse
-	168, // 190: skillhub.v1.SkillhubService.DeleteWorkspaceLink:output_type -> fino.core.Null
-	36,  // 191: skillhub.v1.SkillhubService.SaveWorkspaceVersion:output_type -> skillhub.v1.GetWorkspaceLinkResponse
-	36,  // 192: skillhub.v1.SkillhubService.ApplyWorkspaceVersion:output_type -> skillhub.v1.GetWorkspaceLinkResponse
-	43,  // 193: skillhub.v1.SkillhubService.ListUserWorkspaces:output_type -> skillhub.v1.ListUserWorkspacesResponse
-	94,  // 194: skillhub.v1.SkillhubService.ListDiscovery:output_type -> skillhub.v1.ListDiscoveryResponse
-	92,  // 195: skillhub.v1.SkillhubService.SearchDiscovery:output_type -> skillhub.v1.SearchDiscoveryResponse
-	45,  // 196: skillhub.v1.SkillhubService.PreviewImport:output_type -> skillhub.v1.PreviewImportResponse
-	96,  // 197: skillhub.v1.SkillhubService.FindGitHubSkill:output_type -> skillhub.v1.FindGitHubSkillResponse
-	49,  // 198: skillhub.v1.SkillhubService.ImportSkill:output_type -> skillhub.v1.ImportSkillResponse
-	168, // 199: skillhub.v1.SkillhubService.SetDefaultVersion:output_type -> fino.core.Null
-	168, // 200: skillhub.v1.SkillhubService.DeleteVersion:output_type -> fino.core.Null
-	58,  // 201: skillhub.v1.SkillhubService.GetVersionContent:output_type -> skillhub.v1.GetVersionContentResponse
-	60,  // 202: skillhub.v1.SkillhubService.GetVersionFile:output_type -> skillhub.v1.GetVersionFileResponse
-	72,  // 203: skillhub.v1.SkillhubService.DownloadZip:output_type -> skillhub.v1.DownloadZipResponse
-	62,  // 204: skillhub.v1.SkillhubService.SelectLocalDirectory:output_type -> skillhub.v1.SelectLocalDirectoryResponse
-	64,  // 205: skillhub.v1.SkillhubService.ExportVersionToDirectory:output_type -> skillhub.v1.ExportVersionToDirectoryResponse
-	168, // 206: skillhub.v1.SkillhubService.RepairVersion:output_type -> fino.core.Null
-	67,  // 207: skillhub.v1.SkillhubService.ListFacets:output_type -> skillhub.v1.ListFacetsResponse
-	168, // 208: skillhub.v1.SkillhubService.BatchUpdateSkillMetadata:output_type -> fino.core.Null
-	74,  // 209: skillhub.v1.SkillhubService.UploadZip:output_type -> skillhub.v1.UploadZipResponse
-	49,  // 210: skillhub.v1.SkillhubService.CommitUpload:output_type -> skillhub.v1.ImportSkillResponse
-	52,  // 211: skillhub.v1.SkillhubService.CompareSkills:output_type -> skillhub.v1.CompareSkillsResponse
-	54,  // 212: skillhub.v1.SkillhubService.GetInstallCommand:output_type -> skillhub.v1.GetInstallCommandResponse
-	77,  // 213: skillhub.v1.SkillhubService.ExportLibrary:output_type -> skillhub.v1.ExportLibraryResponse
-	84,  // 214: skillhub.v1.SkillhubService.PreviewLibraryImport:output_type -> skillhub.v1.PreviewLibraryImportResponse
-	87,  // 215: skillhub.v1.SkillhubService.CommitLibraryImport:output_type -> skillhub.v1.CommitLibraryImportResponse
-	80,  // 216: skillhub.v1.SkillhubService.PreviewSkillMerge:output_type -> skillhub.v1.VersionMergeSummary
-	80,  // 217: skillhub.v1.SkillhubService.MergeSkill:output_type -> skillhub.v1.VersionMergeSummary
-	142, // [142:218] is the sub-list for method output_type
-	66,  // [66:142] is the sub-list for method input_type
-	66,  // [66:66] is the sub-list for extension type_name
-	66,  // [66:66] is the sub-list for extension extendee
-	0,   // [0:66] is the sub-list for field type_name
+	124, // 54: skillhub.v1.GetSkillhubMcpResponse.connected_clients:type_name -> skillhub.v1.McpConnectedClientView
+	129, // 55: skillhub.v1.PreviewMcpSyncResponse.targets:type_name -> skillhub.v1.McpSyncPreviewView
+	132, // 56: skillhub.v1.ApplyMcpSyncResponse.results:type_name -> skillhub.v1.McpSyncResultView
+	137, // 57: skillhub.v1.ListMcpSyncHistoryResponse.operations:type_name -> skillhub.v1.McpSyncHistoryView
+	145, // 58: skillhub.v1.ListProjectRecommendationsResponse.recommendations:type_name -> skillhub.v1.ProjectRecommendationSummaryView
+	4,   // 59: skillhub.v1.LocalSkillRecommendationView.skill:type_name -> skillhub.v1.SkillView
+	148, // 60: skillhub.v1.ProjectRecommendationView.local_skills:type_name -> skillhub.v1.LocalSkillRecommendationView
+	149, // 61: skillhub.v1.ProjectRecommendationView.discovery_skills:type_name -> skillhub.v1.DiscoverySkillRecommendationView
+	150, // 62: skillhub.v1.ProjectRecommendationView.custom_proposals:type_name -> skillhub.v1.CustomSkillProposalView
+	151, // 63: skillhub.v1.ProjectRecommendationView.existing_skills:type_name -> skillhub.v1.ExistingSkillAssessmentView
+	152, // 64: skillhub.v1.GetProjectRecommendationResponse.recommendation:type_name -> skillhub.v1.ProjectRecommendationView
+	157, // 65: skillhub.v1.RecommendationRunnerStatusResponse.available_agents:type_name -> skillhub.v1.RecommendationAgentView
+	158, // 66: skillhub.v1.RecommendationRunnerStatusResponse.tasks:type_name -> skillhub.v1.RecommendationTaskView
+	144, // 67: skillhub.v1.SkillhubService.ListProjectRecommendations:input_type -> skillhub.v1.ListProjectRecommendationsRequest
+	147, // 68: skillhub.v1.SkillhubService.GetProjectRecommendation:input_type -> skillhub.v1.GetProjectRecommendationRequest
+	154, // 69: skillhub.v1.SkillhubService.DismissProjectRecommendationItem:input_type -> skillhub.v1.DismissProjectRecommendationItemRequest
+	155, // 70: skillhub.v1.SkillhubService.DeleteProjectRecommendation:input_type -> skillhub.v1.DeleteProjectRecommendationRequest
+	156, // 71: skillhub.v1.SkillhubService.GetRecommendationRunnerStatus:input_type -> skillhub.v1.GetRecommendationRunnerStatusRequest
+	160, // 72: skillhub.v1.SkillhubService.StartProjectRecommendation:input_type -> skillhub.v1.StartProjectRecommendationRequest
+	161, // 73: skillhub.v1.SkillhubService.CancelProjectRecommendation:input_type -> skillhub.v1.CancelProjectRecommendationRequest
+	141, // 74: skillhub.v1.SkillhubService.GetMcpAccess:input_type -> skillhub.v1.GetMcpAccessRequest
+	142, // 75: skillhub.v1.SkillhubService.SetMcpAccess:input_type -> skillhub.v1.SetMcpAccessRequest
+	140, // 76: skillhub.v1.SkillhubService.DeleteMcpSyncBackup:input_type -> skillhub.v1.DeleteMcpSyncBackupRequest
+	139, // 77: skillhub.v1.SkillhubService.KeepMcpSyncConflict:input_type -> skillhub.v1.KeepMcpSyncConflictRequest
+	136, // 78: skillhub.v1.SkillhubService.ListMcpSyncHistory:input_type -> skillhub.v1.ListMcpSyncHistoryRequest
+	134, // 79: skillhub.v1.SkillhubService.RestoreMcpSync:input_type -> skillhub.v1.RestoreMcpSyncRequest
+	128, // 80: skillhub.v1.SkillhubService.PreviewMcpSync:input_type -> skillhub.v1.PreviewMcpSyncRequest
+	131, // 81: skillhub.v1.SkillhubService.ApplyMcpSync:input_type -> skillhub.v1.ApplyMcpSyncRequest
+	123, // 82: skillhub.v1.SkillhubService.GetSkillhubMcp:input_type -> skillhub.v1.GetSkillhubMcpRequest
+	126, // 83: skillhub.v1.SkillhubService.SetSkillhubMcp:input_type -> skillhub.v1.SetSkillhubMcpRequest
+	127, // 84: skillhub.v1.SkillhubService.TestSkillhubMcp:input_type -> skillhub.v1.TestSkillhubMcpRequest
+	118, // 85: skillhub.v1.SkillhubService.ScanMcpClients:input_type -> skillhub.v1.ScanMcpClientsRequest
+	122, // 86: skillhub.v1.SkillhubService.ImportMcpCandidate:input_type -> skillhub.v1.ImportMcpCandidateRequest
+	115, // 87: skillhub.v1.SkillhubService.TestMcpServer:input_type -> skillhub.v1.TestMcpServerRequest
+	110, // 88: skillhub.v1.SkillhubService.ListMcpServers:input_type -> skillhub.v1.ListMcpServersRequest
+	112, // 89: skillhub.v1.SkillhubService.SaveMcpServer:input_type -> skillhub.v1.SaveMcpServerRequest
+	114, // 90: skillhub.v1.SkillhubService.DeleteMcpServer:input_type -> skillhub.v1.DeleteMcpServerRequest
+	97,  // 91: skillhub.v1.SkillhubService.GetGitHubUpdateSettings:input_type -> skillhub.v1.GetGitHubUpdateSettingsRequest
+	99,  // 92: skillhub.v1.SkillhubService.SetGitHubUpdateSettings:input_type -> skillhub.v1.SetGitHubUpdateSettingsRequest
+	162, // 93: skillhub.v1.SkillhubService.GetProxySettings:input_type -> skillhub.v1.GetProxySettingsRequest
+	164, // 94: skillhub.v1.SkillhubService.SetProxySettings:input_type -> skillhub.v1.SetProxySettingsRequest
+	165, // 95: skillhub.v1.SkillhubService.TestProxyConnection:input_type -> skillhub.v1.TestProxyConnectionRequest
+	100, // 96: skillhub.v1.SkillhubService.GetGitHubUpdate:input_type -> skillhub.v1.GetGitHubUpdateRequest
+	101, // 97: skillhub.v1.SkillhubService.SetGitHubUpdate:input_type -> skillhub.v1.SetGitHubUpdateRequest
+	105, // 98: skillhub.v1.SkillhubService.ListGitHubUpdates:input_type -> skillhub.v1.ListGitHubUpdatesRequest
+	104, // 99: skillhub.v1.SkillhubService.CheckGitHubUpdates:input_type -> skillhub.v1.CheckGitHubUpdatesRequest
+	1,   // 100: skillhub.v1.SkillhubService.ListSkills:input_type -> skillhub.v1.ListSkillsRequest
+	5,   // 101: skillhub.v1.SkillhubService.GetSkill:input_type -> skillhub.v1.GetSkillRequest
+	7,   // 102: skillhub.v1.SkillhubService.UpdateSkill:input_type -> skillhub.v1.UpdateSkillRequest
+	10,  // 103: skillhub.v1.SkillhubService.DeleteSkill:input_type -> skillhub.v1.DeleteSkillRequest
+	11,  // 104: skillhub.v1.SkillhubService.BatchDeleteSkills:input_type -> skillhub.v1.BatchDeleteSkillsRequest
+	12,  // 105: skillhub.v1.SkillhubService.ListVersions:input_type -> skillhub.v1.ListVersionsRequest
+	16,  // 106: skillhub.v1.SkillhubService.CreateVersion:input_type -> skillhub.v1.CreateVersionRequest
+	20,  // 107: skillhub.v1.SkillhubService.ScanProject:input_type -> skillhub.v1.ScanProjectRequest
+	23,  // 108: skillhub.v1.SkillhubService.ManageWorkspaceSkill:input_type -> skillhub.v1.ManageWorkspaceSkillRequest
+	25,  // 109: skillhub.v1.SkillhubService.ListWorkspaceTrash:input_type -> skillhub.v1.ListWorkspaceTrashRequest
+	28,  // 110: skillhub.v1.SkillhubService.GetWorkspaceSkill:input_type -> skillhub.v1.GetWorkspaceSkillRequest
+	30,  // 111: skillhub.v1.SkillhubService.PreviewWorkspaceImport:input_type -> skillhub.v1.PreviewWorkspaceImportRequest
+	33,  // 112: skillhub.v1.SkillhubService.CommitWorkspaceImport:input_type -> skillhub.v1.CommitWorkspaceImportRequest
+	35,  // 113: skillhub.v1.SkillhubService.GetWorkspaceLink:input_type -> skillhub.v1.GetWorkspaceLinkRequest
+	37,  // 114: skillhub.v1.SkillhubService.SetWorkspaceLink:input_type -> skillhub.v1.SetWorkspaceLinkRequest
+	38,  // 115: skillhub.v1.SkillhubService.DeleteWorkspaceLink:input_type -> skillhub.v1.DeleteWorkspaceLinkRequest
+	39,  // 116: skillhub.v1.SkillhubService.SaveWorkspaceVersion:input_type -> skillhub.v1.SaveWorkspaceVersionRequest
+	40,  // 117: skillhub.v1.SkillhubService.ApplyWorkspaceVersion:input_type -> skillhub.v1.ApplyWorkspaceVersionRequest
+	41,  // 118: skillhub.v1.SkillhubService.ListUserWorkspaces:input_type -> skillhub.v1.ListUserWorkspacesRequest
+	93,  // 119: skillhub.v1.SkillhubService.ListDiscovery:input_type -> skillhub.v1.ListDiscoveryRequest
+	90,  // 120: skillhub.v1.SkillhubService.SearchDiscovery:input_type -> skillhub.v1.SearchDiscoveryRequest
+	44,  // 121: skillhub.v1.SkillhubService.PreviewImport:input_type -> skillhub.v1.PreviewImportRequest
+	95,  // 122: skillhub.v1.SkillhubService.FindGitHubSkill:input_type -> skillhub.v1.FindGitHubSkillRequest
+	46,  // 123: skillhub.v1.SkillhubService.ImportSkill:input_type -> skillhub.v1.ImportSkillRequest
+	55,  // 124: skillhub.v1.SkillhubService.SetDefaultVersion:input_type -> skillhub.v1.SetDefaultVersionRequest
+	56,  // 125: skillhub.v1.SkillhubService.DeleteVersion:input_type -> skillhub.v1.DeleteVersionRequest
+	57,  // 126: skillhub.v1.SkillhubService.GetVersionContent:input_type -> skillhub.v1.GetVersionContentRequest
+	59,  // 127: skillhub.v1.SkillhubService.GetVersionFile:input_type -> skillhub.v1.GetVersionFileRequest
+	71,  // 128: skillhub.v1.SkillhubService.DownloadZip:input_type -> skillhub.v1.DownloadZipRequest
+	61,  // 129: skillhub.v1.SkillhubService.SelectLocalDirectory:input_type -> skillhub.v1.SelectLocalDirectoryRequest
+	63,  // 130: skillhub.v1.SkillhubService.ExportVersionToDirectory:input_type -> skillhub.v1.ExportVersionToDirectoryRequest
+	65,  // 131: skillhub.v1.SkillhubService.RepairVersion:input_type -> skillhub.v1.RepairVersionRequest
+	66,  // 132: skillhub.v1.SkillhubService.ListFacets:input_type -> skillhub.v1.ListFacetsRequest
+	70,  // 133: skillhub.v1.SkillhubService.BatchUpdateSkillMetadata:input_type -> skillhub.v1.BatchUpdateSkillMetadataRequest
+	73,  // 134: skillhub.v1.SkillhubService.UploadZip:input_type -> skillhub.v1.UploadZipRequest
+	75,  // 135: skillhub.v1.SkillhubService.CommitUpload:input_type -> skillhub.v1.CommitUploadRequest
+	50,  // 136: skillhub.v1.SkillhubService.CompareSkills:input_type -> skillhub.v1.CompareSkillsRequest
+	53,  // 137: skillhub.v1.SkillhubService.GetInstallCommand:input_type -> skillhub.v1.GetInstallCommandRequest
+	76,  // 138: skillhub.v1.SkillhubService.ExportLibrary:input_type -> skillhub.v1.ExportLibraryRequest
+	78,  // 139: skillhub.v1.SkillhubService.PreviewLibraryImport:input_type -> skillhub.v1.PreviewLibraryImportRequest
+	86,  // 140: skillhub.v1.SkillhubService.CommitLibraryImport:input_type -> skillhub.v1.CommitLibraryImportRequest
+	88,  // 141: skillhub.v1.SkillhubService.PreviewSkillMerge:input_type -> skillhub.v1.PreviewSkillMergeRequest
+	89,  // 142: skillhub.v1.SkillhubService.MergeSkill:input_type -> skillhub.v1.SkillMergeRequest
+	146, // 143: skillhub.v1.SkillhubService.ListProjectRecommendations:output_type -> skillhub.v1.ListProjectRecommendationsResponse
+	153, // 144: skillhub.v1.SkillhubService.GetProjectRecommendation:output_type -> skillhub.v1.GetProjectRecommendationResponse
+	169, // 145: skillhub.v1.SkillhubService.DismissProjectRecommendationItem:output_type -> fino.core.Null
+	169, // 146: skillhub.v1.SkillhubService.DeleteProjectRecommendation:output_type -> fino.core.Null
+	159, // 147: skillhub.v1.SkillhubService.GetRecommendationRunnerStatus:output_type -> skillhub.v1.RecommendationRunnerStatusResponse
+	158, // 148: skillhub.v1.SkillhubService.StartProjectRecommendation:output_type -> skillhub.v1.RecommendationTaskView
+	169, // 149: skillhub.v1.SkillhubService.CancelProjectRecommendation:output_type -> fino.core.Null
+	143, // 150: skillhub.v1.SkillhubService.GetMcpAccess:output_type -> skillhub.v1.McpAccessResponse
+	143, // 151: skillhub.v1.SkillhubService.SetMcpAccess:output_type -> skillhub.v1.McpAccessResponse
+	169, // 152: skillhub.v1.SkillhubService.DeleteMcpSyncBackup:output_type -> fino.core.Null
+	169, // 153: skillhub.v1.SkillhubService.KeepMcpSyncConflict:output_type -> fino.core.Null
+	138, // 154: skillhub.v1.SkillhubService.ListMcpSyncHistory:output_type -> skillhub.v1.ListMcpSyncHistoryResponse
+	135, // 155: skillhub.v1.SkillhubService.RestoreMcpSync:output_type -> skillhub.v1.RestoreMcpSyncResponse
+	130, // 156: skillhub.v1.SkillhubService.PreviewMcpSync:output_type -> skillhub.v1.PreviewMcpSyncResponse
+	133, // 157: skillhub.v1.SkillhubService.ApplyMcpSync:output_type -> skillhub.v1.ApplyMcpSyncResponse
+	125, // 158: skillhub.v1.SkillhubService.GetSkillhubMcp:output_type -> skillhub.v1.GetSkillhubMcpResponse
+	125, // 159: skillhub.v1.SkillhubService.SetSkillhubMcp:output_type -> skillhub.v1.GetSkillhubMcpResponse
+	117, // 160: skillhub.v1.SkillhubService.TestSkillhubMcp:output_type -> skillhub.v1.TestMcpServerResponse
+	121, // 161: skillhub.v1.SkillhubService.ScanMcpClients:output_type -> skillhub.v1.ScanMcpClientsResponse
+	113, // 162: skillhub.v1.SkillhubService.ImportMcpCandidate:output_type -> skillhub.v1.SaveMcpServerResponse
+	117, // 163: skillhub.v1.SkillhubService.TestMcpServer:output_type -> skillhub.v1.TestMcpServerResponse
+	111, // 164: skillhub.v1.SkillhubService.ListMcpServers:output_type -> skillhub.v1.ListMcpServersResponse
+	113, // 165: skillhub.v1.SkillhubService.SaveMcpServer:output_type -> skillhub.v1.SaveMcpServerResponse
+	169, // 166: skillhub.v1.SkillhubService.DeleteMcpServer:output_type -> fino.core.Null
+	98,  // 167: skillhub.v1.SkillhubService.GetGitHubUpdateSettings:output_type -> skillhub.v1.GetGitHubUpdateSettingsResponse
+	98,  // 168: skillhub.v1.SkillhubService.SetGitHubUpdateSettings:output_type -> skillhub.v1.GetGitHubUpdateSettingsResponse
+	163, // 169: skillhub.v1.SkillhubService.GetProxySettings:output_type -> skillhub.v1.GetProxySettingsResponse
+	163, // 170: skillhub.v1.SkillhubService.SetProxySettings:output_type -> skillhub.v1.GetProxySettingsResponse
+	166, // 171: skillhub.v1.SkillhubService.TestProxyConnection:output_type -> skillhub.v1.TestProxyConnectionResponse
+	103, // 172: skillhub.v1.SkillhubService.GetGitHubUpdate:output_type -> skillhub.v1.GetGitHubUpdateResponse
+	103, // 173: skillhub.v1.SkillhubService.SetGitHubUpdate:output_type -> skillhub.v1.GetGitHubUpdateResponse
+	106, // 174: skillhub.v1.SkillhubService.ListGitHubUpdates:output_type -> skillhub.v1.ListGitHubUpdatesResponse
+	169, // 175: skillhub.v1.SkillhubService.CheckGitHubUpdates:output_type -> fino.core.Null
+	2,   // 176: skillhub.v1.SkillhubService.ListSkills:output_type -> skillhub.v1.ListSkillsResponse
+	6,   // 177: skillhub.v1.SkillhubService.GetSkill:output_type -> skillhub.v1.GetSkillResponse
+	9,   // 178: skillhub.v1.SkillhubService.UpdateSkill:output_type -> skillhub.v1.UpdateSkillResponse
+	169, // 179: skillhub.v1.SkillhubService.DeleteSkill:output_type -> fino.core.Null
+	169, // 180: skillhub.v1.SkillhubService.BatchDeleteSkills:output_type -> fino.core.Null
+	14,  // 181: skillhub.v1.SkillhubService.ListVersions:output_type -> skillhub.v1.ListVersionsResponse
+	17,  // 182: skillhub.v1.SkillhubService.CreateVersion:output_type -> skillhub.v1.CreateVersionResponse
+	22,  // 183: skillhub.v1.SkillhubService.ScanProject:output_type -> skillhub.v1.ScanProjectResponse
+	24,  // 184: skillhub.v1.SkillhubService.ManageWorkspaceSkill:output_type -> skillhub.v1.ManageWorkspaceSkillResponse
+	27,  // 185: skillhub.v1.SkillhubService.ListWorkspaceTrash:output_type -> skillhub.v1.ListWorkspaceTrashResponse
+	29,  // 186: skillhub.v1.SkillhubService.GetWorkspaceSkill:output_type -> skillhub.v1.GetWorkspaceSkillResponse
+	32,  // 187: skillhub.v1.SkillhubService.PreviewWorkspaceImport:output_type -> skillhub.v1.PreviewWorkspaceImportResponse
+	34,  // 188: skillhub.v1.SkillhubService.CommitWorkspaceImport:output_type -> skillhub.v1.CommitWorkspaceImportResponse
+	36,  // 189: skillhub.v1.SkillhubService.GetWorkspaceLink:output_type -> skillhub.v1.GetWorkspaceLinkResponse
+	36,  // 190: skillhub.v1.SkillhubService.SetWorkspaceLink:output_type -> skillhub.v1.GetWorkspaceLinkResponse
+	169, // 191: skillhub.v1.SkillhubService.DeleteWorkspaceLink:output_type -> fino.core.Null
+	36,  // 192: skillhub.v1.SkillhubService.SaveWorkspaceVersion:output_type -> skillhub.v1.GetWorkspaceLinkResponse
+	36,  // 193: skillhub.v1.SkillhubService.ApplyWorkspaceVersion:output_type -> skillhub.v1.GetWorkspaceLinkResponse
+	43,  // 194: skillhub.v1.SkillhubService.ListUserWorkspaces:output_type -> skillhub.v1.ListUserWorkspacesResponse
+	94,  // 195: skillhub.v1.SkillhubService.ListDiscovery:output_type -> skillhub.v1.ListDiscoveryResponse
+	92,  // 196: skillhub.v1.SkillhubService.SearchDiscovery:output_type -> skillhub.v1.SearchDiscoveryResponse
+	45,  // 197: skillhub.v1.SkillhubService.PreviewImport:output_type -> skillhub.v1.PreviewImportResponse
+	96,  // 198: skillhub.v1.SkillhubService.FindGitHubSkill:output_type -> skillhub.v1.FindGitHubSkillResponse
+	49,  // 199: skillhub.v1.SkillhubService.ImportSkill:output_type -> skillhub.v1.ImportSkillResponse
+	169, // 200: skillhub.v1.SkillhubService.SetDefaultVersion:output_type -> fino.core.Null
+	169, // 201: skillhub.v1.SkillhubService.DeleteVersion:output_type -> fino.core.Null
+	58,  // 202: skillhub.v1.SkillhubService.GetVersionContent:output_type -> skillhub.v1.GetVersionContentResponse
+	60,  // 203: skillhub.v1.SkillhubService.GetVersionFile:output_type -> skillhub.v1.GetVersionFileResponse
+	72,  // 204: skillhub.v1.SkillhubService.DownloadZip:output_type -> skillhub.v1.DownloadZipResponse
+	62,  // 205: skillhub.v1.SkillhubService.SelectLocalDirectory:output_type -> skillhub.v1.SelectLocalDirectoryResponse
+	64,  // 206: skillhub.v1.SkillhubService.ExportVersionToDirectory:output_type -> skillhub.v1.ExportVersionToDirectoryResponse
+	169, // 207: skillhub.v1.SkillhubService.RepairVersion:output_type -> fino.core.Null
+	67,  // 208: skillhub.v1.SkillhubService.ListFacets:output_type -> skillhub.v1.ListFacetsResponse
+	169, // 209: skillhub.v1.SkillhubService.BatchUpdateSkillMetadata:output_type -> fino.core.Null
+	74,  // 210: skillhub.v1.SkillhubService.UploadZip:output_type -> skillhub.v1.UploadZipResponse
+	49,  // 211: skillhub.v1.SkillhubService.CommitUpload:output_type -> skillhub.v1.ImportSkillResponse
+	52,  // 212: skillhub.v1.SkillhubService.CompareSkills:output_type -> skillhub.v1.CompareSkillsResponse
+	54,  // 213: skillhub.v1.SkillhubService.GetInstallCommand:output_type -> skillhub.v1.GetInstallCommandResponse
+	77,  // 214: skillhub.v1.SkillhubService.ExportLibrary:output_type -> skillhub.v1.ExportLibraryResponse
+	84,  // 215: skillhub.v1.SkillhubService.PreviewLibraryImport:output_type -> skillhub.v1.PreviewLibraryImportResponse
+	87,  // 216: skillhub.v1.SkillhubService.CommitLibraryImport:output_type -> skillhub.v1.CommitLibraryImportResponse
+	80,  // 217: skillhub.v1.SkillhubService.PreviewSkillMerge:output_type -> skillhub.v1.VersionMergeSummary
+	80,  // 218: skillhub.v1.SkillhubService.MergeSkill:output_type -> skillhub.v1.VersionMergeSummary
+	143, // [143:219] is the sub-list for method output_type
+	67,  // [67:143] is the sub-list for method input_type
+	67,  // [67:67] is the sub-list for extension type_name
+	67,  // [67:67] is the sub-list for extension extendee
+	0,   // [0:67] is the sub-list for field type_name
 }
 
 func init() { file_skillhub_v1_skillhub_proto_init() }
@@ -14823,7 +14918,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[123].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*GetSkillhubMcpResponse); i {
+			switch v := v.(*McpConnectedClientView); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -14835,7 +14930,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[124].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*SetSkillhubMcpRequest); i {
+			switch v := v.(*GetSkillhubMcpResponse); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -14847,7 +14942,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[125].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*TestSkillhubMcpRequest); i {
+			switch v := v.(*SetSkillhubMcpRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -14859,7 +14954,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[126].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*PreviewMcpSyncRequest); i {
+			switch v := v.(*TestSkillhubMcpRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -14871,7 +14966,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[127].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*McpSyncPreviewView); i {
+			switch v := v.(*PreviewMcpSyncRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -14883,7 +14978,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[128].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*PreviewMcpSyncResponse); i {
+			switch v := v.(*McpSyncPreviewView); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -14895,7 +14990,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[129].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*ApplyMcpSyncRequest); i {
+			switch v := v.(*PreviewMcpSyncResponse); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -14907,7 +15002,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[130].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*McpSyncResultView); i {
+			switch v := v.(*ApplyMcpSyncRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -14919,7 +15014,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[131].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*ApplyMcpSyncResponse); i {
+			switch v := v.(*McpSyncResultView); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -14931,7 +15026,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[132].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*RestoreMcpSyncRequest); i {
+			switch v := v.(*ApplyMcpSyncResponse); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -14943,7 +15038,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[133].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*RestoreMcpSyncResponse); i {
+			switch v := v.(*RestoreMcpSyncRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -14955,7 +15050,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[134].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*ListMcpSyncHistoryRequest); i {
+			switch v := v.(*RestoreMcpSyncResponse); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -14967,7 +15062,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[135].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*McpSyncHistoryView); i {
+			switch v := v.(*ListMcpSyncHistoryRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -14979,7 +15074,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[136].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*ListMcpSyncHistoryResponse); i {
+			switch v := v.(*McpSyncHistoryView); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -14991,7 +15086,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[137].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*KeepMcpSyncConflictRequest); i {
+			switch v := v.(*ListMcpSyncHistoryResponse); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15003,7 +15098,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[138].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*DeleteMcpSyncBackupRequest); i {
+			switch v := v.(*KeepMcpSyncConflictRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15015,7 +15110,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[139].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*GetMcpAccessRequest); i {
+			switch v := v.(*DeleteMcpSyncBackupRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15027,7 +15122,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[140].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*SetMcpAccessRequest); i {
+			switch v := v.(*GetMcpAccessRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15039,7 +15134,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[141].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*McpAccessResponse); i {
+			switch v := v.(*SetMcpAccessRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15051,7 +15146,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[142].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*ListProjectRecommendationsRequest); i {
+			switch v := v.(*McpAccessResponse); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15063,7 +15158,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[143].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*ProjectRecommendationSummaryView); i {
+			switch v := v.(*ListProjectRecommendationsRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15075,7 +15170,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[144].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*ListProjectRecommendationsResponse); i {
+			switch v := v.(*ProjectRecommendationSummaryView); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15087,7 +15182,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[145].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*GetProjectRecommendationRequest); i {
+			switch v := v.(*ListProjectRecommendationsResponse); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15099,7 +15194,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[146].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*LocalSkillRecommendationView); i {
+			switch v := v.(*GetProjectRecommendationRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15111,7 +15206,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[147].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*DiscoverySkillRecommendationView); i {
+			switch v := v.(*LocalSkillRecommendationView); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15123,7 +15218,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[148].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*CustomSkillProposalView); i {
+			switch v := v.(*DiscoverySkillRecommendationView); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15135,7 +15230,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[149].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*ExistingSkillAssessmentView); i {
+			switch v := v.(*CustomSkillProposalView); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15147,7 +15242,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[150].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*ProjectRecommendationView); i {
+			switch v := v.(*ExistingSkillAssessmentView); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15159,7 +15254,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[151].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*GetProjectRecommendationResponse); i {
+			switch v := v.(*ProjectRecommendationView); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15171,7 +15266,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[152].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*DismissProjectRecommendationItemRequest); i {
+			switch v := v.(*GetProjectRecommendationResponse); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15183,7 +15278,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[153].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*DeleteProjectRecommendationRequest); i {
+			switch v := v.(*DismissProjectRecommendationItemRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15195,7 +15290,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[154].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*GetRecommendationRunnerStatusRequest); i {
+			switch v := v.(*DeleteProjectRecommendationRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15207,7 +15302,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[155].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*RecommendationAgentView); i {
+			switch v := v.(*GetRecommendationRunnerStatusRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15219,7 +15314,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[156].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*RecommendationTaskView); i {
+			switch v := v.(*RecommendationAgentView); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15231,7 +15326,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[157].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*RecommendationRunnerStatusResponse); i {
+			switch v := v.(*RecommendationTaskView); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15243,7 +15338,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[158].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*StartProjectRecommendationRequest); i {
+			switch v := v.(*RecommendationRunnerStatusResponse); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15255,7 +15350,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[159].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*CancelProjectRecommendationRequest); i {
+			switch v := v.(*StartProjectRecommendationRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15267,7 +15362,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[160].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*GetProxySettingsRequest); i {
+			switch v := v.(*CancelProjectRecommendationRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15279,7 +15374,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[161].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*GetProxySettingsResponse); i {
+			switch v := v.(*GetProxySettingsRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15291,7 +15386,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[162].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*SetProxySettingsRequest); i {
+			switch v := v.(*GetProxySettingsResponse); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15303,7 +15398,7 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[163].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*TestProxyConnectionRequest); i {
+			switch v := v.(*SetProxySettingsRequest); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -15315,6 +15410,18 @@ func file_skillhub_v1_skillhub_proto_init() {
 			}
 		}
 		file_skillhub_v1_skillhub_proto_msgTypes[164].Exporter = func(v interface{}, i int) interface{} {
+			switch v := v.(*TestProxyConnectionRequest); i {
+			case 0:
+				return &v.state
+			case 1:
+				return &v.sizeCache
+			case 2:
+				return &v.unknownFields
+			default:
+				return nil
+			}
+		}
+		file_skillhub_v1_skillhub_proto_msgTypes[165].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*TestProxyConnectionResponse); i {
 			case 0:
 				return &v.state
@@ -15335,14 +15442,14 @@ func file_skillhub_v1_skillhub_proto_init() {
 	}
 	file_skillhub_v1_skillhub_proto_msgTypes[68].OneofWrappers = []interface{}{}
 	file_skillhub_v1_skillhub_proto_msgTypes[106].OneofWrappers = []interface{}{}
-	file_skillhub_v1_skillhub_proto_msgTypes[140].OneofWrappers = []interface{}{}
+	file_skillhub_v1_skillhub_proto_msgTypes[141].OneofWrappers = []interface{}{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: file_skillhub_v1_skillhub_proto_rawDesc,
 			NumEnums:      1,
-			NumMessages:   165,
+			NumMessages:   166,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

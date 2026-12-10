@@ -6,6 +6,13 @@ import { message } from "./library-api";
 import { Loading } from "./loading";
 import { CopyButton, Failure, SegmentedControl, type ConfirmOptions } from "./skill-ui";
 
+export type ConnectedClient = {
+  name: string;
+  version?: string;
+  activeCount?: number;
+  lastSeenAt?: string;
+};
+
 export type McpConnection = {
   enabled: boolean;
   running: boolean;
@@ -13,6 +20,7 @@ export type McpConnection = {
   token: string;
   error?: string;
   configStatus?: string;
+  connectedClients?: ConnectedClient[];
 };
 
 type ClientId = "codex" | "claude" | "gemini" | "antigravity" | "cursor" | "other";
@@ -20,6 +28,7 @@ type ClientId = "codex" | "claude" | "gemini" | "antigravity" | "cursor" | "othe
 type ClientProfile = {
   id: ClientId;
   label: string;
+  isIde?: boolean;
   supportsCheck: boolean;
   defaultPath: string;
   fileName: string;
@@ -75,6 +84,7 @@ const clientProfiles: readonly ClientProfile[] = [
   {
     id: "antigravity",
     label: "Antigravity",
+    isIde: true,
     supportsCheck: true,
     defaultPath: "~/.gemini/antigravity/mcp_config.json",
     fileName: "mcp_config.json",
@@ -91,6 +101,7 @@ const clientProfiles: readonly ClientProfile[] = [
   {
     id: "cursor",
     label: "Cursor",
+    isIde: true,
     supportsCheck: true,
     defaultPath: "~/.cursor/mcp.json",
     fileName: "mcp.json",
@@ -140,6 +151,48 @@ function configStatusMessage(clientLabel: string, status?: string) {
     default:
       return "无法检查配置，请刷新状态后重试。";
   }
+}
+
+const knownClientKeywords: readonly { id: Exclude<ClientId, "other">; label: string; keyword: string }[] = [
+  { id: "antigravity", label: "Antigravity", keyword: "antigravity" },
+  { id: "claude", label: "Claude Code", keyword: "claude" },
+  { id: "codex", label: "Codex", keyword: "codex" },
+  { id: "cursor", label: "Cursor", keyword: "cursor" },
+  { id: "gemini", label: "Gemini CLI", keyword: "gemini" },
+];
+
+function matchClientId(name: string): Exclude<ClientId, "other"> | undefined {
+  const lower = name.toLowerCase();
+  return knownClientKeywords.find((item) => lower.includes(item.keyword))?.id;
+}
+
+function formatClientLabel(name: string) {
+  const matched = matchClientId(name);
+  return matched ? (knownClientKeywords.find((item) => item.id === matched)?.label ?? name) : name;
+}
+
+function formatRelativeTime(iso?: string) {
+  if (!iso) return "";
+  const seconds = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000));
+  if (Number.isNaN(seconds) || seconds < 60) return "刚刚";
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} 分钟前`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? `${hours} 小时前` : `${Math.floor(hours / 24)} 天前`;
+}
+
+function mergeConnection(current: McpConnection | null, result: Partial<McpConnection>): McpConnection | null {
+  if (!current) return current;
+  return {
+    ...current,
+    enabled: result.enabled ?? current.enabled,
+    running: result.running ?? current.running,
+    port: result.port ?? current.port,
+    token: result.token ?? current.token,
+    error: result.error,
+    configStatus: result.configStatus ?? current.configStatus,
+    connectedClients: result.connectedClients ?? current.connectedClients,
+  };
 }
 
 export default function McpConnect({
@@ -194,6 +247,46 @@ export default function McpConnect({
   const configSnippet = mcpConnection ? profile.snippet(mcpUrl, mcpConnection.token) : "";
   const cliCommand = mcpConnection && profile.cliCommand ? profile.cliCommand(mcpUrl, mcpConnection.token) : "";
 
+  const connectedClients = mcpConnection?.connectedClients ?? [];
+  const matchedConnected = connectedClients.find((item) => (
+    client === "other" ? !matchClientId(item.name) : matchClientId(item.name) === client
+  ));
+
+  const hasConnection = !!mcpConnection;
+  useEffect(() => {
+    if (!hasConnection) return;
+    let controller: AbortController | null = null;
+    const syncOnFocus = () => {
+      if (document.visibilityState === "hidden") return;
+      const trimmed = (directories[client] ?? "").trim();
+      if (trimmed && !trimmed.startsWith("/")) return;
+      controller?.abort();
+      controller = new AbortController();
+      const signal = controller.signal;
+      void getSkillhubMcp<Partial<McpConnection>>(
+        {
+          client: profile.supportsCheck ? client : "",
+          configDirectory: profile.supportsCheck ? trimmed : "",
+        },
+        { signal },
+      ).then((result) => {
+        if (signal.aborted) return;
+        if (profile.supportsCheck) {
+          setCheckedDirectories((current) => ({ ...current, [client]: trimmed }));
+          setClientStatuses((current) => ({ ...current, [client]: result.configStatus }));
+        }
+        setMcpConnection((current) => mergeConnection(current, result));
+      }).catch(() => {});
+    };
+    window.addEventListener("focus", syncOnFocus);
+    document.addEventListener("visibilitychange", syncOnFocus);
+    return () => {
+      controller?.abort();
+      window.removeEventListener("focus", syncOnFocus);
+      document.removeEventListener("visibilitychange", syncOnFocus);
+    };
+  }, [client, directories, hasConnection, profile.supportsCheck]);
+
   async function refreshClientConfig(targetClient: ClientId, dirValue = directories[targetClient] ?? "") {
     const targetProfile = clientProfiles.find((item) => item.id === targetClient);
     if (!mcpConnection || !targetProfile?.supportsCheck) return;
@@ -218,15 +311,12 @@ export default function McpConnect({
       if (port !== mcpConnection.port || !!result.running !== mcpConnection.running || !!result.enabled !== mcpConnection.enabled || (result.token ?? "") !== mcpConnection.token) {
         setConnectionCheck("");
       }
-      setMcpConnection((current) => current ? {
-        ...current,
+      setMcpConnection((current) => mergeConnection(current, {
+        ...result,
         enabled: !!result.enabled,
         running: !!result.running,
-        port: result.port ?? current.port,
         token: result.token ?? "",
-        error: result.error,
-        configStatus: result.configStatus,
-      } : current);
+      }));
     } catch (err) {
       if (!controller.signal.aborted) setConfigCheckError(`检查失败：${message(err)}。请重试。`);
     } finally {
@@ -257,6 +347,7 @@ export default function McpConnect({
         token: result.token ?? "",
         error: result.error,
         configStatus: result.configStatus,
+        connectedClients: result.connectedClients ?? [],
       });
       setCheckedDirectories({});
       setClientStatuses({});
@@ -449,7 +540,23 @@ export default function McpConnect({
             <span className="mcp-step-number" aria-hidden="true">3</span>
             <h2 id="mcp-verify-title"><span className="sr-only">第 3 步：</span>验证实际调用</h2>
           </div>
-          <p className="mcp-step-note">打开新 {clientName} 会话，发送以下内容，确认工具调用并返回结果。</p>
+          {matchedConnected ? (
+            <p className="mcp-step-note" role="status">
+              <span className={`mcp-status${(matchedConnected.activeCount ?? 0) > 0 ? " is-running" : ""}`}>
+                <span aria-hidden="true" />
+                {(matchedConnected.activeCount ?? 0) > 0
+                  ? `${clientName} 已连接${(matchedConnected.activeCount ?? 0) > 1 ? `（${matchedConnected.activeCount} 个会话）` : ""}`
+                  : `最近检测到 ${clientName} 连接（${formatRelativeTime(matchedConnected.lastSeenAt)}）`}
+              </span>
+              {" · 发送下方内容确认工具调用并返回结果。"}
+            </p>
+          ) : (
+            <p className="mcp-step-note" role="status">
+              {profile.isIde
+                ? `尚未检测到 ${clientName} 连接。请在 ${clientName} 中刷新 MCP 配置或重启后再打开新会话，发送以下内容：`
+                : `尚未检测到 ${clientName} 连接。打开新 ${clientName} 会话，发送以下内容，确认工具调用并返回结果：`}
+            </p>
+          )}
           <div className="mcp-verify-prompt">
             <code>使用 SkillHub 搜索代码审查相关技能</code>
             <CopyButton value="使用 SkillHub 搜索代码审查相关技能" variant={configMatched && mcpConnection?.running ? "primary" : "secondary"} />
@@ -471,6 +578,27 @@ export default function McpConnect({
             </span>
           </dd>
           {mcpConnection && <><dt>服务地址</dt><dd><code>{mcpUrl}</code></dd></>}
+          <dt>已连接客户端</dt>
+          <dd>
+            {connectedClients.length === 0 ? (
+              <span className="hint">暂无</span>
+            ) : (
+              <ul className="mcp-connected-clients">
+                {connectedClients.map((item) => {
+                  const active = (item.activeCount ?? 0) > 0;
+                  return (
+                    <li key={item.name} className={`mcp-status${active ? " is-running" : ""}`}>
+                      <span aria-hidden="true" />
+                      {formatClientLabel(item.name)}
+                      {active
+                        ? ((item.activeCount ?? 0) > 1 ? ` (${item.activeCount})` : "")
+                        : ` · ${formatRelativeTime(item.lastSeenAt)}`}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </dd>
           <dt>{clientName} 配置</dt><dd>{configStatus}</dd>
           {profile.supportsCheck && (
             <>

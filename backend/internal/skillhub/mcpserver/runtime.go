@@ -11,7 +11,9 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -30,6 +32,13 @@ type Status struct {
 	Error   string
 }
 
+type ConnectedClient struct {
+	Name        string
+	Version     string
+	ActiveCount int
+	LastSeenAt  time.Time
+}
+
 type Runtime struct {
 	mu          sync.Mutex
 	path        string
@@ -39,6 +48,8 @@ type Runtime struct {
 	mcp         *mcp.Server
 	failure     string
 	configError string
+	clientsMu   sync.Mutex
+	clients     map[string]ConnectedClient
 }
 
 func NewRuntime(path string, server *mcp.Server) (*Runtime, error) {
@@ -52,6 +63,10 @@ func NewRuntime(path string, server *mcp.Server) (*Runtime, error) {
 		handler: mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server {
 			return server
 		}, nil),
+		clients: make(map[string]ConnectedClient),
+	}
+	if server != nil {
+		server.AddReceivingMiddleware(r.trackClientMiddleware)
 	}
 
 	invalid := func(err error) (*Runtime, error) {
@@ -240,4 +255,83 @@ func (r *Runtime) Close() {
 	if err := <-done; err != nil {
 		_ = server.Close()
 	}
+}
+
+func (r *Runtime) trackClientMiddleware(next mcp.MethodHandler) mcp.MethodHandler {
+	return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
+		result, err := next(ctx, method, req)
+		if session, ok := req.GetSession().(*mcp.ServerSession); ok {
+			if params := session.InitializeParams(); params != nil && params.ClientInfo != nil {
+				r.recordClient(params.ClientInfo.Name, params.ClientInfo.Version)
+			}
+		}
+		return result, err
+	}
+}
+
+func (r *Runtime) recordClient(name, version string) {
+	trimmed := strings.TrimSpace(name)
+	if trimmed == "" || strings.EqualFold(trimmed, "skillhub") {
+		return
+	}
+
+	key := strings.ToLower(trimmed)
+
+	r.clientsMu.Lock()
+	defer r.clientsMu.Unlock()
+
+	r.clients[key] = ConnectedClient{
+		Name:       trimmed,
+		Version:    strings.TrimSpace(version),
+		LastSeenAt: time.Now().UTC(),
+	}
+}
+
+func (r *Runtime) ConnectedClients() []ConnectedClient {
+	r.clientsMu.Lock()
+	byKey := make(map[string]ConnectedClient, len(r.clients))
+	for key, client := range r.clients {
+		byKey[key] = client
+	}
+	r.clientsMu.Unlock()
+
+	if r.mcp != nil {
+		for session := range r.mcp.Sessions() {
+			params := session.InitializeParams()
+			if params == nil || params.ClientInfo == nil {
+				continue
+			}
+			trimmed := strings.TrimSpace(params.ClientInfo.Name)
+			if trimmed == "" || strings.EqualFold(trimmed, "skillhub") {
+				continue
+			}
+
+			key := strings.ToLower(trimmed)
+			entry := byKey[key]
+			entry.Name = trimmed
+			if version := strings.TrimSpace(params.ClientInfo.Version); version != "" {
+				entry.Version = version
+			}
+			entry.ActiveCount++
+			if entry.LastSeenAt.IsZero() {
+				entry.LastSeenAt = time.Now().UTC()
+			}
+			byKey[key] = entry
+		}
+	}
+
+	result := make([]ConnectedClient, 0, len(byKey))
+	for _, client := range byKey {
+		result = append(result, client)
+	}
+	sort.Slice(result, func(i, j int) bool {
+		if (result[i].ActiveCount > 0) != (result[j].ActiveCount > 0) {
+			return result[i].ActiveCount > 0
+		}
+		if !result[i].LastSeenAt.Equal(result[j].LastSeenAt) {
+			return result[i].LastSeenAt.After(result[j].LastSeenAt)
+		}
+		return result[i].Name < result[j].Name
+	})
+	return result
 }

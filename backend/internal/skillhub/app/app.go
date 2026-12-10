@@ -6,6 +6,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
@@ -1450,6 +1451,18 @@ func (s skillhubServer) mcpStatus(status mcpserver.Status, client, directory str
 	if s.mcpConfig != nil {
 		mcpURL := "http://127.0.0.1:" + strconv.Itoa(status.Port) + "/mcp"
 		response.ConfigStatus = s.mcpConfig.CheckSkillhub(client, directory, mcpURL, status.Token)
+	}
+	if s.mcpRuntime != nil {
+		clients := s.mcpRuntime.ConnectedClients()
+		response.ConnectedClients = make([]*pb.McpConnectedClientView, 0, len(clients))
+		for _, item := range clients {
+			response.ConnectedClients = append(response.ConnectedClients, &pb.McpConnectedClientView{
+				Name:        item.Name,
+				Version:     item.Version,
+				ActiveCount: safecount.Int32(int64(item.ActiveCount)),
+				LastSeenAt:  item.LastSeenAt.Format(time.RFC3339),
+			})
+		}
 	}
 	return response
 }

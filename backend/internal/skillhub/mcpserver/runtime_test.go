@@ -154,3 +154,54 @@ func TestCloseWithActiveStream(t *testing.T) {
 		t.Fatal("MCP shutdown waited for the active stream")
 	}
 }
+
+func TestRuntimeConnectedClientsTracksExternalAndExcludesSelf(t *testing.T) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	require.NoError(t, err)
+	port := listener.Addr().(*net.TCPAddr).Port
+	require.NoError(t, listener.Close())
+
+	settingsPath := filepath.Join(t.TempDir(), "mcp-settings.json")
+	require.NoError(t, os.WriteFile(settingsPath, []byte(`{"enabled":true,"port":`+strconv.Itoa(port)+`,"token":"test-token"}`), 0600))
+
+	server := mcp.NewServer(&mcp.Implementation{
+		Name:    "skillhub",
+		Version: "1.0.0",
+	}, nil)
+	runtime, err := NewRuntime(settingsPath, server)
+	require.NoError(t, err)
+	defer runtime.Close()
+
+	endpoint := "http://127.0.0.1:" + strconv.Itoa(port) + "/mcp"
+	connect := func(name, version string) *mcp.ClientSession {
+		session, connectErr := mcp.NewClient(&mcp.Implementation{
+			Name:    name,
+			Version: version,
+		}, nil).Connect(context.Background(), &mcp.StreamableClientTransport{
+			Endpoint:             endpoint,
+			HTTPClient:           &http.Client{Transport: bearerTransport{token: "test-token"}},
+			DisableStandaloneSSE: true,
+		}, nil)
+		require.NoError(t, connectErr)
+		return session
+	}
+
+	selfSession := connect("skillhub", "1.0.0")
+	defer func() { _ = selfSession.Close() }()
+
+	ag1 := connect("antigravity", "2.0.0")
+	defer func() { _ = ag1.Close() }()
+	ag2 := connect("antigravity", "2.0.0")
+	defer func() { _ = ag2.Close() }()
+
+	codex := connect("codex", "0.9.0")
+	require.NoError(t, codex.Close())
+
+	clients := runtime.ConnectedClients()
+	require.Len(t, clients, 2)
+	require.Equal(t, "antigravity", clients[0].Name)
+	require.Equal(t, 2, clients[0].ActiveCount)
+	require.Equal(t, "codex", clients[1].Name)
+	require.Equal(t, 0, clients[1].ActiveCount)
+	require.False(t, clients[1].LastSeenAt.IsZero())
+}

@@ -2658,6 +2658,16 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   background: var(--ok);
 }
 
+.mcp-connected-clients {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .mcp-advanced {
   border-top: 1px solid var(--line);
 }

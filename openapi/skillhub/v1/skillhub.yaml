@@ -1990,6 +1990,10 @@ components:
       properties:
         configStatus:
           type: string
+        connectedClients:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.McpConnectedClientView'
         enabled:
           type: boolean
         error:
@@ -2510,6 +2514,19 @@ components:
       properties:
         metadataWriteEnabled:
           type: boolean
+    skillhub.v1.McpConnectedClientView:
+      title: skillhub.v1.McpConnectedClientView
+      type: object
+      properties:
+        activeCount:
+          type: integer
+          format: int32
+        lastSeenAt:
+          type: string
+        name:
+          type: string
+        version:
+          type: string
     skillhub.v1.McpImportCandidateView:
       title: skillhub.v1.McpImportCandidateView
       type: object

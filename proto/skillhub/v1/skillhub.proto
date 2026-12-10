@@ -1074,6 +1074,12 @@ message GetSkillhubMcpRequest {
   string client = 1;
   string config_directory = 2;
 }
+message McpConnectedClientView {
+  string name = 1;
+  string version = 2;
+  int32 active_count = 3;
+  string last_seen_at = 4;
+}
 message GetSkillhubMcpResponse {
   bool enabled = 1;
   int32 port = 2;
@@ -1083,6 +1089,7 @@ message GetSkillhubMcpResponse {
   string error = 6;
   bool supported = 7;
   string config_status = 8;
+  repeated McpConnectedClientView connected_clients = 9;
 }
 message SetSkillhubMcpRequest { bool enabled = 1; int32 port = 2; }
 message TestSkillhubMcpRequest {}

@@ -38,6 +38,7 @@ export default function McpPage() {
           token: result.token ?? "",
           error: result.error,
           configStatus: result.configStatus,
+          connectedClients: result.connectedClients ?? [],
         });
       }
       setSyncAvailable(!!result.syncAvailable);
