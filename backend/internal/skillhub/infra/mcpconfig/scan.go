@@ -158,6 +158,10 @@ func (s *Scanner) Scan() ([]ScanResult, error) {
 
 		digest := sha256.Sum256(data)
 		for _, candidate := range candidates {
+			if candidate.Name == "skillhub" {
+				continue
+			}
+
 			input := candidate.Input
 			preview := Preview{
 				Client:      source.Client,

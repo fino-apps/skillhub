@@ -1,4 +1,4 @@
-import { Info } from "lucide-react";
+import { Info, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { applyMcpSync, deleteMcpServer, deleteMcpSyncBackup, importMcpCandidate, keepMcpSyncConflict, listMcpServers, listMcpSyncHistory, previewMcpSync, restoreMcpSync, saveMcpServer, scanMcpClients, testMcpServer } from "@/generated/api-client";
 import { message } from "./library-api";
@@ -49,6 +49,8 @@ export default function McpServers({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [scanCount, setScanCount] = useState(0);
   const [testingServer, setTestingServer] = useState("");
   const [testResult, setTestResult] = useState<TestResult | null>(null);
   const [importedTokens, setImportedTokens] = useState<string[]>([]);
@@ -82,6 +84,7 @@ export default function McpServers({
   const scanned = (sources ?? []).flatMap((source) => (source.candidates ?? []).map((candidate) => ({ source, candidate })));
   const importable = scanned.filter(({ candidate }) => !candidate.unsupported?.length);
   const unsupported = scanned.filter(({ candidate }) => candidate.unsupported?.length);
+  const existingNames = new Set(servers.map((server) => server.name));
 
   function edit(server: Server) {
     const names = server.transport === "stdio" ? server.envNames : server.headerNames;
@@ -174,7 +177,9 @@ export default function McpServers({
   }
 
   async function scan() {
-    setBusy(true);
+    if (busy || scanning) return;
+    setScanning(true);
+    setScanCount((count) => count + 1);
     onError("");
     setDialogError("");
     try {
@@ -182,9 +187,10 @@ export default function McpServers({
       setSources(result.sources ?? []);
       setImportedTokens([]);
     } catch (err) {
-      onError(message(err));
+      if (sources) setDialogError(message(err));
+      else onError(message(err));
     } finally {
-      setBusy(false);
+      setScanning(false);
     }
   }
 
@@ -564,7 +570,7 @@ export default function McpServers({
       </div>
 
       {sources && (
-        <Dialog title="从客户端导入" workflow disableClose={busy} onClose={() => { setSources(null); setDialogError(""); }}>
+        <Dialog title="从客户端导入" workflow disableClose={busy || scanning} onClose={() => { setSources(null); setDialogError(""); }}>
           <div className="form-stack">
             <p className="hint">以下服务来自本机客户端配置。选择后可导入 SkillHub；扫描不会启动服务。</p>
             <Failure error={dialogError} />
@@ -572,22 +578,26 @@ export default function McpServers({
               <p className="mcp-import-empty">没有可直接导入的服务。</p>
             ) : (
               <ul className="mcp-import-list">
-                {importable.map(({ source, candidate }) => (
-                  <li key={`${source.client}:${candidate.name}`}>
-                    <div>
-                      <strong>{candidate.name}</strong>
-                      <p>{source.client} · {candidate.transport === "stdio" ? "本地命令" : "远程 HTTP"}</p>
-                    </div>
-                    <button
-                      type="button"
-                      className="secondary"
-                      disabled={busy || !candidate.token || importedTokens.includes(candidate.token)}
-                      onClick={() => void importCandidate(candidate)}
-                    >
-                      {candidate.token && importedTokens.includes(candidate.token) ? "已导入" : "导入"}
-                    </button>
-                  </li>
-                ))}
+                {importable.map(({ source, candidate }) => {
+                  const imported = !!candidate.token && importedTokens.includes(candidate.token);
+                  const exists = !imported && existingNames.has(candidate.name);
+                  return (
+                    <li key={`${source.client}:${candidate.name}`}>
+                      <div>
+                        <strong>{candidate.name}</strong>
+                        <p>{source.client} · {candidate.transport === "stdio" ? "本地命令" : "远程 HTTP"}</p>
+                      </div>
+                      <button
+                        type="button"
+                        className="secondary"
+                        disabled={busy || scanning || !candidate.token || imported || exists}
+                        onClick={() => void importCandidate(candidate)}
+                      >
+                        {imported ? "已导入" : exists ? "已存在" : "导入"}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             )}
             {unsupported.length > 0 && (
@@ -621,7 +631,24 @@ export default function McpServers({
               </ul>
             </details>
             <div className="dialog-actions">
-              <button type="button" className="secondary" disabled={busy} onClick={() => { setSources(null); setDialogError(""); }}>关闭</button>
+              <button
+                type="button"
+                className="secondary icon-button mcp-refresh"
+                disabled={busy || scanning}
+                aria-label="重新扫描"
+                title="重新扫描"
+                aria-busy={scanning}
+                onClick={() => void scan()}
+              >
+                <RefreshCw
+                  key={scanCount}
+                  className={`${scanCount ? "is-rotating" : ""}${scanning ? " is-loading" : ""}`}
+                  size={14}
+                  strokeWidth={1.7}
+                  aria-hidden="true"
+                />
+              </button>
+              <button type="button" className="secondary" disabled={busy || scanning} onClick={() => { setSources(null); setDialogError(""); }}>关闭</button>
             </div>
           </div>
         </Dialog>

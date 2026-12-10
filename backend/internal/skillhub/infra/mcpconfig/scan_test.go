@@ -14,7 +14,7 @@ func TestScanResolveChecksSourceAndHidesSecrets(t *testing.T) {
 		t.Fatal(err)
 	}
 	file := filepath.Join(home, ".cursor", "mcp.json")
-	content := `{"mcpServers":{"example":{"command":"npx","env":{"TOKEN":"private-value"}}}}`
+	content := `{"mcpServers":{"skillhub":{"type":"http","url":"http://127.0.0.1:31201/mcp"},"example":{"command":"npx","env":{"TOKEN":"private-value"}}}}`
 	if err := os.WriteFile(file, []byte(content), 0600); err != nil {
 		t.Fatal(err)
 	}
