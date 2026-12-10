@@ -60,7 +60,11 @@ export default function DiscoverPage() {
   const targetScope = activeQuery ? `search:${activeQuery}` : `board:${board}`;
 
   useEffect(() => {
-    if (shortQuery) return;
+    if (shortQuery) {
+      setLoading(false);
+      setFailedScope("");
+      return;
+    }
     const controller = new AbortController();
     setLoading(true);
     setFailedScope("");
@@ -125,6 +129,8 @@ export default function DiscoverPage() {
 
   const showTable = filteredResults.length > 0 && !hasError;
   const refreshing = loading && showTable;
+  const showingStale = refreshing && !hasCurrentData;
+  const displaySearching = loadedScope.startsWith("search:");
 
   useEffect(() => {
     const target = loadMore.current;
@@ -301,7 +307,11 @@ export default function DiscoverPage() {
           ) : (
             <span className="result-count">
               {refreshing ? (
-                <Loading>正在加载…</Loading>
+                <Loading>
+                  {showingStale
+                    ? (searching ? "正在搜索 skills.sh，暂显示此前结果…" : "正在加载榜单，暂显示此前结果…")
+                    : "正在加载…"}
+                </Loading>
               ) : hasCurrentData ? (
                 hideInstalled
                   ? `未收录 ${filteredResults.length} / ${results.length} 项`
@@ -348,7 +358,7 @@ export default function DiscoverPage() {
         <>
           <table
             className="data-table discover-table"
-            aria-label={searching ? "搜索结果" : "技能榜单"}
+            aria-label={displaySearching ? "搜索结果" : "技能榜单"}
             aria-busy={loading}
             data-refreshing={refreshing || undefined}
           >
@@ -367,7 +377,7 @@ export default function DiscoverPage() {
                     }}
                   />
                 </th>
-                {!searching && <th scope="col" className="col-rank">排名</th>}
+                {!displaySearching && <th scope="col" className="col-rank">排名</th>}
                 <th scope="col">Skill</th>
                 <th scope="col" className="col-source">来源</th>
                 <th scope="col" className="col-count">安装量</th>
@@ -392,7 +402,7 @@ export default function DiscoverPage() {
                         onClick={(event) => handleSelectRow(index, skill.id, event)}
                       />
                     </td>
-                    {!searching && (
+                    {!displaySearching && (
                       <td className="col-rank">
                         <span aria-label={`排名 ${rank}`}>{rank}</span>
                       </td>
