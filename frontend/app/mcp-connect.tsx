@@ -284,7 +284,7 @@ export default function McpConnect({
       };
       setConnectionCheck(
         result.status === "ok"
-          ? `服务连接成功，发现 ${result.tools?.length ?? 0} 个工具。此检查不代表客户端已连接。`
+          ? `本机服务测试通过，已就绪 ${result.tools?.length ?? 0} 个工具（仅验证本机服务，不代表客户端已连接）。`
           : messages[result.status] ?? "连接检查失败，请重试。",
       );
     } catch (err) {
