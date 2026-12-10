@@ -6,7 +6,7 @@ import {
   dismissProjectRecommendationItem,
   getProjectRecommendation,
   getSkillhubMcp,
-  getWorkspaceSkill,
+  getWorkspaceLink,
   listFacets,
   listProjectRecommendations,
   manageWorkspaceSkill,
@@ -15,7 +15,7 @@ import {
 import { isGitHubSource } from "./discovery-batch";
 import { buildInstalledDiscoveryIndex, discoveryInstalledMatch, type InstalledDiscoveryIndex } from "./discovery-batch-state";
 import GitHubIntake from "./github-intake";
-import { canPickDirectory, fetchAllSkills, message, pickDirectory, type Candidate, type Facets, type Skill } from "./library-api";
+import { canPickDirectory, fetchAllSkills, localCandidate, message, pickDirectory, type Candidate, type Facets, type Skill } from "./library-api";
 import { Loading } from "./loading";
 import {
   buildCustomSkillPrompt,
@@ -653,9 +653,8 @@ export default function RecommendationsPage() {
   async function trashScannedSkill(entry: ScannedProjectSkill) {
     let expectedDigest = entry.contentDigest;
     if (!expectedDigest) {
-      const status = await getWorkspaceSkill<{ workspaceDigest?: string }>({
-        directory: entry.directory,
-        path: entry.path,
+      const status = await getWorkspaceLink<{ workspaceDigest?: string }>({
+        directory: localCandidate(entry.directory, entry.path),
       });
       expectedDigest = status.workspaceDigest || "";
     }
