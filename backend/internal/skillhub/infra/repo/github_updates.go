@@ -47,6 +47,20 @@ func (r *Library) PutGitHubUpdateEntry(ctx context.Context, entry domain.GitHubU
 	})
 }
 
+func (r *Library) GitHubUpdateCandidateIDs(ctx context.Context) ([]string, error) {
+	var ids []string
+	err := r.session(ctx).Table("git_hub_update_entry AS e").
+		Select("e.id").
+		Joins("JOIN skill AS s ON s.id = e.id").
+		Where("s.repository_url <> '' AND e.content_digest <> '' AND e.check_error = '' AND e.save_error = '' AND e.repository_url = s.repository_url AND e.repository_path = s.repository_path AND e.checked_ref = e.source_ref").
+		Pluck("e.id", &ids).Error
+	if err != nil {
+		return nil, err
+	}
+
+	return ids, nil
+}
+
 // InitializeGitHubUpdateEntries freezes the current tracked ref for legacy
 // Skills before the server accepts changes to their default versions.
 func (r *Library) InitializeGitHubUpdateEntries(ctx context.Context) error {

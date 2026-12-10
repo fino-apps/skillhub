@@ -8,6 +8,7 @@ import { libraryNavigation, message, sourceLabel, sourceURL, type Facets, type I
 import { buildLibraryFilter, readFilterSelection, setFilterSelection, toggleFilterValue } from "./library-filter";
 import LibraryBackup, { downloadLibraryBackup } from "./library-backup";
 import { Loading } from "./loading";
+import { LibraryBatchUpdateDialog, type UpdatableSkillItem } from "./library-batch-update";
 import { UploadIntake } from "./local-intake";
 import { mergeSummaryText } from "./skill-merge";
 import SkillMetadata, { BatchMetadata } from "./skill-metadata";
@@ -24,7 +25,12 @@ type Panel =
   | { kind: "workspace"; skillId: string; skillName: string; versionId: string }
   | { kind: "metadata"; skill: Skill }
   | { kind: "batch"; skills: Skill[] }
+  | { kind: "batch-update"; items: UpdatableSkillItem[]; skippedCount: number }
   | { kind: "file"; zip?: boolean };
+
+function hasAvailableUpdate(update?: GitHubUpdate) {
+  return !!update && !update.checkError && !update.saveError && update.state === "available" && !!update.commitSha;
+}
 
 type FilterOption = { value: string; label: string };
 type ActiveChip = { param: "sourceKey" | "category" | "tag"; value: string; prefix: string; label: string };
@@ -131,6 +137,7 @@ function LibraryToolbar({
   const sources = readFilterSelection(params, "sourceKey");
   const categories = readFilterSelection(params, "category");
   const tags = readFilterSelection(params, "tag");
+  const hasUpdate = params.get("hasUpdate") === "1";
   const categoryValues = Array.from(new Set([...(facets.categories ?? []), ...categories.map((value) => value.slice(2))])).filter(Boolean);
   const categoryOptions: FilterOption[] = [{ value: "c:", label: "未分类" }, ...categoryValues.map((value) => ({ value: `c:${value}`, label: value }))];
   const tagValues = Array.from(new Set([...(facets.tags ?? []), ...tags.map((value) => value.slice(2))])).filter(Boolean);
@@ -191,6 +198,14 @@ function LibraryToolbar({
           <LibraryFilter name="分类" options={categoryOptions} selected={categories} onChange={(values) => setSelection("category", values, categoryOptions)} />
           <LibraryFilter name="标签" options={tagOptions} selected={tags} onChange={(values) => setSelection("tag", values, tagOptions)} />
         </div>
+        <button
+          type="button"
+          className="secondary library-filter-toggle"
+          aria-pressed={hasUpdate}
+          onClick={() => set("hasUpdate", hasUpdate ? "" : "1")}
+        >
+          有更新
+        </button>
         <div className="filter-bar-status">
           {status}
           {params.size > 0 && (
@@ -431,6 +446,10 @@ export default function HomePage() {
 
   const selectable = skills.slice(0, MAX_BATCH_SELECT);
   const allSelected = selectable.length > 0 && selectable.every(({ id }) => selected.includes(id));
+  const selectedSkills = skills.filter(({ id }) => selected.includes(id));
+  const updatableSelected: UpdatableSkillItem[] = selectedSkills
+    .map((skill) => ({ skill, update: githubUpdates[skill.id] }))
+    .filter((entry): entry is UpdatableSkillItem => hasAvailableUpdate(entry.update));
 
   useEffect(() => {
     if (selectAll.current) selectAll.current.indeterminate = selected.length > 0 && !allSelected;
@@ -495,7 +514,20 @@ export default function HomePage() {
             <span role="status">
               已选 {selected.length} 项{selected.length >= MAX_BATCH_SELECT ? `（上限 ${MAX_BATCH_SELECT} 项）` : ""}
             </span>
-            <button type="button" className="secondary" onClick={() => setPanel({ kind: "batch", skills: skills.filter(({ id }) => selected.includes(id)) })}>批量编辑</button>
+            {updatableSelected.length > 0 && (
+              <button
+                type="button"
+                disabled={!!operation.busy}
+                onClick={() => setPanel({
+                  kind: "batch-update",
+                  items: updatableSelected,
+                  skippedCount: selectedSkills.length - updatableSelected.length,
+                })}
+              >
+                {`批量更新 (${updatableSelected.length})`}
+              </button>
+            )}
+            <button type="button" className="secondary" onClick={() => setPanel({ kind: "batch", skills: selectedSkills })}>批量编辑</button>
             <button type="button" className="secondary danger-text" disabled={!!operation.busy} onClick={() => void removeSelected()}>批量删除</button>
             <button
               type="button"
@@ -819,6 +851,19 @@ export default function HomePage() {
             }}
           />
         </Dialog>
+      )}
+      {panel?.kind === "batch-update" && (
+        <LibraryBatchUpdateDialog
+          items={panel.items}
+          skippedCount={panel.skippedCount}
+          onClose={closePanel}
+          onComplete={(updatedCount, madeDefault) => {
+            libraryNavigation.revision += 1;
+            window.dispatchEvent(new Event("skillhub-update-checked"));
+            reload();
+            operation.setNotice(`已为 ${updatedCount} 项 Skill 保存新版本${madeDefault ? "并设为默认版本" : ""}。`);
+          }}
+        />
       )}
       {confirmDialog}
     </main>

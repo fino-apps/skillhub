@@ -850,6 +850,7 @@ GET /skillhub/v1/skills
 | `sourceKeys` | `Array<string>` |  | 否 |  | 同一筛选项内匹配任一值；categories 和 tags 中的空字符串分别表示未分类和无标签。 |
 | `categories` | `Array<string>` |  | 否 |  |  |
 | `tags` | `Array<string>` |  | 否 |  |  |
+| `hasUpdate` | `boolean` |  | 否 |  |  |
 | `pageSize` | `integer` | `Int32` | 否 |  | 最小值为 1；最大值为 100 |
 | `pageToken` | `string` |  | 否 |  | 最大长度为 512 |
 

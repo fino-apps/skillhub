@@ -17,6 +17,9 @@ type SkillFilter struct {
 	SourceKeys []string
 	Categories []string
 	Tags       []string
+	HasUpdate  bool
+	OnlyIDs    bool
+	IDs        []string
 }
 
 type SourceOption struct {
@@ -42,6 +45,7 @@ type Library interface {
 	PutGitHubUpdateSettings(context.Context, model.GitHubUpdateSettingsSnapshot) error
 	GitHubUpdateEntry(context.Context, string) (model.GitHubUpdateEntrySnapshot, error)
 	PutGitHubUpdateEntry(context.Context, model.GitHubUpdateEntrySnapshot) error
+	GitHubUpdateCandidateIDs(context.Context) ([]string, error)
 	WorkspaceLink(context.Context, string) (WorkspaceLink, error)
 	PutWorkspaceLink(context.Context, WorkspaceLink) error
 	DeleteWorkspaceLink(context.Context, string) error

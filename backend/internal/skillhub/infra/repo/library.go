@@ -79,6 +79,10 @@ func (r *Library) skillQuery(ctx context.Context, filter port.SkillFilter) *gorm
 		}
 	}
 
+	if filter.OnlyIDs {
+		query = query.Where("id IN ?", filter.IDs)
+	}
+
 	return query
 }
 

@@ -786,7 +786,8 @@
   text-underline-offset: 3px;
 }
 
-.discover-filter-toggle {
+.discover-filter-toggle,
+.library-filter-toggle {
   min-height: 36px;
   padding: 0 12px;
   font-size: 13px;
@@ -794,7 +795,8 @@
   white-space: nowrap;
 }
 
-.discover-filter-toggle[aria-pressed="true"] {
+.discover-filter-toggle[aria-pressed="true"],
+.library-filter-toggle[aria-pressed="true"] {
   border-color: var(--accent);
   background: var(--surface-muted);
   color: var(--accent-strong);

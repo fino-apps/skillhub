@@ -69,12 +69,56 @@ type SkillDetails struct {
 	Revision string
 }
 
+func (s *Library) resolveSkillFilter(ctx context.Context, filter repo.SkillFilter) (repo.SkillFilter, bool, error) {
+	if !filter.HasUpdate {
+		return filter, false, nil
+	}
+
+	candidates, err := s.store.GitHubUpdateCandidateIDs(ctx)
+	if err != nil {
+		return filter, false, err
+	}
+
+	updatable := make([]string, 0, len(candidates))
+	for _, id := range candidates {
+		status, err := s.UpdateStatus(ctx, id)
+		if err != nil {
+			if errors.Is(err, repo.ErrNotFound) || errors.Is(err, ErrInvalid) {
+				continue
+			}
+			return filter, false, err
+		}
+
+		if status.State == "available" && status.Entry.CheckError == "" && status.Entry.SaveError == "" {
+			updatable = append(updatable, id)
+		}
+	}
+
+	if len(updatable) == 0 {
+		return filter, true, nil
+	}
+
+	filter.OnlyIDs = true
+	filter.IDs = updatable
+	return filter, false, nil
+}
+
 func (s *Library) CountSkills(ctx context.Context, filter repo.SkillFilter) (int64, error) {
-	return s.store.CountSkills(ctx, filter)
+	resolved, empty, err := s.resolveSkillFilter(ctx, filter)
+	if err != nil || empty {
+		return 0, err
+	}
+
+	return s.store.CountSkills(ctx, resolved)
 }
 
 func (s *Library) Skills(ctx context.Context, filter repo.SkillFilter, size int, token string) ([]SkillDetails, string, error) {
-	rows, next, err := s.store.Skills(ctx, filter, size, token)
+	resolved, empty, err := s.resolveSkillFilter(ctx, filter)
+	if err != nil || empty {
+		return nil, "", err
+	}
+
+	rows, next, err := s.store.Skills(ctx, resolved, size, token)
 	if err != nil {
 		return nil, "", err
 	}

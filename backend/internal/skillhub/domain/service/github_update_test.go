@@ -238,3 +238,50 @@ func TestLegacyBackupFreezesGitHubTrackedRef(t *testing.T) {
 	require.Equal(t, "follow", entry.Policy)
 	require.Equal(t, "release", entry.SourceRef)
 }
+
+func TestHasUpdateFilter(t *testing.T) {
+	ctx := t.Context()
+	library := testSQLiteLibrary(t)
+
+	importSkill := func(name, repoURL, digest, checkErr string) string {
+		dir := t.TempDir()
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: "+name+"\ndescription: Sample\n---\n"), 0600))
+		version, _, err := library.saveDirectory(ctx, dir, "", Source{
+			Kind:       "github",
+			Repository: repoURL,
+			Ref:        "main",
+		}, VersionInput{})
+		require.NoError(t, err)
+
+		entry, err := library.store.GitHubUpdateEntry(ctx, version.SkillId)
+		require.NoError(t, err)
+		entry.RepositoryUrl = repoURL
+		entry.CheckedRef = "main"
+		entry.CommitSha = strings.Repeat("b", 40)
+		entry.ContentDigest = digest
+		if digest == "" {
+			entry.ContentDigest = version.ContentDigest
+		}
+		entry.CheckError = checkErr
+		require.NoError(t, library.store.PutGitHubUpdateEntry(ctx, entry))
+		return version.SkillId
+	}
+
+	availableID := importSkill("available-skill", "https://github.com/example/available", "new-digest", "")
+	_ = importSkill("current-skill", "https://github.com/example/current", "", "")
+	_ = importSkill("error-skill", "https://github.com/example/error", "err-digest", "network error")
+
+	filter := repo.SkillFilter{
+		HasUpdate: true,
+	}
+
+	count, err := library.CountSkills(ctx, filter)
+	require.NoError(t, err)
+	require.Equal(t, int64(1), count)
+
+	items, next, err := library.Skills(ctx, filter, 30, "")
+	require.NoError(t, err)
+	require.Empty(t, next)
+	require.Len(t, items, 1)
+	require.Equal(t, availableID, string(items[0].Skill.ID))
+}

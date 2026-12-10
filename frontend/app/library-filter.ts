@@ -39,6 +39,7 @@ export function buildLibraryFilter(params: URLSearchParams) {
     sourceKeys: params.getAll("sourceKey").filter(Boolean),
     categories: params.getAll("category").filter(Boolean).map((value) => value.slice(2)),
     tags: params.getAll("tag").filter(Boolean).map((value) => value.slice(2)),
+    hasUpdate: params.get("hasUpdate") === "1",
     pageSize: 30,
   };
   return { filter };

@@ -2492,6 +2492,11 @@ func DecodeHTTPListSkillsRequest(_ context.Context, r *http.Request) (interface{
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the tags query parameter")
 	}
 
+	err = unmarshalQueryParam(queryParams, &req.HasUpdate, "hasUpdate")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the hasUpdate query parameter")
+	}
+
 	err = unmarshalQueryParam(queryParams, &req.PageSize, "pageSize")
 	if err != nil && !core.IsNotFoundError(err) {
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the pageSize query parameter")

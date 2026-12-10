@@ -66,8 +66,12 @@ test("buildLibraryFilter strips category/tag prefixes", () => {
     sourceKeys: ["github:neondatabase/agent-skills"],
     categories: ["database", ""],
     tags: ["neon"],
+    hasUpdate: false,
     pageSize: 30,
   });
+
+  params.set("hasUpdate", "1");
+  assert.equal(buildLibraryFilter(params).filter.hasUpdate, true);
 });
 
 test("toggleTagText adds, removes, and deduplicates comma-separated tags", () => {

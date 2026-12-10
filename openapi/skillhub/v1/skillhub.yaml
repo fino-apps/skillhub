@@ -653,6 +653,10 @@ paths:
             type: array
             items:
               type: string
+        - name: hasUpdate
+          in: query
+          schema:
+            type: boolean
         - name: pageSize
           in: query
           schema:
@@ -2295,6 +2299,8 @@ components:
           type: array
           items:
             type: string
+        hasUpdate:
+          type: boolean
         keyword:
           type: string
           maxLength: 240
