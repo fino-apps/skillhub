@@ -63,7 +63,7 @@ func (r *Library) skillQuery(ctx context.Context, filter port.SkillFilter) *gorm
 	}
 
 	if len(filter.Categories) > 0 {
-		query = query.Where("category IN ?", filter.Categories)
+		query = query.Where("lower(category) IN ?", lowercaseValues(filter.Categories))
 	}
 
 	if len(filter.SourceKeys) > 0 {
@@ -71,14 +71,23 @@ func (r *Library) skillQuery(ctx context.Context, filter port.SkillFilter) *gorm
 	}
 
 	if len(filter.Tags) > 0 {
-		if slices.Contains(filter.Tags, "") {
-			query = query.Where("(id IN (SELECT skill_id FROM skill_tag WHERE tag IN ?) OR id NOT IN (SELECT skill_id FROM skill_tag))", filter.Tags)
+		lowerTags := lowercaseValues(filter.Tags)
+		if slices.Contains(lowerTags, "") {
+			query = query.Where("(id IN (SELECT skill_id FROM skill_tag WHERE lower(tag) IN ?) OR id NOT IN (SELECT skill_id FROM skill_tag))", lowerTags)
 		} else {
-			query = query.Where("id IN (SELECT skill_id FROM skill_tag WHERE tag IN ?)", filter.Tags)
+			query = query.Where("id IN (SELECT skill_id FROM skill_tag WHERE lower(tag) IN ?)", lowerTags)
 		}
 	}
 
 	return query
+}
+
+func lowercaseValues(values []string) []string {
+	lowered := make([]string, 0, len(values))
+	for _, value := range values {
+		lowered = append(lowered, strings.ToLower(value))
+	}
+	return lowered
 }
 
 func (r *Library) CountSkills(ctx context.Context, filter port.SkillFilter) (int64, error) {

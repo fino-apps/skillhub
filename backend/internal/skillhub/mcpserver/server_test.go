@@ -153,6 +153,11 @@ func TestMCPTools(t *testing.T) {
 	if err != nil || !multiPaged.IsError {
 		t.Fatalf("expected error for multi-keyword pageToken: %#v %v", multiPaged, err)
 	}
+	manyKeywords := []string{"k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "k10", "k11", "k12"}
+	many, err := client.CallTool(ctx, &mcp.CallToolParams{Name: "search_skills", Arguments: map[string]any{"keywords": manyKeywords, "pageSize": 5}})
+	if err != nil || many.IsError {
+		t.Fatalf("expected >10 keywords to succeed, got: %#v %v", many, err)
+	}
 }
 
 type testWriter struct {

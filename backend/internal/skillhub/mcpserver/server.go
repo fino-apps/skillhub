@@ -261,7 +261,7 @@ func validPage(size int32, token string) bool {
 }
 
 func normalizeKeywords(raw []string) ([]string, bool) {
-	if len(raw) > 10 {
+	if len(raw) > 100 {
 		return nil, false
 	}
 
@@ -281,14 +281,26 @@ func normalizeKeywords(raw []string) ([]string, bool) {
 		}
 		seen[key] = struct{}{}
 		keywords = append(keywords, kw)
+		if len(keywords) > 30 {
+			return nil, false
+		}
 	}
 	return keywords, true
 }
 
 func handleSearchSkills(ctx context.Context, library Library, in searchInput) (*mcp.CallToolResult, any, error) {
 	keywords, ok := normalizeKeywords(in.Keywords)
-	if !ok || !validPage(in.PageSize, in.PageToken) || (len(keywords) > 1 && in.PageToken != "") || len(in.Categories) > 100 || len(in.Tags) > 100 {
-		return result(nil, errors.New("invalid input"))
+	if !ok {
+		return nil, nil, errors.New("keywords 最多支持 30 个去重关键词，且单个长度不超过 240 字符")
+	}
+	if !validPage(in.PageSize, in.PageToken) {
+		return nil, nil, errors.New("pageSize 需在 0 至 100 之间，且 pageToken 长度不超过 512")
+	}
+	if len(keywords) > 1 && in.PageToken != "" {
+		return nil, nil, errors.New("多关键词检索不支持 pageToken 分页，请拆批或使用单关键词")
+	}
+	if len(in.Categories) > 100 || len(in.Tags) > 100 {
+		return nil, nil, errors.New("categories 与 tags 过滤项各自最多支持 100 个")
 	}
 
 	if len(keywords) <= 1 {
