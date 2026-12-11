@@ -153,12 +153,12 @@ function getConfigBadgeLabel({
   if (configCheckError) return "检查失败";
   if (refreshingConfig) return "检查中…";
   if (!configCurrent) return "待刷新";
-  if (configMatched) return "配置已匹配";
+  if (configMatched) return "已配置";
   switch (rawStatus) {
     case "missing":
       return "尚未配置";
     case "mismatch":
-      return "配置不匹配";
+      return "配置需更新";
     case "invalid":
       return "格式无效";
     case "unreadable":
@@ -257,7 +257,7 @@ export default function McpConnect({
   const directoryInvalid = profile.supportsCheck && !!customDirectory.trim() && !customDirectory.trim().startsWith("/");
   const configCurrent = profile.supportsCheck && checkedDirectory !== undefined && customDirectory.trim() === checkedDirectory && !configCheckError && !directoryInvalid;
   const configMatched = configCurrent && rawStatus === "match";
-  const configStatus = !profile.supportsCheck ? "手动配置" : !configCurrent ? "待检查" : configMatched ? "配置匹配" : rawStatus === "missing" ? "未配置" : "未确认";
+  const configStatus = !profile.supportsCheck ? "手动配置" : !configCurrent ? "待检查" : configMatched ? "已配置" : rawStatus === "missing" ? "未配置" : "未确认";
   const configFilePath = profile.supportsCheck
     ? (customDirectory.trim() ? `${customDirectory.trim().replace(/\/+$/, "")}/${profile.fileName}` : profile.defaultPath)
     : "";
@@ -495,12 +495,13 @@ export default function McpConnect({
           <div className="mcp-step-heading">
             <span className="mcp-step-number" aria-hidden="true">2</span>
             <h2 id="mcp-config-title"><span className="sr-only">第 2 步：</span>配置{profile.id === "other" ? "其他客户端" : ` ${profile.label}`}</h2>
-            {profile.supportsCheck && (
-              <div className="mcp-heading-tools">
-                <span className={`mcp-connected-pill${configMatched ? " is-connected" : ""}`} role="status">
-                  <span className="mcp-status-dot" aria-hidden="true" />
-                  <span>
-                    {getConfigBadgeLabel({
+            <div className="mcp-heading-tools">
+              <span className={`mcp-connected-pill${configMatched ? " is-connected" : ""}`} role="status">
+                <span className="mcp-status-dot" aria-hidden="true" />
+                <span>
+                  {!profile.supportsCheck
+                    ? "手动配置"
+                    : getConfigBadgeLabel({
                       directoryInvalid,
                       configCheckError,
                       refreshingConfig,
@@ -508,14 +509,15 @@ export default function McpConnect({
                       configMatched,
                       rawStatus,
                     })}
-                  </span>
                 </span>
+              </span>
+              {profile.supportsCheck && (
                 <button type="button" className="secondary icon-button mcp-refresh" disabled={busy || refreshingConfig || directoryInvalid} aria-busy={refreshingConfig} onClick={() => void refreshClientConfig(client)}>
                   <RefreshCw key={refreshCount} className={`${refreshCount ? "is-rotating" : ""}${refreshingConfig ? " is-loading" : ""}`} size={14} strokeWidth={1.7} aria-hidden="true" />
                   {refreshingConfig ? "刷新中…" : "刷新状态"}
                 </button>
-              </div>
-            )}
+              )}
+            </div>
           </div>
           <SegmentedControl
             label="目标客户端"
@@ -525,7 +527,7 @@ export default function McpConnect({
             onChange={selectClient}
           />
           {!profile.supportsCheck ? (
-            <p className="mcp-step-note">适用于支持 Streamable HTTP 的客户端（如 Copilot、OpenCode 等）；请按客户端格式将配置或右侧服务地址与令牌手动加入配置。</p>
+            <p className="mcp-step-note">适用于支持 Streamable HTTP 的客户端（如 Copilot、OpenCode 等）；可展开下方通用配置查看地址与令牌，并按目标客户端格式手动加入配置。</p>
           ) : (
             <p className="mcp-step-note">
               {directoryInvalid ? "请先在右侧「连接信息」中修正配置目录路径。"
@@ -546,7 +548,7 @@ export default function McpConnect({
                 onClick={() => setShowSnippet((open) => !open)}
               >
                 <ChevronRight size={14} strokeWidth={1.8} className={`mcp-snippet-chevron${showSnippet ? " is-open" : ""}`} aria-hidden="true" />
-                <code>{profile.supportsCheck ? configFilePath : "通用配置（Streamable HTTP）"}</code>
+                {profile.supportsCheck ? <code>{configFilePath}</code> : <span>通用配置（Streamable HTTP）</span>}
               </button>
               <div className="mcp-snippet-actions">
                 {cliCommand && (
