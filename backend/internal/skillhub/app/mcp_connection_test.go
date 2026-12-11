@@ -108,14 +108,14 @@ http_headers = { Authorization = "Bearer test-token" }
 	check("claude", "", "match")
 
 	check("gemini", "", "missing")
-	require.NoError(t, os.MkdirAll(filepath.Join(dir, ".gemini", "antigravity"), 0700))
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, ".gemini", "config"), 0700))
 	geminiConfig := `{"mcpServers":{"skillhub":{"httpUrl":"http://127.0.0.1:31201/mcp","headers":{"Authorization":"Bearer test-token"}}}}`
 	require.NoError(t, os.WriteFile(filepath.Join(dir, ".gemini", "settings.json"), []byte(geminiConfig), 0600))
 	check("gemini", "", "match")
 
 	check("antigravity", "", "missing")
-	agyConfig := `{"mcpServers":{"skillhub":{"serverUrl":"http://127.0.0.1:31201/mcp","headers":{"Authorization":"Bearer test-token"}}}}`
-	require.NoError(t, os.WriteFile(filepath.Join(dir, ".gemini", "antigravity", "mcp_config.json"), []byte(agyConfig), 0600))
+	agyConfig := `{"mcpServers":{"skillhub":{"url":"http://127.0.0.1:31201/mcp","headers":{"Authorization":"Bearer test-token"}}}}`
+	require.NoError(t, os.WriteFile(filepath.Join(dir, ".gemini", "config", "mcp_config.json"), []byte(agyConfig), 0600))
 	check("antigravity", "", "match")
 
 	check("cursor", "", "missing")

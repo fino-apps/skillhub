@@ -107,8 +107,8 @@ func TestCheckSkillhubMultiClientConfig(t *testing.T) {
 		},
 		{
 			client: "antigravity",
-			rel:    filepath.Join(".gemini", "antigravity", "mcp_config.json"),
-			config: `{"mcpServers":{"skillhub":{"serverUrl":"` + mcpURL + `","headers":{"Authorization":"Bearer ` + token + `"}}}}`,
+			rel:    filepath.Join(".gemini", "config", "mcp_config.json"),
+			config: `{"mcpServers":{"skillhub":{"url":"` + mcpURL + `","headers":{"Authorization":"Bearer ` + token + `"}}}}`,
 		},
 		{
 			client: "cursor",

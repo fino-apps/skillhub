@@ -86,13 +86,13 @@ const clientProfiles: readonly ClientProfile[] = [
     label: "Antigravity",
     isIde: true,
     supportsCheck: true,
-    defaultPath: "~/.gemini/antigravity/mcp_config.json",
+    defaultPath: "~/.gemini/config/mcp_config.json",
     fileName: "mcp_config.json",
-    dirPlaceholder: "留空使用 ~/.gemini/antigravity",
+    dirPlaceholder: "留空使用 ~/.gemini/config",
     snippet: (url, token) => JSON.stringify({
       mcpServers: {
         skillhub: {
-          serverUrl: url,
+          url,
           headers: { Authorization: `Bearer ${token}` },
         },
       },
@@ -567,7 +567,7 @@ export default function McpConnect({
                 {mcpConnection && (
                   <CopyButton
                     value={configSnippet}
-                    label="复制"
+                    label="复制配置"
                     variant={mcpConnection.running && !configMatched ? "primary" : "secondary"}
                     withIcon
                     disabled={!mcpConnection.token}
@@ -580,7 +580,9 @@ export default function McpConnect({
             )}
           </div>
           <p className="mcp-step-note">
-            {profile.supportsCheck ? "已有同名条目时请更新；配置含访问令牌，请妥善保存。" : "配置含访问令牌，请妥善保存。"}
+            {profile.supportsCheck
+              ? `请将配置合并写入上方文件（已有同名条目时更新），或直接发给 ${profile.label} 让其合并写入；配置含访问令牌，请妥善保存。`
+              : "配置含访问令牌，请妥善保存。"}
           </p>
         </section>
 
