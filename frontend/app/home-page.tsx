@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, deleteSkill, listFacets, listSkills, repairVersion } from "@/generated/api-client";
+import { cachedFetch } from "./request-cache";
 import GitHubIntake from "./github-intake";
 import { useGitHubUpdates, type GitHubUpdate } from "./github-update";
 import { libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
@@ -294,7 +295,7 @@ export default function HomePage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void listFacets<Facets>({}, { signal: controller.signal }).then((result) => {
+    void cachedFetch("facets:all", () => listFacets<Facets>({}), { ttlMs: 60_000 }).then((result) => {
       if (!controller.signal.aborted) setFacets(result);
     }, () => {});
     return () => controller.abort();

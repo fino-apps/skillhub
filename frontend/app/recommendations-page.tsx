@@ -1,4 +1,5 @@
 import { FolderPlus, Sparkles } from "lucide-react";
+import { cachedFetch } from "./request-cache";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import {
@@ -228,7 +229,7 @@ export default function RecommendationsPage() {
     if (!silent) setLoadingList(true);
     try {
       const [mcpRes, listRes] = await Promise.all([
-        getSkillhubMcp<{ supported?: boolean; running?: boolean }>({}).catch(() => ({ supported: false, running: false })),
+        cachedFetch("mcp:skillhub", () => getSkillhubMcp<{ supported?: boolean; running?: boolean }>({}), { ttlMs: 30_000 }).catch(() => ({ supported: false, running: false })),
         listProjectRecommendations<{ recommendations?: RecommendationSummary[] }>({}),
       ]);
       setMcpSupported(Boolean(mcpRes.supported));
@@ -282,7 +283,7 @@ export default function RecommendationsPage() {
     const controller = new AbortController();
     void Promise.all([
       fetchAllSkills(controller.signal),
-      listFacets<Facets>({}, { signal: controller.signal }),
+      cachedFetch("facets:all", () => listFacets<Facets>({}), { ttlMs: 60_000 }),
     ]).then(([skills, loadedFacets]) => {
       if (controller.signal.aborted) return;
       setInstalledIndex(buildInstalledDiscoveryIndex(skills));
@@ -325,7 +326,11 @@ export default function RecommendationsPage() {
       const results = await Promise.all(
         dirs.map(async (dir) => ({
           dir,
-          scanned: await scanProject<{ skills?: Candidate[] }>({ projectPath: dir }).catch(() => ({ skills: [] as Candidate[] })),
+          scanned: await cachedFetch(
+            `scan:${dir}`,
+            () => scanProject<{ skills?: Candidate[] }>({ projectPath: dir }),
+            { ttlMs: 30_000 },
+          ).catch(() => ({ skills: [] as Candidate[] })),
         })),
       );
       const names = new Set<string>();

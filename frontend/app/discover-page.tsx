@@ -2,6 +2,7 @@ import { ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { listDiscovery, listFacets, searchDiscovery } from "@/generated/api-client";
+import { cachedFetch } from "./request-cache";
 import DiscoveryBatch, { isGitHubSource, readDiscoveryBatch, type DiscoverySkill } from "./discovery-batch";
 import {
   buildInstalledDiscoveryIndex,
@@ -71,7 +72,11 @@ export default function DiscoverPage() {
     const timer = window.setTimeout(() => {
       const request = activeQuery
         ? searchDiscovery<{ skills?: DiscoverySkill[] }>({ query: activeQuery }, { signal: controller.signal })
-        : listDiscovery<{ skills?: DiscoverySkill[] }>({ board }, { signal: controller.signal });
+        : cachedFetch(
+            `discovery:${board}`,
+            () => listDiscovery<{ skills?: DiscoverySkill[] }>({ board }),
+            { ttlMs: 120_000, force: retry > 0 },
+          );
       void request.then(
         (data) => {
           if (controller.signal.aborted) return;
@@ -97,7 +102,12 @@ export default function DiscoverPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void listFacets<Facets>({}, { signal: controller.signal }).then(setFacets, () => {});
+    void cachedFetch("facets:all", () => listFacets<Facets>({}), { ttlMs: 60_000 }).then(
+      (data) => {
+        if (!controller.signal.aborted) setFacets(data);
+      },
+      () => {},
+    );
     void fetchAllSkills(controller.signal).then(
       (skills) => {
         if (!controller.signal.aborted) setInstalledIndex(buildInstalledDiscoveryIndex(skills));

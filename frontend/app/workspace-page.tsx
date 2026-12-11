@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEven
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { getSkillhubMcp, listProjectRecommendations, listUserWorkspaces, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
+import { cachedFetch } from "./request-cache";
 import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
 import { Loading } from "./loading";
 import { formatRecommendationPrompt, normalizeProjectPath, workspaceProjectRoot } from "./recommendation-prompt";
@@ -226,7 +227,11 @@ export default function WorkspacePage() {
     const controller = new AbortController();
     setBusy(true);
     setFeedback("");
-    scanProject<{ skills?: Candidate[] }>({ projectPath: selected.path }, { signal: controller.signal }).then((response) => {
+    cachedFetch(
+      `scan:${selected.path}`,
+      () => scanProject<{ skills?: Candidate[] }>({ projectPath: selected.path }),
+      { ttlMs: 30_000 },
+    ).then((response) => {
       if (!controller.signal.aborted) setResult({ path: selected.path, skills: response.skills ?? [], time: new Date() });
     }).catch((error) => {
       if (!controller.signal.aborted) setFeedback(`扫描失败：${message(error)}。请检查目录是否存在及访问权限。`);
@@ -277,7 +282,7 @@ export default function WorkspacePage() {
     }
     try {
       const [mcpRes, res] = await Promise.all([
-        getSkillhubMcp<{ supported?: boolean; running?: boolean }>({}, { signal }).catch(() => ({ supported: false, running: false })),
+        cachedFetch("mcp:skillhub", () => getSkillhubMcp<{ supported?: boolean; running?: boolean }>({}), { ttlMs: 30_000 }).catch(() => ({ supported: false, running: false })),
         listProjectRecommendations<{
           recommendations?: Array<{
             id: string;

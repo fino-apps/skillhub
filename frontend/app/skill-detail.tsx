@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import { deleteSkill, deleteVersion, getSkill, listFacets, repairVersion, setDefaultVersion } from "@/generated/api-client";
+import { cachedFetch } from "./request-cache";
 import { isDesktop } from "@/lib/config";
 import { formatDocumentTitle } from "./app-layout";
 import ComparePanel, { VersionCompare } from "./compare-panel";
@@ -82,7 +83,7 @@ function Detail({ skillId }: { skillId: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    void listFacets<Facets>({}, { signal: controller.signal }).then((result) => {
+    void cachedFetch("facets:all", () => listFacets<Facets>({}), { ttlMs: 60_000 }).then((result) => {
       if (controller.signal.aborted) return;
       setCategories(result.categories ?? []);
       setAvailableTags(result.tags ?? []);

@@ -2,6 +2,7 @@ import { BookOpen, ChevronRight, Compass, Folder, FolderKanban, LibraryBig, Plug
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { listUserWorkspaces } from "@/generated/api-client";
+import { invalidateLibraryCache } from "./library-api";
 import { isDesktop } from "@/lib/config";
 import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import SettingsDialog from "./settings-dialog";
@@ -250,7 +251,10 @@ export default function AppLayout() {
       {settingsOpen && (
         <SettingsDialog
           onClose={() => setSettingsOpen(false)}
-          onImported={() => setLibraryRevision((revision) => revision + 1)}
+          onImported={() => {
+            invalidateLibraryCache();
+            setLibraryRevision((revision) => revision + 1);
+          }}
         />
       )}
     </div>

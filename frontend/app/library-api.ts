@@ -1,4 +1,5 @@
 import { listSkills, listVersions, selectLocalDirectory, uploadZip } from "@/generated/api-client";
+import { cachedFetch, invalidateCache } from "./request-cache";
 import { apiRoutes } from "@/generated/api-routes";
 import { config } from "@/lib/config";
 import type { SkillVersion } from "./skill-version";
@@ -76,14 +77,29 @@ export function tagsFrom(value: string) {
   return [...new Set(value.split(/[,，\n]/).map((tag) => tag.trim()).filter(Boolean))];
 }
 
-export async function fetchAllSkills(signal?: AbortSignal) {
-  const skills: Skill[] = [];
-  let pageToken = "";
-  do {
-    const result = await listSkills<LibraryPage>({ pageSize: 100, pageToken }, { signal });
-    skills.push(...(result.skills ?? []));
-    pageToken = result.nextPageToken ?? "";
-  } while (pageToken);
+export function invalidateLibraryCache() {
+  invalidateCache("skills:all");
+  invalidateCache("facets:all");
+}
+
+export async function fetchAllSkills(signal?: AbortSignal, force = false) {
+  const skills = await cachedFetch(
+    "skills:all",
+    async () => {
+      const items: Skill[] = [];
+      let pageToken = "";
+      do {
+        const result = await listSkills<LibraryPage>({ pageSize: 100, pageToken });
+        items.push(...(result.skills ?? []));
+        pageToken = result.nextPageToken ?? "";
+      } while (pageToken);
+      return items;
+    },
+    { ttlMs: 30_000, force },
+  );
+  if (signal?.aborted) {
+    throw new DOMException("Aborted", "AbortError");
+  }
   return skills;
 }
 
