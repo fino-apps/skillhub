@@ -2471,8 +2471,10 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 /* ===== MCP ===== */
 .mcp-step-heading {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
+  min-height: 36px;
   margin-bottom: 14px;
 }
 
@@ -2491,8 +2493,18 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 .mcp-step-heading h2 {
+  flex: none;
   font-size: 16px;
   line-height: 1.4;
+}
+
+.mcp-heading-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .mcp-client-picker {
@@ -2566,11 +2578,71 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   overflow-wrap: anywhere;
 }
 
-.mcp-step-actions {
+.mcp-snippet-card {
+  margin: 12px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-recessed);
+  overflow: hidden;
+}
+
+.mcp-snippet-header {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
-  margin: 14px 0;
+  padding: 6px 8px 6px 10px;
+  background: var(--surface-muted);
+}
+
+.mcp-snippet-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mcp-snippet-trigger:hover:not(:disabled) {
+  background: var(--surface);
+}
+
+.mcp-snippet-trigger code {
+  overflow-wrap: anywhere;
+}
+
+.mcp-snippet-chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s ease;
+}
+
+.mcp-snippet-chevron.is-open {
+  transform: rotate(90deg);
+}
+
+.mcp-snippet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.mcp-snippet-code {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
 }
 
 .mcp-connect-group > :last-child {
@@ -2605,26 +2677,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   display: grid;
   gap: 6px;
   margin-top: 10px;
-}
-
-.mcp-verify-prompt {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 10px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface-muted);
-}
-
-.mcp-verify-prompt code {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.mcp-verify-prompt button {
-  flex: none;
 }
 
 .mcp-connection-row {
@@ -2666,6 +2718,81 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+.mcp-client-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.mcp-client-status.is-connected {
+  border-color: color-mix(in srgb, var(--ok) 40%, var(--line));
+  background: color-mix(in srgb, var(--ok) 11%, var(--surface));
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.mcp-status-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.is-connected > .mcp-status-dot {
+  background: var(--ok);
+}
+
+.mcp-connected-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.mcp-connected-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.mcp-connected-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mcp-connected-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.mcp-connected-pill.is-connected {
+  border-color: color-mix(in srgb, var(--ok) 40%, var(--line));
+  background: color-mix(in srgb, var(--ok) 11%, var(--surface));
+  color: var(--ok);
+  font-weight: 600;
 }
 
 .mcp-advanced {
@@ -3009,10 +3136,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 @container detail-shell (max-width: 560px) {
   .mcp-setting:has(.mcp-connection-row) {
-    flex-wrap: wrap;
-  }
-
-  .mcp-verify-prompt {
     flex-wrap: wrap;
   }
 

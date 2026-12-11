@@ -1,4 +1,4 @@
-import { RefreshCw } from "lucide-react";
+import { ChevronRight, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMcpAccess, getSkillhubMcp, setMcpAccess, setSkillhubMcp, testSkillhubMcp } from "@/generated/api-client";
@@ -134,22 +134,39 @@ const clientProfiles: readonly ClientProfile[] = [
   },
 ];
 
-function configStatusMessage(clientLabel: string, status?: string) {
-  switch (status) {
-    case "match":
-      return `配置匹配；在新 ${clientLabel} 会话中使用。`;
+function getConfigBadgeLabel({
+  directoryInvalid,
+  configCheckError,
+  refreshingConfig,
+  configCurrent,
+  configMatched,
+  rawStatus,
+}: {
+  directoryInvalid: boolean;
+  configCheckError: string;
+  refreshingConfig: boolean;
+  configCurrent: boolean;
+  configMatched: boolean;
+  rawStatus?: string;
+}) {
+  if (directoryInvalid) return "目录无效";
+  if (configCheckError) return "检查失败";
+  if (refreshingConfig) return "检查中…";
+  if (!configCurrent) return "待刷新";
+  if (configMatched) return "配置已匹配";
+  switch (rawStatus) {
     case "missing":
-      return "尚未配置；请复制配置并加入配置文件。";
+      return "尚未配置";
     case "mismatch":
-      return "配置不匹配；请用复制的配置更新同名条目。";
+      return "配置不匹配";
     case "invalid":
-      return `配置格式无效；请检查 ${clientLabel} 配置文件。`;
+      return "格式无效";
     case "unreadable":
-      return "无法读取配置；请检查文件路径和权限。";
+      return "无法读取";
     case "unsupported":
-      return "配置包含无法检查的设置；请手动检查。";
+      return "需手动检查";
     default:
-      return "无法检查配置，请刷新状态后重试。";
+      return "无法检查";
   }
 }
 
@@ -218,6 +235,7 @@ export default function McpConnect({
   const [connectionCheck, setConnectionCheck] = useState("");
   const [checkingConnection, setCheckingConnection] = useState(false);
   const [writeEnabled, setWriteEnabled] = useState<boolean | null>(null);
+  const [showSnippet, setShowSnippet] = useState(false);
   const [busy, setBusy] = useState(false);
   const checkController = useRef<AbortController | null>(null);
 
@@ -477,6 +495,27 @@ export default function McpConnect({
           <div className="mcp-step-heading">
             <span className="mcp-step-number" aria-hidden="true">2</span>
             <h2 id="mcp-config-title"><span className="sr-only">第 2 步：</span>配置{profile.id === "other" ? "其他客户端" : ` ${profile.label}`}</h2>
+            {profile.supportsCheck && (
+              <div className="mcp-heading-tools">
+                <span className={`mcp-connected-pill${configMatched ? " is-connected" : ""}`} role="status">
+                  <span className="mcp-status-dot" aria-hidden="true" />
+                  <span>
+                    {getConfigBadgeLabel({
+                      directoryInvalid,
+                      configCheckError,
+                      refreshingConfig,
+                      configCurrent,
+                      configMatched,
+                      rawStatus,
+                    })}
+                  </span>
+                </span>
+                <button type="button" className="secondary icon-button mcp-refresh" disabled={busy || refreshingConfig || directoryInvalid} aria-busy={refreshingConfig} onClick={() => void refreshClientConfig(client)}>
+                  <RefreshCw key={refreshCount} className={`${refreshCount ? "is-rotating" : ""}${refreshingConfig ? " is-loading" : ""}`} size={14} strokeWidth={1.7} aria-hidden="true" />
+                  {refreshingConfig ? "刷新中…" : "刷新状态"}
+                </button>
+              </div>
+            )}
           </div>
           <SegmentedControl
             label="目标客户端"
@@ -486,83 +525,103 @@ export default function McpConnect({
             onChange={selectClient}
           />
           {!profile.supportsCheck ? (
-            <p className="mcp-step-note">适用于支持 Streamable HTTP 的客户端（如 Copilot、OpenCode 等）；请按客户端格式将配置或右侧服务地址与访问令牌手动加入配置。</p>
+            <p className="mcp-step-note">适用于支持 Streamable HTTP 的客户端（如 Copilot、OpenCode 等）；请按客户端格式将配置或右侧服务地址与令牌手动加入配置。</p>
           ) : (
-            <>
-              {!configMatched && (
-                <p className="mcp-config-status" role="status">
-                  {directoryInvalid ? "请检查连接信息中的配置目录。"
-                    : configCheckError || (refreshingConfig ? "正在检查配置…"
-                      : checkedDirectory === undefined || customDirectory.trim() !== checkedDirectory ? "目录或服务设置已更改，请刷新状态。"
-                        : rawStatus ? configStatusMessage(profile.label, rawStatus)
-                          : `无法自动检查配置。仍可复制配置并手动添加，再在新的 ${profile.label} 会话中验证。`)}
-                </p>
-              )}
-              <p className="mcp-step-note">将配置加入 <code>{configFilePath}</code>；已有同名条目时请更新。</p>
-            </>
+            <p className="mcp-step-note">
+              {directoryInvalid ? "请先在右侧「连接信息」中修正配置目录路径。"
+                : configCheckError ? configCheckError
+                  : configCurrent && rawStatus === "invalid" ? <>配置文件 <code>{configFilePath}</code> 格式无效，请检查后重试。</>
+                    : configCurrent && rawStatus === "unreadable" ? <>无法读取 <code>{configFilePath}</code>，请检查文件路径和权限。</>
+                      : configCurrent && rawStatus === "mismatch" ? <>配置与当前服务不一致，请复制下方配置更新同名条目。</>
+                        : "点击文件名可展开配置，已有同名条目时请更新。"}
+            </p>
           )}
-          <div className="mcp-step-actions">
-            {mcpConnection && (
-              <CopyButton
-                value={configSnippet}
-                label={profile.id === "other" ? "复制通用配置" : `复制 ${profile.label} 配置`}
-                variant={mcpConnection.running && !configMatched ? "primary" : "secondary"}
-                withIcon
-                disabled={!mcpConnection.token}
-              />
-            )}
-            {cliCommand && (
-              <CopyButton
-                value={cliCommand}
-                label="复制 CLI 命令"
-                variant="secondary"
+          <div className="mcp-snippet-card">
+            <div className="mcp-snippet-header">
+              <button
+                type="button"
+                className="mcp-snippet-trigger"
+                aria-expanded={showSnippet}
                 disabled={!mcpConnection?.token}
-              />
-            )}
-            {profile.supportsCheck && (
-              <button type="button" className="secondary icon-button mcp-refresh" disabled={busy || refreshingConfig || directoryInvalid} aria-busy={refreshingConfig} onClick={() => void refreshClientConfig(client)}>
-                <RefreshCw key={refreshCount} className={`${refreshCount ? "is-rotating" : ""}${refreshingConfig ? " is-loading" : ""}`} size={14} strokeWidth={1.7} aria-hidden="true" />
-                {refreshingConfig ? "刷新中…" : "刷新状态"}
+                onClick={() => setShowSnippet((open) => !open)}
+              >
+                <ChevronRight size={14} strokeWidth={1.8} className={`mcp-snippet-chevron${showSnippet ? " is-open" : ""}`} aria-hidden="true" />
+                <code>{profile.supportsCheck ? configFilePath : "通用配置（Streamable HTTP）"}</code>
               </button>
+              <div className="mcp-snippet-actions">
+                {cliCommand && (
+                  <CopyButton
+                    value={cliCommand}
+                    label="复制 CLI 命令"
+                    variant="secondary"
+                    disabled={!mcpConnection?.token}
+                  />
+                )}
+                {mcpConnection && (
+                  <CopyButton
+                    value={configSnippet}
+                    label="复制"
+                    variant={mcpConnection.running && !configMatched ? "primary" : "secondary"}
+                    withIcon
+                    disabled={!mcpConnection.token}
+                  />
+                )}
+              </div>
+            </div>
+            {showSnippet && mcpConnection?.token && (
+              <pre className="copy-command mcp-snippet-code" tabIndex={0}><code>{configSnippet}</code></pre>
             )}
           </div>
-          {mcpConnection?.token && (
-            <details className="mcp-advanced">
-              <summary>查看配置片段</summary>
-              <pre className="copy-command"><code>{configSnippet}</code></pre>
-            </details>
-          )}
           <p className="mcp-step-note">配置含访问令牌，请妥善保存。</p>
         </section>
 
         <section className="mcp-connect-group" aria-labelledby="mcp-verify-title">
           <div className="mcp-step-heading">
             <span className="mcp-step-number" aria-hidden="true">3</span>
-            <h2 id="mcp-verify-title"><span className="sr-only">第 3 步：</span>验证实际调用</h2>
+            <h2 id="mcp-verify-title"><span className="sr-only">第 3 步：</span>确认客户端连接</h2>
           </div>
           {matchedConnected ? (
-            <p className="mcp-step-note" role="status">
-              <span className={`mcp-status${(matchedConnected.activeCount ?? 0) > 0 ? " is-running" : ""}`}>
-                <span aria-hidden="true" />
+            <div className={`mcp-client-status${(matchedConnected.activeCount ?? 0) > 0 ? " is-connected" : ""}`} role="status">
+              <span className="mcp-status-dot" aria-hidden="true" />
+              <span>
                 {(matchedConnected.activeCount ?? 0) > 0
                   ? `${clientName} 已连接${(matchedConnected.activeCount ?? 0) > 1 ? `（${matchedConnected.activeCount} 个会话）` : ""}`
                   : `最近检测到 ${clientName} 连接（${formatRelativeTime(matchedConnected.lastSeenAt)}）`}
               </span>
-              {" · 发送下方内容确认工具调用并返回结果。"}
-            </p>
+            </div>
           ) : (
-            <p className="mcp-step-note" role="status">
-              {profile.isIde
-                ? `尚未检测到 ${clientName} 连接。请在 ${clientName} 中刷新 MCP 配置或重启后再打开新会话，发送以下内容：`
-                : `尚未检测到 ${clientName} 连接。打开新 ${clientName} 会话，发送以下内容，确认工具调用并返回结果：`}
-            </p>
+            <div className="mcp-client-status" role="status">
+              <span className="mcp-status-dot" aria-hidden="true" />
+              <span>
+                {profile.isIde
+                  ? `尚未检测到 ${clientName} 连接。请在 ${clientName} 中刷新 MCP 配置或重启后再打开新会话。`
+                  : `尚未检测到 ${clientName} 连接。打开新 ${clientName} 会话后将自动接入。`}
+              </span>
+            </div>
           )}
-          <div className="mcp-verify-prompt">
-            <code>使用 SkillHub 搜索代码审查相关技能</code>
-            <CopyButton value="使用 SkillHub 搜索代码审查相关技能" variant={configMatched && mcpConnection?.running ? "primary" : "secondary"} />
-          </div>
+          {connectedClients.length > 0 && (
+            <div className="mcp-connected-summary">
+              <span className="mcp-connected-label">已接入客户端</span>
+              <ul className="mcp-connected-pills">
+                {connectedClients.map((item) => {
+                  const active = (item.activeCount ?? 0) > 0;
+                  return (
+                    <li key={item.name} className={`mcp-connected-pill${active ? " is-connected" : ""}`}>
+                      <span className="mcp-status-dot" aria-hidden="true" />
+                      <span>
+                        {formatClientLabel(item.name)}
+                        {active
+                          ? ((item.activeCount ?? 0) > 1 ? ` (${item.activeCount})` : "")
+                          : ` · ${formatRelativeTime(item.lastSeenAt)}`}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
           <p className="mcp-step-note">
-            连接后也可让 {clientName} 为当前项目推荐技能，并在 <Link to="/discover/recommendations">发现 → 项目推荐</Link> 中审阅和一键安装。
+            连接后可让 {clientName} 检索本地技能库，或为当前项目推荐技能并在 <Link to="/discover/recommendations">发现 → 项目推荐</Link> 中审阅和一键安装。
           </p>
         </section>
       </div>
