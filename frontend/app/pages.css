@@ -2732,28 +2732,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   background: var(--ok);
 }
 
-.mcp-connected-summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  margin-top: 10px;
-}
-
-.mcp-connected-label {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.mcp-connected-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
 .mcp-connected-pill {
   display: inline-flex;
   align-items: center;

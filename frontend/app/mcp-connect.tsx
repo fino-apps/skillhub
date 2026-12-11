@@ -257,7 +257,6 @@ export default function McpConnect({
   const directoryInvalid = profile.supportsCheck && !!customDirectory.trim() && !customDirectory.trim().startsWith("/");
   const configCurrent = profile.supportsCheck && checkedDirectory !== undefined && customDirectory.trim() === checkedDirectory && !configCheckError && !directoryInvalid;
   const configMatched = configCurrent && rawStatus === "match";
-  const configStatus = !profile.supportsCheck ? "手动配置" : !configCurrent ? "待检查" : configMatched ? "已配置" : rawStatus === "missing" ? "未配置" : "未确认";
   const configFilePath = profile.supportsCheck
     ? (customDirectory.trim() ? `${customDirectory.trim().replace(/\/+$/, "")}/${profile.fileName}` : profile.defaultPath)
     : "";
@@ -433,6 +432,12 @@ export default function McpConnect({
           <div className="mcp-step-heading">
             <span className="mcp-step-number" aria-hidden="true">1</span>
             <h2 id="mcp-service-title"><span className="sr-only">第 1 步：</span>启动并测试服务</h2>
+            <div className="mcp-heading-tools">
+              <span className={`mcp-connected-pill${mcpConnection?.running ? " is-connected" : ""}`} role="status">
+                <span className="mcp-status-dot" aria-hidden="true" />
+                <span>{mcpConnection ? (mcpConnection.running ? "服务已启动" : "服务未运行") : "不可用"}</span>
+              </span>
+            </div>
           </div>
           {mcpConnection ? (
             <>
@@ -440,7 +445,7 @@ export default function McpConnect({
               <div>
                 <div className="mcp-setting">
                   <div>
-                    <strong>{mcpConnection.running ? "服务已启动" : "服务未运行"}</strong>
+                    <strong>本机服务</strong>
                     <p className="mcp-connection-feedback" role="status">
                       {connectionCheck || (mcpConnection.running ? "测试本机服务及工具是否可用。" : "启动服务后即可连接。")}
                     </p>
@@ -604,42 +609,22 @@ export default function McpConnect({
                 : `打开新 ${clientName} 会话后即可自动接入；连接后可检索技能库，`}
             或在 <Link to="/discover/recommendations">发现 → 项目推荐</Link> 中一键安装推荐技能。
           </p>
-          {connectedClients.length > 0 && (
-            <div className="mcp-connected-summary">
-              <span className="mcp-connected-label">已接入</span>
-              <ul className="mcp-connected-pills">
-                {connectedClients.map((item) => {
-                  const active = (item.activeCount ?? 0) > 0;
-                  return (
-                    <li key={item.name} className={`mcp-connected-pill${active ? " is-connected" : ""}`}>
-                      <span className="mcp-status-dot" aria-hidden="true" />
-                      <span>
-                        {formatClientLabel(item.name)}
-                        {active
-                          ? ((item.activeCount ?? 0) > 1 ? ` (${item.activeCount})` : "")
-                          : ` · ${formatRelativeTime(item.lastSeenAt)}`}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
         </section>
       </div>
 
       <aside className="page-detail-sidebar" aria-label="连接信息">
         <h2>连接信息</h2>
         <dl className="detail-facts">
-          <dt>本机服务</dt>
-          <dd>
-            <span className={`mcp-status${mcpConnection?.running ? " is-running" : ""}`}>
-              <span aria-hidden="true" />
-              {mcpConnection ? (mcpConnection.running ? "运行中" : "已停止") : "不可用"}
-            </span>
-          </dd>
-          {mcpConnection && <><dt>服务地址</dt><dd><code>{mcpUrl}</code></dd></>}
-          <dt>已连接客户端</dt>
+          {mcpConnection && (
+            <>
+              <dt>服务地址</dt>
+              <dd>
+                <code>{mcpUrl}</code>
+                <div><CopyButton value={mcpUrl} label="复制地址" /></div>
+              </dd>
+            </>
+          )}
+          <dt>已接入客户端</dt>
           <dd>
             {connectedClients.length === 0 ? (
               <span className="hint">暂无</span>
@@ -660,7 +645,6 @@ export default function McpConnect({
               </ul>
             )}
           </dd>
-          <dt>{clientName} 配置</dt><dd>{configStatus}</dd>
           {profile.supportsCheck && (
             <>
               <dt>配置文件</dt>
