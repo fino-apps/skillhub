@@ -526,16 +526,16 @@ export default function McpConnect({
             items={clientProfiles.map((item) => ({ value: item.id, label: item.label }))}
             onChange={selectClient}
           />
-          {!profile.supportsCheck ? (
-            <p className="mcp-step-note">适用于支持 Streamable HTTP 的客户端（如 Copilot、OpenCode 等）；可展开下方通用配置查看地址与令牌，并按目标客户端格式手动加入配置。</p>
-          ) : (
+          {!profile.supportsCheck && (
+            <p className="mcp-step-note">适用于支持 Streamable HTTP 的客户端（如 Copilot、OpenCode 等）；可展开下方配置查看地址与令牌，并按目标客户端格式手动加入配置。</p>
+          )}
+          {profile.supportsCheck && (directoryInvalid || configCheckError || (configCurrent && (rawStatus === "invalid" || rawStatus === "unreadable" || rawStatus === "mismatch"))) && (
             <p className="mcp-step-note">
               {directoryInvalid ? "请先在右侧「连接信息」中修正配置目录路径。"
                 : configCheckError ? configCheckError
-                  : configCurrent && rawStatus === "invalid" ? <>配置文件 <code>{configFilePath}</code> 格式无效，请检查后重试。</>
-                    : configCurrent && rawStatus === "unreadable" ? <>无法读取 <code>{configFilePath}</code>，请检查文件路径和权限。</>
-                      : configCurrent && rawStatus === "mismatch" ? <>配置与当前服务不一致，请复制下方配置更新同名条目。</>
-                        : "点击文件名可展开配置，已有同名条目时请更新。"}
+                  : rawStatus === "invalid" ? <>配置文件 <code>{configFilePath}</code> 格式无效，请检查后重试。</>
+                    : rawStatus === "unreadable" ? <>无法读取 <code>{configFilePath}</code>，请检查文件路径和权限。</>
+                      : <>配置与当前服务不一致，请复制下方配置更新同名条目。</>}
             </p>
           )}
           <div className="mcp-snippet-card">
@@ -574,36 +574,39 @@ export default function McpConnect({
               <pre className="copy-command mcp-snippet-code" tabIndex={0}><code>{configSnippet}</code></pre>
             )}
           </div>
-          <p className="mcp-step-note">配置含访问令牌，请妥善保存。</p>
+          <p className="mcp-step-note">
+            {profile.supportsCheck ? "已有同名条目时请更新；配置含访问令牌，请妥善保存。" : "配置含访问令牌，请妥善保存。"}
+          </p>
         </section>
 
         <section className="mcp-connect-group" aria-labelledby="mcp-verify-title">
           <div className="mcp-step-heading">
             <span className="mcp-step-number" aria-hidden="true">3</span>
             <h2 id="mcp-verify-title"><span className="sr-only">第 3 步：</span>确认客户端连接</h2>
+            <div className="mcp-heading-tools">
+              <span className={`mcp-connected-pill${(matchedConnected?.activeCount ?? 0) > 0 ? " is-connected" : ""}`} role="status">
+                <span className="mcp-status-dot" aria-hidden="true" />
+                <span>
+                  {matchedConnected
+                    ? ((matchedConnected.activeCount ?? 0) > 0
+                      ? `${clientName} 已连接${(matchedConnected.activeCount ?? 0) > 1 ? ` (${matchedConnected.activeCount})` : ""}`
+                      : `${clientName} 最近连接 · ${formatRelativeTime(matchedConnected.lastSeenAt)}`)
+                    : `${clientName} 尚未连接`}
+                </span>
+              </span>
+            </div>
           </div>
-          {matchedConnected ? (
-            <div className={`mcp-client-status${(matchedConnected.activeCount ?? 0) > 0 ? " is-connected" : ""}`} role="status">
-              <span className="mcp-status-dot" aria-hidden="true" />
-              <span>
-                {(matchedConnected.activeCount ?? 0) > 0
-                  ? `${clientName} 已连接${(matchedConnected.activeCount ?? 0) > 1 ? `（${matchedConnected.activeCount} 个会话）` : ""}`
-                  : `最近检测到 ${clientName} 连接（${formatRelativeTime(matchedConnected.lastSeenAt)}）`}
-              </span>
-            </div>
-          ) : (
-            <div className="mcp-client-status" role="status">
-              <span className="mcp-status-dot" aria-hidden="true" />
-              <span>
-                {profile.isIde
-                  ? `尚未检测到 ${clientName} 连接。请在 ${clientName} 中刷新 MCP 配置或重启后再打开新会话。`
-                  : `尚未检测到 ${clientName} 连接。打开新 ${clientName} 会话后将自动接入。`}
-              </span>
-            </div>
-          )}
+          <p className="mcp-step-note">
+            {matchedConnected
+              ? "连接已就绪，现在可以检索技能库，"
+              : profile.isIde
+                ? `请在 ${clientName} 中刷新 MCP 配置或重启后打开新会话；连接后可检索技能库，`
+                : `打开新 ${clientName} 会话后即可自动接入；连接后可检索技能库，`}
+            或在 <Link to="/discover/recommendations">发现 → 项目推荐</Link> 中一键安装推荐技能。
+          </p>
           {connectedClients.length > 0 && (
             <div className="mcp-connected-summary">
-              <span className="mcp-connected-label">已接入客户端</span>
+              <span className="mcp-connected-label">已接入</span>
               <ul className="mcp-connected-pills">
                 {connectedClients.map((item) => {
                   const active = (item.activeCount ?? 0) > 0;
@@ -622,9 +625,6 @@ export default function McpConnect({
               </ul>
             </div>
           )}
-          <p className="mcp-step-note">
-            连接后可让 {clientName} 检索本地技能库，或为当前项目推荐技能并在 <Link to="/discover/recommendations">发现 → 项目推荐</Link> 中审阅和一键安装。
-          </p>
         </section>
       </div>
 
