@@ -141,16 +141,12 @@ export function useGitHubLibraryCheck(search: string) {
   const total = current?.pendingTotal ?? 0;
   const checked = current?.pendingChecked ?? 0;
   const checking = active || automatic;
-  const reviewed = pendingComplete(current);
-  const count = total ? ` ${checked}/${total}` : "…";
-  const phase = reconnecting ? "重连中" : reviewed ? "已复查" : "";
-  const label = checking ? (phase || "更新中") + count : state === "failed" ? "检查未完成" : "";
-  const settingsLabel = (phase || "检查中") + count;
   const overallLabel = reconnecting ? "重连中…" : current?.total ? `检查中 ${current.checked ?? 0}/${current.total}` : "检查中…";
+  const label = checking ? overallLabel : state === "failed" ? "检查未完成" : "";
   const description = reconnecting ? "正在重连…" : !total ? "检查 GitHub 来源"
     : checked === total ? "待更新项已复查，正在检查其余 GitHub 来源"
     : automatic ? "自动复查本轮到期的待更新项" : "复查本轮开始时的待更新项";
-  return { active: checking, manualActive: active, reviewed: reviewed && !reconnecting, label, overallLabel, settingsLabel, description, error, start, dismissError: () => setSnapshot({ state: "idle" }) };
+  return { active: checking, manualActive: active, label, overallLabel, description, error, start, dismissError: () => setSnapshot({ state: "idle" }) };
 }
 
 export type GitHubLibraryCheck = ReturnType<typeof useGitHubLibraryCheck>;

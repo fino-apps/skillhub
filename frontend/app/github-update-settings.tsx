@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { getGitHubUpdateSettings, setGitHubUpdateSettings } from "@/generated/api-client";
-import { GitHubCheckStatus } from "./github-update";
 import { normalizeGitHubSettings, type GitHubSettings } from "./github-update-types";
 import { message } from "./library-api";
 import { Loading } from "./loading";
@@ -84,7 +83,7 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
           </div>
           <div className="dialog-actions github-update-actions">
             <button type="button" className="secondary" aria-live="polite" disabled={saving || check.manualActive} onClick={() => void check.start()}>
-              {check.manualActive ? <GitHubCheckStatus check={check} label={check.settingsLabel} /> : check.error ? "重试检查" : "立即检查"}
+              {check.manualActive ? <Loading>{check.overallLabel}</Loading> : check.error ? "重试检查" : "立即检查"}
             </button>
             <button type="submit" disabled={saving || !changed}>
               <span aria-live="polite">{saving ? <Loading>保存中…</Loading> : saved ? "已保存" : "保存设置"}</span>
