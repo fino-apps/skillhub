@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { checkGitHubUpdates, getGitHubUpdate, listGitHubUpdates, setGitHubUpdate } from "@/generated/api-client";
@@ -6,9 +7,12 @@ import { Loading } from "./loading";
 import { Dialog, Failure } from "./skill-ui";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
 
-export function GitHubCheckStatus({ check }: { check: GitHubLibraryCheck }) {
-  if (!check.active) return check.label;
-  return <Loading><span title={check.description}>{check.label}</span></Loading>;
+export function GitHubCheckStatus({ check, label = check.label }: { check: GitHubLibraryCheck; label?: string }) {
+  if (!check.active) return label;
+  if (check.reviewed) {
+    return <span className="icon-button" title={check.description}><Check size={15} strokeWidth={1.7} aria-hidden="true" />{label}</span>;
+  }
+  return <Loading><span title={check.description}>{label}</span></Loading>;
 }
 
 export type GitHubUpdate = {

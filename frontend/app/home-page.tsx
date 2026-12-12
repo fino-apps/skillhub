@@ -193,7 +193,7 @@ function LibraryToolbar({
         <h1 id="skill-library-heading" className="page-heading" tabIndex={-1}>技能库</h1>
         {actions}
       </div>
-      <div className="filter-bar">
+      <div className="filter-bar library-filters">
         <SearchInput name="q" label="搜索 Skill" placeholder="搜索名称、用途或标签…" value={query} onChange={(value) => set("q", value)} shortcut />
         <div className="filter-facets" role="group" aria-label="筛选技能">
           <LibraryFilter name="来源" options={sourceOptions} selected={sources} onChange={(values) => setSelection("sourceKey", values, sourceOptions)} />
@@ -272,14 +272,20 @@ export default function HomePage() {
   const showBatchProgress = batchProgress && (batchProgress.running || !githubCheck.label);
 
   useEffect(() => {
+    if (!batchProgress || batchProgress.running || panel?.kind === "batch-update") return;
+    const timer = window.setTimeout(() => setBatchUpdate(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [batchProgress, panel?.kind]);
+
+  useEffect(() => {
     if (!filteringUpdates) return;
     const refreshMatches = () => {
       setBatchUpdate((current) => current?.progress.running ? current : null);
       lastCheckedIndex.current = null;
       void load("", new AbortController(), current?.skills.length);
     };
-    window.addEventListener("skillhub-library-check-ended", refreshMatches);
-    return () => window.removeEventListener("skillhub-library-check-ended", refreshMatches);
+    window.addEventListener("skillhub-library-results-changed", refreshMatches);
+    return () => window.removeEventListener("skillhub-library-results-changed", refreshMatches);
   }, [filteringUpdates, scope, current?.skills.length]);
 
   useEffect(() => {

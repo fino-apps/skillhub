@@ -128,7 +128,13 @@
 }
 
 .github-update-actions button:first-child {
-  min-width: 116px;
+  min-width: min(154px, 100%);
+  font-variant-numeric: tabular-nums;
+}
+
+.github-update-actions button:disabled:has(.loading-indicator) {
+  color: var(--text);
+  opacity: 1;
 }
 
 .appearance-grid {
@@ -226,6 +232,52 @@
 }
 
 /* ===== Library & Intake ===== */
+.library-filters .result-count {
+  min-width: 9em;
+  text-align: end;
+}
+
+.library-filters .loading-indicator > svg {
+  color: var(--accent);
+}
+
+@container app-content (max-width: 920px) {
+  .library-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+  }
+
+  .library-filters > .search-field {
+    max-inline-size: none;
+  }
+
+  .library-filters .filter-bar-status {
+    grid-area: 1 / 2 / 2 / 4;
+  }
+
+  .library-filters .filter-facets {
+    grid-column: span 2;
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container app-content (max-width: 480px) {
+  .library-filters > .search-field,
+  .library-filters .filter-facets {
+    grid-column: 1 / -1;
+  }
+
+  .library-filters .filter-bar-status {
+    grid-area: auto / 2 / auto / 4;
+  }
+
+  .library-filters .library-filter-toggle {
+    justify-self: start;
+  }
+}
+
 .active-filter-bar {
   display: flex;
   flex-wrap: wrap;

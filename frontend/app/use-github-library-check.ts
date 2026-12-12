@@ -7,7 +7,11 @@ type CheckState = "idle" | "starting" | "queued" | "running" | "failed";
 type CheckProgress = { total?: number; checked?: number; failed?: number; pendingTotal?: number; pendingChecked?: number };
 type AutoProgress = CheckProgress & { revision?: number };
 type SettingsStatus = { manualCheckState?: string; manualCheckProgress?: CheckProgress; autoCheckProgress?: AutoProgress };
-type CheckSnapshot = { state: CheckState; progress?: CheckProgress; error?: string; reconnecting?: boolean };
+type CheckSnapshot = { state: CheckState; progress?: CheckProgress; error?: string };
+
+function pendingComplete(progress?: CheckProgress) {
+  return !!progress?.pendingTotal && progress.pendingChecked === progress.pendingTotal;
+}
 
 async function withCheckTimeout<T>(request: (signal: AbortSignal) => Promise<T>, parent?: AbortSignal) {
   const controller = new AbortController();
@@ -28,13 +32,16 @@ export function useGitHubLibraryCheck(search: string) {
   const autoRevision = useRef<number | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const submitting = useRef(false);
-  const { state, progress, error, reconnecting } = snapshot;
+  const [reconnecting, setReconnecting] = useState(false);
+  const { state, progress, error } = snapshot;
   const active = state === "starting" || state === "queued" || state === "running";
 
   useEffect(() => {
     const controller = new AbortController();
     let monitoring = attempt > 0;
-    let lastChecked = 0;
+    let lastManual = 0;
+    let lastAuto = 0;
+    let pendingDone = false;
     let timer: number;
     let reading = false;
 
@@ -47,6 +54,7 @@ export function useGitHubLibraryCheck(search: string) {
         const result = await withCheckTimeout((signal) =>
           getGitHubUpdateSettings<SettingsStatus>({}, { signal }), controller.signal);
         if (controller.signal.aborted || submitting.current) return;
+        setReconnecting(false);
 
         const { manualCheckState, manualCheckProgress, autoCheckProgress = {} } = result;
         const revision = autoCheckProgress.revision ?? 0;
@@ -68,15 +76,21 @@ export function useGitHubLibraryCheck(search: string) {
         monitoring = running;
         if (running || autoCheckProgress.total) delay = 2000;
 
-        const checked = (manualCheckProgress?.checked ?? 0) + (autoCheckProgress.checked ?? 0);
-        if (manualEnded || autoEnded || checked !== lastChecked) {
+        const manualChecked = running ? manualCheckProgress?.checked ?? 0 : 0;
+        const autoChecked = autoCheckProgress.checked ?? 0;
+        const done = pendingComplete(running ? manualCheckProgress : autoCheckProgress);
+        if (manualEnded || autoEnded || manualChecked !== lastManual || autoChecked !== lastAuto) {
           window.dispatchEvent(new Event("skillhub-update-checked"));
         }
-        if (manualEnded || autoEnded) window.dispatchEvent(new Event("skillhub-library-check-ended"));
-        lastChecked = checked;
+        if (manualEnded || autoEnded || (done && !pendingDone)) {
+          window.dispatchEvent(new Event("skillhub-library-results-changed"));
+        }
+        pendingDone = done;
+        lastManual = manualChecked;
+        lastAuto = autoChecked;
       } catch {
-        if (!controller.signal.aborted && !submitting.current && monitoring) {
-          setSnapshot((current) => ({ ...current, reconnecting: true }));
+        if (!controller.signal.aborted && !submitting.current) {
+          setReconnecting(true);
         }
       } finally {
         reading = false;
@@ -124,11 +138,15 @@ export function useGitHubLibraryCheck(search: string) {
   const total = current?.pendingTotal ?? 0;
   const checked = current?.pendingChecked ?? 0;
   const checking = active || automatic;
-  const label = checking ? (total ? `检查中 ${checked}/${total}` : "检查中…") : state === "failed" ? "检查失败" : "";
+  const reviewed = pendingComplete(current);
+  const count = total ? ` ${checked}/${total}` : "…";
+  const phase = reconnecting ? "重连中" : reviewed ? "已复查" : "";
+  const label = checking ? (phase || "更新中") + count : state === "failed" ? "检查失败" : "";
+  const settingsLabel = (phase || "检查中") + count;
   const description = reconnecting ? "正在重连…" : !total ? "检查 GitHub 来源"
     : checked === total ? "待更新项已复查，正在检查其余 GitHub 来源"
     : automatic ? "自动复查本轮到期的待更新项" : "复查本轮开始时的待更新项";
-  return { active: checking, manualActive: active, label, description, error, start };
+  return { active: checking, manualActive: active, reviewed: reviewed && !reconnecting, label, settingsLabel, description, error, start };
 }
 
 export type GitHubLibraryCheck = ReturnType<typeof useGitHubLibraryCheck>;

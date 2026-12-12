@@ -57,7 +57,7 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
 
   return (
     <div className="form-stack">
-      <p className="hint">检查结果见技能库「有更新」。自动保存的新版本会保留原默认版本。</p>
+      <p className="hint">检查结果见技能库「有更新」。自动保存不改变默认版本。</p>
       {!settings && !error && <p role="status"><Loading>读取中…</Loading></p>}
       <Failure error={error || check.error || ""} />
       {settings && (
@@ -82,7 +82,7 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
           </div>
           <div className="dialog-actions github-update-actions">
             <button type="button" className="secondary" aria-live="polite" disabled={saving || check.manualActive} onClick={() => void check.start()}>
-              {check.manualActive ? <GitHubCheckStatus check={check} /> : check.error ? "重试检查" : "立即检查"}
+              {check.manualActive ? <GitHubCheckStatus check={check} label={check.settingsLabel} /> : check.error ? "重试检查" : "立即检查"}
             </button>
             <button type="submit" disabled={saving || !changed}>
               <span aria-live="polite">{saving ? <Loading>保存中…</Loading> : saved ? "已保存" : "保存设置"}</span>
