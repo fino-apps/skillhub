@@ -101,7 +101,14 @@ func (r *Library) CountSkills(ctx context.Context, filter port.SkillFilter) (int
 }
 
 func (r *Library) Skills(ctx context.Context, filter port.SkillFilter, size int, token string) ([]domain.SkillSnapshot, string, error) {
-	rows, next, err := page[model.Skill](r.cursor, r.skillQuery(ctx, filter), "skills", filter, size, token, func(x model.Skill) string {
+	query := r.skillQuery(ctx, filter)
+	// Bind the cursor to the requested filters, not the changing update results.
+	if filter.HasUpdate {
+		filter.OnlyIDs = false
+		filter.IDs = nil
+	}
+
+	rows, next, err := page[model.Skill](r.cursor, query, "skills", filter, size, token, func(x model.Skill) string {
 		return string(x.ID)
 	})
 

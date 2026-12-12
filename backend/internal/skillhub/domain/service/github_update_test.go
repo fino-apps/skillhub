@@ -329,4 +329,27 @@ func TestHasUpdateFilter(t *testing.T) {
 	<-done
 	require.Zero(t, library.AutoUpdateCheckStatus().Total)
 	require.Equal(t, uint32(1), library.AutoUpdateCheckStatus().Revision)
+
+	t.Run("pending set changes between pages", func(t *testing.T) {
+		secondID := importSkill("another-skill", "https://github.com/example/another", "another-digest", "")
+		pendingFilter := repo.SkillFilter{HasUpdate: true}
+		first, token, err := library.Skills(ctx, pendingFilter, 1, "")
+		require.NoError(t, err)
+		require.Len(t, first, 1)
+		require.NotEmpty(t, token)
+
+		entry, err := library.store.GitHubUpdateEntry(ctx, string(first[0].Skill.ID))
+		require.NoError(t, err)
+		entry.CheckError = "network error"
+		require.NoError(t, library.store.PutGitHubUpdateEntry(ctx, entry))
+
+		rest, next, err := library.Skills(ctx, pendingFilter, 1, token)
+		require.NoError(t, err)
+		require.Empty(t, next)
+		require.Len(t, rest, 1)
+		require.ElementsMatch(t, []string{availableID, secondID}, []string{string(first[0].Skill.ID), string(rest[0].Skill.ID)})
+
+		_, _, err = library.Skills(ctx, repo.SkillFilter{}, 1, token)
+		require.ErrorIs(t, err, repo.ErrPageToken)
+	})
 }

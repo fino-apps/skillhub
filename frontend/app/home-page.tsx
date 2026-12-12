@@ -325,12 +325,16 @@ export default function HomePage() {
     setPending(true);
     setFailure(null);
     const { filter } = buildLibraryFilter(params);
+    let status = 0;
     try {
       const items: Skill[] = [];
       let next = pageToken;
       let total = 0;
       do {
-        const result = await listSkills<LibraryPage>({ ...filter, pageToken: next }, { signal: controller.signal });
+        const result = await listSkills<LibraryPage>({ ...filter, pageToken: next }, {
+          signal: controller.signal,
+          onResponseMeta: (meta) => { status = meta.status; },
+        });
         items.push(...(result.skills ?? []));
         total = result.totalCount ?? 0;
         next = result.nextPageToken ?? "";
@@ -346,7 +350,12 @@ export default function HomePage() {
         return { scope, skills: [...loaded, ...items.filter(({ id }) => !ids.has(id))], total, token: next };
       });
     } catch (err) {
-      if (!controller.signal.aborted) setFailure({ scope, pageToken, message: message(err) });
+      if (controller.signal.aborted) return;
+      if (pageToken && status === 400) {
+        await load("", new AbortController(), skills.length + filter.pageSize);
+        return;
+      }
+      setFailure({ scope, pageToken, message: message(err) });
     } finally {
       if (!controller.signal.aborted) setPending(false);
     }
