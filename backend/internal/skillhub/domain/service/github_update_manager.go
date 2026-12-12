@@ -401,32 +401,14 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 // Keep the initial matches first so later status changes cannot shift the denominator.
 func (s *Library) manualUpdateIDs(ctx context.Context, filter repo.SkillFilter) ([]string, int32, error) {
 	var ids []string
-	pending := make(map[string]bool)
-	if filter.HasUpdate {
-		resolved, empty, err := s.resolveSkillFilter(ctx, filter)
-		if err != nil {
-			return nil, 0, err
-		}
-
-		if !empty {
-			err = s.eachGitHubSkill(ctx, resolved, func(skill model.SkillSnapshot) {
-				id := string(skill.ID)
-				pending[id] = true
-				ids = append(ids, id)
-			})
-			if err != nil {
-				return nil, 0, err
-			}
-		}
+	err := s.eachGitHubSkill(ctx, repo.SkillFilter{}, func(skill model.SkillSnapshot) {
+		ids = append(ids, string(skill.ID))
+	})
+	if err != nil || !filter.HasUpdate {
+		return ids, 0, err
 	}
 
-	total := int32(len(ids))
-	err := s.eachGitHubSkill(ctx, repo.SkillFilter{}, func(skill model.SkillSnapshot) {
-		id := string(skill.ID)
-		if !pending[id] {
-			ids = append(ids, id)
-		}
-	})
+	total, err := s.prioritizePending(ctx, ids, filter)
 	return ids, total, err
 }
 
@@ -467,9 +449,11 @@ func (s *Library) runManualUpdateCheck(ctx context.Context, filter repo.SkillFil
 }
 
 type AutoUpdateCheck struct {
-	Total    int32
-	Checked  int32
-	Revision uint32
+	Total          int32
+	Checked        int32
+	Revision       uint32
+	PendingTotal   int32
+	PendingChecked int32
 }
 
 func (s *Library) AutoUpdateCheckStatus() AutoUpdateCheck {
@@ -497,8 +481,12 @@ func (s *Library) runAutoUpdateCheck(ctx context.Context) {
 		return
 	}
 
+	// Freeze the intersection before automatic saves remove pending versions.
+	pending, _ := s.prioritizePending(ctx, ids, repo.SkillFilter{HasUpdate: true})
+
 	s.updateChecksMu.Lock()
 	s.autoCheck.Total = int32(len(ids))
+	s.autoCheck.PendingTotal = pending
 	s.updateChecksMu.Unlock()
 
 	for _, id := range ids {
@@ -510,12 +498,43 @@ func (s *Library) runAutoUpdateCheck(ctx context.Context) {
 		_, _ = s.runUpdateCheck(ctx, id, true)
 		s.updateChecksMu.Lock()
 		s.autoCheck.Checked++
+		s.autoCheck.PendingChecked = min(s.autoCheck.Checked, pending)
 		s.updateChecksMu.Unlock()
 	}
 
 	s.updateChecksMu.Lock()
 	s.autoCheck = AutoUpdateCheck{Revision: s.autoCheck.Revision + 1}
 	s.updateChecksMu.Unlock()
+}
+
+func (s *Library) prioritizePending(ctx context.Context, ids []string, filter repo.SkillFilter) (int32, error) {
+	resolved, empty, err := s.resolveSkillFilter(ctx, filter)
+	if err != nil || empty {
+		return 0, err
+	}
+
+	pending := make(map[string]bool, len(resolved.IDs))
+	if filter.Keyword == "" && len(filter.SourceKeys)+len(filter.Categories)+len(filter.Tags) == 0 {
+		for _, id := range resolved.IDs {
+			pending[id] = true
+		}
+	} else {
+		err = s.eachGitHubSkill(ctx, resolved, func(skill model.SkillSnapshot) {
+			pending[string(skill.ID)] = true
+		})
+		if err != nil {
+			return 0, err
+		}
+	}
+
+	count := 0
+	for i, id := range ids {
+		if pending[id] {
+			ids[count], ids[i] = ids[i], ids[count]
+			count++
+		}
+	}
+	return int32(count), nil
 }
 
 // RunGitHubUpdateChecks runs manual and scheduled checks independently.

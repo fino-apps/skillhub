@@ -2449,6 +2449,8 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `total` | `integer` | `Int32` | 否 |  | 仅统计本轮到期的 Skill，空闲时为零。 |
 | `checked` | `integer` | `Int32` | 否 |  |  |
 | `revision` | `integer` | `Uint32` | 否 |  | 每轮非空检查结束时递增，供轮询客户端识别两次请求之间结束的任务。 |
+| `pendingTotal` | `integer` | `Int32` | 否 |  | 本轮到期且在开始时属于「有更新」的 Skill，以及其中已复查的数量。 |
+| `pendingChecked` | `integer` | `Int32` | 否 |  |  |
 
 ### `skillhub.v1.GitHubUpdateView`
 

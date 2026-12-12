@@ -1169,9 +1169,11 @@ func (s skillhubServer) gitHubUpdateSettingsResponse(settings model.GitHubUpdate
 		AutoSave:         settings.AutoSave,
 		ManualCheckState: check.State,
 		AutoCheckProgress: &pb.GitHubAutoCheckProgress{
-			Total:    auto.Total,
-			Checked:  auto.Checked,
-			Revision: auto.Revision,
+			Total:          auto.Total,
+			Checked:        auto.Checked,
+			Revision:       auto.Revision,
+			PendingTotal:   auto.PendingTotal,
+			PendingChecked: auto.PendingChecked,
 		},
 	}
 	if check.Ready {

@@ -299,7 +299,7 @@ func TestHasUpdateFilter(t *testing.T) {
 	require.Len(t, ids, 3)
 	require.Zero(t, pending)
 
-	// Only the first Skill is due. Hold the Git slots to inspect live progress.
+	// Two Skills are due, but only one has an available update.
 	for _, id := range ids {
 		if id == availableID {
 			continue
@@ -307,8 +307,10 @@ func TestHasUpdateFilter(t *testing.T) {
 
 		entry, err := library.store.GitHubUpdateEntry(ctx, id)
 		require.NoError(t, err)
-		entry.AttemptedAt = time.Now().Unix()
-		require.NoError(t, library.store.PutGitHubUpdateEntry(ctx, entry))
+		if entry.CheckError != "" {
+			entry.AttemptedAt = time.Now().Unix()
+			require.NoError(t, library.store.PutGitHubUpdateEntry(ctx, entry))
+		}
 	}
 
 	library.updateSlots = make(chan struct{})
@@ -320,7 +322,8 @@ func TestHasUpdateFilter(t *testing.T) {
 		library.runAutoUpdateCheck(worker)
 	}()
 	require.Eventually(t, func() bool {
-		return library.AutoUpdateCheckStatus().Total == 1
+		status := library.AutoUpdateCheckStatus()
+		return status.Total == 2 && status.PendingTotal == 1
 	}, time.Second, 10*time.Millisecond)
 	cancel()
 	<-done

@@ -2152,6 +2152,13 @@ components:
         checked:
           type: integer
           format: int32
+        pendingChecked:
+          type: integer
+          format: int32
+        pendingTotal:
+          description: 本轮到期且在开始时属于「有更新」的 Skill，以及其中已复查的数量。
+          type: integer
+          format: int32
         revision:
           description: 每轮非空检查结束时递增，供轮询客户端识别两次请求之间结束的任务。
           type: integer

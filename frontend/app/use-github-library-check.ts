@@ -5,7 +5,7 @@ import { buildLibraryFilter } from "./library-filter";
 
 type CheckState = "idle" | "starting" | "queued" | "running" | "failed";
 type CheckProgress = { total?: number; checked?: number; failed?: number; pendingTotal?: number; pendingChecked?: number };
-type AutoProgress = { total?: number; checked?: number; revision?: number };
+type AutoProgress = CheckProgress & { revision?: number };
 type SettingsStatus = { manualCheckState?: string; manualCheckProgress?: CheckProgress; autoCheckProgress?: AutoProgress };
 type CheckSnapshot = { state: CheckState; progress?: CheckProgress; error?: string; reconnecting?: boolean };
 
@@ -105,7 +105,7 @@ export function useGitHubLibraryCheck(search: string) {
     setSnapshot({ state: "starting" });
     try {
       const { filter } = buildLibraryFilter(new URLSearchParams(search));
-      const payload = filter.hasUpdate ? { progressFilter: filter } : {};
+      const payload = { progressFilter: filter.hasUpdate ? filter : { hasUpdate: true } };
       await withCheckTimeout((signal) => checkGitHubUpdates(payload, { signal }));
       setSnapshot({ state: "queued" });
       setAttempt((value) => value + 1);
@@ -120,13 +120,14 @@ export function useGitHubLibraryCheck(search: string) {
   }
 
   const automatic = !active && !!auto.total;
-  const focused = !!progress?.pendingTotal;
-  const total = automatic ? auto.total : focused ? progress?.pendingTotal : progress?.total;
-  const checked = automatic ? auto.checked : focused ? progress?.pendingChecked : progress?.checked;
+  const current = automatic ? auto : progress;
+  const total = current?.pendingTotal ?? 0;
+  const checked = current?.pendingChecked ?? 0;
   const checking = active || automatic;
-  const label = checking ? (total ? `检查中 ${checked ?? 0}/${total}` : "检查中…") : state === "failed" ? "检查失败" : "";
-  const description = reconnecting ? "正在重连…" : automatic ? "自动检查本轮到期的 GitHub 来源"
-    : focused ? (checked === total ? "待更新项已复查，正在检查其余 GitHub 来源" : "复查本轮开始时筛选出的待更新项") : "检查全部 GitHub 来源";
+  const label = checking ? (total ? `检查中 ${checked}/${total}` : "检查中…") : state === "failed" ? "检查失败" : "";
+  const description = reconnecting ? "正在重连…" : !total ? "检查 GitHub 来源"
+    : checked === total ? "待更新项已复查，正在检查其余 GitHub 来源"
+    : automatic ? "自动复查本轮到期的待更新项" : "复查本轮开始时的待更新项";
   return { active: checking, manualActive: active, label, description, error, start };
 }
 
