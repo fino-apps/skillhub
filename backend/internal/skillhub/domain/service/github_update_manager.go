@@ -8,6 +8,7 @@ import (
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/safecount"
 )
 
 const updateDefaultInterval = 24
@@ -423,7 +424,7 @@ func (s *Library) runManualUpdateCheck(ctx context.Context, filter repo.SkillFil
 		return
 	}
 
-	status.Ready, status.Total, status.PendingTotal = true, int32(len(ids)), pending
+	status.Ready, status.Total, status.PendingTotal = true, safecount.Int32(int64(len(ids))), pending
 	s.setManualUpdateCheck(status)
 	for _, id := range ids {
 		if ctx.Err() != nil {
@@ -485,7 +486,7 @@ func (s *Library) runAutoUpdateCheck(ctx context.Context) {
 	pending, _ := s.prioritizePending(ctx, ids, repo.SkillFilter{HasUpdate: true})
 
 	s.updateChecksMu.Lock()
-	s.autoCheck.Total = int32(len(ids))
+	s.autoCheck.Total = safecount.Int32(int64(len(ids)))
 	s.autoCheck.PendingTotal = pending
 	s.updateChecksMu.Unlock()
 
