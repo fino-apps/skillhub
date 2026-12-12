@@ -254,39 +254,43 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
         <div className="compare-sources">
           <fieldset className="compare-source" disabled={busy}>
             <legend>基准版本</legend>
-            <div className="field-stack">
-              <span className="field-label">来源</span>
-              <div className="compare-source-readonly" title={skill.name}>当前 Skill · {skill.name}</div>
+            <div className="compare-source-body">
+              <div className="field-stack">
+                <span className="field-label">来源</span>
+                <div className="compare-source-readonly" title={skill.name}>当前 Skill · {skill.name}</div>
+              </div>
+              <VersionSelect skill={skill} versions={versions} value={left} onChange={(value) => {
+                setLeft(value);
+                setChanges(null);
+                setError("");
+              }} />
             </div>
-            <VersionSelect skill={skill} versions={versions} value={left} onChange={(value) => {
-              setLeft(value);
-              setChanges(null);
-              setError("");
-            }} />
           </fieldset>
           <fieldset className="compare-source" disabled={busy}>
             <legend>对比对象</legend>
-            <label>
-              来源
-              <select value={right.skillId} onChange={(event) => {
-                const id = event.target.value;
-                changeTarget({ ...right, skillId: id, versionId: id === skill.id && !skill.defaultVersion?.available ? left : "" });
-              }}>
-                <option value={skill.id}>当前 Skill 的版本</option>
-                <option value="">{backendDirectoryLabel}</option>
-                {skills.length > 0 && (
-                  <optgroup label="其他 Skill">
-                    {skills.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-                  </optgroup>
-                )}
-              </select>
-            </label>
-            {loadingSkills && <p className="hint" role="status"><Loading>正在加载其他 Skill…</Loading></p>}
-            <Failure error={skillsError} />
-            {target === skill && <VersionSelect skill={skill} versions={versions} value={right.versionId} onChange={(versionId) => changeTarget({ ...right, versionId })} />}
-            {target && target !== skill && <OtherSkillVersion key={target.id} skill={target} value={right.versionId} onChange={(versionId) => changeTarget({ ...right, versionId })} />}
-            {!right.skillId && <LocalSource path={right.path} onChange={(path) => changeTarget({ ...right, path })} />}
-            {sameVersion && <p className="hint">请选择不同的版本或切换来源。</p>}
+            <div className="compare-source-body">
+              <label>
+                来源
+                <select value={right.skillId} onChange={(event) => {
+                  const id = event.target.value;
+                  changeTarget({ ...right, skillId: id, versionId: id === skill.id && !skill.defaultVersion?.available ? left : "" });
+                }}>
+                  <option value={skill.id}>当前 Skill 的版本</option>
+                  <option value="">{backendDirectoryLabel}</option>
+                  {skills.length > 0 && (
+                    <optgroup label="其他 Skill">
+                      {skills.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                    </optgroup>
+                  )}
+                </select>
+              </label>
+              {loadingSkills && <p className="hint" role="status"><Loading>正在加载其他 Skill…</Loading></p>}
+              <Failure error={skillsError} />
+              {target === skill && <VersionSelect skill={skill} versions={versions} value={right.versionId} onChange={(versionId) => changeTarget({ ...right, versionId })} />}
+              {target && target !== skill && <OtherSkillVersion key={target.id} skill={target} value={right.versionId} onChange={(versionId) => changeTarget({ ...right, versionId })} />}
+              {!right.skillId && <LocalSource path={right.path} onChange={(path) => changeTarget({ ...right, path })} />}
+              {sameVersion && <p className="hint">请选择不同的版本或切换来源。</p>}
+            </div>
           </fieldset>
         </div>
         <div className="dialog-actions">

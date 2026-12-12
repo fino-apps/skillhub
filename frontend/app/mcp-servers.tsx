@@ -432,8 +432,8 @@ export default function McpServers({
                   <h2>{syncPlan.remove ? "移除客户端配置" : "同步"} {syncPlan.server.name}</h2>
                   <p className="hint">预览不会启动服务。目标文件及其受保护备份可能包含明文凭据；未受管理的同名配置需单独接管。</p>
                   {syncPlan.targets[0]?.backupDirectory && <p className="hint">备份目录：<code>{syncPlan.targets[0].backupDirectory}</code></p>}
-                  <fieldset className="field-group">
-                    <legend className="field-label">选择客户端</legend>
+                  <div className="field-group" role="group" aria-label="选择客户端">
+                    <span className="field-label">选择客户端</span>
                     <div className="action-row">
                       {["codex", "claude", "cursor"].map((client) => (
                         <label className="checkbox-row" key={client}>
@@ -452,7 +452,7 @@ export default function McpServers({
                       ))}
                       <button type="button" className="secondary" disabled={busy || !syncClients.length} onClick={() => void previewSync(syncPlan.server, [], syncPlan.remove)}>重新预览</button>
                     </div>
-                  </fieldset>
+                  </div>
                   <ul>
                     {syncPlan.targets.map((target) => (
                       <li key={target.client}>

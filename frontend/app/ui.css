@@ -951,12 +951,14 @@
 /* Shared form layout primitives */
 .form-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   min-width: 0;
 }
 
 .field-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
   margin: 0;
@@ -966,6 +968,7 @@
 
 :where(.form-stack, .field-group) :where(label:not(.checkbox-row):not(.radio-row):not(.setting-row):not(.search-field)) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
   font-size: 13px;
@@ -984,12 +987,14 @@
 
 .field-stack {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
 }
 
 .field-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   min-width: 0;
   padding: 16px;
@@ -1060,12 +1065,13 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
+  min-width: 0;
 }
 
 .compare-source {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
+  display: block;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   margin: 0;
   padding: 12px;
   border: 1px solid var(--line);
@@ -1081,9 +1087,19 @@
   overflow-wrap: anywhere;
 }
 
+.compare-source-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
 .compare-source label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
   font-size: 13px;
   font-weight: 600;
 }
