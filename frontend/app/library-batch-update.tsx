@@ -48,7 +48,7 @@ export function LibraryBatchUpdateDialog({
   onClose: () => void;
   onComplete: (updatedCount: number, madeDefault: boolean) => void;
 }) {
-  const [makeDefault, setMakeDefault] = useState(false);
+  const [makeDefault, setMakeDefault] = useState(true);
   const [results, setResults] = useState<Outcome[] | null>(null);
   const running = progress?.running ?? false;
 

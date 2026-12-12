@@ -505,6 +505,12 @@ export default function HomePage() {
         status={
           <span className="result-count" role="status" title={showBatchProgress ? "本批已保存／待更新" : githubCheck.label ? githubCheck.error : undefined}>
             {showBatchProgress ? <BatchUpdateCount progress={batchProgress} />
+              : filteringUpdates && !error ? (
+                <>
+                  {githubCheck.active && <><Loading>{githubCheck.overallLabel}</Loading> · </>}
+                  {loading ? "正在查找…" : `${current?.total ?? 0} 项待更新`}
+                </>
+              )
               : githubCheck.label ? <GitHubCheckStatus check={githubCheck} />
               : !current && loading ? <Loading>正在查找…</Loading>
               : display && (filteringUpdates ? `${display.total} 项待更新` : `共 ${display.total} 项`)}

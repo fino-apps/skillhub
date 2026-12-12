@@ -278,7 +278,7 @@ export function UploadIntake({
   const [existingSkills, setExistingSkills] = useState<Skill[]>([]);
   const [targets, setTargets] = useState<Record<string, string>>({});
   const [digests, setDigests] = useState<Record<string, string[]>>({});
-  const [makeDefault, setMakeDefault] = useState(false);
+  const [makeDefault, setMakeDefault] = useState(true);
 
   async function read(input: HTMLInputElement, isDirectory: boolean) {
     const files = input.files;
@@ -482,7 +482,7 @@ export function UploadIntake({
           {skillId && (
             <label className="checkbox-row">
               <input type="checkbox" checked={makeDefault} disabled={busy} onChange={(event) => setMakeDefault(event.target.checked)} />
-              <span>同时设为默认</span>
+              <span>同时将新版本设为默认版本</span>
             </label>
           )}
           <div className="dialog-actions">

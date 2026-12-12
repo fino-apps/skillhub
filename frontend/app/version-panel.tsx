@@ -32,7 +32,7 @@ export default function VersionPanel({
   const [candidate, setCandidate] = useState(initialCommit || "");
   const [path, setPath] = useState(skill.localPath || "");
   const [notes, setNotes] = useState("");
-  const [makeDefault, setDefault] = useState(false);
+  const [makeDefault, setDefault] = useState(true);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -199,7 +199,7 @@ export default function VersionPanel({
                 <label>版本备注<input value={notes} maxLength={4096} onChange={(event) => setNotes(event.target.value)} /></label>
                 <label className="checkbox-row">
                   <input type="checkbox" checked={makeDefault} onChange={(event) => setDefault(event.target.checked)} />
-                  <span>同时设为默认</span>
+                  <span>同时将新版本设为默认版本</span>
                 </label>
                 <p className="hint">勾选后，新版本将用于默认的安装和导出；否则仅保存到版本列表。</p>
               </fieldset>

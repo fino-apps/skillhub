@@ -80,10 +80,11 @@ export function useGitHubLibraryCheck(search: string) {
         const manualChecked = running ? manualCheckProgress?.checked ?? 0 : 0;
         const autoChecked = autoCheckProgress.checked ?? 0;
         const done = pendingComplete(running ? manualCheckProgress : autoCheckProgress);
-        if (manualEnded || autoEnded || manualChecked !== lastManual || autoChecked !== lastAuto) {
+        const progressChanged = manualChecked !== lastManual || autoChecked !== lastAuto;
+        if (manualEnded || autoEnded || progressChanged) {
           window.dispatchEvent(new Event("skillhub-update-checked"));
         }
-        if (manualEnded || autoEnded || (done && !pendingDone)) {
+        if (manualEnded || autoEnded || progressChanged || (done && !pendingDone)) {
           window.dispatchEvent(new Event("skillhub-library-results-changed"));
         }
         pendingDone = done;
@@ -144,10 +145,11 @@ export function useGitHubLibraryCheck(search: string) {
   const phase = reconnecting ? "重连中" : reviewed ? "已复查" : "";
   const label = checking ? (phase || "更新中") + count : state === "failed" ? "检查未完成" : "";
   const settingsLabel = (phase || "检查中") + count;
+  const overallLabel = reconnecting ? "重连中…" : current?.total ? `检查中 ${current.checked ?? 0}/${current.total}` : "检查中…";
   const description = reconnecting ? "正在重连…" : !total ? "检查 GitHub 来源"
     : checked === total ? "待更新项已复查，正在检查其余 GitHub 来源"
     : automatic ? "自动复查本轮到期的待更新项" : "复查本轮开始时的待更新项";
-  return { active: checking, manualActive: active, reviewed: reviewed && !reconnecting, label, settingsLabel, description, error, start, dismissError: () => setSnapshot({ state: "idle" }) };
+  return { active: checking, manualActive: active, reviewed: reviewed && !reconnecting, label, overallLabel, settingsLabel, description, error, start, dismissError: () => setSnapshot({ state: "idle" }) };
 }
 
 export type GitHubLibraryCheck = ReturnType<typeof useGitHubLibraryCheck>;

@@ -34,7 +34,7 @@ export default function WorkspaceLink({
   const [selected, setSelected] = useState("");
   const [comparison, setComparison] = useState<Comparison | null>(null);
   const [dialog, setDialog] = useState<"compare" | "save" | null>(null);
-  const [makeDefault, setMakeDefault] = useState(false);
+  const [makeDefault, setMakeDefault] = useState(true);
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   const refresh = useCallback(async () => {
@@ -145,7 +145,7 @@ export default function WorkspaceLink({
         </div>
         {status?.linked && (
           <div className="action-row">
-            <button type="button" className="secondary" disabled={busy || status.state === "unavailable"} onClick={() => { setMakeDefault(false); setDialog("save"); }}>
+            <button type="button" className="secondary" disabled={busy || status.state === "unavailable"} onClick={() => { setMakeDefault(true); setDialog("save"); }}>
               保存工作区版本
             </button>
             <Menu label="版本更多操作">
@@ -241,7 +241,7 @@ export default function WorkspaceLink({
             {project && <p className="hint">贡献项目：{project.name} · <code>{project.path}</code></p>}
             <label className="checkbox-row">
               <input type="checkbox" checked={makeDefault} onChange={(event) => setMakeDefault(event.target.checked)} />
-              <span>设为技能库默认版本</span>
+              <span>同时将新版本设为默认版本</span>
             </label>
             <div className="dialog-actions">
               <button type="button" className="secondary" disabled={busy} onClick={() => { setDialog(null); setError(""); }}>取消</button>
