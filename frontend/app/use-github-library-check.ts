@@ -70,7 +70,8 @@ export function useGitHubLibraryCheck(search: string) {
           const failed = manualCheckProgress?.failed;
           setSnapshot(manualCheckState === "completed" ? { state: "idle" } : {
             state: "failed",
-            error: failed ? `${failed} 项检查失败，可重试检查。` : "检查未完成，可重试检查。",
+            error: failed ? `${failed} 项检查失败，请重试。`
+              : manualCheckState === "failed" ? "检查未完成，请重试。" : "检查已中断，请重试。",
           });
         }
         monitoring = running;
@@ -141,12 +142,12 @@ export function useGitHubLibraryCheck(search: string) {
   const reviewed = pendingComplete(current);
   const count = total ? ` ${checked}/${total}` : "…";
   const phase = reconnecting ? "重连中" : reviewed ? "已复查" : "";
-  const label = checking ? (phase || "更新中") + count : state === "failed" ? "检查失败" : "";
+  const label = checking ? (phase || "更新中") + count : state === "failed" ? "检查未完成" : "";
   const settingsLabel = (phase || "检查中") + count;
   const description = reconnecting ? "正在重连…" : !total ? "检查 GitHub 来源"
     : checked === total ? "待更新项已复查，正在检查其余 GitHub 来源"
     : automatic ? "自动复查本轮到期的待更新项" : "复查本轮开始时的待更新项";
-  return { active: checking, manualActive: active, reviewed: reviewed && !reconnecting, label, settingsLabel, description, error, start };
+  return { active: checking, manualActive: active, reviewed: reviewed && !reconnecting, label, settingsLabel, description, error, start, dismissError: () => setSnapshot({ state: "idle" }) };
 }
 
 export type GitHubLibraryCheck = ReturnType<typeof useGitHubLibraryCheck>;

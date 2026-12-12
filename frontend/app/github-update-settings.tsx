@@ -59,7 +59,12 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
     <div className="form-stack">
       <p className="hint">检查结果见技能库「有更新」。自动保存不改变默认版本。</p>
       {!settings && !error && <p role="status"><Loading>读取中…</Loading></p>}
-      <Failure error={error || check.error || ""} />
+      <Failure error={error} />
+      {check.error && (
+        <p className="error-text" role="alert">
+          {check.error} <button type="button" className="text-button" onClick={check.dismissError}>关闭</button>
+        </p>
+      )}
       {settings && (
         <form className="form-stack" onSubmit={save} onChange={() => setSaved(false)}>
           <div>
