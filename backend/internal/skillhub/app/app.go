@@ -1134,9 +1134,10 @@ func (s skillhubServer) GetGitHubUpdateSettings(ctx context.Context, in *pb.GetG
 	}
 
 	return &pb.GetGitHubUpdateSettingsResponse{
-		Enabled:       settings.Enabled,
-		IntervalHours: settings.IntervalHours,
-		AutoSave:      settings.AutoSave,
+		Enabled:          settings.Enabled,
+		IntervalHours:    settings.IntervalHours,
+		AutoSave:         settings.AutoSave,
+		ManualCheckState: s.library.ManualUpdateCheckState(),
 	}, nil
 }
 
@@ -1158,9 +1159,10 @@ func (s skillhubServer) SetGitHubUpdateSettings(ctx context.Context, in *pb.SetG
 	}
 
 	return &pb.GetGitHubUpdateSettingsResponse{
-		Enabled:       settings.Enabled,
-		IntervalHours: settings.IntervalHours,
-		AutoSave:      settings.AutoSave,
+		Enabled:          settings.Enabled,
+		IntervalHours:    settings.IntervalHours,
+		AutoSave:         settings.AutoSave,
+		ManualCheckState: s.library.ManualUpdateCheckState(),
 	}, nil
 }
 

@@ -5,6 +5,7 @@ import { setGitHubUpdateSettings } from "@/generated/api-client";
 import { isDesktop } from "@/lib/config";
 import { downloadAppBackup, readAppBackup, type AppSettings } from "./app-backup";
 import { GitHubUpdateSettings } from "./github-update-settings";
+import type { GitHubLibraryCheck } from "./use-github-library-check";
 import { libraryNavigation } from "./library-api";
 import LibraryBackup from "./library-backup";
 import { Loading } from "./loading";
@@ -22,7 +23,7 @@ const titles: Record<Subview, string> = {
   import: "恢复应用备份",
 };
 
-export default function SettingsDialog({ onClose, onImported }: { onClose: () => void; onImported: () => void }) {
+export default function SettingsDialog({ githubCheck, onClose, onImported }: { githubCheck: GitHubLibraryCheck; onClose: () => void; onImported: () => void }) {
   const [subview, setSubview] = useState<Subview>("menu");
   const [returned, setReturned] = useState<Exclude<Subview, "menu">>();
   const [palette, setPalette] = useState(() => document.documentElement.dataset.palette || "original");
@@ -86,7 +87,7 @@ export default function SettingsDialog({ onClose, onImported }: { onClose: () =>
               <ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回设置
             </button>
           </div>
-          <GitHubUpdateSettings onBusyChange={setSubviewBusy} />
+          <GitHubUpdateSettings check={githubCheck} onBusyChange={setSubviewBusy} />
         </div>
       ) : subview === "proxy" ? (
         <div className="settings-subview">

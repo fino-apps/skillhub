@@ -13,6 +13,28 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestManualUpdateCheckCompletesForEmptyLibrary(t *testing.T) {
+	library := testSQLiteLibrary(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	require.NoError(t, library.CheckUpdates(ctx, ""))
+	require.NoError(t, library.CheckUpdates(ctx, ""))
+	require.Equal(t, "queued", library.ManualUpdateCheckState())
+
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		library.RunGitHubUpdateChecks(ctx)
+	}()
+	defer func() {
+		cancel()
+		<-done
+	}()
+
+	require.Eventually(t, func() bool {
+		return library.ManualUpdateCheckState() == "completed"
+	}, time.Second, 10*time.Millisecond)
+}
+
 func TestPartialCheckout(t *testing.T) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -191,7 +213,7 @@ func TestPartialCheckout(t *testing.T) {
 	}()
 	require.Eventually(t, func() bool {
 		current, err := library.UpdateStatus(context.Background(), skillID)
-		return err == nil && current.State == "available"
+		return err == nil && current.State == "available" && library.ManualUpdateCheckState() == "completed"
 	}, 5*time.Second, 50*time.Millisecond)
 	stopWorker()
 	<-done

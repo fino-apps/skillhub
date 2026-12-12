@@ -698,6 +698,7 @@ GET /skillhub/v1/github-updates/settings
 | `enabled` | `boolean` |  | 否 |  |  |
 | `intervalHours` | `integer` | `Int32` | 否 |  |  |
 | `autoSave` | `boolean` |  | 否 |  |  |
+| `manualCheckState` | `string` |  | 否 |  | 全库手动检查状态：空值、queued、running、completed 或 failed。 |
 
 
 ## Set Git Hub Update Settings
@@ -727,6 +728,7 @@ PUT /skillhub/v1/github-updates/settings
 | `enabled` | `boolean` |  | 否 |  |  |
 | `intervalHours` | `integer` | `Int32` | 否 |  |  |
 | `autoSave` | `boolean` |  | 否 |  |  |
+| `manualCheckState` | `string` |  | 否 |  | 全库手动检查状态：空值、queued、running、completed 或 failed。 |
 
 
 ## Get Proxy Settings

@@ -962,6 +962,8 @@ message GetGitHubUpdateSettingsResponse {
   bool enabled = 1;
   int32 interval_hours = 2;
   bool auto_save = 3;
+  // 全库手动检查状态：空值、queued、running、completed 或 failed。
+  string manual_check_state = 4;
 }
 message SetGitHubUpdateSettingsRequest {
   bool enabled = 1;

@@ -7,6 +7,7 @@ import { isDesktop } from "@/lib/config";
 import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import SettingsDialog from "./settings-dialog";
 import { ThemeToggle } from "./theme-toggle";
+import { useGitHubLibraryCheck } from "./use-github-library-check";
 import { ProjectIcon } from "./workspace-icons";
 import { findUserPreset } from "./workspace-presets";
 import { readWorkspaces, storageKey, syncUserWorkspaces, type UserWorkspaceResult, type Workspace } from "./workspace-state";
@@ -40,6 +41,7 @@ export default function AppLayout() {
   const [discoverOpen, setDiscoverOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [libraryRevision, setLibraryRevision] = useState(0);
+  const githubCheck = useGitHubLibraryCheck();
 
   useEffect(() => {
     try {
@@ -246,10 +248,11 @@ export default function AppLayout() {
         </nav>
       </aside>
       <div className="desktop-content">
-        <Outlet context={{ state, setState, storageError, libraryRevision }} />
+        <Outlet context={{ state, setState, storageError, libraryRevision, githubCheck }} />
       </div>
       {settingsOpen && (
         <SettingsDialog
+          githubCheck={githubCheck}
           onClose={() => setSettingsOpen(false)}
           onImported={() => {
             invalidateLibraryCache();

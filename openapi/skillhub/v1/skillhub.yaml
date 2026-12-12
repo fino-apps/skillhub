@@ -1902,6 +1902,9 @@ components:
         intervalHours:
           type: integer
           format: int32
+        manualCheckState:
+          description: 全库手动检查状态：空值、queued、running、completed 或 failed。
+          type: string
     skillhub.v1.GetInstallCommandRequest:
       title: skillhub.v1.GetInstallCommandRequest
       type: object

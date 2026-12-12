@@ -127,6 +127,10 @@
   min-width: 104px;
 }
 
+.github-update-actions button:first-child {
+  min-width: 116px;
+}
+
 .appearance-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

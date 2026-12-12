@@ -162,15 +162,31 @@ func (s *Library) UpdateStatus(ctx context.Context, skillID string) (GitHubUpdat
 // CheckUpdates runs a manual check, which never saves versions automatically.
 func (s *Library) CheckUpdates(ctx context.Context, skillID string) error {
 	if skillID == "" {
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case s.updateRequests <- struct{}{}:
-		default: // A complete manual check is already queued.
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+
+		s.updateChecksMu.Lock()
+		defer s.updateChecksMu.Unlock()
+		if s.manualCheck != "queued" && s.manualCheck != "running" {
+			s.manualCheck = "queued"
+			s.updateRequests <- struct{}{}
 		}
 		return nil
 	}
 	return s.runUpdateCheck(ctx, skillID, false)
+}
+
+func (s *Library) ManualUpdateCheckState() string {
+	s.updateChecksMu.Lock()
+	defer s.updateChecksMu.Unlock()
+	return s.manualCheck
+}
+
+func (s *Library) setManualUpdateCheckState(state string) {
+	s.updateChecksMu.Lock()
+	defer s.updateChecksMu.Unlock()
+	s.manualCheck = state
 }
 
 // runUpdateCheck serializes checks of one Skill and caps concurrent Git work.
@@ -362,10 +378,14 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 
 // RunGitHubUpdateChecks owns a single background loop for this Library.
 func (s *Library) RunGitHubUpdateChecks(ctx context.Context) {
-	run := func(automatic bool) {
-		_ = s.eachGitHubSkill(ctx, func(id string) {
-			_ = s.runUpdateCheck(ctx, id, automatic)
+	run := func(automatic bool) bool {
+		failed := false
+		err := s.eachGitHubSkill(ctx, func(id string) {
+			if err := s.runUpdateCheck(ctx, id, automatic); err != nil {
+				failed = true
+			}
 		})
+		return !failed && err == nil
 	}
 	run(true)
 	ticker := time.NewTicker(time.Minute)
@@ -377,7 +397,12 @@ func (s *Library) RunGitHubUpdateChecks(ctx context.Context) {
 		case <-ticker.C:
 			run(true)
 		case <-s.updateRequests:
-			run(false)
+			s.setManualUpdateCheckState("running")
+			if run(false) {
+				s.setManualUpdateCheckState("completed")
+			} else {
+				s.setManualUpdateCheckState("failed")
+			}
 		}
 	}
 }

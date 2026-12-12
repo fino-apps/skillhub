@@ -15,6 +15,7 @@ import { mergeSummaryText } from "./skill-merge";
 import SkillMetadata, { BatchMetadata } from "./skill-metadata";
 import { Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, useConfirm, useSkillOperation } from "./skill-ui";
 import { WorkspaceInstall } from "./workspace-install";
+import type { GitHubLibraryCheck } from "./use-github-library-check";
 
 const MAX_BATCH_SELECT = 100;
 const MAX_VISIBLE_TAGS = 3;
@@ -236,7 +237,7 @@ function LibraryToolbar({
 }
 
 export default function HomePage() {
-  const { libraryRevision } = useOutletContext<{ libraryRevision: number }>();
+  const { libraryRevision, githubCheck } = useOutletContext<{ libraryRevision: number; githubCheck: GitHubLibraryCheck }>();
   const [params, setParams] = useSearchParams();
   const scope = params.toString();
   const initial = useRef(libraryNavigation.returning?.scope === scope ? libraryNavigation.returning : null);
@@ -265,6 +266,18 @@ export default function HomePage() {
   const error = failure?.scope === scope ? failure : null;
   const loading = !error && (pending || !current);
   const refreshing = !current && !!results && loading;
+  const filteringUpdates = params.get("hasUpdate") === "1";
+
+  useEffect(() => {
+    if (!filteringUpdates) return;
+    const refreshMatches = () => {
+      setSelected([]);
+      lastCheckedIndex.current = null;
+      setRefresh((value) => value + 1);
+    };
+    window.addEventListener("skillhub-library-check-ended", refreshMatches);
+    return () => window.removeEventListener("skillhub-library-check-ended", refreshMatches);
+  }, [filteringUpdates]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -469,7 +482,9 @@ export default function HomePage() {
         onChange={updateFilters}
         status={
           <span className="result-count" role="status">
-            {!current && loading ? <Loading>正在查找…</Loading> : display && `共 ${display.total} 项`}
+            {githubCheck.active ? <Loading>{githubCheck.label}</Loading>
+              : githubCheck.state === "completed" ? "检查完成"
+              : !current && loading ? <Loading>正在查找…</Loading> : display && `共 ${display.total} 项`}
           </span>
         }
         actions={
