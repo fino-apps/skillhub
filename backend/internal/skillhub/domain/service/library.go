@@ -36,7 +36,7 @@ type Library struct {
 	updateInFlight map[string]chan struct{}
 	updateSlots    chan struct{}
 	updateRequests chan struct{}
-	manualCheck    string
+	manualCheck    ManualUpdateCheck
 	gitCache       gitCache
 }
 

@@ -7,19 +7,34 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/stretchr/testify/require"
 )
 
-func TestManualUpdateCheckCompletesForEmptyLibrary(t *testing.T) {
-	library := testSQLiteLibrary(t)
-	ctx, cancel := context.WithCancel(context.Background())
-	require.NoError(t, library.CheckUpdates(ctx, ""))
-	require.NoError(t, library.CheckUpdates(ctx, ""))
-	require.Equal(t, "queued", library.ManualUpdateCheckState())
+type blockedScheduledUpdateStore struct {
+	repo.Library
+	queries atomic.Int32
+	started chan struct{}
+}
 
+func (s *blockedScheduledUpdateStore) Skills(ctx context.Context, _ repo.SkillFilter, _ int, _ string) ([]model.SkillSnapshot, string, error) {
+	if s.queries.Add(1) == 1 {
+		close(s.started)
+		<-ctx.Done()
+		return nil, "", ctx.Err()
+	}
+	return nil, "", nil
+}
+
+func TestManualUpdateCheckRunsWhileScheduledCheckIsBlocked(t *testing.T) {
+	store := &blockedScheduledUpdateStore{started: make(chan struct{})}
+	library := NewLibrary(LibraryDeps{Store: store})
+	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
@@ -30,9 +45,20 @@ func TestManualUpdateCheckCompletesForEmptyLibrary(t *testing.T) {
 		<-done
 	}()
 
+	select {
+	case <-store.started:
+	case <-time.After(time.Second):
+		t.Fatal("scheduled check did not start")
+	}
+
+	require.NoError(t, library.CheckUpdates(ctx, ""))
 	require.Eventually(t, func() bool {
-		return library.ManualUpdateCheckState() == "completed"
+		return library.ManualUpdateCheckStatus().State == "completed"
 	}, time.Second, 10*time.Millisecond)
+	require.Equal(t, ManualUpdateCheck{
+		State: "completed",
+		Ready: true,
+	}, library.ManualUpdateCheckStatus())
 }
 
 func TestPartialCheckout(t *testing.T) {
@@ -213,7 +239,9 @@ func TestPartialCheckout(t *testing.T) {
 	}()
 	require.Eventually(t, func() bool {
 		current, err := library.UpdateStatus(context.Background(), skillID)
-		return err == nil && current.State == "available" && library.ManualUpdateCheckState() == "completed"
+		check := library.ManualUpdateCheckStatus()
+		return err == nil && current.State == "available" && check.State == "completed" &&
+			check.Total == 1 && check.Checked == 1 && check.Available == 1
 	}, 5*time.Second, 50*time.Millisecond)
 	stopWorker()
 	<-done
@@ -268,7 +296,8 @@ exec "$SKILLHUB_TEST_GIT" "$@"
 	require.NoError(t, library.store.PutGitHubUpdateEntry(context.Background(), stored))
 	checkDone := make(chan error, 1)
 	go func() {
-		checkDone <- library.runUpdateCheck(context.Background(), skillID, true)
+		_, err := library.runUpdateCheck(context.Background(), skillID, true)
+		checkDone <- err
 	}()
 	require.Eventually(t, func() bool {
 		_, err := os.Stat(ready)
@@ -303,7 +332,8 @@ exec "$SKILLHUB_TEST_GIT" "$@"
 	require.NoError(t, err)
 	stored.AttemptedAt = 0
 	require.NoError(t, library.store.PutGitHubUpdateEntry(context.Background(), stored))
-	require.NoError(t, library.checkUpdate(context.Background(), skillID, true))
+	_, err = library.checkUpdate(context.Background(), skillID, true)
+	require.NoError(t, err)
 	status, err = library.UpdateStatus(context.Background(), skillID)
 	require.NoError(t, err)
 	require.Equal(t, "saved", status.State)
@@ -323,7 +353,8 @@ exec "$SKILLHUB_TEST_GIT" "$@"
 	require.Equal(t, "saved", failed.State, "the last valid result survives a failed check")
 	require.NotEmpty(t, failed.Entry.CheckError)
 	require.NotZero(t, failed.Entry.CheckedAt)
-	require.NoError(t, library.checkUpdate(context.Background(), skillID, true))
+	_, err = library.checkUpdate(context.Background(), skillID, true)
+	require.NoError(t, err)
 	stillFailed, err := library.UpdateStatus(context.Background(), skillID)
 	require.NoError(t, err)
 	require.Equal(t, failed.Entry.AttemptedAt, stillFailed.Entry.AttemptedAt, "automatic retries must be delayed")

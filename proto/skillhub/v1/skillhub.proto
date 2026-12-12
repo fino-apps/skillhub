@@ -964,6 +964,14 @@ message GetGitHubUpdateSettingsResponse {
   bool auto_save = 3;
   // 全库手动检查状态：空值、queued、running、completed 或 failed。
   string manual_check_state = 4;
+  // 扫描出本次检查范围后返回进度，计数以 Skill 为单位。
+  GitHubManualCheckProgress manual_check_progress = 5;
+}
+message GitHubManualCheckProgress {
+  int32 total = 1;
+  int32 checked = 2;
+  int32 available = 3;
+  int32 failed = 4;
 }
 message SetGitHubUpdateSettingsRequest {
   bool enabled = 1;

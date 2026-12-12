@@ -4,12 +4,12 @@ import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, deleteSkill, listFacets, listSkills, repairVersion } from "@/generated/api-client";
 import { cachedFetch } from "./request-cache";
 import GitHubIntake from "./github-intake";
-import { useGitHubUpdates, type GitHubUpdate } from "./github-update";
+import { GitHubCheckStatus, useGitHubUpdates, type GitHubUpdate } from "./github-update";
 import { libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
 import { buildLibraryFilter, readFilterSelection, setFilterSelection, toggleFilterValue } from "./library-filter";
 import LibraryBackup, { downloadLibraryBackup } from "./library-backup";
 import { Loading } from "./loading";
-import { LibraryBatchUpdateDialog, type UpdatableSkillItem } from "./library-batch-update";
+import { BatchUpdateCount, LibraryBatchUpdateDialog, type BatchUpdateProgress, type UpdatableSkillItem } from "./library-batch-update";
 import { UploadIntake } from "./local-intake";
 import { mergeSummaryText } from "./skill-merge";
 import SkillMetadata, { BatchMetadata } from "./skill-metadata";
@@ -251,6 +251,7 @@ export default function HomePage() {
   const [importUnderFilter, setImportUnderFilter] = useState(false);
   const [facets, setFacets] = useState<Facets>({});
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [batchUpdate, setBatchUpdate] = useState<{ scope: string; progress: BatchUpdateProgress } | null>(null);
   const [panelBusy, setPanelBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [pending, setPending] = useState(!initial.current);
@@ -267,6 +268,8 @@ export default function HomePage() {
   const loading = !error && (pending || !current);
   const refreshing = !current && !!results && loading;
   const filteringUpdates = params.get("hasUpdate") === "1";
+  const batchProgress = batchUpdate?.scope === scope ? batchUpdate.progress : null;
+  const showBatchProgress = batchProgress && (batchProgress.running || !githubCheck.active);
 
   useEffect(() => {
     if (!filteringUpdates) return;
@@ -481,10 +484,11 @@ export default function HomePage() {
         facets={facets}
         onChange={updateFilters}
         status={
-          <span className="result-count" role="status">
-            {githubCheck.active ? <Loading>{githubCheck.label}</Loading>
-              : githubCheck.state === "completed" ? "检查完成"
-              : !current && loading ? <Loading>正在查找…</Loading> : display && `共 ${display.total} 项`}
+          <span className="result-count" role="status" title={showBatchProgress ? "本批已保存／待更新" : githubCheck.label ? githubCheck.error : undefined}>
+            {showBatchProgress ? <BatchUpdateCount progress={batchProgress} />
+              : githubCheck.label ? <GitHubCheckStatus check={githubCheck} />
+              : !current && loading ? <Loading>正在查找…</Loading>
+              : display && (filteringUpdates ? `${display.total} 项待更新` : `共 ${display.total} 项`)}
           </span>
         }
         actions={
@@ -534,11 +538,14 @@ export default function HomePage() {
               <button
                 type="button"
                 disabled={!!operation.busy}
-                onClick={() => setPanel({
-                  kind: "batch-update",
-                  items: updatableSelected,
-                  skippedCount: selectedSkills.length - updatableSelected.length,
-                })}
+                onClick={() => {
+                  setBatchUpdate(null);
+                  setPanel({
+                    kind: "batch-update",
+                    items: updatableSelected,
+                    skippedCount: selectedSkills.length - updatableSelected.length,
+                  });
+                }}
               >
                 {`批量更新 (${updatableSelected.length})`}
               </button>
@@ -872,6 +879,8 @@ export default function HomePage() {
         <LibraryBatchUpdateDialog
           items={panel.items}
           skippedCount={panel.skippedCount}
+          progress={batchProgress}
+          onProgress={(progress) => setBatchUpdate({ scope, progress })}
           onClose={closePanel}
           onComplete={(updatedCount, madeDefault) => {
             libraryNavigation.revision += 1;

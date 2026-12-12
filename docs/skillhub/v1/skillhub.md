@@ -699,6 +699,7 @@ GET /skillhub/v1/github-updates/settings
 | `intervalHours` | `integer` | `Int32` | 否 |  |  |
 | `autoSave` | `boolean` |  | 否 |  |  |
 | `manualCheckState` | `string` |  | 否 |  | 全库手动检查状态：空值、queued、running、completed 或 failed。 |
+| `manualCheckProgress` | `skillhub.v1.GitHubManualCheckProgress` |  | 否 |  | 扫描出本次检查范围后返回进度，计数以 Skill 为单位。 |
 
 
 ## Set Git Hub Update Settings
@@ -729,6 +730,7 @@ PUT /skillhub/v1/github-updates/settings
 | `intervalHours` | `integer` | `Int32` | 否 |  |  |
 | `autoSave` | `boolean` |  | 否 |  |  |
 | `manualCheckState` | `string` |  | 否 |  | 全库手动检查状态：空值、queued、running、completed 或 failed。 |
+| `manualCheckProgress` | `skillhub.v1.GitHubManualCheckProgress` |  | 否 |  | 扫描出本次检查范围后返回进度，计数以 Skill 为单位。 |
 
 
 ## Get Proxy Settings
@@ -2425,6 +2427,15 @@ POST /skillhub/v1/skills/{skill_id}:merge
 |---|---|---|---|---|---|
 | `name` | `string` |  | 否 |  |  |
 | `value` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.GitHubManualCheckProgress`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `total` | `integer` | `Int32` | 否 |  |  |
+| `checked` | `integer` | `Int32` | 否 |  |  |
+| `available` | `integer` | `Int32` | 否 |  |  |
+| `failed` | `integer` | `Int32` | 否 |  |  |
 
 ### `skillhub.v1.GitHubUpdateView`
 

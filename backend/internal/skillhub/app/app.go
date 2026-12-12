@@ -1133,12 +1133,7 @@ func (s skillhubServer) GetGitHubUpdateSettings(ctx context.Context, in *pb.GetG
 		return nil, rpcError(ctx, "GetGitHubUpdateSettings", err)
 	}
 
-	return &pb.GetGitHubUpdateSettingsResponse{
-		Enabled:          settings.Enabled,
-		IntervalHours:    settings.IntervalHours,
-		AutoSave:         settings.AutoSave,
-		ManualCheckState: s.library.ManualUpdateCheckState(),
-	}, nil
+	return s.gitHubUpdateSettingsResponse(settings), nil
 }
 
 // SetGitHubUpdateSettings implements Interface. fino:req-fields 1=Enabled,2=IntervalHours,3=AutoSave
@@ -1158,12 +1153,26 @@ func (s skillhubServer) SetGitHubUpdateSettings(ctx context.Context, in *pb.SetG
 		return nil, rpcError(ctx, "SetGitHubUpdateSettings", err)
 	}
 
-	return &pb.GetGitHubUpdateSettingsResponse{
+	return s.gitHubUpdateSettingsResponse(settings), nil
+}
+
+func (s skillhubServer) gitHubUpdateSettingsResponse(settings model.GitHubUpdateSettingsSnapshot) *pb.GetGitHubUpdateSettingsResponse {
+	check := s.library.ManualUpdateCheckStatus()
+	response := &pb.GetGitHubUpdateSettingsResponse{
 		Enabled:          settings.Enabled,
 		IntervalHours:    settings.IntervalHours,
 		AutoSave:         settings.AutoSave,
-		ManualCheckState: s.library.ManualUpdateCheckState(),
-	}, nil
+		ManualCheckState: check.State,
+	}
+	if check.Ready {
+		response.ManualCheckProgress = &pb.GitHubManualCheckProgress{
+			Total:     check.Total,
+			Checked:   check.Checked,
+			Available: check.Available,
+			Failed:    check.Failed,
+		}
+	}
+	return response
 }
 
 // GetGitHubUpdate implements Interface. fino:req-fields 1=SkillId

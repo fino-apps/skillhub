@@ -3,36 +3,63 @@ import { checkGitHubUpdates, getGitHubUpdateSettings } from "@/generated/api-cli
 import { message } from "./library-api";
 
 type CheckState = "idle" | "starting" | "queued" | "running" | "completed" | "failed";
+type CheckProgress = { checked?: number; failed?: number };
+type CheckSnapshot = { state: CheckState; error?: string; reconnecting?: boolean };
+
+async function withCheckTimeout<T>(request: (signal: AbortSignal) => Promise<T>, parent?: AbortSignal) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  const timer = window.setTimeout(abort, 10000);
+  parent?.addEventListener("abort", abort, { once: true });
+  try {
+    return await request(controller.signal);
+  } finally {
+    window.clearTimeout(timer);
+    parent?.removeEventListener("abort", abort);
+  }
+}
 
 export function useGitHubLibraryCheck() {
-  const [state, setState] = useState<CheckState>("idle");
-  const [error, setError] = useState("");
+  const [snapshot, setSnapshot] = useState<CheckSnapshot>({ state: "idle" });
+  const [attempt, setAttempt] = useState(0);
   const submitting = useRef(false);
-  const starting = state === "starting";
-  const monitoring = state === "queued" || state === "running";
+  const { state, error, reconnecting } = snapshot;
+  const active = state === "starting" || state === "queued" || state === "running";
 
   useEffect(() => {
-    if (starting) return;
     const controller = new AbortController();
+    let monitoring = attempt > 0;
+    let checked = 0;
     let timer: number;
     async function read() {
       try {
-        const { manualCheckState } = await getGitHubUpdateSettings<{ manualCheckState?: string }>({}, { signal: controller.signal });
+        const { manualCheckState, manualCheckProgress } = await withCheckTimeout((signal) =>
+          getGitHubUpdateSettings<{ manualCheckState?: string; manualCheckProgress?: CheckProgress }>({}, { signal }),
+          controller.signal,
+        );
         if (controller.signal.aborted || submitting.current) return;
-        if (monitoring) window.dispatchEvent(new Event("skillhub-update-checked"));
-
         if (manualCheckState === "queued" || manualCheckState === "running") {
-          setError("");
-          setState(manualCheckState);
-          if (monitoring) timer = window.setTimeout(read, 2000);
+          const nextChecked = manualCheckProgress?.checked ?? 0;
+          if (nextChecked !== checked) {
+            checked = nextChecked;
+            window.dispatchEvent(new Event("skillhub-update-checked"));
+          }
+          monitoring = true;
+          setSnapshot({ state: manualCheckState });
+          timer = window.setTimeout(read, 2000);
         } else if (monitoring) {
-          setState(manualCheckState === "completed" ? "completed" : "failed");
-          setError(manualCheckState === "completed" ? "" : "检查未全部完成，可在技能库查看单项结果，或重试检查。");
+          const completed = manualCheckState === "completed";
+          const failed = manualCheckProgress?.failed;
+          setSnapshot({
+            state: completed ? "completed" : "failed",
+            error: completed ? undefined : failed ? `${failed} 项检查失败，可重试检查。` : "检查未完成，可重试检查。",
+          });
+          window.dispatchEvent(new Event("skillhub-update-checked"));
           window.dispatchEvent(new Event("skillhub-library-check-ended"));
         }
       } catch {
-        if (controller.signal.aborted || !monitoring) return;
-        setError("暂时无法读取检查状态，正在重试。");
+        if (controller.signal.aborted || submitting.current || !monitoring) return;
+        setSnapshot((current) => ({ ...current, reconnecting: true }));
         timer = window.setTimeout(read, 4000);
       }
     }
@@ -42,33 +69,35 @@ export function useGitHubLibraryCheck() {
       controller.abort();
       window.clearTimeout(timer);
     };
-  }, [monitoring, starting]);
+  }, [attempt]);
 
   useEffect(() => {
-    if (state !== "completed") return;
-    const timer = window.setTimeout(() => setState("idle"), 4000);
+    if (state !== "completed" && state !== "failed") return;
+    const timer = window.setTimeout(() => setSnapshot((current) => ({ state: "idle", error: current.error })), 4000);
     return () => window.clearTimeout(timer);
   }, [state]);
 
   async function start() {
-    if (submitting.current || monitoring) return;
+    if (submitting.current || active) return;
     submitting.current = true;
-    setError("");
-    setState("starting");
+    setSnapshot({ state: "starting" });
     try {
-      await checkGitHubUpdates({});
-      setState("queued");
+      await withCheckTimeout((signal) => checkGitHubUpdates({}, { signal }));
+      setSnapshot({ state: "queued" });
+      setAttempt((value) => value + 1);
     } catch (err) {
-      setError(message(err));
-      setState("failed");
+      setSnapshot({
+        state: "failed",
+        error: err instanceof DOMException && err.name === "AbortError" ? "检查请求超时，可重试检查。" : message(err),
+      });
     } finally {
       submitting.current = false;
     }
   }
 
-  const active = starting || monitoring;
-  const label = starting ? "正在发起…" : state === "queued" ? "等待检查…" : state === "running" ? "检查更新…" : "";
-  return { state, active, label, error, start };
+  const label = active ? (reconnecting ? "正在重连…" : "检查中…")
+    : state === "completed" ? "检查完成" : state === "failed" ? "检查失败" : "";
+  return { active, label, error, start };
 }
 
 export type GitHubLibraryCheck = ReturnType<typeof useGitHubLibraryCheck>;

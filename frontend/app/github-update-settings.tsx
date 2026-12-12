@@ -1,6 +1,6 @@
-import { Check } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { getGitHubUpdateSettings, setGitHubUpdateSettings } from "@/generated/api-client";
+import { GitHubCheckStatus } from "./github-update";
 import { normalizeGitHubSettings, type GitHubSettings } from "./github-update-types";
 import { message } from "./library-api";
 import { Loading } from "./loading";
@@ -57,10 +57,9 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
 
   return (
     <div className="form-stack">
-      <p className="hint">手动检查所有 GitHub 来源的 Skill，结果在技能库「有更新」中查看。自动保存的新版本不会替换默认版本。</p>
+      <p className="hint">检查结果见技能库「有更新」。自动保存的新版本会保留原默认版本。</p>
       {!settings && !error && <p role="status"><Loading>读取中…</Loading></p>}
-      <Failure error={error} />
-      <Failure error={check.error} />
+      <Failure error={error || check.error || ""} />
       {settings && (
         <form className="form-stack" onSubmit={save} onChange={() => setSaved(false)}>
           <div>
@@ -82,11 +81,9 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
             </label>
           </div>
           <div className="dialog-actions github-update-actions">
-            <button type="button" className="secondary" disabled={saving || check.active || check.state === "completed"} onClick={() => void check.start()}>
+            <button type="button" className="secondary" disabled={saving || check.active} onClick={() => void check.start()}>
               <span role="status">
-                {check.active ? <Loading>{check.label}</Loading>
-                  : check.state === "completed" ? <span className="icon-button"><Check size={15} strokeWidth={1.7} aria-hidden="true" />检查完成</span>
-                  : check.state === "failed" ? "重试检查" : "立即检查"}
+                {check.active ? <GitHubCheckStatus check={check} /> : check.error ? "重试检查" : "立即检查"}
               </span>
             </button>
             <button type="submit" disabled={saving || !changed}>

@@ -1902,6 +1902,8 @@ components:
         intervalHours:
           type: integer
           format: int32
+        manualCheckProgress:
+          $ref: '#/components/schemas/skillhub.v1.GitHubManualCheckProgress'
         manualCheckState:
           description: 全库手动检查状态：空值、queued、running、completed 或 failed。
           type: string
@@ -2139,6 +2141,22 @@ components:
           type: string
         tooLarge:
           type: boolean
+    skillhub.v1.GitHubManualCheckProgress:
+      title: skillhub.v1.GitHubManualCheckProgress
+      type: object
+      properties:
+        available:
+          type: integer
+          format: int32
+        checked:
+          type: integer
+          format: int32
+        failed:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
     skillhub.v1.GitHubSource:
       title: skillhub.v1.GitHubSource
       type: object

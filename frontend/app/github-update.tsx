@@ -4,6 +4,11 @@ import { checkGitHubUpdates, getGitHubUpdate, listGitHubUpdates, setGitHubUpdate
 import { message } from "./library-api";
 import { Loading } from "./loading";
 import { Dialog, Failure } from "./skill-ui";
+import type { GitHubLibraryCheck } from "./use-github-library-check";
+
+export function GitHubCheckStatus({ check }: { check: GitHubLibraryCheck }) {
+  return check.active ? <Loading>{check.label}</Loading> : check.label;
+}
 
 export type GitHubUpdate = {
   skillId: string;
