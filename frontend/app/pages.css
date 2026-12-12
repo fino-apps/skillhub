@@ -91,7 +91,9 @@
 
 .settings-subview {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
+  min-width: 0;
 }
 
 .setting-row {
@@ -710,6 +712,7 @@
 
 .backup-import-item {
   display: block;
+  width: 100%;
   min-inline-size: 0;
   max-inline-size: 100%;
   margin: 10px 0 0;
@@ -735,6 +738,64 @@
 .backup-import-item-body > label {
   min-width: 0;
   max-width: 100%;
+}
+
+.backup-import-item[data-unresolved="true"] {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.backup-import-unresolved {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-muted);
+}
+
+.backup-import-unresolved-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.backup-import-unresolved-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  max-height: 132px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.backup-import-unresolved-link {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 3px 0;
+  font-size: 12px;
+  text-align: left;
+}
+
+.backup-import-unresolved-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.backup-import-unresolved-reason {
+  flex: none;
+  color: var(--muted);
+  font-weight: 400;
 }
 
 .merge-preview {

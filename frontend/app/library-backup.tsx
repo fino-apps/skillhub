@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { commitLibraryImport, exportLibrary, previewLibraryImport, previewSkillMerge } from "@/generated/api-client";
 import { sourceNames } from "./library-api";
 import { Loading } from "./loading";
@@ -11,6 +11,7 @@ type Candidate = { targetSkillId: string; summary?: VersionMergeSummary };
 type ImportItem = { skill: MergeEntry; candidates?: Candidate[]; exactTargetId?: string };
 type BackupPreview = { uploadId: string; items?: ImportItem[]; targets?: MergeEntry[] };
 type Choice = { action: string; targetSkillId?: string };
+type UnresolvedReason = "action" | "target" | "estimate";
 type BackupResult = { addedCount?: number; mergedCount?: number; skippedCount?: number; versions?: VersionMergeSummary };
 
 export async function downloadLibraryBackup() {
@@ -51,6 +52,8 @@ export default function LibraryBackup({
   const [preview, setPreview] = useState<BackupPreview>();
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [estimates, setEstimates] = useState<Record<string, VersionMergeSummary>>({});
+  const itemRefs = useRef<Record<string, HTMLFieldSetElement | null>>({});
+  const newItemsDetailsRef = useRef<HTMLDetailsElement | null>(null);
   const busy = !!operation.busy;
 
   useEffect(() => {
@@ -98,10 +101,38 @@ export default function LibraryBackup({
   const estimateFor = (item: ImportItem, targetId: string) =>
     estimates[estimateKey(item.skill.id, targetId)]
     ?? item.candidates?.find(({ targetSkillId }) => targetSkillId === targetId)?.summary;
-  const unresolved = items.filter((item) => {
+  const unresolvedReason = (item: ImportItem): UnresolvedReason | undefined => {
     const choice = selection(item);
-    return !choice.action || (choice.action === "merge" && (!choice.targetSkillId || !estimateFor(item, choice.targetSkillId)));
-  }).length;
+    if (!choice.action) return "action";
+    if (choice.action === "merge") {
+      if (!choice.targetSkillId) return "target";
+      if (!estimateFor(item, choice.targetSkillId)) return "estimate";
+    }
+    return undefined;
+  };
+  const duplicateIds = new Set(duplicates.map((item) => item.skill.id));
+  const unresolvedItems = [...duplicates, ...newItems].flatMap((item) => {
+    const reason = unresolvedReason(item);
+    return reason ? [{ item, reason, inOtherGroup: !duplicateIds.has(item.skill.id) }] : [];
+  });
+  const unresolved = unresolvedItems.length;
+
+  function focusUnresolvedItem(entry: { item: ImportItem; reason: UnresolvedReason; inOtherGroup: boolean }) {
+    if (entry.inOtherGroup && newItemsDetailsRef.current && !newItemsDetailsRef.current.open) {
+      newItemsDetailsRef.current.open = true;
+    }
+    window.requestAnimationFrame(() => {
+      const fieldset = itemRefs.current[entry.item.skill.id];
+      if (!fieldset) return;
+      fieldset.scrollIntoView({ behavior: "smooth", block: "center" });
+      const selector = entry.reason === "action"
+        ? 'select[data-field="action"]'
+        : entry.reason === "target"
+          ? 'select[data-field="target"]'
+          : 'button[data-field="estimate"]';
+      fieldset.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true });
+    });
+  }
 
   function setChoice(id: string, choice: Choice) {
     setChoices((current) => ({ ...current, [id]: choice }));
@@ -127,14 +158,22 @@ export default function LibraryBackup({
       <option key={entry.id} value={entry.id}>{entry.name} · {entryDetails(entry)} · {entry.id.slice(-8)}</option>
     ));
 
+    const reason = unresolvedReason(item);
+
     return (
-      <fieldset key={skill.id} className="backup-import-item" disabled={busy}>
+      <fieldset
+        key={skill.id}
+        ref={(node) => { itemRefs.current[skill.id] = node; }}
+        className="backup-import-item"
+        data-unresolved={reason ? "true" : undefined}
+        disabled={busy}
+      >
         <legend>{skill.name}</legend>
         <div className="backup-import-item-body">
           <p className="hint">{entryDetails(skill)}</p>
           <label>
             处理方式
-            <select value={choice.action} onChange={(event) => {
+            <select data-field="action" value={choice.action} onChange={(event) => {
               const action = event.target.value;
               setChoice(skill.id, {
                 action,
@@ -150,7 +189,7 @@ export default function LibraryBackup({
           {choice.action === "merge" && (
             <label>
               保留的主条目
-              <select value={choice.targetSkillId ?? ""} onChange={(event) => {
+              <select data-field="target" value={choice.targetSkillId ?? ""} onChange={(event) => {
                 const targetId = event.target.value;
                 setChoice(skill.id, { action: "merge", targetSkillId: targetId });
                 if (!estimateFor(item, targetId)) estimateMerge(item, targetId);
@@ -165,7 +204,7 @@ export default function LibraryBackup({
           {estimate && <p className="hint">预计{mergeSummaryText(estimate)}</p>}
           {selected && !detailsLoaded && !!skill.versionCount && (
             <div>
-              <button type="button" className="secondary" onClick={() => estimateMerge(item, selected.id)}>
+              <button type="button" data-field="estimate" className="secondary" onClick={() => estimateMerge(item, selected.id)}>
                 {busy ? <Loading>正在计算…</Loading> : "查看版本明细"}
               </button>
             </div>
@@ -200,13 +239,48 @@ export default function LibraryBackup({
         </section>
       )}
       {newItems.length > 0 && (
-        <details className="backup-import-list">
+        <details ref={newItemsDetailsRef} className="backup-import-list">
           <summary>其他条目（{newItems.length}）</summary>
           <p className="hint">默认作为独立条目导入，可展开调整。</p>
           {newItems.map(itemOptions)}
         </details>
       )}
-      {unresolved > 0 && <p className="hint" role="status">还有 {unresolved} 项需要完成选择或预览。</p>}
+      {unresolvedItems.length > 0 && (
+        <section className="backup-import-unresolved" aria-label="待完成项">
+          <div className="backup-import-unresolved-header">
+            <span role="status">还有 {unresolvedItems.length} 项需要完成选择或预览，完成后可确认导入：</span>
+            <button
+              type="button"
+              className="text-button"
+              disabled={busy}
+              onClick={() => focusUnresolvedItem(unresolvedItems[0])}
+            >
+              定位下一项
+            </button>
+          </div>
+          <ul className="backup-import-unresolved-list">
+            {unresolvedItems.map((entry) => (
+              <li key={entry.item.skill.id}>
+                <button
+                  type="button"
+                  className="text-button backup-import-unresolved-link"
+                  disabled={busy}
+                  onClick={() => focusUnresolvedItem(entry)}
+                >
+                  <span className="backup-import-unresolved-name">{entry.item.skill.name}</span>
+                  <span className="backup-import-unresolved-reason">
+                    {entry.reason === "action"
+                      ? "请选择处理方式"
+                      : entry.reason === "target"
+                        ? "请选择保留的主条目"
+                        : "请加载合并预览"}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <Failure error={operation.error} />
       <div className="dialog-actions">
         <button

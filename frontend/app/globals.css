@@ -248,8 +248,14 @@ button.secondary.danger-text:hover:where(:not(:disabled)) {
 }
 
 /* Global form controls (zero-specificity base; applies uniformly inside pages and portal/root dialogs) */
+:where(fieldset) {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
 :where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
   width: 100%;
+  max-width: 100%;
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 6px;

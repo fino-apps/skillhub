@@ -856,6 +856,8 @@
   width: min(960px, calc(100% - 32px));
   max-height: min(85vh, 850px);
   padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
   border: 1px solid var(--line);
   border-radius: 12px;
   color: var(--text);
@@ -920,6 +922,7 @@
 
 .dialog-body {
   padding: 20px;
+  overflow-x: clip;
 }
 
 .app-dialog-workflow .dialog-header,
@@ -938,7 +941,9 @@
 
 .confirm-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+  min-width: 0;
 }
 
 .confirm-message {
@@ -1070,6 +1075,7 @@
 
 .compare-source {
   display: block;
+  width: 100%;
   min-inline-size: 0;
   max-inline-size: 100%;
   margin: 0;
@@ -1133,13 +1139,16 @@
 
 .compare-local {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
+  min-width: 0;
 }
 
 .compare-results {
   display: grid;
   grid-template-columns: minmax(130px, 200px) minmax(0, 1fr);
   gap: 14px;
+  min-width: 0;
   margin-top: 16px;
   border-top: 1px solid var(--line);
   padding-top: 16px;
