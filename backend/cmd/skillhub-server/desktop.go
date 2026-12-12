@@ -83,13 +83,13 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 		return err
 	}
 
-	mygo.App.SetPath(mygo.PathUserData, filepath.Join(configDir, "SkillHub"))
-	mygo.App.SetPath(mygo.PathLogs, filepath.Join(home, "Library", "Logs", "SkillHub"))
+	mygo.App.SetPath(mygo.PathUserData, filepath.Join(configDir, "skillhub"))
+	mygo.App.SetPath(mygo.PathLogs, filepath.Join(home, "Library", "Logs", "skillhub"))
 	if !mygo.App.RequestSingleInstanceLock() {
 		return nil
 	}
 
-	logPath := "~/Library/Logs/SkillHub/app.log"
+	logPath := "~/Library/Logs/skillhub/app.log"
 	running, logsConfigured := false, false
 	defer func() {
 		if err != nil && !running {

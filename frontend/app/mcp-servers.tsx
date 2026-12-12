@@ -572,7 +572,7 @@ export default function McpServers({
       {sources && (
         <Dialog title="从客户端导入" workflow disableClose={busy || scanning} onClose={() => { setSources(null); setDialogError(""); }}>
           <div className="form-stack">
-            <p className="hint">以下服务来自本机客户端配置。选择后可导入 SkillHub；扫描不会启动服务。</p>
+            <p className="hint">以下服务来自本机客户端配置。选择后可导入 skillhub；扫描不会启动服务。</p>
             <Failure error={dialogError} />
             {importable.length === 0 ? (
               <p className="mcp-import-empty">没有可直接导入的服务。</p>
@@ -603,7 +603,7 @@ export default function McpServers({
             {unsupported.length > 0 && (
               <details className="mcp-import-details">
                 <summary>无法导入的服务（{unsupported.length}）</summary>
-                <p>这些配置包含 SkillHub 暂不支持的选项，无法完整导入。</p>
+                <p>这些配置包含 skillhub 暂不支持的选项，无法完整导入。</p>
                 <ul>
                   {unsupported.map(({ source, candidate }) => (
                     <li key={`${source.client}:${candidate.name}`}>

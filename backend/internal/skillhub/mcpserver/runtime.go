@@ -71,7 +71,7 @@ func NewRuntime(path string, server *mcp.Server) (*Runtime, error) {
 
 	invalid := func(err error) (*Runtime, error) {
 		r.settings = Settings{Port: 31201}
-		r.configError = fmt.Sprintf("MCP 配置不可用，请检查或备份后修复 %s，然后重启 SkillHub：%v", path, err)
+		r.configError = fmt.Sprintf("MCP 配置不可用，请检查或备份后修复 %s，然后重启 skillhub：%v", path, err)
 		r.failure = r.configError
 		return r, nil
 	}

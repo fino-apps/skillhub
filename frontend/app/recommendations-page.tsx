@@ -1191,7 +1191,7 @@ export default function RecommendationsPage() {
         </div>
       </div>
       <p className="hint">
-        复制指令到已接入 SkillHub MCP 的 AI Agent（Codex / Claude Code / Gemini CLI / Antigravity），分析完成后切回此页即可自动刷新。
+        复制指令到已接入 skillhub MCP 的 AI Agent（Codex / Claude Code / Gemini CLI / Antigravity），分析完成后切回此页即可自动刷新。
         {mcpSupported && !mcpRunning && (
           <> 本机 MCP 尚未启动，<Link to="/mcp" onClick={() => setPromptDialogOpen(false)}>前往启用</Link>。</>
         )}

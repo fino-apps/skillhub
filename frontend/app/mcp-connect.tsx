@@ -385,7 +385,7 @@ export default function McpConnect({
       const result = await testSkillhubMcp<{ status: string; tools?: { name: string }[] }>({});
       const messages: Record<string, string> = {
         stopped: "服务未运行，请先启用 MCP 服务。",
-        unavailable: "当前环境不支持 SkillHub MCP。",
+        unavailable: "当前环境不支持 skillhub MCP。",
         authentication_failed: "服务认证失败，请重新测试；仍失败时检查服务配置。",
         timeout: "连接超时，请检查本机服务状态。",
         failed: "连接失败，请检查本机服务状态和端口。",
@@ -463,7 +463,7 @@ export default function McpConnect({
                 <details className="mcp-advanced">
                   <summary>服务设置</summary>
                   <div className="mcp-setting">
-                    <div><strong>启用 MCP 服务</strong><p>SkillHub 关闭后服务停止。</p></div>
+                    <div><strong>启用 MCP 服务</strong><p>skillhub 关闭后服务停止。</p></div>
                     <label>
                       <input type="checkbox" checked={mcpConnection.enabled} disabled={busy} onChange={(event) => void changeMcp(event.target.checked)} />
                       <span className="sr-only">启用 MCP 服务</span>

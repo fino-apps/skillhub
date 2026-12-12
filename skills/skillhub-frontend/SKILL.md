@@ -1,11 +1,11 @@
 ---
 name: skillhub-frontend
-description: SkillHub 项目专属的前端实现与样式基线，叠加在 fino-frontend 之上。用于在 SkillHub 中新增或调整页面时，直接复用现有外壳、语义 token、共享组件、布局类名与验证约定。不用于非 SkillHub 项目，也不替代 frontend-design（大幅重设计）或 fino（契约与生成代码归属）。
+description: skillhub 项目专属的前端实现与样式基线，叠加在 fino-frontend 之上。用于在 skillhub 中新增或调整页面时，直接复用现有外壳、语义 token、共享组件、布局类名与验证约定。不用于非 skillhub 项目，也不替代 frontend-design（大幅重设计）或 fino（契约与生成代码归属）。
 ---
 
-# SkillHub 前端基线
+# skillhub 前端基线
 
-本 skill 是 `fino-frontend` 在 SkillHub 仓库中的项目锚点层。通用布局原则与交互模式遵循 `fino-frontend`；涉及 `frontend/generated/`、`frontend/app/tool-shell.css`、`console/`、`issues/` 归属遵循 `fino`；涉及 macOS 桌面能力与窗口验证结合 `fino-desktop`。
+本 skill 是 `fino-frontend` 在 skillhub 仓库中的项目锚点层。通用布局原则与交互模式遵循 `fino-frontend`；涉及 `frontend/generated/`、`frontend/app/tool-shell.css`、`console/`、`issues/` 归属遵循 `fino`；涉及 macOS 桌面能力与窗口验证结合 `fino-desktop`。
 
 ## 现有复用基线
 
@@ -54,7 +54,7 @@ description: SkillHub 项目专属的前端实现与样式基线，叠加在 fin
 | MCP 分步接入与服务管理 | `mcp-page.tsx` | `.mcp-connect-group`、`.mcp-step-number`、`.mcp-setting`、`<details className="mcp-advanced">`、`CopyButton`、`useConfirm` |
 | 导入、设置与备份 | `settings-dialog.tsx`、`github-intake.tsx`、`local-intake.tsx`、`library-backup.tsx` | 二级设置返回焦点、`onBusyChange` 透传 `disableClose`、预览→冲突→确认→结果 |
 
-## SkillHub 交付核对
+## skillhub 交付核对
 
 - 涉及颜色、边框、选中态、代码／差异预览或工具栏样式时，在浅／深模式 × `original`、`codex`、`goland` 三套配色下核对对比度与 `:focus-visible`。
 - 在 `frontend/` 下运行 `npm run build` 与 `npm test`。

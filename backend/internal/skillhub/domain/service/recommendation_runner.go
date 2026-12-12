@@ -139,7 +139,7 @@ const RecommendationPromptProjectPlaceholder = "{{PROJECT_PATH}}"
 
 func RecommendationPromptTemplate() string {
 	return strings.Join([]string{
-		"请分析当前项目的技术栈、目录结构与工程规范，并通过 SkillHub MCP 为该项目整理现有技能并生成技能推荐方案：",
+		"请分析当前项目的技术栈、目录结构与工程规范，并通过 skillhub MCP 为该项目整理现有技能并生成技能推荐方案：",
 		"目标项目路径：" + RecommendationPromptProjectPlaceholder,
 		"1. 先调用 get_project_recommendations 检查是否已有推荐记录；若已存在，直接根据返回的 skillName 对照现有技能，保持仍然适用的推荐稳定，移除现已安装的技能，避开 dismissed: true 的项，仅针对新增需求或技术栈变化做增量补充。",
 		"2. 盘点项目现有技能目录（如 .agents/skills、.claude/skills、.codex/skills、.github/skills）与 SKILL.md，用单次只读探测命令同时核对真实物理路径（软链接指向）并仅提取各 SKILL.md 的 YAML frontmatter（--- 之间的 name/description，通常前 10–12 行），避免逐个 read_file 50 行；仅对描述模糊的技能按需补读正文。共享同一物理目录仅按主目录保留一份评估并注明共享关系，切勿将软链接副本标为 remove；仅对物理路径不同且内容重复的冗余项标为 remove。结合技术栈在 existingSkills 中逐一给出评估：name、directory（相对项目根目录）、verdict（keep / remove / replace）与 reason（replace 时尽量填写 replacementSkillId 与 replacementName）。",
@@ -205,7 +205,7 @@ func (r *RecommendationRunner) Start(projectPath, requestedAgent string) (Recomm
 	}
 
 	if r.endpointProvider == nil {
-		return RecommendationTask{}, fmt.Errorf("%w: SkillHub MCP is unavailable", ErrInvalid)
+		return RecommendationTask{}, fmt.Errorf("%w: skillhub MCP is unavailable", ErrInvalid)
 	}
 
 	endpoint, err := r.endpointProvider()

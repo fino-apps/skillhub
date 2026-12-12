@@ -112,7 +112,7 @@ type existingSkillAssessmentInput struct {
 	Directory          string `json:"directory" jsonschema:"Skill directory relative to project root, such as .agents/skills or .claude/skills"`
 	Verdict            string `json:"verdict" jsonschema:"Assessment verdict: keep, remove, or replace"`
 	Reason             string `json:"reason" jsonschema:"Why this existing skill should be kept, removed, or replaced"`
-	ReplacementSkillID string `json:"replacementSkillId,omitempty" jsonschema:"Optional local SkillHub skill ID when verdict is replace"`
+	ReplacementSkillID string `json:"replacementSkillId,omitempty" jsonschema:"Optional local skillhub skill ID when verdict is replace"`
 	ReplacementName    string `json:"replacementName,omitempty" jsonschema:"Optional replacement skill name when verdict is replace"`
 }
 
@@ -123,7 +123,7 @@ type submitRecommendationInput struct {
 	ProjectTags     []string                            `json:"projectTags,omitempty" jsonschema:"Detected technology stack or domain tags"`
 	Summary         string                              `json:"summary,omitempty" jsonschema:"Short summary of the recommendation plan"`
 	ExistingSkills  []existingSkillAssessmentInput      `json:"existingSkills,omitempty" jsonschema:"Audit of skills already installed in the project with keep, remove, or replace verdicts"`
-	LocalSkills     []localSkillRecommendationInput     `json:"localSkills,omitempty" jsonschema:"Recommended skills from the local SkillHub library"`
+	LocalSkills     []localSkillRecommendationInput     `json:"localSkills,omitempty" jsonschema:"Recommended skills from the local skillhub library"`
 	DiscoverySkills []discoverySkillRecommendationInput `json:"discoverySkills,omitempty" jsonschema:"Recommended skills found via search_discovery_skills on skills.sh"`
 	CustomProposals []customSkillProposalInput          `json:"customProposals,omitempty" jsonschema:"Optional proposals for new project-specific custom skills. Leave empty if existing or general skills already cover the project or if the rules belong in AGENTS.md; do not duplicate skills already present in the project."`
 }
@@ -390,7 +390,7 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 		}
 	}
 
-	mcp.AddTool(server, tool("search_skills", "Search the SkillHub library and return compact skill summaries (use get_skill for full description and version details). Pass keywords to OR-match multiple terms, or leave keywords, categories and tags empty to browse with pagination."), func(ctx context.Context, _ *mcp.CallToolRequest, in searchInput) (*mcp.CallToolResult, any, error) {
+	mcp.AddTool(server, tool("search_skills", "Search the skillhub library and return compact skill summaries (use get_skill for full description and version details). Pass keywords to OR-match multiple terms, or leave keywords, categories and tags empty to browse with pagination."), func(ctx context.Context, _ *mcp.CallToolRequest, in searchInput) (*mcp.CallToolResult, any, error) {
 		return handleSearchSkills(ctx, library, in)
 	})
 
@@ -474,7 +474,7 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 	if writer != nil {
 		mcp.AddTool(server, &mcp.Tool{
 			Name:        "organize_skill_metadata",
-			Description: "Update skill category, purpose and tags after the user requests it. Requires a current revision from get_skill and explicit SkillHub write access.",
+			Description: "Update skill category, purpose and tags after the user requests it. Requires a current revision from get_skill and explicit skillhub write access.",
 		}, func(ctx context.Context, _ *mcp.CallToolRequest, in organizeInput) (*mcp.CallToolResult, any, error) {
 			changes := make([]service.MetadataChange, 0, len(in.Changes))
 			for _, change := range in.Changes {
@@ -549,7 +549,7 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 	})
 
 	if recommendations != nil {
-		mcp.AddTool(server, tool("get_project_recommendations", "Read existing SkillHub skill recommendations for a project, including dismissed items so re-runs can stay consistent and avoid re-suggesting ignored items."), func(ctx context.Context, _ *mcp.CallToolRequest, in getRecommendationInput) (*mcp.CallToolResult, any, error) {
+		mcp.AddTool(server, tool("get_project_recommendations", "Read existing skillhub skill recommendations for a project, including dismissed items so re-runs can stay consistent and avoid re-suggesting ignored items."), func(ctx context.Context, _ *mcp.CallToolRequest, in getRecommendationInput) (*mcp.CallToolResult, any, error) {
 			record, err := recommendations.Get(ctx, "", in.ProjectPath)
 			if err != nil {
 				if errors.Is(err, repo.ErrNotFound) {
@@ -571,7 +571,7 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 
 		mcp.AddTool(server, &mcp.Tool{
 			Name:        "submit_project_recommendations",
-			Description: "Submit an existing-skill audit and draft skill recommendation plan for a project so the user can organize installed skills and install new ones in SkillHub. Does not modify project files or library metadata. Re-submitting for the same projectPath updates the existing draft while preserving dismissed items; invalid skillIds are ignored and returned in invalidSkillIds.",
+			Description: "Submit an existing-skill audit and draft skill recommendation plan for a project so the user can organize installed skills and install new ones in skillhub. Does not modify project files or library metadata. Re-submitting for the same projectPath updates the existing draft while preserving dismissed items; invalid skillIds are ignored and returned in invalidSkillIds.",
 		}, func(ctx context.Context, _ *mcp.CallToolRequest, in submitRecommendationInput) (*mcp.CallToolResult, any, error) {
 			res, err := recommendations.Submit(ctx, toProjectRecommendationInput(in))
 			if err != nil {
@@ -594,8 +594,8 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 
 		server.AddPrompt(&mcp.Prompt{
 			Name:        "recommend_project_skills",
-			Title:       "整理并推荐当前项目的 SkillHub 技能",
-			Description: "分析项目技术栈与工程规范，盘点已有技能的适用性，并从本地技能库和 skills.sh 筛选合适技能提交方案到 SkillHub。",
+			Title:       "整理并推荐当前项目的 skillhub 技能",
+			Description: "分析项目技术栈与工程规范，盘点已有技能的适用性，并从本地技能库和 skills.sh 筛选合适技能提交方案到 skillhub。",
 			Arguments: []*mcp.PromptArgument{
 				{
 					Name:        "project_path",
@@ -610,7 +610,7 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 			}
 
 			return &mcp.GetPromptResult{
-				Description: "分析当前项目并通过 SkillHub MCP 提交技能推荐方案",
+				Description: "分析当前项目并通过 skillhub MCP 提交技能推荐方案",
 				Messages: []*mcp.PromptMessage{
 					{
 						Role: "user",

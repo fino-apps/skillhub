@@ -2,7 +2,7 @@
 
 ## 1. 目标与边界
 
-利用已接入的 SkillHub MCP Server，由外部 AI Agent（Codex、Claude Code、Gemini CLI、Antigravity 等）读取当前项目上下文并完成推理，将三层推荐方案回传至 SkillHub；SkillHub 桌面端负责可视化审阅、状态核对与一键装配。
+利用已接入的 skillhub MCP Server，由外部 AI Agent（Codex、Claude Code、Gemini CLI、Antigravity 等）读取当前项目上下文并完成推理，将三层推荐方案回传至 skillhub；skillhub 桌面端负责可视化审阅、状态核对与一键装配。
 
 ### 核心范围
 
@@ -18,7 +18,7 @@
 
 ### 非目标
 
-- 不在 SkillHub 内置 LLM 配置或聊天界面。
+- 不在 skillhub 内置 LLM 配置或聊天界面。
 - 不由 MCP 工具直接写入项目工作区文件或自动收录远程 GitHub 仓库。
 - 推荐草稿不纳入技能库备份与恢复范围。
 - 本地规则探测（Phase 2）、个性化发现排序与预设套装（Phase 3）留待后续演进。
@@ -38,12 +38,12 @@
    └─► 调用新增 submit_project_recommendations 提交推荐草稿
          │
          ▼
-3. SkillHub MCP Server（Go 后端）
+3. skillhub MCP Server（Go 后端）
    ├─► 校验路径、数量、文本长度及本地 skillId 有效性
    └─► 按规范化后的 projectPath 覆盖写入本地 SQLite（上限 100 个项目，超限淘汰最旧）
          │
          ▼
-4. SkillHub 前端（「发现 → 项目推荐」聚合页 / 「工作区 → 项目」提示条）
+4. skillhub 前端（「发现 → 项目推荐」聚合页 / 「工作区 → 项目」提示条）
    ├─► 窗口重新聚焦或手动刷新时拉取推荐数据
    ├─► 前端分别复用 scanProject 与发现页逻辑，比对本地安装状态与已收录状态
    └─► 确认目标目录后逐项调用 manageWorkspaceSkill 安装 / 预览收录 / 复制定制指令

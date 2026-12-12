@@ -7,7 +7,7 @@ import (
 )
 
 func TestSecureDesktopData(t *testing.T) {
-	dir := filepath.Join(t.TempDir(), "SkillHub")
+	dir := filepath.Join(t.TempDir(), "skillhub")
 	if err := os.Mkdir(dir, 0755); err != nil {
 		t.Fatal(err)
 	}

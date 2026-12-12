@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lightweight UI smoke check for SkillHub frontend routes, palettes, and narrow layout.
+"""Lightweight UI smoke check for skillhub frontend routes, palettes, and narrow layout.
 
 Usage:
   python3 frontend/scripts/smoke-check.py [base_url]

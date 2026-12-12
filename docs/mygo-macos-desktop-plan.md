@@ -9,7 +9,7 @@
 - **启动与退出**。保持 Fino 生成的 `main.go`、数据库装配和迁移函数。用 `skillhub_desktop` 构建标签区分手写的 `loadConfig` 和 `serve`，共享 `buildServer`。桌面模式使用随包的本地配置和绝对路径，初始化 SQLite、分页和日志。先获取 MyGo 单实例锁，再打开数据库。HTTP 就绪后，在 MyGo 主线程创建窗口。关闭最后一个窗口或按 Cmd+Q 时，停止接收请求，限时等待进行中的操作，再关闭数据库。启动失败时记录原因并在桌面提示。
 - **页面与本地接口**。将 Vite 产物通过 `go:embed` 嵌入，在 `127.0.0.1:0` 上与 `/skillhub/v1` 同源提供。复用生成的 HTTP Handler 和 endpoint 中间件，仅对页面导航回退到 `index.html`。窗口用一次性凭证换取 `HttpOnly`、`SameSite=Strict` 会话后重定向。API 校验会话与 `Host`，写请求校验同源。外链交给系统浏览器。
 - **桌面交互**。目录选择和导出共享 `mygo.Dialog.Open` 适配。首版导航聚焦技能库，用户通过目录导出或 ZIP 下载获取 Skill，主题跟随系统。GitHub 收录和更新调用本机 Git 并需要联网。
-- **数据**。数据库、快照、上传暂存和默认导出目录放在 `~/Library/Application Support/SkillHub/`，日志放在 `~/Library/Logs/SkillHub/`。保留 SQLite 的 WAL、忙等待和外键设置。首版从空库启动，用户可通过已有的备份 ZIP 导入功能恢复数据。
+- **数据**。数据库、快照、上传暂存和默认导出目录放在 `~/Library/Application Support/skillhub/`，日志放在 `~/Library/Logs/skillhub/`。保留 SQLite 的 WAL、忙等待和外键设置。首版从空库启动，用户可通过已有的备份 ZIP 导入功能恢复数据。
 
 ## 实施顺序
 

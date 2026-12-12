@@ -12,7 +12,7 @@ Fino 上游提供的技能随 `fino create` 安装，也可用 `fino create skil
 | [fino-desktop](fino-desktop/SKILL.md) | macOS 启动、窗口、原生能力、图标与打包 | `$fino-desktop 接入原生目录选择并验证桌面窗口` | Fino 备选模板，本项目已启用 |
 | [frontend-design](frontend-design/SKILL.md) | 探索业务界面的布局、视觉与交互方向 | `$frontend-design 为履约看板设计信息层级和视觉方案` | [Anthropic](https://github.com/anthropics/skills/tree/main/skills/frontend-design)，业务界面适配 |
 | [fino-frontend](fino-frontend/SKILL.md) | 按既定的紧凑工具型风格构建 Fino 业务前端，提供通用布局与交互模式 | `$fino-frontend 沿用现有界面，补齐列表筛选与批量反馈` | Fino 通用前端实践 |
-| [skillhub-frontend](skillhub-frontend/SKILL.md) | SkillHub 专属前端基线，锚定外壳、语义 token、共享组件与样式类名 | `$skillhub-frontend 新增页面并复用现有外壳与 Dialog` | SkillHub 项目专属 |
+| [skillhub-frontend](skillhub-frontend/SKILL.md) | skillhub 专属前端基线，锚定外壳、语义 token、共享组件与样式类名 | `$skillhub-frontend 新增页面并复用现有外壳与 Dialog` | skillhub 项目专属 |
 | [web-design-guidelines](web-design-guidelines/SKILL.md) | UI 实现与无障碍审查 | `$web-design-guidelines 审查订单页面的表单和键盘交互` | [Vercel skill](https://github.com/vercel-labs/agent-skills/tree/main/skills/web-design-guidelines) / [界面规则](https://github.com/vercel-labs/web-interface-guidelines)，附离线快照 |
 | [vercel-react-best-practices](vercel-react-best-practices/SKILL.md) | 请求、包体积和 React 渲染性能 | `$vercel-react-best-practices 排查筛选输入卡顿` | [Vercel](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices)，React/Vite 客户端适配 |
 | [playwright](playwright/SKILL.md) | 浏览器操作、截图和 UI 流程验证 | `$playwright 验证筛选和详情返回流程` | [OpenAI](https://github.com/openai/skills/tree/main/skills/.curated/playwright)，含 [Microsoft](https://github.com/microsoft/playwright-cli/tree/main/skills/playwright-cli) 材料 |

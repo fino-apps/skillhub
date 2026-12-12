@@ -55,7 +55,7 @@
 - 恢复前支持预览变更，并选择合并、独立导入或跳过已有条目。
 
 ### MCP 服务集成
-- **内置 MCP 服务**：首次运行时默认启用，可在 **「MCP 服务」** 中调整开关、本机端口并复制客户端配置（SkillHub 关闭后服务停止）。
+- **内置 MCP 服务**：首次运行时默认启用，可在 **「MCP 服务」** 中调整开关、本机端口并复制客户端配置（skillhub 关闭后服务停止）。
   - 技能库本体默认只读；在桌面界面开启元信息写入授权后，客户端可更新技能的分类、用途和标签。
   - 客户端可搜索 `skills.sh` 公开技能并提交**项目推荐草稿**，用户可在 **「发现 → 项目推荐」** 或项目工作区中审阅并确认安装。
 - **接入 Codex**：将复制的配置（含访问令牌，请妥善保管）加入 `~/.codex/config.toml`，运行 `codex mcp list` 检查启用状态后即可在 Codex 会话中调用。
@@ -67,8 +67,8 @@
 
 - **预设目录（桌面版）**：内置检查共享目录 `~/.agents/skills`，以及 Codex、Claude Code、Cursor、GitHub Copilot、OpenCode、CodeBuddy、Junie 和 Pi 的用户级技能目录（不存在的目录会显示为缺失；这些预设仅表示扫描路径，不代表已验证所有 Agent 的每个版本）。项目目录也可作为工作区扫描。
 - **数据与日志路径（macOS 桌面版）**：
-  - 数据库与快照：`~/Library/Application Support/SkillHub/`
-  - 运行日志：`~/Library/Logs/SkillHub/app.log`
+  - 数据库与快照：`~/Library/Application Support/skillhub/`
+  - 运行日志：`~/Library/Logs/skillhub/app.log`
 - **网络与离线能力**：在线发现、GitHub 收录与上游更新检查需要网络连接；本地技能与已保存版本可离线查看和导出。
 
 ## 本地开发

@@ -32,4 +32,4 @@ hdiutil verify .fino/desktop/darwin-amd64/skillhub-0.1.0-amd64.dmg
 
 推送 `v1.2.3` 格式的标签会触发 [发布工作流](../../.github/workflows/release.yml)，使用标签中的版本号分别构建 Intel 和 Apple Silicon 的 DMG，并将它们与 SHA-256 校验文件发布到 GitHub Release。工作流使用仓库默认的 `GITHUB_TOKEN`；已发布的版本不会被重跑覆盖，失败后可重跑以完成尚未发布的草稿。当前构建没有配置 Apple Developer ID 签名和公证，对外分发需另行配置。
 
-数据库和快照保存在 `~/Library/Application Support/SkillHub/`，日志位于 `~/Library/Logs/SkillHub/app.log`。GitHub 收录需要本机 Git 2.35 或更高版本和网络，使用部分克隆和稀疏检出按需获取文件。仓库中其他目录使用 Git LFS 不影响扫描和收录；如果所选技能本身包含 LFS 文件，请先手动获取完整文件，再通过目录导入。更多使用说明见 [项目 README](../../README.md)。
+数据库和快照保存在 `~/Library/Application Support/skillhub/`，日志位于 `~/Library/Logs/skillhub/app.log`。GitHub 收录需要本机 Git 2.35 或更高版本和网络，使用部分克隆和稀疏检出按需获取文件。仓库中其他目录使用 Git LFS 不影响扫描和收录；如果所选技能本身包含 LFS 文件，请先手动获取完整文件，再通过目录导入。更多使用说明见 [项目 README](../../README.md)。

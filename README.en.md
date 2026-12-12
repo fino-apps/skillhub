@@ -53,7 +53,7 @@ In the app, use **Discover** to browse or import skills, and **Workspaces** to m
 - Preview changes before restoring, and choose to merge, import separately, or skip existing entries.
 
 ### MCP integration
-- **Built-in MCP server**: Enabled by default on first run. Toggle the server, adjust the local port, and copy the client configuration in **MCP Services** (the server stops when SkillHub closes).
+- **Built-in MCP server**: Enabled by default on first run. Toggle the server, adjust the local port, and copy the client configuration in **MCP Services** (the server stops when skillhub closes).
   - The skill library itself is read-only by default. Explicitly enabling metadata write access in the desktop UI allows clients to update skill categories, purposes, and tags.
   - Clients can search public `skills.sh` skills and submit **project recommendation drafts**, which users review and confirm in **Discover → Project Recommendations** or in a project workspace before installation.
 - **Connect Codex**: Add the copied configuration (which contains an access token—keep it safe) to `~/.codex/config.toml`, then verify with `codex mcp list` and test in a new Codex session.
@@ -65,8 +65,8 @@ In the app, use **Discover** to browse or import skills, and **Workspaces** to m
 
 - **User-directory presets (desktop)**: Checks `~/.agents/skills`, plus user skill directories for Codex, Claude Code, Cursor, GitHub Copilot, OpenCode, CodeBuddy, Junie, and Pi (missing directories are shown as missing; presets indicate checked paths and do not imply every agent version has been tested). Project directories can also be scanned as workspaces.
 - **Data and logs (macOS desktop)**:
-  - Database and snapshots: `~/Library/Application Support/SkillHub/`
-  - Logs: `~/Library/Logs/SkillHub/app.log`
+  - Database and snapshots: `~/Library/Application Support/skillhub/`
+  - Logs: `~/Library/Logs/skillhub/app.log`
 - **Network vs. offline**: Discovery, GitHub imports, and upstream update checks require network access. Local skills and saved versions can be viewed and exported offline.
 
 ## Local development

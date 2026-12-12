@@ -111,7 +111,7 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 				status = updated
 			}
 			if !status.Running || status.Token == "" {
-				return service.RecommendationEndpoint{}, errors.New("本机 SkillHub MCP 未运行，请先前往 MCP 服务页面启用")
+				return service.RecommendationEndpoint{}, errors.New("本机 skillhub MCP 未运行，请先前往 MCP 服务页面启用")
 			}
 
 			return service.RecommendationEndpoint{
