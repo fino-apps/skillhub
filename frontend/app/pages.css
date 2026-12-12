@@ -694,6 +694,10 @@
   color: var(--muted);
 }
 
+.backup-import-list {
+  min-width: 0;
+}
+
 .backup-import-list > h3 {
   margin: 0 0 6px;
   font-size: 15px;
@@ -705,9 +709,9 @@
 }
 
 .backup-import-item {
-  display: grid;
-  gap: 8px;
+  display: block;
   min-inline-size: 0;
+  max-inline-size: 100%;
   margin: 10px 0 0;
   padding: 8px 12px 12px;
   border: 1px solid var(--line);
@@ -719,6 +723,18 @@
   padding-inline: 4px;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+
+.backup-import-item-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+}
+
+.backup-import-item-body > label {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .merge-preview {

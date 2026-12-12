@@ -130,46 +130,48 @@ export default function LibraryBackup({
     return (
       <fieldset key={skill.id} className="backup-import-item" disabled={busy}>
         <legend>{skill.name}</legend>
-        <p className="hint">{entryDetails(skill)}</p>
-        <label>
-          处理方式
-          <select value={choice.action} onChange={(event) => {
-            const action = event.target.value;
-            setChoice(skill.id, {
-              action,
-              targetSkillId: action === "merge" && candidates.length === 1 ? candidates[0].targetSkillId : undefined,
-            });
-          }}>
-            <option value="" disabled>选择处理方式</option>
-            <option value="add">作为独立条目导入</option>
-            {targets.length > 0 && <option value="merge">合并到已有 Skill</option>}
-            <option value="skip">跳过</option>
-          </select>
-        </label>
-        {choice.action === "merge" && (
+        <div className="backup-import-item-body">
+          <p className="hint">{entryDetails(skill)}</p>
           <label>
-            保留的主条目
-            <select value={choice.targetSkillId ?? ""} onChange={(event) => {
-              const targetId = event.target.value;
-              setChoice(skill.id, { action: "merge", targetSkillId: targetId });
-              if (!estimateFor(item, targetId)) estimateMerge(item, targetId);
+            处理方式
+            <select value={choice.action} onChange={(event) => {
+              const action = event.target.value;
+              setChoice(skill.id, {
+                action,
+                targetSkillId: action === "merge" && candidates.length === 1 ? candidates[0].targetSkillId : undefined,
+              });
             }}>
-              <option value="">选择要保留的 Skill</option>
-              {candidates.length > 0 && <optgroup label="可能重复">{options(targets.filter(({ id }) => similar.has(id)))}</optgroup>}
-              {similar.size < targets.length && <optgroup label="其他 Skill">{options(targets.filter(({ id }) => !similar.has(id)))}</optgroup>}
+              <option value="" disabled>选择处理方式</option>
+              <option value="add">作为独立条目导入</option>
+              {targets.length > 0 && <option value="merge">合并到已有 Skill</option>}
+              <option value="skip">跳过</option>
             </select>
           </label>
-        )}
-        {selected && <p className="hint">{entryDetails(selected)}</p>}
-        {estimate && <p className="hint">预计{mergeSummaryText(estimate)}</p>}
-        {selected && !detailsLoaded && !!skill.versionCount && (
-          <div>
-            <button type="button" className="secondary" onClick={() => estimateMerge(item, selected.id)}>
-              {busy ? <Loading>正在计算…</Loading> : "查看版本明细"}
-            </button>
-          </div>
-        )}
-        <MergeVersionDetails changes={estimate?.changes} />
+          {choice.action === "merge" && (
+            <label>
+              保留的主条目
+              <select value={choice.targetSkillId ?? ""} onChange={(event) => {
+                const targetId = event.target.value;
+                setChoice(skill.id, { action: "merge", targetSkillId: targetId });
+                if (!estimateFor(item, targetId)) estimateMerge(item, targetId);
+              }}>
+                <option value="">选择要保留的 Skill</option>
+                {candidates.length > 0 && <optgroup label="可能重复">{options(targets.filter(({ id }) => similar.has(id)))}</optgroup>}
+                {similar.size < targets.length && <optgroup label="其他 Skill">{options(targets.filter(({ id }) => !similar.has(id)))}</optgroup>}
+              </select>
+            </label>
+          )}
+          {selected && <p className="hint">{entryDetails(selected)}</p>}
+          {estimate && <p className="hint">预计{mergeSummaryText(estimate)}</p>}
+          {selected && !detailsLoaded && !!skill.versionCount && (
+            <div>
+              <button type="button" className="secondary" onClick={() => estimateMerge(item, selected.id)}>
+                {busy ? <Loading>正在计算…</Loading> : "查看版本明细"}
+              </button>
+            </div>
+          )}
+          <MergeVersionDetails changes={estimate?.changes} />
+        </div>
       </fieldset>
     );
   }
