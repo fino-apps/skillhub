@@ -579,7 +579,7 @@ export default function DiscoverPage() {
             lastCheckedIndex.current = null;
             setFormKey((value) => value + 1);
           }}
-          onComplete={() => operation.setNotice("批量导入已更新技能库。")}
+          onComplete={() => operation.setNotice("本批收录已处理，请查看各项结果。")}
         />
       )}
     </main>

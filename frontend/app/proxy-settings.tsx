@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { getProxySettings, setProxySettings, testProxyConnection } from "@/generated/api-client";
 import { message } from "./library-api";
 import { Loading } from "./loading";
-import { Failure, SegmentedControl } from "./skill-ui";
+import { OperationFeedback, SegmentedControl } from "./skill-ui";
 
 export type ProxyMode = "system" | "manual" | "off";
 
@@ -33,6 +33,7 @@ function normalizeProxySettings(raw: Partial<ProxySettingsState> | null | undefi
 }
 
 export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean) => void }) {
+  const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState<ProxySettingsState | null>(null);
   const [savedSettings, setSavedSettings] = useState<ProxySettingsState | null>(null);
   const [saved, setSaved] = useState(false);
@@ -51,11 +52,18 @@ export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
       const current = normalizeProxySettings(result);
       setSettings(current);
       setSavedSettings(current);
+      setLoading(false);
     }, (err) => {
-      if (!controller.signal.aborted) setError(message(err));
+      if (!controller.signal.aborted) { setError(message(err)); setLoading(false); }
     });
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   const changed = !!settings && !!savedSettings && (
     settings.mode !== savedSettings.mode
@@ -109,8 +117,7 @@ export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
   return (
     <div className="form-stack">
       <p className="hint">用于 GitHub 仓库拉取、skills.sh 发现与榜单，以及外部 MCP 服务连接；保存后立即生效。</p>
-      {!settings && !error && <p role="status"><Loading>读取中…</Loading></p>}
-      <Failure error={error} />
+      {loading && <p role="status"><Loading>读取中…</Loading></p>}
       {settings && (
         <form className="form-stack" onSubmit={save} onChange={() => setSaved(false)}>
           <div className="field-stack">
@@ -185,7 +192,7 @@ export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
           </div>
         </form>
       )}
-      {notice && <p className="hint" role="status">{notice}</p>}
+      <OperationFeedback error={error} notice={notice} floating dismiss={() => { setError(""); setNotice(""); }} />
     </div>
   );
 }

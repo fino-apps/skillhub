@@ -147,7 +147,7 @@ export default function SettingsDialog({ githubCheck, onClose, onImported }: { g
               backToMenu("import");
               libraryNavigation.revision += 1;
               onImported();
-              const stats = `新增 ${result.addedCount ?? 0} 项，合并 ${result.mergedCount ?? 0} 项，跳过 ${result.skippedCount ?? 0} 项。`;
+              const stats = `技能库恢复完成：新增 ${result.addedCount ?? 0} 项，合并 ${result.mergedCount ?? 0} 项，跳过 ${result.skippedCount ?? 0} 项。`;
               operation.setNotice(`${stats}${(result.mergedCount ?? 0) > 0 && result.versions ? mergeSummaryText(result.versions) : ""}${settingsFailed ? " 部分设置恢复失败，请在设置中检查。" : ""}`);
             }}
           />
@@ -175,7 +175,7 @@ export default function SettingsDialog({ githubCheck, onClose, onImported }: { g
               disabled={busy}
               onClick={() => void operation.run("export", async () => {
                 await downloadAppBackup();
-                operation.setNotice("已发起备份下载。");
+                operation.setNotice("应用备份已开始下载。");
               })}
             >
               {operation.busy === "export"
@@ -200,7 +200,7 @@ export default function SettingsDialog({ githubCheck, onClose, onImported }: { g
               </div>
             )}
           </div>
-          <OperationFeedback {...operation} />
+          <OperationFeedback {...operation} floating />
         </>
       )}
     </Dialog>

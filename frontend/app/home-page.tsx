@@ -416,7 +416,7 @@ export default function HomePage() {
     setImportUnderFilter(false);
     void operation.run("backup-export", async () => {
       await downloadLibraryBackup();
-      operation.setNotice("已发起备份下载。");
+      operation.setNotice("技能库备份已开始下载。");
     });
   }
 
@@ -862,7 +862,7 @@ export default function HomePage() {
               closePanel();
               libraryNavigation.revision += 1;
               reload();
-              const stats = `新增 ${result.addedCount ?? 0} 项，合并 ${result.mergedCount ?? 0} 项，跳过 ${result.skippedCount ?? 0} 项。`;
+              const stats = `技能库恢复完成：新增 ${result.addedCount ?? 0} 项，合并 ${result.mergedCount ?? 0} 项，跳过 ${result.skippedCount ?? 0} 项。`;
               operation.setNotice((result.mergedCount ?? 0) > 0 && result.versions ? `${stats}${mergeSummaryText(result.versions)}` : stats);
             }}
           />

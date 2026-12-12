@@ -1714,9 +1714,9 @@ export default function RecommendationsPage() {
               if (!result.failures?.length) {
                 setIntakeSource(null);
                 setIntakeBusy(false);
-                setNotice(`已收录到本地技能库（新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项），现在可直接点击「安装到项目」。`);
+                setNotice(`收录完成：新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项。现在可以安装到项目。`);
               } else {
-                setNotice(`已处理收录（新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项，失败 ${result.failures.length} 项）。`);
+                setNotice(`收录结果：新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项，失败 ${result.failures.length} 项。请查看失败原因。`);
               }
             }}
           />

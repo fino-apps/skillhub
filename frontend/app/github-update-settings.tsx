@@ -4,10 +4,11 @@ import { GitHubCheckStatus } from "./github-update";
 import { normalizeGitHubSettings, type GitHubSettings } from "./github-update-types";
 import { message } from "./library-api";
 import { Loading } from "./loading";
-import { Failure } from "./skill-ui";
+import { OperationFeedback } from "./skill-ui";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
 
 export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLibraryCheck; onBusyChange?: (busy: boolean) => void }) {
+  const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState<GitHubSettings | null>(null);
   const [savedSettings, setSavedSettings] = useState<GitHubSettings | null>(null);
   const [saved, setSaved] = useState(false);
@@ -25,8 +26,9 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
       const current = normalizeGitHubSettings(result);
       setSettings(current);
       setSavedSettings(current);
+      setLoading(false);
     }, (err) => {
-      if (!controller.signal.aborted) setError(message(err));
+      if (!controller.signal.aborted) { setError(message(err)); setLoading(false); }
     });
     return () => controller.abort();
   }, []);
@@ -58,13 +60,8 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
   return (
     <div className="form-stack">
       <p className="hint">检查结果见技能库「有更新」。自动保存不改变默认版本。</p>
-      {!settings && !error && <p role="status"><Loading>读取中…</Loading></p>}
-      <Failure error={error} />
-      {check.error && (
-        <p className="error-text" role="alert">
-          {check.error} <button type="button" className="text-button" onClick={check.dismissError}>关闭</button>
-        </p>
-      )}
+      {loading && <p role="status"><Loading>读取中…</Loading></p>}
+      <OperationFeedback error={error || check.error} floating dismiss={() => { setError(""); check.dismissError(); }} />
       {settings && (
         <form className="form-stack" onSubmit={save} onChange={() => setSaved(false)}>
           <div>
