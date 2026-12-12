@@ -4,7 +4,7 @@ import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, deleteSkill, listFacets, listSkills, repairVersion } from "@/generated/api-client";
 import { cachedFetch } from "./request-cache";
 import GitHubIntake from "./github-intake";
-import { GitHubCheckStatus, useGitHubUpdates, type GitHubUpdate } from "./github-update";
+import { useGitHubUpdates, type GitHubUpdate } from "./github-update";
 import { libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
 import { buildLibraryFilter, readFilterSelection, setFilterSelection, toggleFilterValue } from "./library-filter";
 import LibraryBackup, { downloadLibraryBackup } from "./library-backup";
@@ -503,17 +503,17 @@ export default function HomePage() {
         facets={facets}
         onChange={updateFilters}
         status={
-          <span className="result-count" role="status" title={showBatchProgress ? "本批已保存／待更新" : githubCheck.label ? githubCheck.error : undefined}>
+          <span className="result-count" role="status" title={showBatchProgress ? "本批已保存／待更新" : githubCheck.active ? githubCheck.description : githubCheck.error}>
             {showBatchProgress ? <BatchUpdateCount progress={batchProgress} />
-              : filteringUpdates && !error ? (
+              : !error ? (
                 <>
-                  {githubCheck.active && <><Loading>{githubCheck.overallLabel}</Loading> · </>}
-                  {loading ? "正在查找…" : `${current?.total ?? 0} 项待更新`}
+                  {githubCheck.active && <><Loading>{githubCheck.overallLabel}</Loading><span aria-hidden="true">·</span></>}
+                  <span>{!githubCheck.active && githubCheck.label ? githubCheck.label
+                    : loading ? "正在查找…"
+                    : filteringUpdates ? `${current?.total ?? 0} 项待更新` : `共 ${current?.total ?? 0} 项`}</span>
                 </>
               )
-              : githubCheck.label ? <GitHubCheckStatus check={githubCheck} />
-              : !current && loading ? <Loading>正在查找…</Loading>
-              : display && (filteringUpdates ? `${display.total} 项待更新` : `共 ${display.total} 项`)}
+              : null}
           </span>
         }
         actions={
