@@ -41,6 +41,7 @@ export function useGitHubLibraryCheck(search: string) {
     let monitoring = attempt > 0;
     let lastManual = 0;
     let lastAuto = 0;
+    let lastRefresh = 0;
     let pendingDone = false;
     let timer: number;
     let reading = false;
@@ -49,7 +50,7 @@ export function useGitHubLibraryCheck(search: string) {
       window.clearTimeout(timer);
       if (reading || document.hidden) return;
       reading = true;
-      let delay = 5000;
+      let delay = 15000;
       try {
         const result = await withCheckTimeout((signal) =>
           getGitHubUpdateSettings<SettingsStatus>({}, { signal }), controller.signal);
@@ -75,17 +76,17 @@ export function useGitHubLibraryCheck(search: string) {
           });
         }
         monitoring = running;
-        if (running || autoCheckProgress.total) delay = 2000;
+        if (running || autoCheckProgress.total) delay = 5000;
 
         const manualChecked = running ? manualCheckProgress?.checked ?? 0 : 0;
         const autoChecked = autoCheckProgress.checked ?? 0;
         const done = pendingComplete(running ? manualCheckProgress : autoCheckProgress);
         const progressChanged = manualChecked !== lastManual || autoChecked !== lastAuto;
-        if (manualEnded || autoEnded || progressChanged) {
+        const refreshDue = manualEnded || autoEnded || (done && !pendingDone) || (progressChanged && Date.now() - lastRefresh >= 15000);
+        if (refreshDue) {
           window.dispatchEvent(new Event("skillhub-update-checked"));
-        }
-        if (manualEnded || autoEnded || progressChanged || (done && !pendingDone)) {
           window.dispatchEvent(new Event("skillhub-library-results-changed"));
+          lastRefresh = Date.now();
         }
         pendingDone = done;
         lastManual = manualChecked;
