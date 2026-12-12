@@ -1482,6 +1482,8 @@ components:
       title: skillhub.v1.CheckGitHubUpdatesRequest
       type: object
       properties:
+        progressFilter:
+          $ref: '#/components/schemas/skillhub.v1.ListSkillsRequest'
         skillId:
           description: 空表示全部 GitHub 来源；非空只检查指定 Skill。
           type: string
@@ -1895,6 +1897,8 @@ components:
       title: skillhub.v1.GetGitHubUpdateSettingsResponse
       type: object
       properties:
+        autoCheckProgress:
+          $ref: '#/components/schemas/skillhub.v1.GitHubAutoCheckProgress'
         autoSave:
           type: boolean
         enabled:
@@ -2141,6 +2145,21 @@ components:
           type: string
         tooLarge:
           type: boolean
+    skillhub.v1.GitHubAutoCheckProgress:
+      title: skillhub.v1.GitHubAutoCheckProgress
+      type: object
+      properties:
+        checked:
+          type: integer
+          format: int32
+        revision:
+          description: 每轮非空检查结束时递增，供轮询客户端识别两次请求之间结束的任务。
+          type: integer
+          format: uint32
+        total:
+          description: 仅统计本轮到期的 Skill，空闲时为零。
+          type: integer
+          format: int32
     skillhub.v1.GitHubManualCheckProgress:
       title: skillhub.v1.GitHubManualCheckProgress
       type: object
@@ -2152,6 +2171,13 @@ components:
           type: integer
           format: int32
         failed:
+          type: integer
+          format: int32
+        pendingChecked:
+          type: integer
+          format: int32
+        pendingTotal:
+          description: 本轮开始时匹配「有更新」筛选的数量及其中已复查的数量。
           type: integer
           format: int32
         total:

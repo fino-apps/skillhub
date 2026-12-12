@@ -58,6 +58,16 @@ func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
 	}
 }
 
+func librarySkillFilter(in *pb.ListSkillsRequest) repo.SkillFilter {
+	return repo.SkillFilter{
+		Keyword:    strings.TrimSpace(in.GetKeyword()),
+		SourceKeys: in.GetSourceKeys(),
+		Categories: in.GetCategories(),
+		Tags:       in.GetTags(),
+		HasUpdate:  in.GetHasUpdate(),
+	}
+}
+
 // ListSkills implements Interface. fino:req-fields 1=Keyword,8=SourceKeys,9=Categories,4=Tags,11=HasUpdate,90=PageSize,91=PageToken
 func (s skillhubServer) ListSkills(ctx context.Context, in *pb.ListSkillsRequest) (*pb.ListSkillsResponse, error) {
 	logs.Ctx(ctx).Debugw("ListSkills")
@@ -66,13 +76,7 @@ func (s skillhubServer) ListSkills(ctx context.Context, in *pb.ListSkillsRequest
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	filter := repo.SkillFilter{
-		Keyword:    strings.TrimSpace(in.GetKeyword()),
-		SourceKeys: in.GetSourceKeys(),
-		Categories: in.GetCategories(),
-		Tags:       in.GetTags(),
-		HasUpdate:  in.GetHasUpdate(),
-	}
+	filter := librarySkillFilter(in)
 
 	rows, next, err := s.library.Skills(ctx, filter, int(in.GetPageSize()), in.GetPageToken())
 	if err != nil {
@@ -1158,18 +1162,26 @@ func (s skillhubServer) SetGitHubUpdateSettings(ctx context.Context, in *pb.SetG
 
 func (s skillhubServer) gitHubUpdateSettingsResponse(settings model.GitHubUpdateSettingsSnapshot) *pb.GetGitHubUpdateSettingsResponse {
 	check := s.library.ManualUpdateCheckStatus()
+	auto := s.library.AutoUpdateCheckStatus()
 	response := &pb.GetGitHubUpdateSettingsResponse{
 		Enabled:          settings.Enabled,
 		IntervalHours:    settings.IntervalHours,
 		AutoSave:         settings.AutoSave,
 		ManualCheckState: check.State,
+		AutoCheckProgress: &pb.GitHubAutoCheckProgress{
+			Total:    auto.Total,
+			Checked:  auto.Checked,
+			Revision: auto.Revision,
+		},
 	}
 	if check.Ready {
 		response.ManualCheckProgress = &pb.GitHubManualCheckProgress{
-			Total:     check.Total,
-			Checked:   check.Checked,
-			Available: check.Available,
-			Failed:    check.Failed,
+			Total:          check.Total,
+			Checked:        check.Checked,
+			Available:      check.Available,
+			Failed:         check.Failed,
+			PendingTotal:   check.PendingTotal,
+			PendingChecked: check.PendingChecked,
 		}
 	}
 	return response
@@ -1200,7 +1212,7 @@ func (s skillhubServer) SetGitHubUpdate(ctx context.Context, in *pb.SetGitHubUpd
 	return s.gitHubUpdateResponse(ctx, in.GetSkillId())
 }
 
-// CheckGitHubUpdates implements Interface. fino:req-fields 1=SkillId
+// CheckGitHubUpdates implements Interface. fino:req-fields 1=SkillId,2=ProgressFilter
 func (s skillhubServer) CheckGitHubUpdates(ctx context.Context, in *pb.CheckGitHubUpdatesRequest) (*core.Null, error) {
 	logs.Ctx(ctx).Debugw("CheckGitHubUpdates")
 	if in == nil {
@@ -1208,7 +1220,13 @@ func (s skillhubServer) CheckGitHubUpdates(ctx context.Context, in *pb.CheckGitH
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	if err := s.library.CheckUpdates(ctx, in.GetSkillId()); err != nil {
+	var err error
+	if in.GetSkillId() == "" {
+		err = s.library.QueueUpdateCheck(ctx, librarySkillFilter(in.GetProgressFilter()))
+	} else {
+		err = s.library.CheckUpdates(ctx, in.GetSkillId())
+	}
+	if err != nil {
 		return nil, rpcError(ctx, "CheckGitHubUpdates", err)
 	}
 	return &core.Null{}, nil

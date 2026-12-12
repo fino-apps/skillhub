@@ -1,10 +1,12 @@
 package service
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
@@ -284,4 +286,44 @@ func TestHasUpdateFilter(t *testing.T) {
 	require.Empty(t, next)
 	require.Len(t, items, 1)
 	require.Equal(t, availableID, string(items[0].Skill.ID))
+
+	ids, pending, err := library.manualUpdateIDs(ctx, filter)
+	require.NoError(t, err)
+	require.Len(t, ids, 3)
+	require.Equal(t, int32(1), pending)
+	require.Equal(t, availableID, ids[0])
+
+	filter.Keyword = "current-skill"
+	ids, pending, err = library.manualUpdateIDs(ctx, filter)
+	require.NoError(t, err)
+	require.Len(t, ids, 3)
+	require.Zero(t, pending)
+
+	// Only the first Skill is due. Hold the Git slots to inspect live progress.
+	for _, id := range ids {
+		if id == availableID {
+			continue
+		}
+
+		entry, err := library.store.GitHubUpdateEntry(ctx, id)
+		require.NoError(t, err)
+		entry.AttemptedAt = time.Now().Unix()
+		require.NoError(t, library.store.PutGitHubUpdateEntry(ctx, entry))
+	}
+
+	library.updateSlots = make(chan struct{})
+	worker, cancel := context.WithCancel(ctx)
+	defer cancel()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		library.runAutoUpdateCheck(worker)
+	}()
+	require.Eventually(t, func() bool {
+		return library.AutoUpdateCheckStatus().Total == 1
+	}, time.Second, 10*time.Millisecond)
+	cancel()
+	<-done
+	require.Zero(t, library.AutoUpdateCheckStatus().Total)
+	require.Equal(t, uint32(1), library.AutoUpdateCheckStatus().Revision)
 }

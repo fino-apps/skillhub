@@ -700,6 +700,7 @@ GET /skillhub/v1/github-updates/settings
 | `autoSave` | `boolean` |  | 否 |  |  |
 | `manualCheckState` | `string` |  | 否 |  | 全库手动检查状态：空值、queued、running、completed 或 failed。 |
 | `manualCheckProgress` | `skillhub.v1.GitHubManualCheckProgress` |  | 否 |  | 扫描出本次检查范围后返回进度，计数以 Skill 为单位。 |
+| `autoCheckProgress` | `skillhub.v1.GitHubAutoCheckProgress` |  | 否 |  |  |
 
 
 ## Set Git Hub Update Settings
@@ -731,6 +732,7 @@ PUT /skillhub/v1/github-updates/settings
 | `autoSave` | `boolean` |  | 否 |  |  |
 | `manualCheckState` | `string` |  | 否 |  | 全库手动检查状态：空值、queued、running、completed 或 failed。 |
 | `manualCheckProgress` | `skillhub.v1.GitHubManualCheckProgress` |  | 否 |  | 扫描出本次检查范围后返回进度，计数以 Skill 为单位。 |
+| `autoCheckProgress` | `skillhub.v1.GitHubAutoCheckProgress` |  | 否 |  |  |
 
 
 ## Get Proxy Settings
@@ -914,6 +916,7 @@ POST /skillhub/v1/github-updates:check
 | 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
 |---|---|---|---|---|---|
 | `skillId` | `string` |  | 否 |  | 空表示全部 GitHub 来源；非空只检查指定 Skill。；最大长度为 36；UUID |
+| `progressFilter` | `skillhub.v1.ListSkillsRequest` |  | 否 |  | 仅用于全库检查时统计待更新项的进度，忽略分页。 |
 
 ### 返回值
 
@@ -2436,6 +2439,16 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `checked` | `integer` | `Int32` | 否 |  |  |
 | `available` | `integer` | `Int32` | 否 |  |  |
 | `failed` | `integer` | `Int32` | 否 |  |  |
+| `pendingTotal` | `integer` | `Int32` | 否 |  | 本轮开始时匹配「有更新」筛选的数量及其中已复查的数量。 |
+| `pendingChecked` | `integer` | `Int32` | 否 |  |  |
+
+### `skillhub.v1.GitHubAutoCheckProgress`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `total` | `integer` | `Int32` | 否 |  | 仅统计本轮到期的 Skill，空闲时为零。 |
+| `checked` | `integer` | `Int32` | 否 |  |  |
+| `revision` | `integer` | `Uint32` | 否 |  | 每轮非空检查结束时递增，供轮询客户端识别两次请求之间结束的任务。 |
 
 ### `skillhub.v1.GitHubUpdateView`
 
@@ -2451,6 +2464,18 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `attemptedAt` | `integer` | `Int64` | 否 |  |  |
 | `checkError` | `string` |  | 否 |  |  |
 | `saveError` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.ListSkillsRequest`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `keyword` | `string` |  | 否 |  | 最大长度为 240 |
+| `sourceKeys` | `Array<string>` |  | 否 |  | 同一筛选项内匹配任一值；categories 和 tags 中的空字符串分别表示未分类和无标签。 |
+| `categories` | `Array<string>` |  | 否 |  |  |
+| `tags` | `Array<string>` |  | 否 |  |  |
+| `hasUpdate` | `boolean` |  | 否 |  |  |
+| `pageSize` | `integer` | `Int32` | 否 |  | 最小值为 1；最大值为 100 |
+| `pageToken` | `string` |  | 否 |  | 最大长度为 512 |
 
 ### `skillhub.v1.SkillCandidate`
 

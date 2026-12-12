@@ -464,6 +464,15 @@ export const apiRoutes = {
     body: "*",
     defaultPayload: {
       skillId: "",
+      progressFilter: {
+        keyword: "",
+        sourceKeys: [],
+        categories: [],
+        tags: [],
+        hasUpdate: false,
+        pageSize: 0,
+        pageToken: "",
+      },
     },
   },
   listSkills: {

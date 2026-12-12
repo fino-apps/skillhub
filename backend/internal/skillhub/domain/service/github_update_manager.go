@@ -19,12 +19,14 @@ type GitHubUpdateStatus struct {
 }
 
 type ManualUpdateCheck struct {
-	State     string
-	Ready     bool
-	Total     int32
-	Checked   int32
-	Available int32
-	Failed    int32
+	State          string
+	Ready          bool
+	Total          int32
+	Checked        int32
+	Available      int32
+	Failed         int32
+	PendingTotal   int32
+	PendingChecked int32
 }
 
 func (s *Library) UpdateSettings(ctx context.Context) (model.GitHubUpdateSettingsSnapshot, error) {
@@ -171,20 +173,25 @@ func (s *Library) UpdateStatus(ctx context.Context, skillID string) (GitHubUpdat
 // CheckUpdates runs a manual check, which never saves versions automatically.
 func (s *Library) CheckUpdates(ctx context.Context, skillID string) error {
 	if skillID == "" {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-
-		s.updateChecksMu.Lock()
-		defer s.updateChecksMu.Unlock()
-		if s.manualCheck.State != "queued" && s.manualCheck.State != "running" {
-			s.manualCheck = ManualUpdateCheck{State: "queued"}
-			s.updateRequests <- struct{}{}
-		}
-		return nil
+		return s.QueueUpdateCheck(ctx, repo.SkillFilter{})
 	}
+
 	_, err := s.runUpdateCheck(ctx, skillID, false)
 	return err
+}
+
+func (s *Library) QueueUpdateCheck(ctx context.Context, filter repo.SkillFilter) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+
+	s.updateChecksMu.Lock()
+	defer s.updateChecksMu.Unlock()
+	if s.manualCheck.State != "queued" && s.manualCheck.State != "running" {
+		s.manualCheck = ManualUpdateCheck{State: "queued"}
+		s.updateRequests <- filter
+	}
+	return nil
 }
 
 func (s *Library) ManualUpdateCheckStatus() ManualUpdateCheck {
@@ -234,10 +241,10 @@ func (s *Library) runUpdateCheck(ctx context.Context, skillID string, automatic 
 	}
 }
 
-func (s *Library) eachGitHubSkill(ctx context.Context, run func(string)) error {
+func (s *Library) eachGitHubSkill(ctx context.Context, filter repo.SkillFilter, run func(model.SkillSnapshot)) error {
 	var token string
 	for {
-		rows, next, err := s.store.Skills(ctx, repo.SkillFilter{}, 100, token)
+		rows, next, err := s.store.Skills(ctx, filter, 100, token)
 		if err != nil {
 			return err
 		}
@@ -248,7 +255,7 @@ func (s *Library) eachGitHubSkill(ctx context.Context, run func(string)) error {
 			}
 
 			if skill.RepositoryUrl != "" {
-				run(string(skill.ID))
+				run(skill)
 			}
 		}
 		if next == "" {
@@ -256,6 +263,18 @@ func (s *Library) eachGitHubSkill(ctx context.Context, run func(string)) error {
 		}
 		token = next
 	}
+}
+
+func autoCheckDue(skill model.SkillSnapshot, entry model.GitHubUpdateEntrySnapshot, settings model.GitHubUpdateSettingsSnapshot) bool {
+	enabled := entry.Policy == "notify" || entry.Policy == "save" || (entry.Policy == "follow" && settings.Enabled)
+	interval := time.Duration(settings.IntervalHours) * time.Hour
+	if entry.CheckError != "" || entry.SaveError != "" {
+		interval = time.Hour
+	}
+	due := time.Since(time.Unix(entry.AttemptedAt, 0)) >= interval ||
+		(entry.CheckError == "" && entry.CheckedAt > 0 &&
+			(entry.RepositoryUrl != skill.RepositoryUrl || entry.RepositoryPath != skill.RepositoryPath || entry.CheckedRef != entry.SourceRef))
+	return enabled && !CommitPattern.MatchString(entry.SourceRef) && due
 }
 
 func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic bool) (bool, error) {
@@ -278,15 +297,7 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 		return false, err
 	}
 
-	enabled := entry.Policy == "notify" || entry.Policy == "save" || (entry.Policy == "follow" && settings.Enabled)
-	interval := time.Duration(settings.IntervalHours) * time.Hour
-	if entry.CheckError != "" || entry.SaveError != "" {
-		interval = time.Hour
-	}
-	due := time.Since(time.Unix(entry.AttemptedAt, 0)) >= interval ||
-		(entry.CheckError == "" && entry.CheckedAt > 0 &&
-			(entry.RepositoryUrl != skill.RepositoryUrl || entry.RepositoryPath != skill.RepositoryPath || entry.CheckedRef != entry.SourceRef))
-	if automatic && (!enabled || CommitPattern.MatchString(entry.SourceRef) || !due) {
+	if automatic && !autoCheckDue(skill, entry, settings) {
 		s.updateMu.Unlock()
 		return false, nil
 	}
@@ -387,21 +398,50 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 	return err == nil && candidate.State == "available", err
 }
 
-func (s *Library) runManualUpdateCheck(ctx context.Context) {
+// Keep the initial matches first so later status changes cannot shift the denominator.
+func (s *Library) manualUpdateIDs(ctx context.Context, filter repo.SkillFilter) ([]string, int32, error) {
+	var ids []string
+	pending := make(map[string]bool)
+	if filter.HasUpdate {
+		resolved, empty, err := s.resolveSkillFilter(ctx, filter)
+		if err != nil {
+			return nil, 0, err
+		}
+
+		if !empty {
+			err = s.eachGitHubSkill(ctx, resolved, func(skill model.SkillSnapshot) {
+				id := string(skill.ID)
+				pending[id] = true
+				ids = append(ids, id)
+			})
+			if err != nil {
+				return nil, 0, err
+			}
+		}
+	}
+
+	total := int32(len(ids))
+	err := s.eachGitHubSkill(ctx, repo.SkillFilter{}, func(skill model.SkillSnapshot) {
+		id := string(skill.ID)
+		if !pending[id] {
+			ids = append(ids, id)
+		}
+	})
+	return ids, total, err
+}
+
+func (s *Library) runManualUpdateCheck(ctx context.Context, filter repo.SkillFilter) {
 	status := ManualUpdateCheck{State: "running"}
 	s.setManualUpdateCheck(status)
 
-	var ids []string
-	err := s.eachGitHubSkill(ctx, func(id string) {
-		ids = append(ids, id)
-	})
+	ids, pending, err := s.manualUpdateIDs(ctx, filter)
 	if err != nil {
 		status.State = "failed"
 		s.setManualUpdateCheck(status)
 		return
 	}
 
-	status.Ready, status.Total = true, int32(len(ids))
+	status.Ready, status.Total, status.PendingTotal = true, int32(len(ids)), pending
 	s.setManualUpdateCheck(status)
 	for _, id := range ids {
 		if ctx.Err() != nil {
@@ -410,6 +450,7 @@ func (s *Library) runManualUpdateCheck(ctx context.Context) {
 
 		available, err := s.runUpdateCheck(ctx, id, false)
 		status.Checked++
+		status.PendingChecked = min(status.Checked, status.PendingTotal)
 		if err != nil {
 			status.Failed++
 		} else if available {
@@ -425,6 +466,58 @@ func (s *Library) runManualUpdateCheck(ctx context.Context) {
 	s.setManualUpdateCheck(status)
 }
 
+type AutoUpdateCheck struct {
+	Total    int32
+	Checked  int32
+	Revision uint32
+}
+
+func (s *Library) AutoUpdateCheckStatus() AutoUpdateCheck {
+	s.updateChecksMu.Lock()
+	defer s.updateChecksMu.Unlock()
+	return s.autoCheck
+}
+
+func (s *Library) runAutoUpdateCheck(ctx context.Context) {
+	var ids []string
+	err := s.eachGitHubSkill(ctx, repo.SkillFilter{}, func(skill model.SkillSnapshot) {
+		s.updateMu.Lock()
+		defer s.updateMu.Unlock()
+		entry, err := s.updateEntry(ctx, skill)
+		if err != nil {
+			return
+		}
+
+		settings, err := s.UpdateSettings(ctx)
+		if err == nil && autoCheckDue(skill, entry, settings) {
+			ids = append(ids, string(skill.ID))
+		}
+	})
+	if err != nil || len(ids) == 0 {
+		return
+	}
+
+	s.updateChecksMu.Lock()
+	s.autoCheck.Total = int32(len(ids))
+	s.updateChecksMu.Unlock()
+
+	for _, id := range ids {
+		if ctx.Err() != nil {
+			break
+		}
+
+		// Recheck policy and due time under the per-Skill lock.
+		_, _ = s.runUpdateCheck(ctx, id, true)
+		s.updateChecksMu.Lock()
+		s.autoCheck.Checked++
+		s.updateChecksMu.Unlock()
+	}
+
+	s.updateChecksMu.Lock()
+	s.autoCheck = AutoUpdateCheck{Revision: s.autoCheck.Revision + 1}
+	s.updateChecksMu.Unlock()
+}
+
 // RunGitHubUpdateChecks runs manual and scheduled checks independently.
 // Both use the same per-Skill lock and Git concurrency limit.
 func (s *Library) RunGitHubUpdateChecks(ctx context.Context) {
@@ -435,8 +528,8 @@ func (s *Library) RunGitHubUpdateChecks(ctx context.Context) {
 			select {
 			case <-ctx.Done():
 				return
-			case <-s.updateRequests:
-				s.runManualUpdateCheck(ctx)
+			case filter := <-s.updateRequests:
+				s.runManualUpdateCheck(ctx, filter)
 			}
 		}
 	}()
@@ -444,13 +537,7 @@ func (s *Library) RunGitHubUpdateChecks(ctx context.Context) {
 		<-manualDone
 	}()
 
-	run := func() {
-		_ = s.eachGitHubSkill(ctx, func(id string) {
-			_, _ = s.runUpdateCheck(ctx, id, true)
-		})
-	}
-
-	run()
+	s.runAutoUpdateCheck(ctx)
 	ticker := time.NewTicker(time.Minute)
 	defer ticker.Stop()
 	for {
@@ -458,7 +545,7 @@ func (s *Library) RunGitHubUpdateChecks(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			run()
+			s.runAutoUpdateCheck(ctx)
 		}
 	}
 }

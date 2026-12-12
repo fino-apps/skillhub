@@ -7,7 +7,8 @@ import { Dialog, Failure } from "./skill-ui";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
 
 export function GitHubCheckStatus({ check }: { check: GitHubLibraryCheck }) {
-  return check.active ? <Loading>{check.label}</Loading> : check.label;
+  if (!check.active) return check.label;
+  return <Loading><span title={check.description}>{check.label}</span></Loading>;
 }
 
 export type GitHubUpdate = {

@@ -269,18 +269,18 @@ export default function HomePage() {
   const refreshing = !current && !!results && loading;
   const filteringUpdates = params.get("hasUpdate") === "1";
   const batchProgress = batchUpdate?.scope === scope ? batchUpdate.progress : null;
-  const showBatchProgress = batchProgress && (batchProgress.running || !githubCheck.active);
+  const showBatchProgress = batchProgress && (batchProgress.running || !githubCheck.label);
 
   useEffect(() => {
     if (!filteringUpdates) return;
     const refreshMatches = () => {
-      setSelected([]);
+      setBatchUpdate((current) => current?.progress.running ? current : null);
       lastCheckedIndex.current = null;
-      setRefresh((value) => value + 1);
+      void load("", new AbortController(), current?.skills.length);
     };
     window.addEventListener("skillhub-library-check-ended", refreshMatches);
     return () => window.removeEventListener("skillhub-library-check-ended", refreshMatches);
-  }, [filteringUpdates]);
+  }, [filteringUpdates, scope, current?.skills.length]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -336,6 +336,10 @@ export default function HomePage() {
         next = result.nextPageToken ?? "";
       } while (next && items.length < restoreCount && !controller.signal.aborted);
       if (controller.signal.aborted) return;
+      if (filter.hasUpdate && !pageToken) {
+        const visible = new Set(items.map(({ id }) => id));
+        setSelected((previous) => previous.filter((id) => visible.has(id)));
+      }
       setResults((previous) => {
         const loaded = pageToken && previous?.scope === scope ? previous.skills : [];
         const ids = new Set(loaded.map(({ id }) => id));

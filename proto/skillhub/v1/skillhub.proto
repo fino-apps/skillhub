@@ -966,12 +966,23 @@ message GetGitHubUpdateSettingsResponse {
   string manual_check_state = 4;
   // 扫描出本次检查范围后返回进度，计数以 Skill 为单位。
   GitHubManualCheckProgress manual_check_progress = 5;
+  GitHubAutoCheckProgress auto_check_progress = 6;
+}
+message GitHubAutoCheckProgress {
+  // 仅统计本轮到期的 Skill，空闲时为零。
+  int32 total = 1;
+  int32 checked = 2;
+  // 每轮非空检查结束时递增，供轮询客户端识别两次请求之间结束的任务。
+  uint32 revision = 3;
 }
 message GitHubManualCheckProgress {
   int32 total = 1;
   int32 checked = 2;
   int32 available = 3;
   int32 failed = 4;
+  // 本轮开始时匹配「有更新」筛选的数量及其中已复查的数量。
+  int32 pending_total = 5;
+  int32 pending_checked = 6;
 }
 message SetGitHubUpdateSettingsRequest {
   bool enabled = 1;
@@ -1004,6 +1015,8 @@ message GetGitHubUpdateResponse {
 message CheckGitHubUpdatesRequest {
   // 空表示全部 GitHub 来源；非空只检查指定 Skill。
   string skill_id = 1 [(fino.validate) = {omitempty: true max: 36 uuid: true}];
+  // 仅用于全库检查时统计待更新项的进度，忽略分页。
+  ListSkillsRequest progress_filter = 2;
 }
 
 message ListGitHubUpdatesRequest {

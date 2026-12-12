@@ -270,6 +270,18 @@ func validateCheckGitHubUpdatesRequest(req *pb.CheckGitHubUpdatesRequest) error 
 		return newRequestValidationError("skill_id", err)
 	}
 
+	if err := requestValidator.Var(req.GetProgressFilter().GetKeyword(), "omitempty,max=240"); err != nil {
+		return newRequestValidationError("progress_filter.keyword", err)
+	}
+
+	if err := requestValidator.Var(req.GetProgressFilter().GetPageSize(), "omitempty,min=1,max=100"); err != nil {
+		return newRequestValidationError("progress_filter.page_size", err)
+	}
+
+	if err := requestValidator.Var(req.GetProgressFilter().GetPageToken(), "omitempty,max=512"); err != nil {
+		return newRequestValidationError("progress_filter.page_token", err)
+	}
+
 	return nil
 }
 

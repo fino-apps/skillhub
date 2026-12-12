@@ -41,7 +41,7 @@ export default function AppLayout() {
   const [discoverOpen, setDiscoverOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [libraryRevision, setLibraryRevision] = useState(0);
-  const githubCheck = useGitHubLibraryCheck();
+  const githubCheck = useGitHubLibraryCheck(pathname === "/" ? search : "");
 
   useEffect(() => {
     try {
