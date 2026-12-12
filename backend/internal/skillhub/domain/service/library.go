@@ -132,6 +132,24 @@ func (s *Library) Skills(ctx context.Context, filter repo.SkillFilter, size int,
 	return details, next, err
 }
 
+func (s *Library) SkillsWithCount(ctx context.Context, filter repo.SkillFilter, size int, token string) ([]SkillDetails, int64, string, error) {
+	resolved, empty, err := s.resolveSkillFilter(ctx, filter)
+	if err != nil || empty {
+		return nil, 0, "", err
+	}
+
+	rows, next, err := s.store.Skills(ctx, resolved, size, token)
+	if err != nil {
+		return nil, 0, "", err
+	}
+	count, err := s.store.CountSkills(ctx, resolved)
+	if err != nil {
+		return nil, 0, "", err
+	}
+	details, err := s.details(ctx, rows)
+	return details, count, next, err
+}
+
 func (s *Library) Skill(ctx context.Context, id string) (model.SkillSnapshot, error) {
 	return s.store.Skill(ctx, id)
 }

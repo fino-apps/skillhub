@@ -273,6 +273,10 @@ func TestHasUpdateFilter(t *testing.T) {
 	_ = importSkill("current-skill", "https://github.com/example/current", "", "")
 	_ = importSkill("error-skill", "https://github.com/example/error", "err-digest", "network error")
 
+	candidates, err := library.store.GitHubUpdateCandidateIDs(ctx)
+	require.NoError(t, err)
+	require.Equal(t, []string{availableID}, candidates)
+
 	filter := repo.SkillFilter{
 		HasUpdate: true,
 	}
@@ -283,6 +287,13 @@ func TestHasUpdateFilter(t *testing.T) {
 
 	items, next, err := library.Skills(ctx, filter, 30, "")
 	require.NoError(t, err)
+	require.Empty(t, next)
+	require.Len(t, items, 1)
+	require.Equal(t, availableID, string(items[0].Skill.ID))
+
+	items, total, next, err := library.SkillsWithCount(ctx, filter, 30, "")
+	require.NoError(t, err)
+	require.Equal(t, int64(1), total)
 	require.Empty(t, next)
 	require.Len(t, items, 1)
 	require.Equal(t, availableID, string(items[0].Skill.ID))

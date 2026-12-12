@@ -306,7 +306,7 @@ export default function HomePage() {
           (link ?? document.getElementById("skill-library-heading"))?.focus({ preventScroll: !!link });
         });
       }
-    }, saved ? 0 : 140);
+    }, saved || filteringUpdates ? 0 : 140);
     return () => {
       clearTimeout(delay);
       cancelAnimationFrame(frame);

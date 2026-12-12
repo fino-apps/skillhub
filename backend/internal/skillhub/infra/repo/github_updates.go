@@ -53,6 +53,8 @@ func (r *Library) GitHubUpdateCandidateIDs(ctx context.Context) ([]string, error
 		Select("e.id").
 		Joins("JOIN skill AS s ON s.id = e.id").
 		Where("s.repository_url <> '' AND e.content_digest <> '' AND e.check_error = '' AND e.save_error = '' AND e.repository_url = s.repository_url AND e.repository_path = s.repository_path AND e.checked_ref = e.source_ref").
+		Where("EXISTS (SELECT 1 FROM skill_version AS v WHERE v.id = s.default_version_id AND v.skill_id = s.id AND v.content_digest <> '')").
+		Where("NOT EXISTS (SELECT 1 FROM skill_version AS v WHERE v.skill_id = s.id AND (v.content_digest = '' OR v.content_digest = e.content_digest))").
 		Pluck("e.id", &ids).Error
 	if err != nil {
 		return nil, err

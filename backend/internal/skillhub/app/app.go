@@ -78,12 +78,7 @@ func (s skillhubServer) ListSkills(ctx context.Context, in *pb.ListSkillsRequest
 
 	filter := librarySkillFilter(in)
 
-	rows, next, err := s.library.Skills(ctx, filter, int(in.GetPageSize()), in.GetPageToken())
-	if err != nil {
-		return nil, rpcError(ctx, "ListSkills", err)
-	}
-
-	total, err := s.library.CountSkills(ctx, filter)
+	rows, total, next, err := s.library.SkillsWithCount(ctx, filter, int(in.GetPageSize()), in.GetPageToken())
 	if err != nil {
 		return nil, rpcError(ctx, "ListSkills", err)
 	}
