@@ -340,10 +340,13 @@
 .library-table thead th:last-child { width: 152px; }
 
 .back-to-top-button {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 40;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  align-self: flex-end;
   pointer-events: auto;
   box-shadow: var(--shadow-md, 0 8px 20px rgba(0, 0, 0, 0.16));
 }

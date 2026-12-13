@@ -534,9 +534,9 @@ export default function HomePage() {
             <button type="button" className="secondary" onClick={() => setPanel({ kind: "github" })}>导入 GitHub</button>
             <Menu label="备份与恢复">
               <button type="button" disabled={!!operation.busy} onClick={exportBackup}>
-                {operation.busy === "backup-export" ? <Loading>正在导出备份…</Loading> : "导出技能库备份"}
+                {operation.busy === "backup-export" ? <Loading>正在导出技能库…</Loading> : "导出技能库"}
               </button>
-              <button type="button" onClick={() => setPanel({ kind: "backup" })}>导入备份</button>
+              <button type="button" onClick={() => setPanel({ kind: "backup" })}>导入技能库</button>
             </Menu>
           </div>
         }
@@ -631,18 +631,19 @@ export default function HomePage() {
             </button>
           </div>
         )}
-        {showBackToTop && (
-          <button
-            type="button"
-            className="secondary back-to-top-button"
-            aria-label="回到顶部"
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          >
-            <ArrowUp size={15} strokeWidth={1.8} aria-hidden="true" />
-            <span>回到顶部</span>
-          </button>
-        )}
       </OverlayStack>
+
+      {showBackToTop && (
+        <button
+          type="button"
+          className="secondary back-to-top-button"
+          aria-label="回到顶部"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        >
+          <ArrowUp size={15} strokeWidth={1.8} aria-hidden="true" />
+          <span>回到顶部</span>
+        </button>
+      )}
 
       {error && !error.pageToken && (
         <div className="inline-alert">
@@ -937,7 +938,7 @@ export default function HomePage() {
         </Dialog>
       )}
       {panel?.kind === "backup" && (
-        <Dialog title="导入备份" compact disableClose={panelBusy} onClose={closePanel}>
+        <Dialog title="导入技能库" compact disableClose={panelBusy} onClose={closePanel}>
           <LibraryBackup
             onBusyChange={setPanelBusy}
             onImported={(result) => {
