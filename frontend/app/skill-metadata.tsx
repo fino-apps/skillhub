@@ -248,7 +248,7 @@ export default function SkillMetadata({
           disabled={busy}
           onToggle={(tag) => setTagsText((current) => applyTagSuggestion(current, tag))}
         />
-        <label>备注<textarea name="notes" defaultValue={skill.notes} rows={3} maxLength={4096} /></label>
+        <label>备注<textarea className="metadata-notes" name="notes" defaultValue={skill.notes} rows={1} maxLength={4096} /></label>
       </fieldset>
       <Failure error={error} />
       <div className="dialog-actions">

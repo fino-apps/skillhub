@@ -1016,6 +1016,10 @@ button.secondary.danger-text:hover:where(:not(:disabled)) {
   line-height: 1.5;
 }
 
+.metadata-notes {
+  min-height: 36px;
+}
+
 :where(input[type="checkbox"], input[type="radio"]) {
   flex: none;
   width: 16px;
