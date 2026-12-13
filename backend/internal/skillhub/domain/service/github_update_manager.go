@@ -11,12 +11,57 @@ import (
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/safecount"
 )
 
-const updateDefaultInterval = 24
+const (
+	updateDefaultInterval = 24
+	updateCheckTimeout    = 2 * time.Minute
+)
 
 // GitHubUpdateStatus combines the stored check with current saved versions.
 type GitHubUpdateStatus struct {
 	Entry model.GitHubUpdateEntrySnapshot
 	GitHubUpdate
+}
+
+type updateTask struct {
+	running bool
+	err     string
+}
+
+func (s *Library) UpdateTask(skillID string) (bool, string) {
+	s.updateChecksMu.Lock()
+	defer s.updateChecksMu.Unlock()
+	task := s.updateTasks[skillID]
+	return task.running || s.updateInFlight[skillID] != nil, task.err
+}
+
+func (s *Library) StartUpdateCheck(ctx context.Context, skillID string) error {
+	if _, err := s.UpdateStatus(ctx, skillID); err != nil {
+		return err
+	}
+
+	s.updateChecksMu.Lock()
+	if s.updateTasks[skillID].running {
+		s.updateChecksMu.Unlock()
+		return nil
+	}
+	s.updateTasks[skillID] = updateTask{running: true}
+	s.updateChecksMu.Unlock()
+
+	go func() {
+		err := s.CheckUpdates(context.Background(), skillID)
+		task := updateTask{}
+		if err != nil {
+			if errors.Is(err, context.DeadlineExceeded) {
+				task.err = "检查超时，请稍后重试"
+			} else {
+				task.err = err.Error()
+			}
+		}
+		s.updateChecksMu.Lock()
+		s.updateTasks[skillID] = task
+		s.updateChecksMu.Unlock()
+	}()
+	return nil
 }
 
 type ManualUpdateCheck struct {
@@ -177,7 +222,7 @@ func (s *Library) CheckUpdates(ctx context.Context, skillID string) error {
 		return s.QueueUpdateCheck(ctx, repo.SkillFilter{})
 	}
 
-	_, err := s.runUpdateCheck(ctx, skillID, false)
+	_, err := s.runTimedUpdateCheck(ctx, skillID, false, updateCheckTimeout)
 	return err
 }
 
@@ -205,6 +250,34 @@ func (s *Library) setManualUpdateCheck(status ManualUpdateCheck) {
 	s.updateChecksMu.Lock()
 	defer s.updateChecksMu.Unlock()
 	s.manualCheck = status
+}
+
+// runTimedUpdateCheck bounds both concurrency waits and the remote check.
+func (s *Library) runTimedUpdateCheck(ctx context.Context, skillID string, automatic bool, timeout time.Duration) (bool, error) {
+	checkCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	available, err := s.runUpdateCheck(checkCtx, skillID, automatic)
+	if errors.Is(checkCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil {
+		available, err = false, context.DeadlineExceeded
+		s.updateMu.Lock()
+		if skill, skillErr := s.Skill(ctx, skillID); skillErr == nil {
+			if entry, entryErr := s.updateEntry(ctx, skill); entryErr == nil {
+				entry.AttemptedAt = time.Now().Unix()
+				entry.CheckError = "检查超时，请稍后重试"
+				if storeErr := s.store.PutGitHubUpdateEntry(ctx, entry); storeErr != nil {
+					err = storeErr
+				}
+			}
+		}
+		s.updateMu.Unlock()
+	}
+
+	s.updateChecksMu.Lock()
+	if !s.updateTasks[skillID].running {
+		delete(s.updateTasks, skillID)
+	}
+	s.updateChecksMu.Unlock()
+	return available, err
 }
 
 // runUpdateCheck serializes checks of one Skill and caps concurrent Git work.
@@ -305,9 +378,7 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 
 	s.updateMu.Unlock()
 
-	checkCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	candidate, checkErr := s.CheckGitHubUpdate(checkCtx, skillID, entry.SourceRef)
-	cancel()
+	candidate, checkErr := s.CheckGitHubUpdate(ctx, skillID, entry.SourceRef)
 
 	// Fetch the fixed candidate outside updateMu so a slow remote never blocks
 	// status reads or policy changes for every Skill.
@@ -431,7 +502,7 @@ func (s *Library) runManualUpdateCheck(ctx context.Context, filter repo.SkillFil
 			break
 		}
 
-		available, err := s.runUpdateCheck(ctx, id, false)
+		available, err := s.runTimedUpdateCheck(ctx, id, false, updateCheckTimeout)
 		status.Checked++
 		status.PendingChecked = min(status.Checked, status.PendingTotal)
 		if err != nil {
@@ -496,7 +567,7 @@ func (s *Library) runAutoUpdateCheck(ctx context.Context) {
 		}
 
 		// Recheck policy and due time under the per-Skill lock.
-		_, _ = s.runUpdateCheck(ctx, id, true)
+		_, _ = s.runTimedUpdateCheck(ctx, id, true, updateCheckTimeout)
 		s.updateChecksMu.Lock()
 		s.autoCheck.Checked++
 		s.autoCheck.PendingChecked = min(s.autoCheck.Checked, pending)

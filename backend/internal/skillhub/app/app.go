@@ -1228,7 +1228,7 @@ func (s skillhubServer) CheckGitHubUpdates(ctx context.Context, in *pb.CheckGitH
 	if in.GetSkillId() == "" {
 		err = s.library.QueueUpdateCheck(ctx, librarySkillFilter(in.GetProgressFilter()))
 	} else {
-		err = s.library.CheckUpdates(ctx, in.GetSkillId())
+		err = s.library.StartUpdateCheck(ctx, in.GetSkillId())
 	}
 	if err != nil {
 		return nil, rpcError(ctx, "CheckGitHubUpdates", err)
@@ -1243,6 +1243,11 @@ func (s skillhubServer) gitHubUpdateResponse(ctx context.Context, skillID string
 	}
 
 	entry := status.Entry
+	checking, taskError := s.library.UpdateTask(skillID)
+	if taskError != "" {
+		entry.CheckError = taskError
+	}
+
 	return &pb.GetGitHubUpdateResponse{Update: &pb.GitHubUpdateView{
 		SkillId:           skillID,
 		Policy:            entry.Policy,
@@ -1254,6 +1259,7 @@ func (s skillhubServer) gitHubUpdateResponse(ctx context.Context, skillID string
 		AttemptedAt:       entry.AttemptedAt,
 		CheckError:        entry.CheckError,
 		SaveError:         entry.SaveError,
+		Checking:          checking,
 	}}, nil
 }
 

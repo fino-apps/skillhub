@@ -368,3 +368,81 @@ func TestHasUpdateFilter(t *testing.T) {
 		require.ErrorIs(t, err, repo.ErrPageToken)
 	})
 }
+
+func TestSingleUpdateCheckContinuesAfterRequestCancellation(t *testing.T) {
+	library := testSQLiteLibrary(t)
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\ndescription: Sample\n---\n"), 0600))
+	version, _, err := library.saveDirectory(t.Context(), dir, "", Source{
+		Kind:       "github",
+		Repository: "https://github.com/example/repo",
+	}, VersionInput{})
+	require.NoError(t, err)
+	entry, err := library.store.GitHubUpdateEntry(t.Context(), version.SkillId)
+	require.NoError(t, err)
+	entry.SourceRef = "-invalid"
+	require.NoError(t, library.store.PutGitHubUpdateEntry(t.Context(), entry))
+
+	library.updateSlots <- struct{}{}
+	library.updateSlots <- struct{}{}
+	ctx, cancel := context.WithCancel(t.Context())
+	require.NoError(t, library.StartUpdateCheck(ctx, version.SkillId))
+	cancel()
+	running, _ := library.UpdateTask(version.SkillId)
+	require.True(t, running)
+	require.NoError(t, library.StartUpdateCheck(t.Context(), version.SkillId))
+	<-library.updateSlots
+	require.Eventually(t, func() bool {
+		running, _ := library.UpdateTask(version.SkillId)
+		return !running
+	}, 5*time.Second, 10*time.Millisecond)
+	_, taskError := library.UpdateTask(version.SkillId)
+	require.Contains(t, taskError, "无效")
+	<-library.updateSlots
+}
+
+func TestUpdateCheckTimeoutIncludesQueue(t *testing.T) {
+	library := testSQLiteLibrary(t)
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\ndescription: Sample\n---\n"), 0600))
+	version, _, err := library.saveDirectory(t.Context(), dir, "", Source{
+		Kind:       "github",
+		Repository: "https://github.com/example/repo",
+	}, VersionInput{})
+	require.NoError(t, err)
+	entry, err := library.store.GitHubUpdateEntry(t.Context(), version.SkillId)
+	require.NoError(t, err)
+	entry.CheckedAt = 1234567890
+	require.NoError(t, library.store.PutGitHubUpdateEntry(t.Context(), entry))
+
+	library.updateSlots <- struct{}{}
+	library.updateSlots <- struct{}{}
+	_, err = library.runTimedUpdateCheck(t.Context(), version.SkillId, false, 50*time.Millisecond)
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	status, err := library.UpdateStatus(t.Context(), version.SkillId)
+	require.NoError(t, err)
+	require.Equal(t, int64(1234567890), status.Entry.CheckedAt)
+	require.Equal(t, "检查超时，请稍后重试", status.Entry.CheckError)
+	<-library.updateSlots
+	<-library.updateSlots
+}
+
+func TestUpdateTaskTracksSharedCheck(t *testing.T) {
+	library := NewLibrary(LibraryDeps{})
+	library.updateSlots <- struct{}{}
+	library.updateSlots <- struct{}{}
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan error, 1)
+	go func() {
+		_, err := library.runUpdateCheck(ctx, "skill", true)
+		done <- err
+	}()
+	require.Eventually(t, func() bool {
+		running, _ := library.UpdateTask("skill")
+		return running
+	}, time.Second, 10*time.Millisecond)
+	cancel()
+	require.ErrorIs(t, <-done, context.Canceled)
+	running, _ := library.UpdateTask("skill")
+	require.False(t, running)
+}

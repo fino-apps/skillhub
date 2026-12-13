@@ -34,6 +34,7 @@ type Library struct {
 	updateMu       sync.Mutex
 	updateChecksMu sync.Mutex
 	updateInFlight map[string]chan struct{}
+	updateTasks    map[string]updateTask
 	updateSlots    chan struct{}
 	updateRequests chan repo.SkillFilter
 	manualCheck    ManualUpdateCheck
@@ -63,6 +64,7 @@ func NewLibrary(deps LibraryDeps) *Library {
 		exports:        deps.ExportDir,
 		pickDirectory:  deps.PickDirectory,
 		updateInFlight: make(map[string]chan struct{}),
+		updateTasks:    make(map[string]updateTask),
 		updateSlots:    make(chan struct{}, 2),
 		updateRequests: make(chan repo.SkillFilter, 1),
 	}

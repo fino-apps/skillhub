@@ -21,15 +21,25 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
 
   useEffect(() => {
     const controller = new AbortController();
-    void getGitHubUpdateSettings<GitHubSettings>({}, { signal: controller.signal }).then((result) => {
-      const current = normalizeGitHubSettings(result);
-      setSettings(current);
-      setSavedSettings(current);
-      setLoading(false);
-    }, (err) => {
-      if (!controller.signal.aborted) { setError(message(err)); setLoading(false); }
-    });
-    return () => controller.abort();
+    let timer: number;
+    async function load() {
+      try {
+        const result = await getGitHubUpdateSettings<GitHubSettings>({}, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) });
+        if (controller.signal.aborted) return;
+        const current = normalizeGitHubSettings(result);
+        setSettings(current);
+        setSavedSettings(current);
+        setError("");
+        setLoading(false);
+      } catch {
+        if (controller.signal.aborted) return;
+        setError("无法读取更新设置，正在重试。");
+        setLoading(false);
+        timer = window.setTimeout(load, 5000);
+      }
+    }
+    void load();
+    return () => { controller.abort(); window.clearTimeout(timer); };
   }, []);
 
   const changed = !!settings && !!savedSettings && (
@@ -40,17 +50,17 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (!settings || !changed || saving) return;
+    if (!settings || !changed || saving || check.manualActive) return;
     setSaving(true);
     setError("");
     try {
-      const current = normalizeGitHubSettings(await setGitHubUpdateSettings<GitHubSettings>(settings));
+      const current = normalizeGitHubSettings(await setGitHubUpdateSettings<GitHubSettings>(settings, { signal: AbortSignal.timeout(10_000) }));
       setSettings(current);
       setSavedSettings(current);
       setSaved(true);
       window.dispatchEvent(new Event("skillhub-update-settings-changed"));
     } catch (err) {
-      setError(message(err));
+      setError(err instanceof DOMException && err.name === "TimeoutError" ? "无法确认设置是否保存，请重新打开设置查看。" : message(err));
     } finally {
       setSaving(false);
     }
@@ -66,11 +76,11 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
           <div>
             <label className="setting-row">
               <span>自动检查</span>
-              <input type="checkbox" checked={settings.enabled} disabled={saving} onChange={(event) => setSettings({ ...settings, enabled: event.target.checked })} />
+              <input type="checkbox" checked={settings.enabled} disabled={saving || check.manualActive} onChange={(event) => setSettings({ ...settings, enabled: event.target.checked })} />
             </label>
             <label className="setting-row">
               <span>检查间隔</span>
-              <select value={settings.intervalHours} disabled={saving || !settings.enabled} onChange={(event) => setSettings({ ...settings, intervalHours: Number(event.target.value) })}>
+              <select value={settings.intervalHours} disabled={saving || check.manualActive || !settings.enabled} onChange={(event) => setSettings({ ...settings, intervalHours: Number(event.target.value) })}>
                 <option value={1}>每小时</option>
                 <option value={24}>每天</option>
                 <option value={168}>每周</option>
@@ -78,14 +88,15 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
             </label>
             <label className="setting-row">
               <span>自动保存新版本</span>
-              <input type="checkbox" checked={settings.autoSave} disabled={saving || !settings.enabled} onChange={(event) => setSettings({ ...settings, autoSave: event.target.checked })} />
+              <input type="checkbox" checked={settings.autoSave} disabled={saving || check.manualActive || !settings.enabled} onChange={(event) => setSettings({ ...settings, autoSave: event.target.checked })} />
             </label>
           </div>
+          {changed && <p className="hint">保存设置后再检查。</p>}
           <div className="dialog-actions github-update-actions">
-            <button type="button" className="secondary" aria-live="polite" disabled={saving || check.manualActive} onClick={() => void check.start()}>
-              {check.manualActive ? <Loading>{check.overallLabel}</Loading> : check.error ? "重试检查" : "立即检查"}
+            <button type="button" className="secondary" aria-live="polite" disabled={saving || check.manualActive || changed} onClick={() => void check.start()}>
+              {check.manualActive ? <Loading>{check.overallLabel}</Loading> : "立即检查"}
             </button>
-            <button type="submit" disabled={saving || !changed}>
+            <button type="submit" disabled={saving || check.manualActive || !changed}>
               <span aria-live="polite">{saving ? <Loading>保存中…</Loading> : saved ? "已保存" : "保存设置"}</span>
             </button>
           </div>

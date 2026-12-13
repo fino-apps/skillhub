@@ -2230,6 +2230,8 @@ components:
         checkedAt:
           type: string
           format: int64
+        checking:
+          type: boolean
         commitSha:
           type: string
         matchingVersionId:

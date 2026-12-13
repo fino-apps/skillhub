@@ -2492,6 +2492,7 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `attemptedAt` | `integer` | `Int64` | 否 |  |  |
 | `checkError` | `string` |  | 否 |  |  |
 | `saveError` | `string` |  | 否 |  |  |
+| `checking` | `boolean` |  | 否 |  |  |
 
 ### `skillhub.v1.ListSkillsRequest`
 

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { checkGitHubUpdates, getGitHubUpdateSettings } from "@/generated/api-client";
-import { message } from "./library-api";
 import { buildLibraryFilter } from "./library-filter";
 
 type CheckState = "idle" | "starting" | "queued" | "running" | "failed";
@@ -32,13 +31,14 @@ export function useGitHubLibraryCheck(search: string) {
   const autoRevision = useRef<number | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const submitting = useRef(false);
-  const [reconnecting, setReconnecting] = useState(false);
+  const [reconnecting, setReconnecting] = useState(true);
   const { state, progress, error } = snapshot;
   const active = state === "starting" || state === "queued" || state === "running";
 
   useEffect(() => {
     const controller = new AbortController();
     let monitoring = attempt > 0;
+    let firstRead = true;
     let lastManual = 0;
     let lastAuto = 0;
     let lastRefresh = 0;
@@ -64,7 +64,8 @@ export function useGitHubLibraryCheck(search: string) {
         setAuto((previous) => previous.total || autoCheckProgress.total ? autoCheckProgress : previous);
 
         const running = manualCheckState === "queued" || manualCheckState === "running";
-        const manualEnded = monitoring && !running;
+        const manualEnded = !running && (monitoring || (firstRead && manualCheckState === "failed"));
+        firstRead = false;
         if (running) {
           setSnapshot({ state: manualCheckState, progress: manualCheckProgress });
         } else if (manualEnded) {
@@ -126,11 +127,9 @@ export function useGitHubLibraryCheck(search: string) {
       await withCheckTimeout((signal) => checkGitHubUpdates(payload, { signal }));
       setSnapshot({ state: "queued" });
       setAttempt((value) => value + 1);
-    } catch (err) {
-      setSnapshot({
-        state: "failed",
-        error: err instanceof DOMException && err.name === "AbortError" ? "检查请求超时，可重试检查。" : message(err),
-      });
+    } catch {
+      setReconnecting(true);
+      setAttempt((value) => value + 1);
     } finally {
       submitting.current = false;
     }
@@ -140,13 +139,13 @@ export function useGitHubLibraryCheck(search: string) {
   const current = automatic ? auto : progress;
   const total = current?.pendingTotal ?? 0;
   const checked = current?.pendingChecked ?? 0;
-  const checking = active || automatic;
+  const checking = active || automatic || reconnecting;
   const overallLabel = reconnecting ? "重连中…" : current?.total ? `检查中 ${current.checked ?? 0}/${current.total}` : "检查中…";
   const label = checking ? overallLabel : state === "failed" ? "检查未完成" : "";
   const description = reconnecting ? "正在重连…" : !total ? "检查 GitHub 来源"
     : checked === total ? "待更新项已复查，正在检查其余 GitHub 来源"
     : automatic ? "自动复查本轮到期的待更新项" : "复查本轮开始时的待更新项";
-  return { active: checking, manualActive: active, label, overallLabel, description, error, start, dismissError: () => setSnapshot({ state: "idle" }) };
+  return { active: checking, manualActive: active || reconnecting, label, overallLabel, description, error: reconnecting ? "无法获取检查状态，正在重试。" : error, start, dismissError: () => setSnapshot({ state: "idle" }) };
 }
 
 export type GitHubLibraryCheck = ReturnType<typeof useGitHubLibraryCheck>;
