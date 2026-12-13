@@ -311,6 +311,10 @@ func TestHasUpdateFilter(t *testing.T) {
 	require.Zero(t, pending)
 
 	// Two Skills are due, but only one has an available update.
+	require.NoError(t, library.SetUpdateSettings(ctx, model.GitHubUpdateSettingsSnapshot{
+		Enabled:       true,
+		IntervalHours: 24,
+	}))
 	for _, id := range ids {
 		if id == availableID {
 			continue
