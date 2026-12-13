@@ -16,7 +16,9 @@
       try {
         const theme = localStorage.getItem("fino-theme");
         const palette = localStorage.getItem("skillhub-palette");
-        if (palette === "codex" || palette === "goland") document.documentElement.dataset.palette = palette;
+        const validPalettes = ["chatgpt", "goland", "absolutely", "ayu", "catppuccin", "dracula", "everforest", "github", "gruvbox", "linear", "lobster", "oscurange", "raycast", "rose-pine", "sentry", "solarized", "temple", "tokyo-night", "vercel", "vscode-plus", "xcode"];
+        if (palette === "codex") document.documentElement.dataset.palette = "chatgpt";
+        else if (palette && validPalettes.includes(palette)) document.documentElement.dataset.palette = palette;
         const isDark = theme === "dark" || (!theme && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.dataset.theme = isDark ? "dark" : "light";
         setFavicon(isDark);

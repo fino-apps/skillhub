@@ -26,7 +26,10 @@ const titles: Record<Subview, string> = {
 export default function SettingsDialog({ githubCheck, onClose, onImported }: { githubCheck: GitHubLibraryCheck; onClose: () => void; onImported: () => void }) {
   const [subview, setSubview] = useState<Subview>("menu");
   const [returned, setReturned] = useState<Exclude<Subview, "menu">>();
-  const [palette, setPalette] = useState(() => document.documentElement.dataset.palette || "original");
+  const [palette, setPalette] = useState(() => {
+    const current = document.documentElement.dataset.palette || "original";
+    return current === "codex" ? "chatgpt" : current;
+  });
   const [backupSettings, setBackupSettings] = useState<AppSettings>();
   const [restoreAppSettings, setRestoreAppSettings] = useState(true);
   const [subviewBusy, setSubviewBusy] = useState(false);
@@ -57,7 +60,30 @@ export default function SettingsDialog({ githubCheck, onClose, onImported }: { g
           <div className="field-stack">
             <span className="field-label">主题方案</span>
             <div className="appearance-grid" role="group" aria-label="主题方案">
-              {([["original", "经典"], ["codex", "Codex"], ["goland", "GoLand"]] as const).map(([next, label]) => (
+              {([
+                ["original", "经典"],
+                ["chatgpt", "ChatGPT"],
+                ["goland", "GoLand"],
+                ["absolutely", "Absolutely"],
+                ["ayu", "Ayu"],
+                ["catppuccin", "Catppuccin"],
+                ["dracula", "Dracula"],
+                ["everforest", "Everforest"],
+                ["github", "GitHub"],
+                ["gruvbox", "Gruvbox"],
+                ["linear", "Linear"],
+                ["lobster", "Lobster"],
+                ["oscurange", "Oscurance"],
+                ["raycast", "Raycast"],
+                ["rose-pine", "Rose Pine"],
+                ["sentry", "Sentry"],
+                ["solarized", "Solarized"],
+                ["temple", "Temple"],
+                ["tokyo-night", "Tokyo Night"],
+                ["vercel", "Vercel"],
+                ["vscode-plus", "VS Code Plus"],
+                ["xcode", "Xcode"],
+              ] as const).map(([next, label]) => (
                 <button
                   key={next}
                   type="button"
@@ -68,16 +94,13 @@ export default function SettingsDialog({ githubCheck, onClose, onImported }: { g
                     try { localStorage.setItem("skillhub-palette", next); } catch { /* Keep the choice for this page. */ }
                   }}
                 >
-                  <span>{label}</span>
-                  <span className={`appearance-preview appearance-preview-${next}`} aria-hidden="true">
-                    <span className="appearance-preview-light" />
-                    <span className="appearance-preview-dark" />
-                  </span>
+                  <span className={`appearance-badge appearance-badge-${next}`} aria-hidden="true">Aa</span>
+                  <span className="appearance-label">{label}</span>
                 </button>
               ))}
             </div>
           </div>
-          <p className="hint">色块依次预览浅色和深色；可通过侧栏切换模式。</p>
+          <p className="hint">徽标预览各主题的背景与强调色；可通过侧栏切换浅色或深色模式。</p>
         </div>
       ) : subview === "updates" ? (
         <div className="settings-subview">

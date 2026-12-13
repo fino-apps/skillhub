@@ -1337,10 +1337,10 @@ html[data-palette="goland"][data-theme="dark"] .code-block .token:is(.property, 
 .skill-markdown a { color: var(--accent); }
 .skill-markdown :is(a, .markdown-file-link) > code { color: var(--accent-strong); }
 .skill-markdown .markdown-file-link { display: inline; font: inherit; text-decoration: underline; }
-.skill-markdown-table { max-width: 100%; overflow-x: auto; }
+.skill-markdown-table { max-width: 100%; margin-block: 0 0.75em; overflow-x: auto; }
 .skill-markdown table { width: 100%; border-collapse: collapse; }
-.skill-markdown :is(th, td) { padding: 6px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
-.skill-markdown :is(th, td) code { white-space: nowrap; }
+.skill-markdown :is(th, td) { padding: 6px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; overflow-wrap: break-word; }
+.skill-markdown :is(th, td) code { white-space: normal; overflow-wrap: anywhere; }
 .skill-markdown th { background: var(--surface-muted); }
 .skill-markdown th :is(a, .markdown-file-link) { color: var(--accent-strong); }
 
