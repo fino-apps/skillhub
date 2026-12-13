@@ -222,6 +222,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.PreviewLibraryImportResponse'
+  /skillhub/v1/library/default:preview:
+    post:
+      operationId: PreviewDefaultLibraryImport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.PreviewDefaultLibraryImportRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.PreviewLibraryImportResponse'
   /skillhub/v1/mcp-access:
     get:
       operationId: GetMcpAccess
@@ -2756,6 +2772,9 @@ components:
         versionCount:
           type: integer
           format: int32
+    skillhub.v1.PreviewDefaultLibraryImportRequest:
+      title: skillhub.v1.PreviewDefaultLibraryImportRequest
+      type: object
     skillhub.v1.PreviewImportRequest:
       title: skillhub.v1.PreviewImportRequest
       type: object

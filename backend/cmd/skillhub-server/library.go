@@ -138,13 +138,14 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 	}()
 
 	return app.NewService(app.ServiceDeps{
-			Library:              libraryService,
-			Proxy:                proxyManager,
-			Recommendations:      recommendationService,
-			RecommendationRunner: recommendationRunner,
-			Mcp:                  mcp,
-			McpRuntime:           runtime,
-			McpConfig:            scanner,
+			Library:               libraryService,
+			Proxy:                 proxyManager,
+			Recommendations:       recommendationService,
+			RecommendationRunner:  recommendationRunner,
+			Mcp:                   mcp,
+			McpRuntime:            runtime,
+			McpConfig:             scanner,
+			DefaultLibraryArchive: defaultLibraryArchive,
 		}), func() {
 			recommendationRunner.Close()
 			cancel()

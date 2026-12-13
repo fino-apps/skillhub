@@ -1548,6 +1548,26 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "PreviewDefaultLibraryImport",
+			BindingName: "PreviewDefaultLibraryImport",
+			Method:      "POST",
+			Path:        "/skillhub/v1/library/default:preview",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.PreviewDefaultLibraryImportEndpoint,
+					DecodeHTTPPreviewDefaultLibraryImportRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "CommitLibraryImport",
 			BindingName: "CommitLibraryImport",
 			Method:      "POST",
@@ -3692,6 +3712,34 @@ func DecodeHTTPPreviewLibraryImportRequest(_ context.Context, r *http.Request) (
 	queryParams := core.NewUrlQueryFrom(r.URL.Query())
 	_ = queryParams
 
+	return &req, nil
+}
+
+// DecodeHTTPPreviewDefaultLibraryImportRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded previewdefaultlibraryimport request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPPreviewDefaultLibraryImportRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.PreviewDefaultLibraryImportRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
 	return &req, nil
 }
 

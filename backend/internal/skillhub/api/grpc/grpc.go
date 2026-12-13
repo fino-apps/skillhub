@@ -488,6 +488,12 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCPreviewLibraryImportResponse,
 			serverOptions...,
 		),
+		previewDefaultLibraryImport: grpctransport.NewServer(
+			endpoints.PreviewDefaultLibraryImportEndpoint,
+			DecodeGRPCPreviewDefaultLibraryImportRequest,
+			EncodeGRPCPreviewDefaultLibraryImportResponse,
+			serverOptions...,
+		),
 		commitLibraryImport: grpctransport.NewServer(
 			endpoints.CommitLibraryImportEndpoint,
 			DecodeGRPCCommitLibraryImportRequest,
@@ -586,6 +592,7 @@ type grpcServer struct {
 	getInstallCommand                grpctransport.Handler
 	exportLibrary                    grpctransport.Handler
 	previewLibraryImport             grpctransport.Handler
+	previewDefaultLibraryImport      grpctransport.Handler
 	commitLibraryImport              grpctransport.Handler
 	previewSkillMerge                grpctransport.Handler
 	mergeSkill                       grpctransport.Handler
@@ -1177,6 +1184,14 @@ func (s *grpcServer) PreviewLibraryImport(ctx context.Context, req *pb.PreviewLi
 	return rep.(*pb.PreviewLibraryImportResponse), nil
 }
 
+func (s *grpcServer) PreviewDefaultLibraryImport(ctx context.Context, req *pb.PreviewDefaultLibraryImportRequest) (*pb.PreviewLibraryImportResponse, error) {
+	_, rep, err := s.previewDefaultLibraryImport.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.PreviewLibraryImportResponse), nil
+}
+
 func (s *grpcServer) CommitLibraryImport(ctx context.Context, req *pb.CommitLibraryImportRequest) (*pb.CommitLibraryImportResponse, error) {
 	_, rep, err := s.commitLibraryImport.ServeGRPC(ctx, req)
 	if err != nil {
@@ -1714,6 +1729,13 @@ func DecodeGRPCPreviewLibraryImportRequest(_ context.Context, grpcReq interface{
 	return req, nil
 }
 
+// DecodeGRPCPreviewDefaultLibraryImportRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC PreviewDefaultLibraryImport request to a user-domain PreviewDefaultLibraryImport request. Primarily useful in a server.
+func DecodeGRPCPreviewDefaultLibraryImportRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.PreviewDefaultLibraryImportRequest)
+	return req, nil
+}
+
 // DecodeGRPCCommitLibraryImportRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC CommitLibraryImport request to a user-domain CommitLibraryImport request. Primarily useful in a server.
 func DecodeGRPCCommitLibraryImportRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -2244,6 +2266,13 @@ func EncodeGRPCExportLibraryResponse(_ context.Context, response interface{}) (i
 // EncodeGRPCPreviewLibraryImportResponse is a transport/grpc.EncodeResponseFunc that converts a
 // user-domain PreviewLibraryImport response to a gRPC PreviewLibraryImport reply. Primarily useful in a server.
 func EncodeGRPCPreviewLibraryImportResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.PreviewLibraryImportResponse)
+	return resp, nil
+}
+
+// EncodeGRPCPreviewDefaultLibraryImportResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain PreviewDefaultLibraryImport response to a gRPC PreviewDefaultLibraryImport reply. Primarily useful in a server.
+func EncodeGRPCPreviewDefaultLibraryImportResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.PreviewLibraryImportResponse)
 	return resp, nil
 }

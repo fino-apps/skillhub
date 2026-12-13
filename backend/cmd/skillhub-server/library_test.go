@@ -220,9 +220,14 @@ func TestSeedDefaultLibrary(t *testing.T) {
 	}, paths, nil)
 	require.NoError(t, err)
 	defer closeServer2()
-	_ = server2
 
 	var afterCount int64
 	require.NoError(t, provider.NewSession(ctx).Table("skill").Count(&afterCount).Error)
 	require.EqualValues(t, 489, afterCount)
+
+	// Manual preview of the embedded default library remains available for recovery or upgrades.
+	preview, err := server2.PreviewDefaultLibraryImport(ctx, &pb.PreviewDefaultLibraryImportRequest{})
+	require.NoError(t, err)
+	require.NotEmpty(t, preview.UploadId)
+	require.Len(t, preview.Items, 490)
 }

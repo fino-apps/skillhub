@@ -107,6 +107,7 @@ type Endpoints struct {
 	GetInstallCommandEndpoint                endpoint.Endpoint
 	ExportLibraryEndpoint                    endpoint.Endpoint
 	PreviewLibraryImportEndpoint             endpoint.Endpoint
+	PreviewDefaultLibraryImportEndpoint      endpoint.Endpoint
 	CommitLibraryImportEndpoint              endpoint.Endpoint
 	PreviewSkillMergeEndpoint                endpoint.Endpoint
 	MergeSkillEndpoint                       endpoint.Endpoint
@@ -188,6 +189,7 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		GetInstallCommandEndpoint:                MakeGetInstallCommandEndpoint(service),
 		ExportLibraryEndpoint:                    MakeExportLibraryEndpoint(service),
 		PreviewLibraryImportEndpoint:             MakePreviewLibraryImportEndpoint(service),
+		PreviewDefaultLibraryImportEndpoint:      MakePreviewDefaultLibraryImportEndpoint(service),
 		CommitLibraryImportEndpoint:              MakeCommitLibraryImportEndpoint(service),
 		PreviewSkillMergeEndpoint:                MakePreviewSkillMergeEndpoint(service),
 		MergeSkillEndpoint:                       MakeMergeSkillEndpoint(service),
@@ -1437,6 +1439,23 @@ func MakePreviewLibraryImportEndpoint(s pb.SkillhubServiceServer) endpoint.Endpo
 	}
 }
 
+func MakePreviewDefaultLibraryImportEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint PreviewDefaultLibraryImport")
+		}
+		req, ok := request.(*pb.PreviewDefaultLibraryImportRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected PreviewDefaultLibraryImport request type %T", request)
+		}
+		v, err := s.PreviewDefaultLibraryImport(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
 func MakeCommitLibraryImportEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
 		if s == nil {
@@ -1566,6 +1585,7 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.GetInstallCommandEndpoint = middleware(e.GetInstallCommandEndpoint)
 	e.ExportLibraryEndpoint = middleware(e.ExportLibraryEndpoint)
 	e.PreviewLibraryImportEndpoint = middleware(e.PreviewLibraryImportEndpoint)
+	e.PreviewDefaultLibraryImportEndpoint = middleware(e.PreviewDefaultLibraryImportEndpoint)
 	e.CommitLibraryImportEndpoint = middleware(e.CommitLibraryImportEndpoint)
 	e.PreviewSkillMergeEndpoint = middleware(e.PreviewSkillMergeEndpoint)
 	e.MergeSkillEndpoint = middleware(e.MergeSkillEndpoint)
@@ -1652,6 +1672,7 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.GetInstallCommandEndpoint = middleware("GetInstallCommand", e.GetInstallCommandEndpoint)
 	e.ExportLibraryEndpoint = middleware("ExportLibrary", e.ExportLibraryEndpoint)
 	e.PreviewLibraryImportEndpoint = middleware("PreviewLibraryImport", e.PreviewLibraryImportEndpoint)
+	e.PreviewDefaultLibraryImportEndpoint = middleware("PreviewDefaultLibraryImport", e.PreviewDefaultLibraryImportEndpoint)
 	e.CommitLibraryImportEndpoint = middleware("CommitLibraryImport", e.CommitLibraryImportEndpoint)
 	e.PreviewSkillMergeEndpoint = middleware("PreviewSkillMerge", e.PreviewSkillMergeEndpoint)
 	e.MergeSkillEndpoint = middleware("MergeSkill", e.MergeSkillEndpoint)

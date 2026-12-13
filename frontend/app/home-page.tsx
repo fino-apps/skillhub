@@ -23,6 +23,7 @@ const MAX_VISIBLE_TAGS = 3;
 type Panel =
   | { kind: "github" }
   | { kind: "backup" }
+  | { kind: "default-library" }
   | { kind: "export"; skillId: string; versionId: string }
   | { kind: "workspace"; skillId: string; skillName: string; versionId: string }
   | { kind: "batch-workspace"; items: WorkspaceInstallItem[] }
@@ -537,6 +538,7 @@ export default function HomePage() {
                 {operation.busy === "backup-export" ? <Loading>正在导出技能库…</Loading> : "导出技能库"}
               </button>
               <button type="button" onClick={() => setPanel({ kind: "backup" })}>导入技能库</button>
+              <button type="button" onClick={() => setPanel({ kind: "default-library" })}>导入内置默认技能库</button>
             </Menu>
           </div>
         }
@@ -662,6 +664,7 @@ export default function HomePage() {
             <div className="action-row empty-actions">
               <button type="button" onClick={() => setPanel({ kind: "file" })}>导入文件</button>
               <button type="button" className="secondary" onClick={() => setPanel({ kind: "github" })}>导入 GitHub</button>
+              <button type="button" className="secondary" onClick={() => setPanel({ kind: "default-library" })}>导入内置默认技能库</button>
             </div>
           )}
         </div>
@@ -946,6 +949,21 @@ export default function HomePage() {
               libraryNavigation.revision += 1;
               reload();
               const stats = `技能库恢复完成：新增 ${result.addedCount ?? 0} 项，合并 ${result.mergedCount ?? 0} 项，跳过 ${result.skippedCount ?? 0} 项。`;
+              operation.setNotice((result.mergedCount ?? 0) > 0 && result.versions ? `${stats}${mergeSummaryText(result.versions)}` : stats);
+            }}
+          />
+        </Dialog>
+      )}
+      {panel?.kind === "default-library" && (
+        <Dialog title="导入内置默认技能库" compact disableClose={panelBusy} onClose={closePanel}>
+          <LibraryBackup
+            defaultImport
+            onBusyChange={setPanelBusy}
+            onImported={(result) => {
+              closePanel();
+              libraryNavigation.revision += 1;
+              reload();
+              const stats = `内置默认技能库导入完成：新增 ${result.addedCount ?? 0} 项，合并 ${result.mergedCount ?? 0} 项，跳过 ${result.skippedCount ?? 0} 项。`;
               operation.setNotice((result.mergedCount ?? 0) > 0 && result.versions ? `${stats}${mergeSummaryText(result.versions)}` : stats);
             }}
           />

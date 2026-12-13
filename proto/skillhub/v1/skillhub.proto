@@ -313,6 +313,10 @@ service SkillhubService {
     option (fino.http) = {multipart: {max_file_bytes: 268435456}};
   }
 
+  rpc PreviewDefaultLibraryImport(PreviewDefaultLibraryImportRequest) returns (PreviewLibraryImportResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/library/default:preview" body: "*"};
+  }
+
   rpc CommitLibraryImport(CommitLibraryImportRequest) returns (CommitLibraryImportResponse) {
     option (google.api.http) = {post: "/skillhub/v1/library/backup:commit" body: "*"};
   }
@@ -845,6 +849,8 @@ message ExportLibraryResponse {
 message PreviewLibraryImportRequest {
   bytes file = 1;
 }
+
+message PreviewDefaultLibraryImportRequest {}
 
 message MergeSkillEntry {
   string id = 1;

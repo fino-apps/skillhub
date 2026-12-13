@@ -501,6 +501,10 @@ export function previewLibraryImport<TResponse = unknown>(payload: ApiRequest = 
   return requestApi<TResponse>(apiRoutes.previewLibraryImport, payload, options);
 }
 
+export function previewDefaultLibraryImport<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.previewDefaultLibraryImport, payload, options);
+}
+
 export function commitLibraryImport<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.commitLibraryImport, payload, options);
 }

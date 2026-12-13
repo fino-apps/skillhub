@@ -1096,6 +1096,17 @@ export const apiRoutes = {
       file: "",
     },
   },
+  previewDefaultLibraryImport: {
+    service: "SkillhubService",
+    rpc: "PreviewDefaultLibraryImport",
+    binding: "PreviewDefaultLibraryImport",
+    method: "POST",
+    path: "/skillhub/v1/library/default:preview",
+    pathParams: [],
+    queryParams: [],
+    body: "*",
+    defaultPayload: {},
+  },
   commitLibraryImport: {
     service: "SkillhubService",
     rpc: "CommitLibraryImport",

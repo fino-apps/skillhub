@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { commitLibraryImport, exportLibrary, previewLibraryImport, previewSkillMerge } from "@/generated/api-client";
+import { commitLibraryImport, exportLibrary, previewDefaultLibraryImport, previewLibraryImport, previewSkillMerge } from "@/generated/api-client";
 import { sourceNames } from "./library-api";
 import { Loading } from "./loading";
 import { MergeVersionDetails, mergeSummaryText, type VersionMergeSummary } from "./skill-merge";
@@ -41,11 +41,13 @@ export default function LibraryBackup({
   onImported,
   prepareFile,
   appBackup = false,
+  defaultImport = false,
   onBusyChange,
 }: {
   onImported: (result: BackupResult) => void | Promise<void>;
   prepareFile?: (file: File) => Promise<File>;
   appBackup?: boolean;
+  defaultImport?: boolean;
   onBusyChange?: (busy: boolean) => void;
 }) {
   const operation = useSkillOperation(0);
@@ -61,7 +63,39 @@ export default function LibraryBackup({
     return () => onBusyChange?.(false);
   }, [busy, onBusyChange]);
 
+  useEffect(() => {
+    if (!defaultImport || preview) return;
+    let active = true;
+    void operation.run("preview", async () => {
+      const result = await previewDefaultLibraryImport<BackupPreview>({});
+      if (active) setPreview(result);
+    });
+    return () => { active = false; };
+  }, [defaultImport]);
+
   if (!preview) {
+    if (defaultImport) {
+      return (
+        <div className="form-stack">
+          <p className="hint">正在读取内置默认技能库，预览后可选择新增、合并或跳过已有条目。</p>
+          {busy && <Loading>正在读取内置技能库…</Loading>}
+          <Failure error={operation.error} />
+          {operation.error && (
+            <div className="dialog-actions">
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={() => void operation.run("preview", async () => setPreview(await previewDefaultLibraryImport<BackupPreview>({})))}
+              >
+                重试
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
     return (
       <form
         className="form-stack"

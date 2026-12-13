@@ -2079,6 +2079,32 @@ POST /skillhub/v1/library/backup:preview
 | `targets` | `Array<skillhub.v1.MergeSkillEntry>` |  | 否 |  |  |
 
 
+## Preview Default Library Import
+
+### 请求路径
+
+```http
+POST /skillhub/v1/library/default:preview
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `uploadId` | `string` |  | 否 |  |  |
+| `items` | `Array<skillhub.v1.BackupImportItem>` |  | 否 |  |  |
+| `targets` | `Array<skillhub.v1.MergeSkillEntry>` |  | 否 |  |  |
+
+
 ## Commit Library Import
 
 ### 请求路径

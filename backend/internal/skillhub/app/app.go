@@ -24,24 +24,26 @@ import (
 )
 
 type ServiceDeps struct {
-	Library              *service.Library
-	Proxy                *netproxy.Manager
-	Recommendations      *service.RecommendationService
-	RecommendationRunner *service.RecommendationRunner
-	Mcp                  *service.McpManager
-	McpRuntime           *mcpserver.Runtime
-	McpConfig            McpConfigChecker
+	Library               *service.Library
+	Proxy                 *netproxy.Manager
+	Recommendations       *service.RecommendationService
+	RecommendationRunner  *service.RecommendationRunner
+	Mcp                   *service.McpManager
+	McpRuntime            *mcpserver.Runtime
+	McpConfig             McpConfigChecker
+	DefaultLibraryArchive []byte
 }
 
 type skillhubServer struct {
 	pb.UnimplementedSkillhubServiceServer
 
-	library              *service.Library
-	recommendations      *service.RecommendationService
-	recommendationRunner *service.RecommendationRunner
-	mcp                  *service.McpManager
-	mcpRuntime           *mcpserver.Runtime
-	mcpConfig            McpConfigChecker
+	library               *service.Library
+	recommendations       *service.RecommendationService
+	recommendationRunner  *service.RecommendationRunner
+	mcp                   *service.McpManager
+	mcpRuntime            *mcpserver.Runtime
+	mcpConfig             McpConfigChecker
+	defaultLibraryArchive []byte
 }
 
 func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
@@ -49,12 +51,13 @@ func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
 		discoveryClient.Transport = deps.Proxy
 	}
 	return skillhubServer{
-		library:              deps.Library,
-		recommendations:      deps.Recommendations,
-		recommendationRunner: deps.RecommendationRunner,
-		mcp:                  deps.Mcp,
-		mcpRuntime:           deps.McpRuntime,
-		mcpConfig:            deps.McpConfig,
+		library:               deps.Library,
+		recommendations:       deps.Recommendations,
+		recommendationRunner:  deps.RecommendationRunner,
+		mcp:                   deps.Mcp,
+		mcpRuntime:            deps.McpRuntime,
+		mcpConfig:             deps.McpConfig,
+		defaultLibraryArchive: deps.DefaultLibraryArchive,
 	}
 }
 
@@ -679,9 +682,13 @@ func (s skillhubServer) PreviewLibraryImport(ctx context.Context, in *pb.Preview
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	result, err := s.library.PreviewBackupImport(ctx, in.GetFile())
+	return previewBackupResponse(ctx, s.library, "PreviewLibraryImport", in.GetFile())
+}
+
+func previewBackupResponse(ctx context.Context, library *service.Library, operation string, data []byte) (*pb.PreviewLibraryImportResponse, error) {
+	result, err := library.PreviewBackupImport(ctx, data)
 	if err != nil {
-		return nil, rpcError(ctx, "PreviewLibraryImport", err)
+		return nil, rpcError(ctx, operation, err)
 	}
 
 	response := &pb.PreviewLibraryImportResponse{UploadId: result.UploadID}
@@ -1950,4 +1957,18 @@ func (s skillhubServer) TestProxyConnection(ctx context.Context, in *pb.TestProx
 		LatencyMs: latency.Milliseconds(),
 		Target:    target,
 	}, nil
+}
+
+// PreviewDefaultLibraryImport implements Interface. fino:req-fields
+func (s skillhubServer) PreviewDefaultLibraryImport(ctx context.Context, in *pb.PreviewDefaultLibraryImportRequest) (*pb.PreviewLibraryImportResponse, error) {
+	logs.Ctx(ctx).Debugw("PreviewDefaultLibraryImport")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid preview_default_library_import request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+	if len(s.defaultLibraryArchive) == 0 {
+		return nil, rpcError(ctx, "PreviewDefaultLibraryImport", repo.ErrNotFound)
+	}
+
+	return previewBackupResponse(ctx, s.library, "PreviewDefaultLibraryImport", s.defaultLibraryArchive)
 }
