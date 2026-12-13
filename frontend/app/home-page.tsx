@@ -538,7 +538,6 @@ export default function HomePage() {
                 {operation.busy === "backup-export" ? <Loading>正在导出技能库…</Loading> : "导出技能库"}
               </button>
               <button type="button" onClick={() => setPanel({ kind: "backup" })}>导入技能库</button>
-              <button type="button" onClick={() => setPanel({ kind: "default-library" })}>导入内置默认技能库</button>
             </Menu>
           </div>
         }
@@ -657,14 +656,12 @@ export default function HomePage() {
       {showEmpty && (
         <div className="empty-state">
           <strong>{scope ? "没有匹配的技能" : "技能库还是空的"}</strong>
-          <p>{scope ? "试试调整搜索条件或清除筛选。" : "导入本机文件或 GitHub 仓库，开始整理技能。"}</p>
+          <p>{scope ? "试试调整搜索条件或清除筛选。" : "可直接导入内置默认技能库，或通过右上角导入本机文件与 GitHub 仓库。"}</p>
           {scope ? (
             <button type="button" className="text-button" onClick={() => updateFilters(new URLSearchParams())}>清除筛选</button>
           ) : (
             <div className="action-row empty-actions">
-              <button type="button" onClick={() => setPanel({ kind: "file" })}>导入文件</button>
-              <button type="button" className="secondary" onClick={() => setPanel({ kind: "github" })}>导入 GitHub</button>
-              <button type="button" className="secondary" onClick={() => setPanel({ kind: "default-library" })}>导入内置默认技能库</button>
+              <button type="button" onClick={() => setPanel({ kind: "default-library" })}>导入内置默认技能库</button>
             </div>
           )}
         </div>
