@@ -72,6 +72,17 @@ func configureDesktop(data, logPath string) error {
 }
 
 func serve(ctx context.Context, cfg nserver.Config) (err error) {
+	if handled, err := installDesktopFromImage(); handled || err != nil {
+		if err != nil {
+			mygo.App.WhenReady(func() {
+				mygo.Dialog.Error("skillhub 安装提示", err.Error())
+				mygo.App.Quit()
+			})
+			return mygo.App.Run()
+		}
+		return nil
+	}
+
 	// Preserve existing desktop data and logs when the display name changes.
 	configDir, err := os.UserConfigDir()
 	if err != nil {
