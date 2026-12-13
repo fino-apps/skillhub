@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, Download, Globe, ListTodo, Palette, RefreshCw, TerminalSquare } from "lucide-react";
+import { ArrowLeft, ChevronRight, Download, Globe, ListTodo, Moon, Palette, RefreshCw, Sun, TerminalSquare } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { setGitHubUpdateSettings } from "@/generated/api-client";
@@ -30,6 +30,9 @@ export default function SettingsDialog({ githubCheck, onClose, onImported }: { g
     const current = document.documentElement.dataset.palette || "original";
     return current === "codex" ? "chatgpt" : current;
   });
+  const [theme, setTheme] = useState<"light" | "dark">(() =>
+    document.documentElement.dataset.theme === "dark" ? "dark" : "light"
+  );
   const [backupSettings, setBackupSettings] = useState<AppSettings>();
   const [restoreAppSettings, setRestoreAppSettings] = useState(true);
   const [subviewBusy, setSubviewBusy] = useState(false);
@@ -44,7 +47,7 @@ export default function SettingsDialog({ githubCheck, onClose, onImported }: { g
   return (
     <Dialog
       title={titles[subview]}
-      className={`settings-dialog${subview === "menu" ? " settings-dialog-menu" : " settings-dialog-subview"}`}
+      className={`settings-dialog${subview === "menu" ? " settings-dialog-menu" : ` settings-dialog-subview${subview === "appearance" ? " settings-dialog-appearance" : ""}`}`}
       disableClose={busy}
       dismissOnBackdrop
       focusDialog
@@ -52,55 +55,75 @@ export default function SettingsDialog({ githubCheck, onClose, onImported }: { g
     >
       {subview === "appearance" ? (
         <div className="settings-subview">
-          <div>
+          <div className="settings-subview-bar">
             <button type="button" className="text-button settings-back" autoFocus onClick={() => backToMenu("appearance")}>
               <ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回设置
             </button>
+            <button
+              type="button"
+              className="appearance-theme-toggle"
+              aria-label={theme === "dark" ? "切换到浅色模式" : "切换到深色模式"}
+              title={theme === "dark" ? "浅色模式" : "深色模式"}
+              onClick={() => {
+                const next = theme === "dark" ? "light" : "dark";
+                setTheme(next);
+                document.documentElement.dataset.theme = next;
+                try { localStorage.setItem("skillhub-theme", next); } catch { /* Keep the choice for this page. */ }
+              }}
+            >
+              {theme === "dark" ? <Sun size={15} strokeWidth={1.7} aria-hidden="true" /> : <Moon size={15} strokeWidth={1.7} aria-hidden="true" />}
+            </button>
           </div>
-          <div className="field-stack">
-            <span className="field-label">主题方案</span>
-            <div className="appearance-grid" role="group" aria-label="主题方案">
-              {([
-                ["original", "经典"],
-                ["chatgpt", "ChatGPT"],
-                ["goland", "GoLand"],
-                ["absolutely", "Absolutely"],
-                ["ayu", "Ayu"],
-                ["catppuccin", "Catppuccin"],
-                ["dracula", "Dracula"],
-                ["everforest", "Everforest"],
-                ["github", "GitHub"],
-                ["gruvbox", "Gruvbox"],
-                ["linear", "Linear"],
-                ["lobster", "Lobster"],
-                ["oscurange", "Oscurange"],
-                ["raycast", "Raycast"],
-                ["rose-pine", "Rose Pine"],
-                ["sentry", "Sentry"],
-                ["solarized", "Solarized"],
-                ["temple", "Temple"],
-                ["tokyo-night", "Tokyo Night"],
-                ["vercel", "Vercel"],
-                ["vscode-plus", "VS Code Plus"],
-                ["xcode", "Xcode"],
-              ] as const).map(([next, label]) => (
-                <button
-                  key={next}
-                  type="button"
-                  aria-pressed={palette === next}
-                  onClick={() => {
-                    setPalette(next);
-                    document.documentElement.dataset.palette = next;
-                    try { localStorage.setItem("skillhub-palette", next); } catch { /* Keep the choice for this page. */ }
-                  }}
-                >
-                  <span className={`appearance-badge appearance-badge-${next}`} aria-hidden="true">Aa</span>
-                  <span className="appearance-label">{label}</span>
-                </button>
-              ))}
+          {([
+            ["常用方案", [
+              ["original", "经典"],
+              ["chatgpt", "ChatGPT"],
+              ["goland", "GoLand"],
+            ]],
+            ["更多主题", [
+              ["absolutely", "Absolutely"],
+              ["ayu", "Ayu"],
+              ["catppuccin", "Catppuccin"],
+              ["dracula", "Dracula"],
+              ["everforest", "Everforest"],
+              ["github", "GitHub"],
+              ["gruvbox", "Gruvbox"],
+              ["linear", "Linear"],
+              ["lobster", "Lobster"],
+              ["oscurange", "Oscurange"],
+              ["raycast", "Raycast"],
+              ["rose-pine", "Rose Pine"],
+              ["sentry", "Sentry"],
+              ["solarized", "Solarized"],
+              ["temple", "Temple"],
+              ["tokyo-night", "Tokyo Night"],
+              ["vercel", "Vercel"],
+              ["vscode-plus", "VS Code Plus"],
+              ["xcode", "Xcode"],
+            ]],
+          ] as const).map(([groupLabel, items]) => (
+            <div key={groupLabel} className="field-stack">
+              <span className="field-label">{groupLabel}</span>
+              <div className="appearance-grid" role="group" aria-label={groupLabel}>
+                {items.map(([next, label]) => (
+                  <button
+                    key={next}
+                    type="button"
+                    aria-pressed={palette === next}
+                    onClick={() => {
+                      setPalette(next);
+                      document.documentElement.dataset.palette = next;
+                      try { localStorage.setItem("skillhub-palette", next); } catch { /* Keep the choice for this page. */ }
+                    }}
+                  >
+                    <span className={`appearance-badge appearance-badge-${next}`} aria-hidden="true">Aa</span>
+                    <span className="appearance-label">{label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-          <p className="hint">徽标预览各主题的背景与强调色；可通过侧栏切换浅色或深色模式。</p>
+          ))}
+          <p className="hint">徽标预览当前模式下的背景与强调色。</p>
         </div>
       ) : subview === "updates" ? (
         <div className="settings-subview">

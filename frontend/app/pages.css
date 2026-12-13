@@ -13,6 +13,10 @@
   width: min(400px, calc(100% - 224px));
 }
 
+.app-dialog.settings-dialog-appearance {
+  width: min(520px, calc(100% - 224px));
+}
+
 .app-dialog.settings-dialog::backdrop {
   background: transparent;
 }
@@ -174,9 +178,37 @@
   opacity: 1;
 }
 
+.settings-subview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.appearance-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.appearance-theme-toggle:hover:not(:disabled) {
+  background: var(--surface-muted);
+}
+
 .appearance-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -219,7 +251,7 @@
   flex: none;
   width: 24px;
   height: 24px;
-  border-radius: 999px;
+  border-radius: 5px;
   border: 1px solid #80808044;
   font-size: 11px;
   font-weight: 600;
