@@ -32,7 +32,14 @@ function entryDetails(entry: MergeEntry) {
   ].join(" · ");
 }
 
+function isIdenticalMatch(item: ImportItem) {
+  if (!item.exactTargetId) return false;
+  const summary = item.candidates?.find(({ targetSkillId }) => targetSkillId === item.exactTargetId)?.summary;
+  return !!summary && (summary.addedVersions ?? 0) === 0 && (summary.restoredSnapshots ?? 0) === 0;
+}
+
 function defaultChoice(item: ImportItem): Choice {
+  if (isIdenticalMatch(item)) return { action: "skip" };
   if (item.exactTargetId) return { action: "merge", targetSkillId: item.exactTargetId };
   return { action: item.candidates?.length ? "" : "add" };
 }
@@ -52,6 +59,7 @@ export default function LibraryBackup({
 }) {
   const operation = useSkillOperation(0);
   const [preview, setPreview] = useState<BackupPreview>();
+  const [usingDefault, setUsingDefault] = useState(defaultImport);
   const [choices, setChoices] = useState<Record<string, Choice>>({});
   const [estimates, setEstimates] = useState<Record<string, VersionMergeSummary>>({});
   const itemRefs = useRef<Record<string, HTMLFieldSetElement | null>>({});
@@ -112,7 +120,7 @@ export default function LibraryBackup({
         <p className="hint">
           {appBackup
             ? "外部工作区目录不会打包进备份，跨设备迁移后需重新关联路径。"
-            : "请选择 skillhub 导出的 ZIP，最大 256 MiB。预览后可选择如何处理重复条目。"}
+            : "请选择 skillhub 导出的 ZIP（最大 256 MiB），或直接预览导入内置默认技能库。"}
         </p>
         <label>
           {appBackup ? "应用备份（ZIP）" : "技能库备份（ZIP）"}
@@ -120,7 +128,20 @@ export default function LibraryBackup({
         </label>
         <Failure error={operation.error} />
         <div className="dialog-actions">
-          <button type="submit" disabled={busy}>{busy ? <Loading>正在读取备份…</Loading> : "预览导入"}</button>
+          {!appBackup && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              onClick={() => void operation.run("default-preview", async () => {
+                setUsingDefault(true);
+                setPreview(await previewDefaultLibraryImport<BackupPreview>({}));
+              })}
+            >
+              {operation.busy === "default-preview" ? <Loading>正在读取内置技能库…</Loading> : "导入内置默认技能库"}
+            </button>
+          )}
+          <button type="submit" disabled={busy}>{operation.busy === "preview" ? <Loading>正在读取备份…</Loading> : "预览导入"}</button>
         </div>
       </form>
     );
@@ -128,7 +149,8 @@ export default function LibraryBackup({
 
   const items = preview.items ?? [];
   const targets = preview.targets ?? [];
-  const duplicates = items.filter((item) => item.candidates?.length);
+  const identicalItems = items.filter(isIdenticalMatch);
+  const duplicates = items.filter((item) => item.candidates?.length && !isIdenticalMatch(item));
   const newItems = items.filter((item) => !item.candidates?.length);
   const selection = (item: ImportItem) => choices[item.skill.id] ?? defaultChoice(item);
   const estimateKey = (skillId: string, targetId: string) => `${skillId}/${targetId}`;
@@ -145,11 +167,12 @@ export default function LibraryBackup({
     return undefined;
   };
   const duplicateIds = new Set(duplicates.map((item) => item.skill.id));
-  const unresolvedItems = [...duplicates, ...newItems].flatMap((item) => {
+  const unresolvedItems = [...duplicates, ...newItems, ...identicalItems].flatMap((item) => {
     const reason = unresolvedReason(item);
     return reason ? [{ item, reason, inOtherGroup: !duplicateIds.has(item.skill.id) }] : [];
   });
   const unresolved = unresolvedItems.length;
+  const hasActionableChanges = items.some((item) => selection(item).action !== "skip");
 
   function focusUnresolvedItem(entry: { item: ImportItem; reason: UnresolvedReason; inOtherGroup: boolean }) {
     if (entry.inOtherGroup && newItemsDetailsRef.current && !newItemsDetailsRef.current.open) {
@@ -265,6 +288,13 @@ export default function LibraryBackup({
       }}
     >
       {items.length === 0 && <p>备份中没有 Skill。</p>}
+      {items.length > 0 && usingDefault && (
+        <p className="hint">
+          {hasActionableChanges
+            ? `共 ${items.length} 项：待新增 ${newItems.length} 项${duplicates.length ? `，待处理重复 ${duplicates.length} 项` : ""}${identicalItems.length ? `，已一致跳过 ${identicalItems.length} 项` : ""}。`
+            : `当前技能库已包含全部 ${items.length} 项内置精选技能，无需重复导入。`}
+        </p>
+      )}
       {duplicates.length > 0 && (
         <section className="backup-import-list" aria-label="可能重复的 Skill">
           <h3>可能重复（{duplicates.length}）</h3>
@@ -274,9 +304,16 @@ export default function LibraryBackup({
       )}
       {newItems.length > 0 && (
         <details ref={newItemsDetailsRef} className="backup-import-list">
-          <summary>其他条目（{newItems.length}）</summary>
+          <summary>{usingDefault ? `将新增的内置技能（${newItems.length}）` : `其他条目（${newItems.length}）`}</summary>
           <p className="hint">默认作为独立条目导入，可展开调整。</p>
           {newItems.map(itemOptions)}
+        </details>
+      )}
+      {identicalItems.length > 0 && (
+        <details className="backup-import-list">
+          <summary>已存在且版本一致（{identicalItems.length}）</summary>
+          <p className="hint">本地已有相同版本，默认跳过；如需调整可展开修改。</p>
+          {identicalItems.map(itemOptions)}
         </details>
       )}
       {unresolvedItems.length > 0 && (
@@ -317,20 +354,23 @@ export default function LibraryBackup({
       )}
       <Failure error={operation.error} />
       <div className="dialog-actions">
-        <button
-          type="button"
-          className="secondary"
-          disabled={busy}
-          onClick={() => {
-            setPreview(undefined);
-            setChoices({});
-            setEstimates({});
-            operation.dismiss();
-          }}
-        >
-          更换备份
-        </button>
-        <button type="submit" disabled={busy || !!unresolved || (!items.length && !appBackup)}>
+        {!defaultImport && (
+          <button
+            type="button"
+            className="secondary"
+            disabled={busy}
+            onClick={() => {
+              setPreview(undefined);
+              setUsingDefault(false);
+              setChoices({});
+              setEstimates({});
+              operation.dismiss();
+            }}
+          >
+            {usingDefault ? "返回" : "更换备份"}
+          </button>
+        )}
+        <button type="submit" disabled={busy || !!unresolved || (!items.length && !appBackup) || (usingDefault && !hasActionableChanges)}>
           {busy ? <Loading>正在导入…</Loading> : "确认导入"}
         </button>
       </div>

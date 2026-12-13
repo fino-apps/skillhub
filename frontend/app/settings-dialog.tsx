@@ -35,7 +35,6 @@ export default function SettingsDialog({ githubCheck, onClose, onImported }: { g
   );
   const [backupSettings, setBackupSettings] = useState<AppSettings>();
   const [restoreAppSettings, setRestoreAppSettings] = useState(true);
-  const [defaultLibraryOpen, setDefaultLibraryOpen] = useState(false);
   const [subviewBusy, setSubviewBusy] = useState(false);
   const operation = useSkillOperation();
   const busy = !!operation.busy || subviewBusy;
@@ -146,41 +145,9 @@ export default function SettingsDialog({ githubCheck, onClose, onImported }: { g
       ) : subview === "backup" ? (
         <div className="settings-subview">
           <div>
-            <button type="button" className="text-button settings-back" autoFocus disabled={busy} onClick={() => { setDefaultLibraryOpen(false); backToMenu("backup"); }}>
+            <button type="button" className="text-button settings-back" autoFocus disabled={busy} onClick={() => backToMenu("backup")}>
               <ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回设置
             </button>
-          </div>
-          <div className="settings-section">
-            <div className="settings-section-row">
-              <div className="settings-section-meta">
-                <span className="settings-section-title">内置默认技能库</span>
-                <p className="hint">导入或合并随应用内置的精选技能，不影响现有工作区与个人设置。</p>
-              </div>
-              <button
-                type="button"
-                className="secondary"
-                disabled={busy}
-                onClick={() => {
-                  operation.dismiss();
-                  setDefaultLibraryOpen((prev) => !prev);
-                }}
-              >
-                {defaultLibraryOpen ? "收起" : "导入内置默认技能库"}
-              </button>
-            </div>
-            {defaultLibraryOpen && (
-              <LibraryBackup
-                defaultImport
-                onBusyChange={setSubviewBusy}
-                onImported={(result) => {
-                  setDefaultLibraryOpen(false);
-                  libraryNavigation.revision += 1;
-                  onImported();
-                  const stats = `内置默认技能库导入完成：新增 ${result.addedCount ?? 0} 项，合并 ${result.mergedCount ?? 0} 项，跳过 ${result.skippedCount ?? 0} 项。`;
-                  operation.setNotice((result.mergedCount ?? 0) > 0 && result.versions ? `${stats}${mergeSummaryText(result.versions)}` : stats);
-                }}
-              />
-            )}
           </div>
           <div className="settings-section">
             <div className="settings-section-row">
