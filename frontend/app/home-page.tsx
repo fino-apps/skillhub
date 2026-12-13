@@ -883,7 +883,7 @@ export default function HomePage() {
                       <Menu label={`${skill.name} 更多操作`}>
                         <button type="button" onClick={() => setPanel({ kind: "metadata", skill })}>编辑整理信息</button>
                         {version?.available && (
-                          <button type="button" onClick={() => { operation.dismiss(); setPanel({ kind: "export", skillId: skill.id, versionId: version.id }); }}>导出</button>
+                          <button type="button" onClick={() => { operation.dismiss(); setPanel({ kind: "export", skillId: skill.id, versionId: version.id }); }}>导出默认版本</button>
                         )}
                         <button type="button" className="danger-text" disabled={!!operation.busy} onClick={() => void removeSingle(skill)}>删除</button>
                       </Menu>

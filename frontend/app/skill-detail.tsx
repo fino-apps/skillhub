@@ -3,11 +3,9 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import { deleteSkill, deleteVersion, getSkill, listFacets, repairVersion, setDefaultVersion } from "@/generated/api-client";
 import { cachedFetch } from "./request-cache";
-import { isDesktop } from "@/lib/config";
 import { formatDocumentTitle } from "./app-layout";
 import ComparePanel, { VersionCompare } from "./compare-panel";
 import { GitHubUpdateAction, type GitHubUpdate } from "./github-update";
-import InstallCommand from "./install-command";
 import { fetchAllVersions, isWebURL, libraryNavigation, message, sourceLabel, sourceNames, sourceURL, type Facets, type Skill } from "./library-api";
 import { Loading } from "./loading";
 import { UploadIntake } from "./local-intake";
@@ -24,7 +22,7 @@ const VersionPanel = lazy(() => import("./version-panel"));
 
 type Panel =
   | { kind: "metadata" | "compare" | "merge" | "workspace" }
-  | { kind: "export" | "install" | "version-compare"; version: SkillVersion }
+  | { kind: "export" | "version-compare"; version: SkillVersion }
   | { kind: "update-saved"; version: SkillVersion; madeDefault: boolean }
   | { kind: "update"; source: "github" | "folder"; candidate?: GitHubUpdate };
 
@@ -296,9 +294,6 @@ function Detail({ skillId }: { skillId: string }) {
               </button>
               {view && !view.available && <button type="button" className="secondary" disabled={busy} onClick={() => repair(view)}>补齐版本</button>}
               <Menu label="Skill 更多操作">
-                {view?.available && <button type="button" disabled={busy} onClick={() => { operation.dismiss(); setPanel({ kind: "export", version: view }); }}>导出当前版本</button>}
-                <button type="button" onClick={() => setPanel({ kind: "metadata" })}>编辑整理信息</button>
-                {!isDesktop && view?.available && <button type="button" onClick={() => setPanel({ kind: "install", version: view })}>Codex 安装命令</button>}
                 <button type="button" disabled={busy} onClick={() => setPanel({ kind: "merge" })}>合并到其他 Skill</button>
                 <button type="button" className="danger-text" disabled={busy} onClick={() => void removeSkill(skill.name)}>删除 Skill</button>
               </Menu>
@@ -459,11 +454,6 @@ function Detail({ skillId }: { skillId: string }) {
                   navigate(`/skills/${targetId}`, { replace: true, state: { library: back, mergeNotice: `已合并 Skill。${mergeSummaryText(summary)}` } });
                 }}
               />
-            </Dialog>
-          )}
-          {panel?.kind === "install" && (
-            <Dialog title="Codex 安装命令" compact disableClose={panelBusy} onClose={closePanel}>
-              <InstallCommand skillId={skillId} versionId={panel.version.id} onBusyChange={setPanelBusy} />
             </Dialog>
           )}
           {panel?.kind === "export" && (
