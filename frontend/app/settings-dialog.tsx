@@ -123,7 +123,6 @@ export default function SettingsDialog({ githubCheck, onClose, onImported }: { g
               </div>
             </div>
           ))}
-          <p className="hint">徽标预览当前模式下的背景与强调色。</p>
         </div>
       ) : subview === "updates" ? (
         <div className="settings-subview">
