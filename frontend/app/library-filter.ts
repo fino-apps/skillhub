@@ -1,3 +1,5 @@
+export const LIBRARY_PAGE_SIZE = 100;
+
 export function readFilterSelection(params: URLSearchParams, name: string): string[] {
   return params.getAll(name).filter(Boolean);
 }
@@ -40,7 +42,7 @@ export function buildLibraryFilter(params: URLSearchParams) {
     categories: params.getAll("category").filter(Boolean).map((value) => value.slice(2)),
     tags: params.getAll("tag").filter(Boolean).map((value) => value.slice(2)),
     hasUpdate: params.get("hasUpdate") === "1",
-    pageSize: 30,
+    pageSize: LIBRARY_PAGE_SIZE,
   };
   return { filter };
 }

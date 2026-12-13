@@ -6,7 +6,7 @@ import { cachedFetch } from "./request-cache";
 import GitHubIntake from "./github-intake";
 import { useGitHubUpdates, type GitHubUpdate } from "./github-update";
 import { libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
-import { buildLibraryFilter, readFilterSelection, setFilterSelection, toggleFilterValue } from "./library-filter";
+import { buildLibraryFilter, LIBRARY_PAGE_SIZE, readFilterSelection, setFilterSelection, toggleFilterValue } from "./library-filter";
 import LibraryBackup, { downloadLibraryBackup } from "./library-backup";
 import { Loading } from "./loading";
 import { BatchUpdateCount, LibraryBatchUpdateDialog, type BatchUpdateProgress, type UpdatableSkillItem } from "./library-batch-update";
@@ -907,7 +907,7 @@ export default function HomePage() {
         </div>
       )}
 
-      {!token && current && current.skills.length > 0 && current.total > 30 && (
+      {!token && current && current.skills.length > 0 && current.total > LIBRARY_PAGE_SIZE && (
         <p className="list-end-note">已显示全部 {current.total} 项</p>
       )}
 

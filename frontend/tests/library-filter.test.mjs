@@ -67,7 +67,7 @@ test("buildLibraryFilter strips category/tag prefixes", () => {
     categories: ["database", ""],
     tags: ["neon"],
     hasUpdate: false,
-    pageSize: 30,
+    pageSize: 100,
   });
 
   params.set("hasUpdate", "1");

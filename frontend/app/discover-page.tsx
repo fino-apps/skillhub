@@ -21,7 +21,7 @@ const RECOMMENDED_REPOS = [
   { name: "Anthropic Skills", repo: "anthropics/skills", url: "https://github.com/anthropics/skills" },
 ] as const;
 
-const PAGE_STEP = 30;
+const PAGE_STEP = 100;
 const EMPTY_INSTALLED: InstalledDiscoveryIndex = { repos: new Set(), skills: new Map() };
 
 export default function DiscoverPage() {
