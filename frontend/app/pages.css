@@ -96,6 +96,41 @@
   min-width: 0;
 }
 
+.settings-section {
+  display: grid;
+  gap: 10px;
+}
+
+.settings-section-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.settings-section + .settings-section {
+  margin-top: 4px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.settings-section-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.settings-section-meta {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.settings-section-row button {
+  flex-shrink: 0;
+}
+
 .setting-row {
   display: flex;
   align-items: center;

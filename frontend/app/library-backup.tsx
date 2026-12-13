@@ -77,7 +77,7 @@ export default function LibraryBackup({
       >
         <p className="hint">
           {appBackup
-            ? "包含技能库、工作区关联、工作区列表和主题。已有目录关联会保留；跳过的技能不恢复关联。不会备份外部工作区文件，迁移后路径可能失效，需要重新关联。"
+            ? "外部工作区目录不会打包进备份，跨设备迁移后需重新关联路径。"
             : "请选择 skillhub 导出的 ZIP，最大 256 MiB。预览后可选择如何处理重复条目。"}
         </p>
         <label>
