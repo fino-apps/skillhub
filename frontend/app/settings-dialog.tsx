@@ -73,7 +73,7 @@ export default function SettingsDialog({ githubCheck, onClose, onImported }: { g
                 ["gruvbox", "Gruvbox"],
                 ["linear", "Linear"],
                 ["lobster", "Lobster"],
-                ["oscurange", "Oscurance"],
+                ["oscurange", "Oscurange"],
                 ["raycast", "Raycast"],
                 ["rose-pine", "Rose Pine"],
                 ["sentry", "Sentry"],
