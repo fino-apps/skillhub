@@ -317,6 +317,16 @@ func (s *Library) CommitBackupImport(ctx context.Context, uploadID string, choic
 	return result, err
 }
 
+// SeedDefaultLibrary imports an embedded default library archive.
+func (s *Library) SeedDefaultLibrary(ctx context.Context, data []byte) (BackupCommitResult, error) {
+	backup, err := parseBackup(data)
+	if err != nil {
+		return BackupCommitResult{}, err
+	}
+
+	return s.applyBackup(ctx, backup, nil)
+}
+
 func (s *Library) applyBackup(ctx context.Context, backup backupArchive, choices []BackupChoice) (BackupCommitResult, error) {
 	var result BackupCommitResult
 	decisions, err := backupDecisions(backup.backupManifest, choices)

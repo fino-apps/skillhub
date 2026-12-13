@@ -363,7 +363,7 @@
   max-height: min(280px, 55vh);
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 4px;
+  padding: 4px 4px 10px;
 }
 
 .filter-facets .filter-popover:first-child > .popover-panel {
@@ -572,7 +572,7 @@
   background: var(--surface-muted);
 }
 
-.data-entry:is(:hover, :focus-within, [data-selected]) :is(a:not(.entry-title):not(.update-badge):not(.entry-update-badge):not(.badge), .text-button) {
+.data-entry:is(:hover, :focus-within, [data-selected]) :is(a:not(.entry-title):not(.update-badge):not(.entry-update-badge):not(.badge), .text-button:not(.row-primary-action)) {
   color: var(--accent-strong);
 }
 

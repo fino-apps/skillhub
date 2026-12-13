@@ -49,17 +49,17 @@ func TestGitHubUpdateSettingsAndPolicy(t *testing.T) {
 	library := testSQLiteLibrary(t)
 	settings, err := library.UpdateSettings(ctx)
 	require.NoError(t, err)
-	require.True(t, settings.Enabled)
+	require.False(t, settings.Enabled)
 	require.EqualValues(t, 24, settings.IntervalHours)
 	require.ErrorIs(t, library.SetUpdateSettings(ctx, model.GitHubUpdateSettingsSnapshot{IntervalHours: 3}), ErrInvalid)
 	require.NoError(t, library.SetUpdateSettings(ctx, model.GitHubUpdateSettingsSnapshot{
-		Enabled:       false,
+		Enabled:       true,
 		IntervalHours: 168,
 		AutoSave:      true,
 	}))
 	settings, err = library.UpdateSettings(ctx)
 	require.NoError(t, err)
-	require.False(t, settings.Enabled)
+	require.True(t, settings.Enabled)
 	require.EqualValues(t, 168, settings.IntervalHours)
 	require.True(t, settings.AutoSave)
 

@@ -247,6 +247,10 @@
 }
 
 @container app-content (max-width: 920px) {
+  .library-table thead th {
+    position: static;
+  }
+
   .library-filters {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto auto;
@@ -322,11 +326,27 @@
   white-space: nowrap;
 }
 
+.library-table thead th {
+  position: sticky;
+  top: 57px;
+  z-index: 3;
+  background: var(--background);
+}
+
 .library-table thead th:nth-child(1) { width: 42px; }
-.library-table thead .col-source { width: 16%; }
-.library-table thead .col-category { width: 12%; }
+.library-table thead .col-source { width: 18%; }
+.library-table thead .col-category { width: 11%; }
 .library-table thead .col-tags { width: 18%; }
-.library-table thead th:last-child { width: 144px; }
+.library-table thead th:last-child { width: 152px; }
+
+.back-to-top-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-end;
+  pointer-events: auto;
+  box-shadow: var(--shadow-md, 0 8px 20px rgba(0, 0, 0, 0.16));
+}
 
 .entry-headline {
   display: flex;
@@ -415,6 +435,17 @@
   line-height: 1.4;
 }
 
+.library-table .source-kind {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-table .col-source a.source-kind {
+  color: var(--muted);
+  text-decoration-color: color-mix(in srgb, var(--line) 85%, transparent);
+}
+
 .data-entry a.entry-update-badge {
   text-decoration: none;
 }
@@ -455,6 +486,24 @@
 
 .row-controls > button.text-button {
   min-height: 24px;
+}
+
+.library-table .row-controls > button.row-primary-action {
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.library-table .row-controls > button.row-primary-action:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+  color: var(--accent-strong);
 }
 
 .row-controls .popover-menu > summary {

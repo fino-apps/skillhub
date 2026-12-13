@@ -50,6 +50,11 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		return nil, nil, err
 	}
 
+	if err := seedDefaultLibrary(ctx, deps.DB, libraryService, paths.snapshots); err != nil {
+		libraryService.Close()
+		return nil, nil, err
+	}
+
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil, nil, err

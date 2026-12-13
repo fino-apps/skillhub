@@ -41,7 +41,7 @@ func TestBuildServerUpdateLifecycle(t *testing.T) {
 	require.NoError(t, err)
 	settings, err := server.GetGitHubUpdateSettings(context.Background(), &pb.GetGitHubUpdateSettingsRequest{})
 	require.NoError(t, err)
-	require.True(t, settings.Enabled)
+	require.False(t, settings.Enabled)
 	require.EqualValues(t, 24, settings.IntervalHours)
 
 	proxySettings, err := server.GetProxySettings(context.Background(), &pb.GetProxySettingsRequest{})
@@ -162,4 +162,67 @@ func TestMcpDeleteReleasesOwnershipAndRejectsStaleSync(t *testing.T) {
 	require.ErrorIs(t, err, port.ErrNotFound)
 	op.ID = model.McpSyncOperationID(uuid.NewString())
 	require.ErrorIs(t, journal.Prepare(ctx, op, &port.McpSyncExpectation{VerifyServer: true}), port.ErrMcpSyncConflict)
+}
+
+func TestSeedDefaultLibrary(t *testing.T) {
+	ctx := context.Background()
+	dir := t.TempDir()
+	provider, err := db.NewWithConfig(&db.Config{
+		Driver: db.SqliteDriver,
+		DSN:    filepath.Join(dir, "library.db"),
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		require.NoError(t, provider.Close())
+	})
+
+	codec, err := pagination.NewCursorCodec([]byte("0123456789abcdef0123456789abcdef"))
+	require.NoError(t, err)
+
+	paths := libraryPaths{
+		snapshots: filepath.Join(dir, "snapshots"),
+		uploads:   filepath.Join(dir, "uploads"),
+		exports:   filepath.Join(dir, "exports"),
+	}
+	require.NoError(t, paths.prepare())
+
+	server, closeServer, err := buildServer(ctx, infra{
+		DB:         provider,
+		Pagination: codec,
+	}, paths, nil)
+	require.NoError(t, err)
+
+	var skillCount, versionCount, tagCount int64
+	sess := provider.NewSession(ctx)
+	require.NoError(t, sess.Table("skill").Count(&skillCount).Error)
+	require.NoError(t, sess.Table("skill_version").Count(&versionCount).Error)
+	require.NoError(t, sess.Table("skill_tag").Count(&tagCount).Error)
+	require.EqualValues(t, 490, skillCount)
+	require.EqualValues(t, 490, versionCount)
+	require.EqualValues(t, 1561, tagCount)
+
+	listed, err := server.ListSkills(ctx, &pb.ListSkillsRequest{PageSize: 5})
+	require.NoError(t, err)
+	require.NotEmpty(t, listed.Skills)
+	for _, skill := range listed.Skills {
+		require.NotEmpty(t, skill.Category)
+		require.NotNil(t, skill.DefaultVersion)
+	}
+
+	_, err = server.DeleteSkill(ctx, &pb.DeleteSkillRequest{SkillId: listed.Skills[0].Id})
+	require.NoError(t, err)
+	closeServer()
+
+	// Rebuilding against the same data directory must not re-seed deleted skills.
+	server2, closeServer2, err := buildServer(ctx, infra{
+		DB:         provider,
+		Pagination: codec,
+	}, paths, nil)
+	require.NoError(t, err)
+	defer closeServer2()
+	_ = server2
+
+	var afterCount int64
+	require.NoError(t, provider.NewSession(ctx).Table("skill").Count(&afterCount).Error)
+	require.EqualValues(t, 489, afterCount)
 }

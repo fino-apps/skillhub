@@ -34,7 +34,7 @@ func (s *Library) UpdateSettings(ctx context.Context) (model.GitHubUpdateSetting
 	settings, err := s.store.GitHubUpdateSettings(ctx)
 	if errors.Is(err, repo.ErrNotFound) {
 		return model.GitHubUpdateSettingsSnapshot{
-			Enabled:       true,
+			Enabled:       false,
 			IntervalHours: updateDefaultInterval,
 		}, nil
 	}

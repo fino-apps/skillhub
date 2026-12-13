@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { ArrowUp, X } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, deleteSkill, listFacets, listSkills, repairVersion } from "@/generated/api-client";
@@ -14,7 +14,7 @@ import { UploadIntake } from "./local-intake";
 import { mergeSummaryText } from "./skill-merge";
 import SkillMetadata, { BatchMetadata } from "./skill-metadata";
 import { Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, useConfirm, useSkillOperation } from "./skill-ui";
-import { WorkspaceInstall } from "./workspace-install";
+import { WorkspaceInstall, type WorkspaceInstallItem } from "./workspace-install";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
 
 const MAX_BATCH_SELECT = 100;
@@ -25,6 +25,7 @@ type Panel =
   | { kind: "backup" }
   | { kind: "export"; skillId: string; versionId: string }
   | { kind: "workspace"; skillId: string; skillName: string; versionId: string }
+  | { kind: "batch-workspace"; items: WorkspaceInstallItem[] }
   | { kind: "metadata"; skill: Skill }
   | { kind: "batch"; skills: Skill[] }
   | { kind: "batch-update"; items: UpdatableSkillItem[]; skippedCount: number }
@@ -96,12 +97,10 @@ function LibraryFilter({
     >
       <div className="popover-panel">
         <SearchInput label={`搜索${name}`} placeholder={`搜索${name}`} value={search} onChange={setSearch} />
-        {selected.length > 0 && (
-          <div className="popover-panel-bar">
-            <span>已选 {selected.length} 项</span>
-            <button type="button" className="text-button" onClick={() => onChange([])}>重置</button>
-          </div>
-        )}
+        <div className="popover-panel-bar">
+          <span>{selected.length > 0 ? `已选 ${selected.length} / ${options.length} 项` : `共 ${options.length} 项`}</span>
+          {selected.length > 0 && <button type="button" className="text-button" onClick={() => onChange([])}>重置</button>}
+        </div>
         {matches.map(({ value, label }) => {
           const checked = selected.includes(value);
           return (
@@ -255,6 +254,7 @@ export default function HomePage() {
   const [panelBusy, setPanelBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [pending, setPending] = useState(!initial.current);
+  const [showBackToTop, setShowBackToTop] = useState(false);
   const [failure, setFailure] = useState<{ scope: string; pageToken: string; message: string } | null>(null);
   const operation = useSkillOperation();
   const { confirm, dialog: confirmDialog } = useConfirm();
@@ -492,8 +492,20 @@ export default function HomePage() {
   }, [selected.length, allSelected, display]);
 
   const library = scope ? `/?${scope}` : "/";
+  useEffect(() => {
+    const onScroll = () => setShowBackToTop(window.scrollY > 420);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   const activeCategories = new Set(params.getAll("category"));
   const activeTags = new Set(params.getAll("tag"));
+  const installableSelected: WorkspaceInstallItem[] = selectedSkills.flatMap((skill) => (
+    skill.defaultVersion?.available
+      ? [{ skillId: skill.id, skillName: skill.name, versionId: skill.defaultVersion.id }]
+      : []
+  ));
   const showEmpty = !loading && !error && current !== null && current.skills.length === 0;
 
   return (
@@ -533,25 +545,41 @@ export default function HomePage() {
       <OverlayStack>
         {panel?.kind !== "export" && (
           <OperationFeedback
-            {...operation}
+            {...(error?.pageToken && !operation.error && !operation.notice && !operation.savedPath
+              ? {
+                  error: error.message,
+                  dismiss: () => setFailure(null),
+                  action: (
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => void load(error.pageToken)}
+                    >
+                      重试
+                    </button>
+                  ),
+                }
+              : {
+                  ...operation,
+                  dismiss: () => {
+                    setImportUnderFilter(false);
+                    operation.dismiss();
+                  },
+                  action: importUnderFilter && scope && operation.notice ? (
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => {
+                        setImportUnderFilter(false);
+                        operation.dismiss();
+                        updateFilters(new URLSearchParams());
+                      }}
+                    >
+                      清除筛选查看
+                    </button>
+                  ) : undefined,
+                })}
             floating
-            dismiss={() => {
-              setImportUnderFilter(false);
-              operation.dismiss();
-            }}
-            action={importUnderFilter && scope && operation.notice ? (
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => {
-                  setImportUnderFilter(false);
-                  operation.dismiss();
-                  updateFilters(new URLSearchParams());
-                }}
-              >
-                清除筛选查看
-              </button>
-            ) : undefined}
           />
         )}
         {selected.length > 0 && (
@@ -575,6 +603,19 @@ export default function HomePage() {
                 {`批量更新 (${updatableSelected.length})`}
               </button>
             )}
+            {installableSelected.length > 0 && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={!!operation.busy}
+                onClick={() => {
+                  operation.dismiss();
+                  setPanel({ kind: "batch-workspace", items: installableSelected });
+                }}
+              >
+                批量添加到工作区
+              </button>
+            )}
             <button type="button" className="secondary" onClick={() => setPanel({ kind: "batch", skills: selectedSkills })}>批量编辑</button>
             <button type="button" className="secondary danger-text" disabled={!!operation.busy} onClick={() => void removeSelected()}>批量删除</button>
             <button
@@ -589,6 +630,17 @@ export default function HomePage() {
               清除选择
             </button>
           </div>
+        )}
+        {showBackToTop && (
+          <button
+            type="button"
+            className="secondary back-to-top-button"
+            aria-label="回到顶部"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          >
+            <ArrowUp size={15} strokeWidth={1.8} aria-hidden="true" />
+            <span>回到顶部</span>
+          </button>
         )}
       </OverlayStack>
 
@@ -729,6 +781,16 @@ export default function HomePage() {
                               +{hiddenTags.length}
                             </button>
                           )}
+                          {tagsExpanded && skillTags.length > MAX_VISIBLE_TAGS && (
+                            <button
+                              type="button"
+                              className="table-tag-pill table-tag-more"
+                              aria-label="收起标签"
+                              onClick={() => setExpandedTags((prev) => ({ ...prev, [skill.id]: false }))}
+                            >
+                              收起
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -777,6 +839,16 @@ export default function HomePage() {
                             +{hiddenTags.length}
                           </button>
                         )}
+                        {tagsExpanded && skillTags.length > MAX_VISIBLE_TAGS && (
+                          <button
+                            type="button"
+                            className="table-tag-pill table-tag-more"
+                            aria-label="收起标签"
+                            onClick={() => setExpandedTags((prev) => ({ ...prev, [skill.id]: false }))}
+                          >
+                            收起
+                          </button>
+                        )}
                       </div>
                     ) : (
                       <span className="table-empty-cell">—</span>
@@ -787,7 +859,7 @@ export default function HomePage() {
                       {version && (version.available ? (
                         <button
                           type="button"
-                          className="text-button"
+                          className="text-button row-primary-action"
                           disabled={!!operation.busy}
                           onClick={() => { operation.dismiss(); setPanel({ kind: "workspace", skillId: skill.id, skillName: skill.name, versionId: version.id }); }}
                         >
@@ -796,7 +868,7 @@ export default function HomePage() {
                       ) : (
                         <button
                           type="button"
-                          className="text-button"
+                          className="text-button row-primary-action"
                           disabled={!!operation.busy}
                           onClick={() => void operation.run(version.id, async () => {
                             await repairVersion({ skillId: skill.id, versionId: version.id });
@@ -826,10 +898,10 @@ export default function HomePage() {
       {token && (
         <div ref={loadMore} className="load-more">
           {error?.pageToken ? (
-            <div className="inline-alert">
-              <Failure error={error.message} />
-              <button className="secondary" type="button" onClick={() => void load(token)}>重试</button>
-            </div>
+            <p className="list-end-note">
+              加载更多未完成，
+              <button className="text-button" type="button" onClick={() => void load(token)}>点击继续加载</button>
+            </p>
           ) : loading && <span role="status"><Loading>正在加载更多（已显示 {skills.length} / {display?.total ?? skills.length} 项）…</Loading></span>}
         </div>
       )}
@@ -848,6 +920,16 @@ export default function HomePage() {
       )}
       {panel?.kind === "workspace" && (
         <WorkspaceInstall {...panel} onClose={closePanel} onAdded={(name) => { closePanel(); operation.setNotice(`已添加到「${name}」。`); }} />
+      )}
+      {panel?.kind === "batch-workspace" && (
+        <WorkspaceInstall
+          items={panel.items}
+          onClose={closePanel}
+          onAdded={(name, count) => {
+            closePanel();
+            operation.setNotice(`已将 ${count} 项 Skill 添加到「${name}」。`);
+          }}
+        />
       )}
       {panel?.kind === "github" && (
         <Dialog title="导入 GitHub" compact disableClose={panelBusy} onClose={closePanel}>

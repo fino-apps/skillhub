@@ -51,7 +51,12 @@ export function sourceLabel(skill: Skill) {
 }
 
 export function message(error: unknown) {
-  return error instanceof Error ? error.message : "操作失败，请重试";
+  if (!(error instanceof Error)) return "操作失败，请重试";
+  const text = error.message.trim();
+  if (/^HTTP 50[234]\b/i.test(text) || (error instanceof TypeError && /fetch|network/i.test(text))) {
+    return "无法连接后端服务，请确认服务已启动后重试";
+  }
+  return text || "操作失败，请重试";
 }
 
 const desktopPicker = import.meta.env.VITE_DESKTOP_DIRECTORY_PICKER;
