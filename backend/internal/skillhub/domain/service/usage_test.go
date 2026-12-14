@@ -130,6 +130,48 @@ func (m *memoryUsageStore) ClearAll(context.Context) error {
 	return nil
 }
 
+func TestPiUsageIncrementalScan(t *testing.T) {
+	home := t.TempDir()
+	project := filepath.Join(home, "project")
+	logDir := filepath.Join(home, ".pi", "agent", "sessions", "project")
+	if err := os.MkdirAll(logDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(logDir, "session.jsonl")
+	now := time.Now().UTC()
+	timestamp := now.Format(time.RFC3339)
+	lines := `{"type":"session","id":"pi-session","cwd":"` + project + `"}` + "\n" +
+		`{"type":"message","timestamp":"` + timestamp + `","message":{"role":"user","content":"Read .pi/agent/skills/noise/SKILL.md"}}` + "\n" +
+		`{"type":"message","timestamp":"` + timestamp + `","message":{"role":"assistant","content":[{"type":"toolCall","name":"read","arguments":{"path":".pi/agent/skills/example/SKILL.md"}}]}}` + "\n"
+	if err := os.WriteFile(path, []byte(lines), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	store := newMemoryUsageStore()
+	svc := NewUsageService(UsageServiceDeps{
+		Store:   store,
+		HomeDir: home,
+		Now:     func() time.Time { return now },
+	})
+	ctx := context.Background()
+	if _, err := svc.UpdateSettings(ctx, true, []string{"pi"}, 30); err != nil {
+		t.Fatal(err)
+	}
+	result, err := svc.Scan(ctx, false)
+	if err != nil || result.NewEvents != 1 {
+		t.Fatalf("first scan: result=%+v err=%v", result, err)
+	}
+	for _, event := range store.events {
+		if event.Client != "pi" || event.SessionID != "pi-session" || event.SkillName != "example" || event.WorkspacePath != project {
+			t.Fatalf("unexpected event: %+v", event)
+		}
+	}
+	result, err = svc.Scan(ctx, false)
+	if err != nil || result.NewEvents != 0 || result.ScannedFiles != 0 {
+		t.Fatalf("incremental scan: result=%+v err=%v", result, err)
+	}
+}
+
 func TestUsageServiceIncrementalScanAndStats(t *testing.T) {
 	home := t.TempDir()
 	projectA := filepath.Join(home, "work", "alpha")

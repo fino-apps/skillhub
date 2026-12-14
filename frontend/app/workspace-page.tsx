@@ -504,7 +504,7 @@ export default function WorkspacePage() {
                   from: "workspace",
                 });
                 return (
-                  <button type="button" className="secondary" onClick={() => navigate(`/stats?${params.toString()}`)}>
+                  <button type="button" className="secondary stats-icon-button" onClick={() => navigate(`/stats?${params.toString()}`)}>
                     <BarChart3 size={15} strokeWidth={1.7} aria-hidden="true" />
                     调用统计
                   </button>

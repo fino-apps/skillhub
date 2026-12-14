@@ -1,7 +1,7 @@
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, RefreshCw, Settings } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
+import { getSkillUsageSettings, getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
 import { Loading } from "./loading";
 import { OperationFeedback, SearchInput, SegmentedControl, useSkillOperation } from "./skill-ui";
 
@@ -154,7 +154,8 @@ export default function StatsPage() {
   async function handleEnableAndScan() {
     setLoadError("");
     await operation.run("开启并扫描", async () => {
-      await setSkillUsageSettings({ enabled: true, clients: ["claude", "codex"], lookbackDays: 30 });
+      const settings = await getSkillUsageSettings<{ clients?: string[]; lookbackDays?: number }>({});
+      await setSkillUsageSettings({ enabled: true, clients: settings.clients ?? [], lookbackDays: settings.lookbackDays ?? 30 });
       const scanRes = await scanSkillUsage<{ newEvents?: number }>({ force: false });
       await loadStats();
       operation.setNotice(`已开启本地日志统计，发现 ${scanRes.newEvents ?? 0} 条调用记录。`);
@@ -239,12 +240,12 @@ export default function StatsPage() {
               ))}
             </select>
           </label>
-          <button type="button" className="secondary" disabled={loading || refreshing} onClick={() => void handleRefresh()}>
-            <RefreshCw className={`inline-icon${refreshing ? " is-loading" : ""}`} size={14} strokeWidth={1.7} aria-hidden="true" />
+          <button type="button" className="secondary stats-icon-button" disabled={loading || refreshing} onClick={() => void handleRefresh()}>
+            <RefreshCw className={refreshing ? "is-loading" : undefined} size={14} strokeWidth={1.7} aria-hidden="true" />
             <span>{refreshing ? "扫描中…" : "刷新"}</span>
           </button>
-          <button type="button" className="secondary" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>
-            <Settings className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
+          <button type="button" className="secondary stats-icon-button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>
+            <Settings size={14} strokeWidth={1.7} aria-hidden="true" />
             <span>采集设置</span>
           </button>
         </div>
@@ -253,7 +254,7 @@ export default function StatsPage() {
       <header className="stats-header">
         <h1 className="page-detail-heading">{pageTitle}</h1>
         <p className="stats-subtitle">
-          基于本地 AI 会话日志增量统计（Claude Code / Codex），最近扫描：{formatScannedTime(stats?.lastScannedAt ?? 0)}
+          基于本地 AI 会话日志增量统计，最近扫描：{formatScannedTime(stats?.lastScannedAt ?? 0)}
           {stats ? ` · 当前区间共 ${stats.totalCalls ?? 0} 次调用` : ""}
         </p>
       </header>
@@ -268,7 +269,7 @@ export default function StatsPage() {
       ) : !stats?.enabled && (stats?.totalCalls ?? 0) === 0 ? (
         <section className="empty-state stats-empty-state">
           <h2>尚未开启本地会话日志统计</h2>
-          <p>开启后将自动增量扫描本机 Claude Code 与 Codex 会话记录，按平台与项目维度统计 Skill 的实际调用频次。</p>
+          <p>开启后将增量扫描已选择平台的本机会话记录，按平台与项目维度统计 Skill 调用频次。</p>
           <div className="action-row">
             <button type="button" disabled={refreshing} onClick={() => void handleEnableAndScan()}>
               {refreshing ? "正在开启并扫描…" : "开启统计并立即扫描"}

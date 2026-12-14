@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { clearSkillUsage, getSkillUsageSettings, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
 import { Loading } from "./loading";
 import { OperationFeedback, useConfirm, useSkillOperation } from "./skill-ui";
+import { userPresets } from "./workspace-presets";
 
 export type UsageClientOption = {
   id: string;
@@ -55,6 +56,14 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
 
   const scanning = operation.busy === "扫描会话日志";
   const busy = loading || Boolean(operation.busy);
+  const selectedSupportedCount = settings?.availableClients.filter((item) => item.supported && settings.clients.includes(item.id)).length ?? 0;
+  const platforms = settings ? [...settings.availableClients].sort((a, b) => {
+    const position = (name: string) => {
+      const index = userPresets.findIndex((preset) => preset.name === name);
+      return index < 0 ? userPresets.length : index;
+    };
+    return position(a.label) - position(b.label);
+  }) : [];
 
   useEffect(() => {
     onBusyChange?.(busy);
@@ -140,23 +149,21 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
           />
           <span>开启本地会话日志增量统计</span>
         </label>
-        <p className="field-hint">仅在本地读取 AI 客户端会话日志中的 SKILL.md 调用记录，不上传任何数据，也不消耗模型额度。</p>
+        <p className="usage-settings-hint">在本地读取 AI 客户端会话日志中的 Skill 调用记录，不上传数据，也不消耗模型额度。</p>
       </div>
 
       <div className="settings-section">
         <span className="settings-section-title">采集平台</span>
         <div className="usage-client-list">
-          {settings.availableClients.filter((item) => item.supported).map((item) => {
+          {platforms.map((item) => {
             const checked = settings.clients.includes(item.id);
-            const selectedSupportedCount = settings.clients.filter((id) =>
-              settings.availableClients.some((c) => c.id === id && c.supported),
-            ).length;
+            const preset = userPresets.find((entry) => entry.name === item.label);
             return (
-              <label key={item.id} className="checkbox-row">
+              <label key={item.id} className="checkbox-row usage-client-option">
                 <input
                   type="checkbox"
                   checked={checked}
-                  disabled={busy || (checked && selectedSupportedCount <= 1)}
+                  disabled={busy || !item.supported || (checked && selectedSupportedCount <= 1)}
                   onChange={(event) => {
                     const nextClients = event.target.checked
                       ? [...settings.clients, item.id]
@@ -164,15 +171,15 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
                     void save({ ...settings, clients: nextClients }, "已更新采集平台。");
                   }}
                 />
+                {preset && <img className={"monochrome" in preset ? "workspace-brand-monochrome" : undefined} src={preset.icon} alt="" />}
                 <span>{item.label}</span>
+                {!item.supported && <span className="usage-client-status">暂不支持</span>}
               </label>
             );
           })}
         </div>
         {settings.availableClients.some((item) => !item.supported) && (
-          <p className="field-hint">
-            其余默认平台（{settings.availableClients.filter((item) => !item.supported).map((item) => item.label).join("、")}）已纳入目录归属识别，日志解析器将在后续按平台逐步接入。
-          </p>
+          <p className="usage-settings-hint">暂不支持的平台可用于目录归属识别，尚未接入日志采集。</p>
         )}
       </div>
 
@@ -192,7 +199,7 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
       </div>
 
       <div className="settings-section usage-status-card">
-        <span className="settings-section-title">扫描状态与操作</span>
+        <span className="settings-section-title">扫描状态</span>
         <dl className="usage-status-meta">
           <div>
             <dt>最近扫描</dt>
@@ -210,20 +217,20 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
         {settings.lastScanError && (
           <p className="inline-alert" role="alert">上次扫描异常：{settings.lastScanError}</p>
         )}
-        <div className="action-row">
+        <div className="action-row usage-scan-actions">
           <button type="button" disabled={busy} onClick={() => void runScan(false)}>
             {scanning ? "正在扫描…" : "立即增量扫描"}
           </button>
           <button type="button" className="secondary" disabled={busy} onClick={() => void runScan(true)}>
             全量重扫
           </button>
-          <button type="button" className="danger-text" disabled={busy || (settings.totalEvents === 0 && settings.trackedFiles === 0)} onClick={() => void handleClear()}>
+          <button type="button" className="secondary danger-text" disabled={busy || (settings.totalEvents === 0 && settings.trackedFiles === 0)} onClick={() => void handleClear()}>
             清空统计
           </button>
         </div>
       </div>
 
-      <OperationFeedback {...operation} />
+      <OperationFeedback {...operation} floating />
       {confirmDialog}
     </div>
   );

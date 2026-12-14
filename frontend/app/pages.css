@@ -3828,6 +3828,13 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 /* Usage Settings & Stats Page */
+.stats-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
 .stats-page {
   --stats-series-1: #3b82f6;
   --stats-series-2: #f97316;
@@ -3837,23 +3844,50 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 .usage-settings-panel .usage-client-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 10px 12px;
+}
+
+.usage-settings-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.usage-client-option {
+  align-items: center;
+  min-width: 0;
+}
+
+.usage-client-option input {
+  flex: none;
+  margin-top: 0;
+}
+
+.usage-client-option img {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.usage-client-status {
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .usage-status-meta {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 12px;
   margin: 0 0 12px;
 }
 
 .usage-status-meta > div {
-  background: var(--surface-recessed);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 8px 10px;
+  min-width: 0;
 }
 
 .usage-status-meta dt {
@@ -3867,6 +3901,12 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   font-weight: 600;
   color: var(--text);
   margin: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.usage-scan-actions {
+  flex-wrap: wrap;
 }
 
 .stats-topbar {
@@ -3890,7 +3930,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 .stats-header {
-  margin-bottom: 16px;
+  margin-bottom: 24px;
 }
 
 .stats-subtitle {
@@ -3902,24 +3942,26 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 .stats-sections {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 28px;
 }
 
 .stats-summary-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
 .stats-summary-card {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 14px 16px;
+  gap: 6px;
+  padding: 18px 20px;
   min-width: 0;
+}
+
+.stats-summary-card + .stats-summary-card {
+  border-left: 1px solid var(--line);
 }
 
 .stats-summary-label {
@@ -3928,8 +3970,8 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 .stats-summary-value {
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 600;
   line-height: 1.2;
   color: var(--text);
   font-variant-numeric: tabular-nums;
@@ -3952,10 +3994,10 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 .stats-history-panel,
 .stats-ranking-panel {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 18px 20px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
 }
 
 .stats-panel-head {
@@ -3964,7 +4006,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 
 .stats-panel-head h2 {
@@ -4016,12 +4058,14 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 .stats-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 0 8px;
   min-width: 32px;
 }
 
 .stats-chart {
-  border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   padding: 20px 6px 10px;
 }
@@ -4039,8 +4083,9 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 97px;
-  border-top: 1px dashed var(--line);
+  top: 0;
+  bottom: 22px;
+  background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 50px);
   pointer-events: none;
 }
 
@@ -4094,7 +4139,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   flex: 1;
   display: flex;
   flex-direction: column-reverse;
-  border-radius: 5px 5px 2px 2px;
+  border-radius: 3px 3px 0 0;
   overflow: hidden;
   min-height: 4px;
 }
@@ -4115,8 +4160,8 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 .stats-legend {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 12px 16px;
-  margin-top: 14px;
+  gap: 12px 20px;
+  margin-top: 18px;
 }
 
 .stats-legend-item {
@@ -4177,6 +4222,9 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 .stats-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 2px;
   height: auto;
   min-height: 0;
@@ -4245,13 +4293,17 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   .stats-summary-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .stats-summary-card:nth-child(3) {
+    border-left: 0;
+  }
+
+  .stats-summary-card:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
 }
 
 @container detail-shell (max-width: 640px) {
-  .usage-status-meta {
-    grid-template-columns: 1fr;
-  }
-
   .stats-controls {
     flex-wrap: wrap;
   }

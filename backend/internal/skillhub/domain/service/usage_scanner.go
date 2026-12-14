@@ -99,6 +99,8 @@ var usagePlatforms = []usagePlatformSpec{
 		Label:         "Pi",
 		UserRelDir:    ".pi/agent/skills",
 		ProjectSubdir: ".pi/agent/skills",
+		LogRootRel:    ".pi/agent/sessions",
+		Parser:        parsePiUsageLine,
 	},
 }
 
@@ -372,6 +374,65 @@ func parseCodexUsageLine(line, sessionID, activeProject string) ([]rawUsageHit, 
 		})
 	}
 
+	return hits, sessionID, activeProject
+}
+
+func parsePiUsageLine(line, sessionID, activeProject string) ([]rawUsageHit, string, string) {
+	var entry struct {
+		Type      string `json:"type"`
+		ID        string `json:"id"`
+		Cwd       string `json:"cwd"`
+		Timestamp string `json:"timestamp"`
+		Message   struct {
+			Role    string          `json:"role"`
+			Content json.RawMessage `json:"content"`
+		} `json:"message"`
+	}
+	if json.Unmarshal([]byte(line), &entry) != nil {
+		return nil, sessionID, activeProject
+	}
+	if entry.Type == "session" {
+		if entry.ID != "" {
+			sessionID = entry.ID
+		}
+		if entry.Cwd != "" {
+			activeProject = filepath.Clean(entry.Cwd)
+		}
+		return nil, sessionID, activeProject
+	}
+	if entry.Type != "message" || entry.Message.Role != "assistant" {
+		return nil, sessionID, activeProject
+	}
+
+	var blocks []struct {
+		Type      string                 `json:"type"`
+		Name      string                 `json:"name"`
+		Arguments map[string]interface{} `json:"arguments"`
+	}
+	if json.Unmarshal(entry.Message.Content, &blocks) != nil {
+		return nil, sessionID, activeProject
+	}
+
+	var hits []rawUsageHit
+	for _, block := range blocks {
+		if block.Type != "toolCall" || block.Name != "read" {
+			continue
+		}
+		path := stringFromMap(block.Arguments, "path")
+		if !isSkillMarkdownPath(path) {
+			continue
+		}
+		if !filepath.IsAbs(path) && activeProject != "" {
+			path = filepath.Join(activeProject, path)
+		}
+		hits = append(hits, rawUsageHit{
+			SkillName:     skillNameFromPath(path),
+			SkillFilePath: path,
+			OccurredAt:    parseLogTimestamp(entry.Timestamp),
+			SessionID:     sessionID,
+			ProjectPath:   activeProject,
+		})
+	}
 	return hits, sessionID, activeProject
 }
 

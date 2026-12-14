@@ -534,7 +534,7 @@ export default function HomePage() {
           <div className="action-row library-import-actions">
             <button type="button" onClick={() => setPanel({ kind: "file" })}>导入文件</button>
             <button type="button" className="secondary" onClick={() => setPanel({ kind: "github" })}>导入 GitHub</button>
-            <button type="button" className="secondary" onClick={() => navigate("/stats")}>
+            <button type="button" className="secondary stats-icon-button" onClick={() => navigate("/stats")}>
               <BarChart3 size={15} strokeWidth={1.7} aria-hidden="true" />
               调用统计
             </button>

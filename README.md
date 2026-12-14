@@ -72,6 +72,7 @@
 ## 工作区与数据
 
 - **预设目录（桌面版）**：内置检查共享目录 `~/.agents/skills`，以及 Codex、Claude Code、Cursor、GitHub Copilot、OpenCode、CodeBuddy、Junie 和 Pi 的用户级技能目录（不存在的目录会显示为缺失；这些预设仅表示扫描路径，不代表已验证所有 Agent 的每个版本）。项目目录也可作为工作区扫描。
+- **调用统计**：支持从 Claude Code、Codex 和 Pi 的本地会话日志增量采集；Pi 当前识别会话中通过 `read` 工具读取 `SKILL.md` 的记录。已有配置需在采集设置中勾选 Pi 后扫描。
 - **数据与日志路径（macOS 桌面版）**：
   - 数据库与快照：`~/Library/Application Support/skillhub/`
   - 运行日志：`~/Library/Logs/skillhub/app.log`
