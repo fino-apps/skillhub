@@ -4265,6 +4265,64 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   color: var(--muted);
 }
 
+.stats-comparison-range {
+  margin: 0 0 -18px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-distribution-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.stats-distribution-group h3 {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+
+.stats-distribution-item + .stats-distribution-item {
+  margin-top: 12px;
+}
+
+.stats-distribution-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-distribution-line span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stats-distribution-line span:last-child {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.stats-distribution-track {
+  height: 4px;
+  margin-top: 6px;
+  background: var(--surface-muted);
+  border-radius: 2px;
+}
+
+.stats-distribution-track span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+}
+
+.stats-distribution-more {
+  margin-top: 12px;
+}
+
 .stats-table-scroll {
   overflow-x: auto;
 }
@@ -4381,6 +4439,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
     width: 100%;
   }
 
+  .stats-distribution-grid,
   .stats-rank-detail {
     grid-template-columns: 1fr;
   }

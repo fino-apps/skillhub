@@ -71,6 +71,26 @@ function formatPercent(value: number) {
   return `${value.toFixed(1)}%`;
 }
 
+function formatComparison(current: number, previous: number) {
+  if (previous === 0) return current === 0 ? "上一区间无记录" : "上一区间无记录 · 本期新增";
+  const change = (current - previous) / previous * 100;
+  return `较上一区间 ${change > 0 ? "+" : ""}${change.toFixed(1)}%`;
+}
+
+function aggregateBreakdown(ranking: UsageSkillRankItem[], field: "byClient" | "byProject", total: number) {
+  const groups = new Map<string, UsageBreakdownItem>();
+  for (const skill of ranking) {
+    for (const item of skill[field] ?? []) {
+      const existing = groups.get(item.key);
+      if (existing) existing.calls += item.calls;
+      else groups.set(item.key, { ...item });
+    }
+  }
+  return [...groups.values()]
+    .map((item) => ({ ...item, percentage: total ? item.calls / total * 100 : 0 }))
+    .sort((a, b) => b.calls - a.calls || a.label.localeCompare(b.label));
+}
+
 function formatRelativeTime(unix: number) {
   if (!unix) return "—";
   const diff = Math.max(0, Math.floor(Date.now() / 1000) - unix);
@@ -103,10 +123,12 @@ export default function StatsPage() {
   const [offset, setOffset] = useState(0);
   const [groupBy, setGroupBy] = useState<"client" | "project" | "skill">("client");
   const [statsResult, setStatsResult] = useState<{ key: string; data: UsageStatsResponse } | null>(null);
+  const [previousResult, setPreviousResult] = useState<{ key: string; data: UsageStatsResponse | null } | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [showAllRows, setShowAllRows] = useState(false);
+  const [showAllDistributions, setShowAllDistributions] = useState(false);
   const [rankQuery, setRankQuery] = useState("");
   const [loadError, setLoadError] = useState("");
   const [selectedDayKey, setSelectedDayKey] = useState("");
@@ -120,6 +142,7 @@ export default function StatsPage() {
 
   const queryKey = JSON.stringify([days, offset, effectiveGroupBy, workspacePath, workspaceScope]);
   const stats = statsResult?.key === queryKey ? statsResult.data : null;
+  const previous = previousResult?.key === queryKey ? previousResult.data : null;
 
   function reloadStats() {
     setLoadAttempt((value) => value + 1);
@@ -152,6 +175,24 @@ export default function StatsPage() {
           setLoadError(err instanceof Error ? err.message : "加载调用统计失败");
           setLoading(false);
         }
+      });
+    return () => controller.abort();
+  }, [days, offset, effectiveGroupBy, workspacePath, workspaceScope, queryKey, loadAttempt]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getSkillUsageStats<UsageStatsResponse>({
+      days: Number(days),
+      offset: offset + 1,
+      groupBy: effectiveGroupBy,
+      workspacePath,
+      workspaceScope,
+    }, { signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) setPreviousResult({ key: queryKey, data });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPreviousResult({ key: queryKey, data: null });
       });
     return () => controller.abort();
   }, [days, offset, effectiveGroupBy, workspacePath, workspaceScope, queryKey, loadAttempt]);
@@ -254,6 +295,10 @@ export default function StatsPage() {
   const activeDaysCount = daily.filter((d) => (d.totalCalls ?? 0) > 0).length;
   const avgDailyCalls = activeDaysCount > 0 ? Math.round(totalCallsCount / Number(days)) : 0;
   const topSkill = ranking[0];
+  const clientBreakdown = useMemo(() => aggregateBreakdown(ranking, "byClient", totalCallsCount), [ranking, totalCallsCount]);
+  const projectBreakdown = useMemo(() => aggregateBreakdown(ranking, "byProject", totalCallsCount), [ranking, totalCallsCount]);
+  const comparisonStatus = previousResult?.key !== queryKey ? "正在加载上一区间…" : "上一区间数据加载失败";
+  const comparisonTitle = previous ? `对比 ${previous.rangeStart} – ${previous.rangeEnd}` : undefined;
   const currentScopeValue = workspacePath ? `${workspaceScope}:${workspacePath}` : "";
   const hasCurrentScope = (stats?.workspaces ?? []).some((ws) => `${ws.workspaceScope}:${ws.workspacePath}` === currentScopeValue);
   const backTarget = from === "workspace" ? "/workspace" : "/";
@@ -345,21 +390,22 @@ export default function StatsPage() {
         </section>
       ) : (
         <div className="stats-sections">
+          {previous && <p className="stats-comparison-range">对比区间：{previous.rangeStart} – {previous.rangeEnd}</p>}
           <section className="stats-summary-grid" aria-label="调用概览">
             <div className="stats-summary-card">
               <span className="stats-summary-label">区间总调用</span>
               <strong className="stats-summary-value">{totalCallsCount}</strong>
-              <span className="stats-summary-sub">{stats?.rangeStart} – {stats?.rangeEnd}</span>
+              <span className="stats-summary-sub" title={comparisonTitle}>{previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus}</span>
             </div>
             <div className="stats-summary-card">
               <span className="stats-summary-label">日均调用</span>
               <strong className="stats-summary-value">{avgDailyCalls}</strong>
-              <span className="stats-summary-sub">按区间 {days} 天计算 · 活跃 {activeDaysCount} 天</span>
+              <span className="stats-summary-sub" title={comparisonTitle}>{previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus} · 活跃 {activeDaysCount} 天</span>
             </div>
             <div className="stats-summary-card">
               <span className="stats-summary-label">活跃 Skill</span>
               <strong className="stats-summary-value">{ranking.length}</strong>
-              <span className="stats-summary-sub">区间内被调用过的技能</span>
+              <span className="stats-summary-sub" title={comparisonTitle}>{previous ? formatComparison(ranking.length, previous.ranking?.length ?? 0) : comparisonStatus}</span>
             </div>
             <div className="stats-summary-card">
               <span className="stats-summary-label">最高频 Skill</span>
@@ -459,6 +505,38 @@ export default function StatsPage() {
               </div>
             ) : (
               <p className="stats-empty-note">当前时间段内暂无调用记录。</p>
+            )}
+          </section>
+
+          <section className="stats-distribution" aria-labelledby="usage-distribution-heading">
+            <div className="stats-panel-head">
+              <div>
+                <h2 id="usage-distribution-heading">区间调用分布</h2>
+                <p className="stats-panel-desc">所选时间范围内各平台和工作区的调用占比。</p>
+              </div>
+            </div>
+            {totalCallsCount === 0 ? <p className="stats-empty-note">当前时间段内暂无调用记录。</p> : (
+              <div className="stats-distribution-grid">
+                {([ ["平台", clientBreakdown], ["工作区", projectBreakdown] ] as const).map(([label, items]) => (
+                  <div className="stats-distribution-group" key={label}>
+                    <h3>{label}</h3>
+                    {items.length === 0 ? <p className="stats-empty-note">暂无分布数据。</p> : (showAllDistributions ? items : items.slice(0, 5)).map((item) => (
+                      <div className="stats-distribution-item" key={item.key}>
+                        <div className="stats-distribution-line">
+                          <span title={item.label}>{item.label}</span>
+                          <span>{item.calls} 次 · {formatPercent(item.percentage)}</span>
+                        </div>
+                        <div className="stats-distribution-track" aria-hidden="true"><span style={{ width: `${item.percentage}%` }} /></div>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+            {(clientBreakdown.length > 5 || projectBreakdown.length > 5) && (
+              <button type="button" className="text-button stats-distribution-more" onClick={() => setShowAllDistributions((value) => !value)}>
+                {showAllDistributions ? "收起分布" : "显示全部分布"}
+              </button>
             )}
           </section>
 
