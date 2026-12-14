@@ -3,7 +3,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
 import { Loading } from "./loading";
-import { OperationFeedback, SegmentedControl, useSkillOperation } from "./skill-ui";
+import { OperationFeedback, SearchInput, SegmentedControl, useSkillOperation } from "./skill-ui";
 
 type UsageBreakdownItem = {
   key: string;
@@ -106,6 +106,7 @@ export default function StatsPage() {
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [showAllRows, setShowAllRows] = useState(false);
+  const [rankQuery, setRankQuery] = useState("");
   const [loadError, setLoadError] = useState("");
   const operation = useSkillOperation();
 
@@ -195,12 +196,23 @@ export default function StatsPage() {
   const maxDailyCalls = useMemo(() => {
     let max = 0;
     for (const day of daily) {
-      if (day.totalCalls > max) max = day.totalCalls;
+      const calls = day.totalCalls ?? 0;
+      if (calls > max) max = calls;
     }
     return max;
   }, [daily]);
 
-  const visibleRanking = showAllRows ? ranking : ranking.slice(0, 10);
+  const filteredRanking = useMemo(() => {
+    const q = rankQuery.trim().toLowerCase();
+    if (!q) return ranking;
+    return ranking.filter((item) => item.skillName.toLowerCase().includes(q));
+  }, [ranking, rankQuery]);
+
+  const visibleRanking = rankQuery.trim() || showAllRows ? filteredRanking : filteredRanking.slice(0, 10);
+  const totalCallsCount = stats?.totalCalls ?? 0;
+  const activeDaysCount = daily.filter((d) => (d.totalCalls ?? 0) > 0).length;
+  const avgDailyCalls = activeDaysCount > 0 ? Math.round(totalCallsCount / Number(days)) : 0;
+  const topSkill = ranking[0];
   const currentScopeValue = workspacePath ? `${workspaceScope}:${workspacePath}` : "";
   const backTarget = from === "workspace" ? "/workspace" : "/";
   const backLabel = from === "workspace" ? "返回工作区" : "返回技能库";
@@ -242,7 +254,7 @@ export default function StatsPage() {
         <h1 className="page-detail-heading">{pageTitle}</h1>
         <p className="stats-subtitle">
           基于本地 AI 会话日志增量统计（Claude Code / Codex），最近扫描：{formatScannedTime(stats?.lastScannedAt ?? 0)}
-          {stats ? ` · 当前区间共 ${stats.totalCalls} 次调用` : ""}
+          {stats ? ` · 当前区间共 ${stats.totalCalls ?? 0} 次调用` : ""}
         </p>
       </header>
 
@@ -268,6 +280,29 @@ export default function StatsPage() {
         </section>
       ) : (
         <div className="stats-sections">
+          <section className="stats-summary-grid" aria-label="调用概览">
+            <div className="stats-summary-card">
+              <span className="stats-summary-label">区间总调用</span>
+              <strong className="stats-summary-value">{totalCallsCount}</strong>
+              <span className="stats-summary-sub">{stats?.rangeStart} – {stats?.rangeEnd}</span>
+            </div>
+            <div className="stats-summary-card">
+              <span className="stats-summary-label">日均调用</span>
+              <strong className="stats-summary-value">{avgDailyCalls}</strong>
+              <span className="stats-summary-sub">活跃 {activeDaysCount} / {days} 天</span>
+            </div>
+            <div className="stats-summary-card">
+              <span className="stats-summary-label">活跃 Skill</span>
+              <strong className="stats-summary-value">{ranking.length}</strong>
+              <span className="stats-summary-sub">区间内被调用过的技能</span>
+            </div>
+            <div className="stats-summary-card">
+              <span className="stats-summary-label">最高频 Skill</span>
+              <strong className="stats-summary-value stats-summary-name">{topSkill ? topSkill.skillName : "—"}</strong>
+              <span className="stats-summary-sub">{topSkill ? `${topSkill.calls} 次 (${formatPercent(topSkill.percentage ?? 0)})` : "暂无数据"}</span>
+            </div>
+          </section>
+
           <section className="section-panel stats-history-panel" aria-labelledby="usage-history-heading">
             <div className="stats-panel-head">
               <div>
@@ -314,26 +349,31 @@ export default function StatsPage() {
             <div className="stats-chart" role="img" aria-label="Skill 调用趋势柱状图">
               <div className="stats-chart-bars" data-compact={days === "30" ? "true" : undefined}>
                 {daily.map((day, idx) => {
-                  const heightPct = maxDailyCalls > 0 ? Math.max(day.totalCalls > 0 ? 4 : 0, Math.round((day.totalCalls / maxDailyCalls) * 100)) : 0;
+                  const totalCalls = day.totalCalls ?? 0;
+                  const segments = day.segments ?? [];
+                  const heightPct = maxDailyCalls > 0 ? Math.max(totalCalls > 0 ? 4 : 0, Math.round((totalCalls / maxDailyCalls) * 100)) : 0;
                   const showLabel = days === "7" || idx === 0 || idx === daily.length - 1 || idx % 5 === 0;
-                  const tooltip = day.totalCalls === 0
+                  const tooltip = totalCalls === 0
                     ? `${day.label}: 0 次`
-                    : `${day.label}: 共 ${day.totalCalls} 次 (${day.segments.map((s) => `${s.label} ${s.calls}`).join(" / ")})`;
+                    : `${day.label}: 共 ${totalCalls} 次 (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})`;
                   return (
                     <div key={day.dayKey} className="stats-bar-col" title={tooltip}>
                       <div className="stats-bar-track">
-                        {day.totalCalls > 0 && (
-                          <div className="stats-bar-stack" style={{ height: `${heightPct}%` }}>
-                            {day.segments.map((seg) => (
-                              <span
-                                key={seg.key}
-                                className="stats-bar-seg"
-                                style={{
-                                  flexGrow: seg.calls,
-                                  backgroundColor: colorMap.get(seg.key) ?? "var(--accent)",
-                                }}
-                              />
-                            ))}
+                        {totalCalls > 0 && (
+                          <div className="stats-bar-stack-wrap" style={{ height: `${heightPct}%` }}>
+                            {days === "7" && <span className="stats-bar-count">{totalCalls}</span>}
+                            <div className="stats-bar-stack">
+                              {segments.map((seg) => (
+                                <span
+                                  key={seg.key}
+                                  className="stats-bar-seg"
+                                  style={{
+                                    flexGrow: seg.calls ?? 0,
+                                    backgroundColor: colorMap.get(seg.key) ?? "var(--accent)",
+                                  }}
+                                />
+                              ))}
+                            </div>
                           </div>
                         )}
                       </div>
@@ -351,7 +391,7 @@ export default function StatsPage() {
                     <span className="stats-legend-bar" style={{ backgroundColor: colorMap.get(item.key) ?? "var(--accent)" }} aria-hidden="true" />
                     <div className="stats-legend-meta">
                       <span className="stats-legend-name">{item.label}</span>
-                      <span className="stats-legend-val">{formatPercent(item.percentage)} · {item.calls} 次</span>
+                      <span className="stats-legend-val">{formatPercent(item.percentage ?? 0)} · {item.calls ?? 0} 次</span>
                     </div>
                   </div>
                 ))}
@@ -367,10 +407,23 @@ export default function StatsPage() {
                 <h2 id="usage-ranking-heading">Skill 调用排行</h2>
                 <p className="stats-panel-desc">按调用次数排序，点击行可展开查看各平台与项目明细。</p>
               </div>
+              {ranking.length > 0 && (
+                <div className="stats-rank-search">
+                  <SearchInput
+                    name="rank-q"
+                    label="筛选 Skill"
+                    placeholder="过滤 Skill 名称…"
+                    value={rankQuery}
+                    onChange={setRankQuery}
+                  />
+                </div>
+              )}
             </div>
 
             {ranking.length === 0 ? (
               <p className="stats-empty-note">当前筛选条件下暂无 Skill 调用记录。</p>
+            ) : filteredRanking.length === 0 ? (
+              <p className="stats-empty-note">没有匹配 “{rankQuery}” 的 Skill。</p>
             ) : (
               <>
                 <table className="data-table stats-ranking-table">
@@ -453,7 +506,7 @@ export default function StatsPage() {
                     })}
                   </tbody>
                 </table>
-                {ranking.length > 10 && (
+                {!rankQuery.trim() && ranking.length > 10 && (
                   <div className="load-more">
                     <button type="button" className="secondary" onClick={() => setShowAllRows((v) => !v)}>
                       {showAllRows ? "收起列表" : `显示更多（共 ${ranking.length} 项）`}

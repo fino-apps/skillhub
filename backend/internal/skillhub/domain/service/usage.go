@@ -795,10 +795,18 @@ func formatWorkspaceLabel(scope, wsPath string) string {
 	if wsPath == "" {
 		return "未知工作区"
 	}
+	base := filepath.Base(wsPath)
+	parent := filepath.Base(filepath.Dir(wsPath))
 	if scope == "user" {
-		return "全局 · " + filepath.Base(filepath.Dir(wsPath)) + "/" + filepath.Base(wsPath)
+		if parent != "" && parent != "." && parent != string(filepath.Separator) {
+			return "全局 · " + parent + "/" + base
+		}
+		return "全局 · " + base
 	}
-	return filepath.Base(wsPath)
+	if parent != "" && parent != "." && parent != string(filepath.Separator) {
+		return parent + "/" + base
+	}
+	return base
 }
 
 func normalizeWorkspaceFilterPath(raw string) string {

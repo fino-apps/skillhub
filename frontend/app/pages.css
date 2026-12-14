@@ -3829,7 +3829,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 /* Usage Settings & Stats Page */
 .stats-page {
-  --stats-series-1: var(--accent);
+  --stats-series-1: #3b82f6;
   --stats-series-2: #f97316;
   --stats-series-3: var(--ok);
   --stats-series-4: #a855f7;
@@ -3886,11 +3886,11 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 .stats-scope-select select {
-  min-width: 180px;
+  min-width: 190px;
 }
 
 .stats-header {
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .stats-subtitle {
@@ -3902,7 +3902,60 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 .stats-sections {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+}
+
+.stats-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stats-summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+
+.stats-summary-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stats-summary-value {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-summary-name {
+  font-size: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stats-summary-sub {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stats-history-panel,
+.stats-ranking-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px 20px;
 }
 
 .stats-panel-head {
@@ -3930,7 +3983,17 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.stats-controls select {
+  width: auto;
+  min-width: 112px;
+}
+
+.stats-rank-search {
+  width: 220px;
 }
 
 .stats-range-bar {
@@ -3960,14 +4023,25 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 .stats-chart {
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  padding: 16px 4px 8px;
+  padding: 20px 6px 10px;
 }
 
 .stats-chart-bars {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 12px;
   align-items: end;
+}
+
+.stats-chart-bars::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 97px;
+  border-top: 1px dashed var(--line);
+  pointer-events: none;
 }
 
 .stats-chart-bars[data-compact="true"] {
@@ -3976,6 +4050,8 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 .stats-bar-col {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3985,23 +4061,40 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 .stats-bar-track {
   width: 100%;
-  max-width: 32px;
+  max-width: 34px;
   height: 150px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: linear-gradient(to bottom, transparent 0%, transparent 49.5%, var(--line) 50%, transparent 50.5%, transparent 100%);
 }
 
 .stats-chart-bars[data-compact="true"] .stats-bar-track {
   max-width: 16px;
 }
 
-.stats-bar-stack {
+.stats-bar-stack-wrap {
   width: 100%;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 4px;
+}
+
+.stats-bar-count {
+  font-size: 11px;
+  line-height: 1;
+  color: var(--muted);
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-bar-stack {
+  width: 100%;
+  flex: 1;
+  display: flex;
   flex-direction: column-reverse;
-  border-radius: 4px 4px 2px 2px;
+  border-radius: 5px 5px 2px 2px;
   overflow: hidden;
   min-height: 4px;
 }
@@ -4088,22 +4181,27 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   height: auto;
   min-height: 0;
   color: var(--muted);
+  flex-shrink: 0;
 }
 
 .stats-skill-name {
   font-weight: 500;
   color: var(--text);
+  white-space: nowrap;
 }
 
 .stats-untracked-badge {
   font-size: 11px;
   padding: 1px 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .stats-skill-link {
   color: var(--muted);
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .stats-skill-link:hover {
@@ -4143,9 +4241,23 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   color: var(--text);
 }
 
+@container detail-shell (max-width: 760px) {
+  .stats-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @container detail-shell (max-width: 640px) {
   .usage-status-meta {
     grid-template-columns: 1fr;
+  }
+
+  .stats-controls {
+    flex-wrap: wrap;
+  }
+
+  .stats-rank-search {
+    width: 100%;
   }
 
   .stats-rank-detail {
