@@ -295,7 +295,7 @@ export function UploadIntake({
     try {
       const file = isDirectory ? await archiveDirectory(files) : files[0];
       const reply = await stageZip(file);
-      const skills = skillId ? [] : await fetchAllSkills();
+      const skills = skillId ? [] : await fetchAllSkills(undefined, true);
       const candidates = reply.skills ?? [];
       const matches = skills.filter((skill) => candidates.some((item) => skill.name.trim().toLocaleLowerCase() === item.name.trim().toLocaleLowerCase()));
       const versionIds = skillId ? [skillId] : matches.map((skill) => skill.id);
