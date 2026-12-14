@@ -1297,6 +1297,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.GetSkillUsageStatsResponse'
+  /skillhub/v1/usage/workspace:delete:
+    post:
+      operationId: DeleteSkillUsageWorkspace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.DeleteSkillUsageWorkspaceRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.DeleteSkillUsageWorkspaceResponse'
   /skillhub/v1/workspaces/import:commit:
     post:
       operationId: CommitWorkspaceImport
@@ -1803,6 +1819,23 @@ components:
           maxLength: 36
       required:
         - skillId
+    skillhub.v1.DeleteSkillUsageWorkspaceRequest:
+      title: skillhub.v1.DeleteSkillUsageWorkspaceRequest
+      type: object
+      properties:
+        workspacePath:
+          type: string
+          maxLength: 2048
+        workspaceScope:
+          type: string
+          maxLength: 16
+    skillhub.v1.DeleteSkillUsageWorkspaceResponse:
+      title: skillhub.v1.DeleteSkillUsageWorkspaceResponse
+      type: object
+      properties:
+        deletedCount:
+          type: string
+          format: int64
     skillhub.v1.DeleteVersionRequest:
       title: skillhub.v1.DeleteVersionRequest
       type: object

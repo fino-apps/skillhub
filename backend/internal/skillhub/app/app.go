@@ -2178,3 +2178,23 @@ func usageStatsToProto(stats service.UsageStatsView) *pb.GetSkillUsageStatsRespo
 		Workspaces:    workspaces,
 	}
 }
+
+// DeleteSkillUsageWorkspace implements Interface. fino:req-fields 1=WorkspacePath,2=WorkspaceScope
+func (s skillhubServer) DeleteSkillUsageWorkspace(ctx context.Context, in *pb.DeleteSkillUsageWorkspaceRequest) (*pb.DeleteSkillUsageWorkspaceResponse, error) {
+	logs.Ctx(ctx).Debugw("DeleteSkillUsageWorkspace")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid delete_skill_usage_workspace request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.usage == nil {
+		return nil, rpcError(ctx, "DeleteSkillUsageWorkspace", repo.ErrNotFound)
+	}
+
+	count, err := s.usage.DeleteWorkspace(ctx, in.GetWorkspacePath(), in.GetWorkspaceScope())
+	if err != nil {
+		return nil, rpcError(ctx, "DeleteSkillUsageWorkspace", err)
+	}
+
+	return &pb.DeleteSkillUsageWorkspaceResponse{DeletedCount: count}, nil
+}

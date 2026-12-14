@@ -742,6 +742,26 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "DeleteSkillUsageWorkspace",
+			BindingName: "DeleteSkillUsageWorkspace",
+			Method:      "POST",
+			Path:        "/skillhub/v1/usage/workspace:delete",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.DeleteSkillUsageWorkspaceEndpoint,
+					DecodeHTTPDeleteSkillUsageWorkspaceRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "GetSkillUsageStats",
 			BindingName: "GetSkillUsageStats",
 			Method:      "GET",
@@ -2695,6 +2715,35 @@ func DecodeHTTPClearSkillUsageRequest(_ context.Context, r *http.Request) (inter
 
 	queryParams := core.NewUrlQueryFrom(r.URL.Query())
 	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPDeleteSkillUsageWorkspaceRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded deleteskillusageworkspace request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPDeleteSkillUsageWorkspaceRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.DeleteSkillUsageWorkspaceRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
 	return &req, nil
 }
 

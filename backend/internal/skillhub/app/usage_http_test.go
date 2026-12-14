@@ -13,6 +13,7 @@ import (
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/api/endpoint"
 	apihttp "github.com/fino-apps/skillhub/backend/internal/skillhub/api/http"
+	domainrepo "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
 	infrarepo "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/dao"
@@ -78,11 +79,12 @@ func TestSkillUsageHTTPFlow(t *testing.T) {
 
 	router := mux.NewRouter()
 	apihttp.RegisterHttpHandler(router, endpoint.Endpoints{
-		GetSkillUsageSettingsEndpoint: endpoint.MakeGetSkillUsageSettingsEndpoint(server),
-		SetSkillUsageSettingsEndpoint: endpoint.MakeSetSkillUsageSettingsEndpoint(server),
-		ScanSkillUsageEndpoint:        endpoint.MakeScanSkillUsageEndpoint(server),
-		ClearSkillUsageEndpoint:       endpoint.MakeClearSkillUsageEndpoint(server),
-		GetSkillUsageStatsEndpoint:    endpoint.MakeGetSkillUsageStatsEndpoint(server),
+		GetSkillUsageSettingsEndpoint:     endpoint.MakeGetSkillUsageSettingsEndpoint(server),
+		SetSkillUsageSettingsEndpoint:     endpoint.MakeSetSkillUsageSettingsEndpoint(server),
+		ScanSkillUsageEndpoint:            endpoint.MakeScanSkillUsageEndpoint(server),
+		ClearSkillUsageEndpoint:           endpoint.MakeClearSkillUsageEndpoint(server),
+		DeleteSkillUsageWorkspaceEndpoint: endpoint.MakeDeleteSkillUsageWorkspaceEndpoint(server),
+		GetSkillUsageStatsEndpoint:        endpoint.MakeGetSkillUsageStatsEndpoint(server),
 	}, nhttp.NewConfig())
 
 	// 1. 开启统计
@@ -185,6 +187,50 @@ func TestSkillUsageHTTPFlow(t *testing.T) {
 	}
 	if projectStats.TotalCalls != 1 {
 		t.Fatalf("expected project scope preserved with 1 call, got %d", projectStats.TotalCalls)
+	}
+
+	// 删除指定工作区时保留其他作用域的记录和扫描游标。
+	store := infrarepo.NewSkillUsageStore(provider)
+	_, err = store.UpsertEvents(context.Background(), []domainrepo.UsageEventRecord{{
+		ID:             "other-scope",
+		SkillName:      "other",
+		Client:         "claude",
+		SessionID:      "other",
+		WorkspacePath:  projectDir,
+		WorkspaceScope: "user",
+		OccurredAt:     now.Unix(),
+		DayKey:         now.Format("2006-01-02"),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, err := json.Marshal(map[string]string{
+		"workspacePath":  projectDir,
+		"workspaceScope": "project",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	deleteReq := httptest.NewRequest(http.MethodPost, "http://127.0.0.1/skillhub/v1/usage/workspace:delete", bytes.NewReader(body))
+	deleteReq.Header.Set("Content-Type", "application/json")
+	deleteResp := httptest.NewRecorder()
+	router.ServeHTTP(deleteResp, deleteReq)
+	if deleteResp.Code != http.StatusOK {
+		t.Fatalf("delete status=%d body=%s", deleteResp.Code, deleteResp.Body.String())
+	}
+	var deleted struct {
+		DeletedCount int64 `json:"deletedCount"`
+	}
+	if err := json.Unmarshal(deleteResp.Body.Bytes(), &deleted); err != nil || deleted.DeletedCount != 1 {
+		t.Fatalf("delete response=%s err=%v", deleteResp.Body.String(), err)
+	}
+	remaining, err := store.ListEvents(context.Background(), domainrepo.UsageEventQuery{})
+	if err != nil || len(remaining) != 1 || remaining[0].WorkspaceScope != "user" {
+		t.Fatalf("remaining=%+v err=%v", remaining, err)
+	}
+	scanResult, err := usageService.Scan(context.Background(), false)
+	if err != nil || scanResult.NewEvents != 0 {
+		t.Fatalf("incremental scan=%+v err=%v", scanResult, err)
 	}
 
 	// 4. 清空统计

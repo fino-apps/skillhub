@@ -92,6 +92,8 @@ func validateRequest(request interface{}) error {
 		return validateTestProxyConnectionRequest(request)
 	case *pb.SetSkillUsageSettingsRequest:
 		return validateSetSkillUsageSettingsRequest(request)
+	case *pb.DeleteSkillUsageWorkspaceRequest:
+		return validateDeleteSkillUsageWorkspaceRequest(request)
 	case *pb.GetSkillUsageStatsRequest:
 		return validateGetSkillUsageStatsRequest(request)
 	case *pb.GetGitHubUpdateRequest:
@@ -244,6 +246,18 @@ func validateSetSkillUsageSettingsRequest(req *pb.SetSkillUsageSettingsRequest) 
 
 	if err := requestValidator.Var(req.GetLookbackDays(), "min=1,max=365"); err != nil {
 		return newRequestValidationError("lookback_days", err)
+	}
+
+	return nil
+}
+
+func validateDeleteSkillUsageWorkspaceRequest(req *pb.DeleteSkillUsageWorkspaceRequest) error {
+	if err := requestValidator.Var(req.GetWorkspacePath(), "max=2048"); err != nil {
+		return newRequestValidationError("workspace_path", err)
+	}
+
+	if err := requestValidator.Var(req.GetWorkspaceScope(), "max=16"); err != nil {
+		return newRequestValidationError("workspace_scope", err)
 	}
 
 	return nil

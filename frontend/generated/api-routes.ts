@@ -462,6 +462,20 @@ export const apiRoutes = {
     body: "*",
     defaultPayload: {},
   },
+  deleteSkillUsageWorkspace: {
+    service: "SkillhubService",
+    rpc: "DeleteSkillUsageWorkspace",
+    binding: "DeleteSkillUsageWorkspace",
+    method: "POST",
+    path: "/skillhub/v1/usage/workspace:delete",
+    pathParams: [],
+    queryParams: [],
+    body: "*",
+    defaultPayload: {
+      workspacePath: "",
+      workspaceScope: "",
+    },
+  },
   getSkillUsageStats: {
     service: "SkillhubService",
     rpc: "GetSkillUsageStats",

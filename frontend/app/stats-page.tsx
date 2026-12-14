@@ -1,9 +1,9 @@
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, RefreshCw, Settings } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, RefreshCw, Settings, Trash2 } from "lucide-react";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { getSkillUsageSettings, getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
+import { deleteSkillUsageWorkspace, getSkillUsageSettings, getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
 import { Loading } from "./loading";
-import { OperationFeedback, Popover, SearchInput, SegmentedControl, useSkillOperation } from "./skill-ui";
+import { OperationFeedback, Popover, SearchInput, SegmentedControl, useConfirm, useSkillOperation } from "./skill-ui";
 
 type UsageBreakdownItem = {
   key: string;
@@ -166,6 +166,7 @@ export default function StatsPage() {
   const [selectedDayKey, setSelectedDayKey] = useState("");
   const [hoveredDayKey, setHoveredDayKey] = useState("");
   const operation = useSkillOperation();
+  const { confirm, dialog: confirmDialog } = useConfirm();
 
   const refreshing = Boolean(operation.busy);
 
@@ -259,6 +260,25 @@ export default function StatsPage() {
     });
   }
 
+  async function handleDeleteWorkspace() {
+    const workspace = statsResult?.data.workspaces?.find((item) => item.workspacePath === workspacePath && item.workspaceScope === workspaceScope);
+    if (!workspace) return;
+    const confirmed = await confirm({
+      title: "删除工作区调用记录",
+      message: `将删除 ${workspace.workspacePath} 的全部 ${workspace.calls} 条调用统计记录，不删除目录和原始会话。新调用或重新扫描历史日志可能使记录再次出现。`,
+      confirmLabel: "删除记录",
+      danger: true,
+    });
+    if (!confirmed) return;
+    await operation.run("删除工作区调用记录", async () => {
+      const result = await deleteSkillUsageWorkspace<{ deletedCount?: number }>({ workspacePath: workspace.workspacePath, workspaceScope: workspace.workspaceScope });
+      handleScopeChange("");
+      reloadStats();
+      window.dispatchEvent(new Event("skillhub-usage-changed"));
+      operation.setNotice(`已删除 ${result.deletedCount ?? 0} 条调用记录。`);
+    });
+  }
+
   function handleScopeChange(value: string) {
     const next = new URLSearchParams(searchParams);
     if (!value) {
@@ -345,6 +365,7 @@ export default function StatsPage() {
 
   return (
     <main className="page-detail-shell stats-page">
+      {confirmDialog}
       <div className="stats-topbar">
         <Link className="detail-back" to={backTarget}>
           <ArrowLeft size={15} strokeWidth={1.7} aria-hidden="true" />
@@ -370,6 +391,12 @@ export default function StatsPage() {
               ),
             ]}
           />
+          {isWorkspaceScoped && workspaces.some((ws) => ws.workspacePath === workspacePath && ws.workspaceScope === workspaceScope) && (
+            <button type="button" className="secondary stats-icon-button" disabled={loading || refreshing} onClick={() => void handleDeleteWorkspace()}>
+              <Trash2 size={14} strokeWidth={1.7} aria-hidden="true" />
+              <span>删除记录</span>
+            </button>
+          )}
           <button type="button" className="secondary stats-icon-button" disabled={loading || refreshing} onClick={() => void handleRefresh()}>
             <RefreshCw className={refreshing ? "is-loading" : undefined} size={14} strokeWidth={1.7} aria-hidden="true" />
             <span>{refreshing ? "扫描中…" : "刷新"}</span>

@@ -202,6 +202,17 @@ func (s *UsageService) UpdateSettings(ctx context.Context, enabled bool, clients
 	return s.Settings(ctx)
 }
 
+// DeleteWorkspace removes the recorded events while keeping incremental scan cursors.
+func (s *UsageService) DeleteWorkspace(ctx context.Context, path, scope string) (int64, error) {
+	if strings.TrimSpace(path) == "" || (scope != "project" && scope != "user" && scope != "unknown") {
+		return 0, ErrInvalid
+	}
+
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+	return s.store.DeleteWorkspaceEvents(ctx, path, scope)
+}
+
 // Clear 清空所有历史调用事件与增量游标。
 func (s *UsageService) Clear(ctx context.Context) (UsageSettingsView, error) {
 	s.scanMu.Lock()

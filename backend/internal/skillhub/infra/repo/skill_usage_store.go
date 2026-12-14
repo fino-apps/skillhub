@@ -232,6 +232,11 @@ func (s *SkillUsageStore) ListEvents(ctx context.Context, query port.UsageEventQ
 	return out, nil
 }
 
+func (s *SkillUsageStore) DeleteWorkspaceEvents(ctx context.Context, path, scope string) (int64, error) {
+	result := s.session(ctx).Where("workspace_path = ? AND workspace_scope = ?", path, scope).Delete(&model.SkillUsageEvent{})
+	return result.RowsAffected, result.Error
+}
+
 func (s *SkillUsageStore) ListWorkspaceSummary(ctx context.Context) ([]port.UsageWorkspaceSummary, error) {
 	type summaryRow struct {
 		WorkspacePath  string

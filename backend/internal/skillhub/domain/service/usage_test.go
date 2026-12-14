@@ -403,6 +403,17 @@ func (m *memoryUsageStore) ListEvents(_ context.Context, query repo.UsageEventQu
 	return out, nil
 }
 
+func (m *memoryUsageStore) DeleteWorkspaceEvents(_ context.Context, path, scope string) (int64, error) {
+	var deleted int64
+	for id, event := range m.events {
+		if event.WorkspacePath == path && event.WorkspaceScope == scope {
+			delete(m.events, id)
+			deleted++
+		}
+	}
+	return deleted, nil
+}
+
 func (m *memoryUsageStore) ListWorkspaceSummary(context.Context) ([]repo.UsageWorkspaceSummary, error) {
 	type key struct {
 		path  string

@@ -937,6 +937,32 @@ POST /skillhub/v1/usage/clear
 | `availableClients` | `Array<skillhub.v1.UsageClientOption>` |  | 否 |  |  |
 
 
+## Delete Skill Usage Workspace
+
+### 请求路径
+
+```http
+POST /skillhub/v1/usage/workspace:delete
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `workspacePath` | `string` |  | 否 |  | 最大长度为 2048 |
+| `workspaceScope` | `string` |  | 否 |  | 最大长度为 16 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `deletedCount` | `integer` | `Int64` | 否 |  |  |
+
+
 ## Get Skill Usage Stats
 
 ### 请求路径

@@ -59,6 +59,7 @@ type UsageStore interface {
 	ListWorkspaceSummary(ctx context.Context) ([]UsageWorkspaceSummary, error)
 	StatsMeta(ctx context.Context) (totalEvents int64, trackedFiles int64, err error)
 	ListWorkspaceLinks(ctx context.Context) ([]WorkspaceLink, error)
+	DeleteWorkspaceEvents(ctx context.Context, path, scope string) (int64, error)
 	ClearAll(ctx context.Context) error
 }
 

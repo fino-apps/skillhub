@@ -143,6 +143,10 @@ service SkillhubService {
     option (google.api.http) = {post: "/skillhub/v1/usage/clear" body: "*"};
   }
 
+  rpc DeleteSkillUsageWorkspace(DeleteSkillUsageWorkspaceRequest) returns (DeleteSkillUsageWorkspaceResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/usage/workspace:delete" body: "*"};
+  }
+
   rpc GetSkillUsageStats(GetSkillUsageStatsRequest) returns (GetSkillUsageStatsResponse) {
     option (google.api.http) = {get: "/skillhub/v1/usage/stats"};
   }
@@ -1349,6 +1353,15 @@ message ScanSkillUsageResponse {
 }
 
 message ClearSkillUsageRequest {}
+
+message DeleteSkillUsageWorkspaceRequest {
+  string workspace_path = 1 [(fino.validate) = {max: 2048}];
+  string workspace_scope = 2 [(fino.validate) = {max: 16}];
+}
+
+message DeleteSkillUsageWorkspaceResponse {
+  int64 deleted_count = 1;
+}
 
 message GetSkillUsageStatsRequest {
   int32 days = 1 [(fino.validate) = {omitempty: true min: 1 max: 90}];

@@ -53,6 +53,7 @@ const (
 	SkillhubService_SetSkillUsageSettings_FullMethodName            = "/skillhub.v1.SkillhubService/SetSkillUsageSettings"
 	SkillhubService_ScanSkillUsage_FullMethodName                   = "/skillhub.v1.SkillhubService/ScanSkillUsage"
 	SkillhubService_ClearSkillUsage_FullMethodName                  = "/skillhub.v1.SkillhubService/ClearSkillUsage"
+	SkillhubService_DeleteSkillUsageWorkspace_FullMethodName        = "/skillhub.v1.SkillhubService/DeleteSkillUsageWorkspace"
 	SkillhubService_GetSkillUsageStats_FullMethodName               = "/skillhub.v1.SkillhubService/GetSkillUsageStats"
 	SkillhubService_GetGitHubUpdate_FullMethodName                  = "/skillhub.v1.SkillhubService/GetGitHubUpdate"
 	SkillhubService_SetGitHubUpdate_FullMethodName                  = "/skillhub.v1.SkillhubService/SetGitHubUpdate"
@@ -141,6 +142,7 @@ type SkillhubServiceClient interface {
 	SetSkillUsageSettings(ctx context.Context, in *SetSkillUsageSettingsRequest, opts ...grpc.CallOption) (*GetSkillUsageSettingsResponse, error)
 	ScanSkillUsage(ctx context.Context, in *ScanSkillUsageRequest, opts ...grpc.CallOption) (*ScanSkillUsageResponse, error)
 	ClearSkillUsage(ctx context.Context, in *ClearSkillUsageRequest, opts ...grpc.CallOption) (*GetSkillUsageSettingsResponse, error)
+	DeleteSkillUsageWorkspace(ctx context.Context, in *DeleteSkillUsageWorkspaceRequest, opts ...grpc.CallOption) (*DeleteSkillUsageWorkspaceResponse, error)
 	GetSkillUsageStats(ctx context.Context, in *GetSkillUsageStatsRequest, opts ...grpc.CallOption) (*GetSkillUsageStatsResponse, error)
 	GetGitHubUpdate(ctx context.Context, in *GetGitHubUpdateRequest, opts ...grpc.CallOption) (*GetGitHubUpdateResponse, error)
 	SetGitHubUpdate(ctx context.Context, in *SetGitHubUpdateRequest, opts ...grpc.CallOption) (*GetGitHubUpdateResponse, error)
@@ -491,6 +493,15 @@ func (c *skillhubServiceClient) ScanSkillUsage(ctx context.Context, in *ScanSkil
 func (c *skillhubServiceClient) ClearSkillUsage(ctx context.Context, in *ClearSkillUsageRequest, opts ...grpc.CallOption) (*GetSkillUsageSettingsResponse, error) {
 	out := new(GetSkillUsageSettingsResponse)
 	err := c.cc.Invoke(ctx, SkillhubService_ClearSkillUsage_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) DeleteSkillUsageWorkspace(ctx context.Context, in *DeleteSkillUsageWorkspaceRequest, opts ...grpc.CallOption) (*DeleteSkillUsageWorkspaceResponse, error) {
+	out := new(DeleteSkillUsageWorkspaceResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_DeleteSkillUsageWorkspace_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -975,6 +986,7 @@ type SkillhubServiceServer interface {
 	SetSkillUsageSettings(context.Context, *SetSkillUsageSettingsRequest) (*GetSkillUsageSettingsResponse, error)
 	ScanSkillUsage(context.Context, *ScanSkillUsageRequest) (*ScanSkillUsageResponse, error)
 	ClearSkillUsage(context.Context, *ClearSkillUsageRequest) (*GetSkillUsageSettingsResponse, error)
+	DeleteSkillUsageWorkspace(context.Context, *DeleteSkillUsageWorkspaceRequest) (*DeleteSkillUsageWorkspaceResponse, error)
 	GetSkillUsageStats(context.Context, *GetSkillUsageStatsRequest) (*GetSkillUsageStatsResponse, error)
 	GetGitHubUpdate(context.Context, *GetGitHubUpdateRequest) (*GetGitHubUpdateResponse, error)
 	SetGitHubUpdate(context.Context, *SetGitHubUpdateRequest) (*GetGitHubUpdateResponse, error)
@@ -1129,6 +1141,9 @@ func (UnimplementedSkillhubServiceServer) ScanSkillUsage(context.Context, *ScanS
 }
 func (UnimplementedSkillhubServiceServer) ClearSkillUsage(context.Context, *ClearSkillUsageRequest) (*GetSkillUsageSettingsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ClearSkillUsage not implemented")
+}
+func (UnimplementedSkillhubServiceServer) DeleteSkillUsageWorkspace(context.Context, *DeleteSkillUsageWorkspaceRequest) (*DeleteSkillUsageWorkspaceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteSkillUsageWorkspace not implemented")
 }
 func (UnimplementedSkillhubServiceServer) GetSkillUsageStats(context.Context, *GetSkillUsageStatsRequest) (*GetSkillUsageStatsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetSkillUsageStats not implemented")
@@ -1880,6 +1895,24 @@ func _SkillhubService_ClearSkillUsage_Handler(srv interface{}, ctx context.Conte
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SkillhubServiceServer).ClearSkillUsage(ctx, req.(*ClearSkillUsageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_DeleteSkillUsageWorkspace_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteSkillUsageWorkspaceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).DeleteSkillUsageWorkspace(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_DeleteSkillUsageWorkspace_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).DeleteSkillUsageWorkspace(ctx, req.(*DeleteSkillUsageWorkspaceRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -2904,6 +2937,10 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ClearSkillUsage",
 			Handler:    _SkillhubService_ClearSkillUsage_Handler,
+		},
+		{
+			MethodName: "DeleteSkillUsageWorkspace",
+			Handler:    _SkillhubService_DeleteSkillUsageWorkspace_Handler,
 		},
 		{
 			MethodName: "GetSkillUsageStats",

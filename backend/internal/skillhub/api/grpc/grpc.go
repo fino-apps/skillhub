@@ -248,6 +248,12 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCClearSkillUsageResponse,
 			serverOptions...,
 		),
+		deleteSkillUsageWorkspace: grpctransport.NewServer(
+			endpoints.DeleteSkillUsageWorkspaceEndpoint,
+			DecodeGRPCDeleteSkillUsageWorkspaceRequest,
+			EncodeGRPCDeleteSkillUsageWorkspaceResponse,
+			serverOptions...,
+		),
 		getSkillUsageStats: grpctransport.NewServer(
 			endpoints.GetSkillUsageStatsEndpoint,
 			DecodeGRPCGetSkillUsageStatsRequest,
@@ -582,6 +588,7 @@ type grpcServer struct {
 	setSkillUsageSettings            grpctransport.Handler
 	scanSkillUsage                   grpctransport.Handler
 	clearSkillUsage                  grpctransport.Handler
+	deleteSkillUsageWorkspace        grpctransport.Handler
 	getSkillUsageStats               grpctransport.Handler
 	getGitHubUpdate                  grpctransport.Handler
 	setGitHubUpdate                  grpctransport.Handler
@@ -897,6 +904,14 @@ func (s *grpcServer) ClearSkillUsage(ctx context.Context, req *pb.ClearSkillUsag
 		return nil, err
 	}
 	return rep.(*pb.GetSkillUsageSettingsResponse), nil
+}
+
+func (s *grpcServer) DeleteSkillUsageWorkspace(ctx context.Context, req *pb.DeleteSkillUsageWorkspaceRequest) (*pb.DeleteSkillUsageWorkspaceResponse, error) {
+	_, rep, err := s.deleteSkillUsageWorkspace.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.DeleteSkillUsageWorkspaceResponse), nil
 }
 
 func (s *grpcServer) GetSkillUsageStats(ctx context.Context, req *pb.GetSkillUsageStatsRequest) (*pb.GetSkillUsageStatsResponse, error) {
@@ -1524,6 +1539,13 @@ func DecodeGRPCClearSkillUsageRequest(_ context.Context, grpcReq interface{}) (i
 	return req, nil
 }
 
+// DecodeGRPCDeleteSkillUsageWorkspaceRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC DeleteSkillUsageWorkspace request to a user-domain DeleteSkillUsageWorkspace request. Primarily useful in a server.
+func DecodeGRPCDeleteSkillUsageWorkspaceRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.DeleteSkillUsageWorkspaceRequest)
+	return req, nil
+}
+
 // DecodeGRPCGetSkillUsageStatsRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC GetSkillUsageStats request to a user-domain GetSkillUsageStats request. Primarily useful in a server.
 func DecodeGRPCGetSkillUsageStatsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -2097,6 +2119,13 @@ func EncodeGRPCScanSkillUsageResponse(_ context.Context, response interface{}) (
 // user-domain ClearSkillUsage response to a gRPC ClearSkillUsage reply. Primarily useful in a server.
 func EncodeGRPCClearSkillUsageResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.GetSkillUsageSettingsResponse)
+	return resp, nil
+}
+
+// EncodeGRPCDeleteSkillUsageWorkspaceResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain DeleteSkillUsageWorkspace response to a gRPC DeleteSkillUsageWorkspace reply. Primarily useful in a server.
+func EncodeGRPCDeleteSkillUsageWorkspaceResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.DeleteSkillUsageWorkspaceResponse)
 	return resp, nil
 }
 
