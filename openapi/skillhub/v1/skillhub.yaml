@@ -1216,6 +1216,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.GetSkillUsageSettingsResponse'
+  /skillhub/v1/usage/exclusion:
+    post:
+      operationId: SetSkillUsageExclusion
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.SetSkillUsageExclusionRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetSkillUsageSettingsResponse'
   /skillhub/v1/usage/scan:
     post:
       operationId: ScanSkillUsage
@@ -2151,6 +2167,10 @@ components:
             type: string
         enabled:
           type: boolean
+        exclusions:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.UsageExclusion'
         lastScanError:
           type: string
         lastScannedAt:
@@ -3428,6 +3448,18 @@ components:
           maxLength: 512
       required:
         - mode
+    skillhub.v1.SetSkillUsageExclusionRequest:
+      title: skillhub.v1.SetSkillUsageExclusionRequest
+      type: object
+      properties:
+        excluded:
+          type: boolean
+        workspacePath:
+          type: string
+          maxLength: 2048
+        workspaceScope:
+          type: string
+          maxLength: 16
     skillhub.v1.SetSkillUsageSettingsRequest:
       title: skillhub.v1.SetSkillUsageSettingsRequest
       type: object
@@ -3786,6 +3818,14 @@ components:
         key:
           type: string
         label:
+          type: string
+    skillhub.v1.UsageExclusion:
+      title: skillhub.v1.UsageExclusion
+      type: object
+      properties:
+        workspacePath:
+          type: string
+        workspaceScope:
           type: string
     skillhub.v1.UsageSkillRankItem:
       title: skillhub.v1.UsageSkillRankItem

@@ -843,6 +843,7 @@ GET /skillhub/v1/usage/settings
 | `totalEvents` | `integer` | `Int64` | 否 |  |  |
 | `trackedFiles` | `integer` | `Int64` | 否 |  |  |
 | `availableClients` | `Array<skillhub.v1.UsageClientOption>` |  | 否 |  |  |
+| `exclusions` | `Array<skillhub.v1.UsageExclusion>` |  | 否 |  |  |
 
 
 ## Set Skill Usage Settings
@@ -877,6 +878,7 @@ PUT /skillhub/v1/usage/settings
 | `totalEvents` | `integer` | `Int64` | 否 |  |  |
 | `trackedFiles` | `integer` | `Int64` | 否 |  |  |
 | `availableClients` | `Array<skillhub.v1.UsageClientOption>` |  | 否 |  |  |
+| `exclusions` | `Array<skillhub.v1.UsageExclusion>` |  | 否 |  |  |
 
 
 ## Scan Skill Usage
@@ -935,6 +937,7 @@ POST /skillhub/v1/usage/clear
 | `totalEvents` | `integer` | `Int64` | 否 |  |  |
 | `trackedFiles` | `integer` | `Int64` | 否 |  |  |
 | `availableClients` | `Array<skillhub.v1.UsageClientOption>` |  | 否 |  |  |
+| `exclusions` | `Array<skillhub.v1.UsageExclusion>` |  | 否 |  |  |
 
 
 ## Delete Skill Usage Workspace
@@ -961,6 +964,41 @@ POST /skillhub/v1/usage/workspace:delete
 | 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
 |---|---|---|---|---|---|
 | `deletedCount` | `integer` | `Int64` | 否 |  |  |
+
+
+## Set Skill Usage Exclusion
+
+### 请求路径
+
+```http
+POST /skillhub/v1/usage/exclusion
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `workspacePath` | `string` |  | 否 |  | 最大长度为 2048 |
+| `workspaceScope` | `string` |  | 否 |  | 最大长度为 16 |
+| `excluded` | `boolean` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `enabled` | `boolean` |  | 否 |  |  |
+| `clients` | `Array<string>` |  | 否 |  |  |
+| `lookbackDays` | `integer` | `Int32` | 否 |  |  |
+| `lastScannedAt` | `integer` | `Int64` | 否 |  |  |
+| `lastScanError` | `string` |  | 否 |  |  |
+| `totalEvents` | `integer` | `Int64` | 否 |  |  |
+| `trackedFiles` | `integer` | `Int64` | 否 |  |  |
+| `availableClients` | `Array<skillhub.v1.UsageClientOption>` |  | 否 |  |  |
+| `exclusions` | `Array<skillhub.v1.UsageExclusion>` |  | 否 |  |  |
 
 
 ## Get Skill Usage Stats
@@ -2669,6 +2707,13 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `label` | `string` |  | 否 |  |  |
 | `supported` | `boolean` |  | 否 |  |  |
 
+### `skillhub.v1.UsageExclusion`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `workspacePath` | `string` |  | 否 |  |  |
+| `workspaceScope` | `string` |  | 否 |  |  |
+
 ### `skillhub.v1.GetSkillUsageSettingsResponse`
 
 | 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
@@ -2681,6 +2726,7 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `totalEvents` | `integer` | `Int64` | 否 |  |  |
 | `trackedFiles` | `integer` | `Int64` | 否 |  |  |
 | `availableClients` | `Array<skillhub.v1.UsageClientOption>` |  | 否 |  |  |
+| `exclusions` | `Array<skillhub.v1.UsageExclusion>` |  | 否 |  |  |
 
 ### `skillhub.v1.UsageBreakdownItem`
 

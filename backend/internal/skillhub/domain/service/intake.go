@@ -369,7 +369,6 @@ func (s *Library) ImportArchive(ctx context.Context, upload, target string, path
 	source := Source{
 		Kind:            "zip",
 		InitialMetadata: metadata,
-		CreateSeparate:  options.CreateSeparate && target == "",
 	}
 	if options.DirectoryUpload {
 		source.Kind = "directory_upload"
@@ -391,6 +390,9 @@ func (s *Library) ImportArchive(ctx context.Context, upload, target string, path
 		dir, err := Within(root, path)
 		created := false
 		if err == nil {
+			if options.CreateSeparate && target == "" {
+				source.SeparateKey = id.String() + "\x00" + dir
+			}
 			_, created, err = s.saveDirectory(ctx, dir, target, source, VersionInput{MakeDefault: options.MakeDefault})
 		}
 		accountImport(&result, path, created, err)

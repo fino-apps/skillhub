@@ -21,7 +21,7 @@ type Source struct {
 	Ref                string
 	Commit             string
 	InitialMetadata    Metadata
-	CreateSeparate     bool
+	SeparateKey        string
 	DeduplicateContent bool
 }
 
@@ -71,8 +71,8 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 	}
 
 	key := sourceKey(keyKind, value)
-	if source.CreateSeparate {
-		key = sourceKey("separate", uuid.NewString())
+	if source.SeparateKey != "" {
+		key = sourceKey("separate", source.SeparateKey)
 	}
 	now := core.Now()
 	var version model.SkillVersionSnapshot
@@ -155,7 +155,13 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 
 		var existing model.SkillVersionSnapshot
 		var err error
-		if source.DeduplicateContent {
+		if target != "" && source.Kind == "directory_upload" {
+			existing, err = s.matchDirectoryUpload(tx, string(skill.ID), data)
+			if err != nil {
+				return err
+			}
+		}
+		if existing.ID == "" && source.DeduplicateContent {
 			var versions []model.SkillVersionSnapshot
 			versions, err = tx.SkillVersions(string(skill.ID))
 			if err != nil {

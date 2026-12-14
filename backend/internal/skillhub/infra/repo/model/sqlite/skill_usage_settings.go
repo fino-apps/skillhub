@@ -10,12 +10,13 @@ import (
 )
 
 type SkillUsageSettings struct {
-	ID            domainmodel.SkillUsageSettingsID `gorm:"type:char(36);primaryKey;comment:固定设置标识"`
-	Enabled       bool                             `gorm:"type:integer;not null;comment:是否开启本地会话日志扫描"`
-	ClientsJson   string                           `gorm:"type:text;not null;default:'';comment:启用的客户端平台列表 JSON"`
-	LookbackDays  int32                            `gorm:"type:integer;not null;default:30;comment:扫描回溯天数"`
-	LastScannedAt int64                            `gorm:"type:integer;not null;comment:最近一次扫描完成时间 Unix 秒"`
-	LastScanError string                           `gorm:"type:text;not null;default:'';comment:最近一次扫描错误"`
+	ID             domainmodel.SkillUsageSettingsID `gorm:"type:char(36);primaryKey;comment:固定设置标识"`
+	Enabled        bool                             `gorm:"type:integer;not null;comment:是否开启本地会话日志扫描"`
+	ClientsJson    string                           `gorm:"type:text;not null;default:'';comment:启用的客户端平台列表 JSON"`
+	LookbackDays   int32                            `gorm:"type:integer;not null;default:30;comment:扫描回溯天数"`
+	LastScannedAt  int64                            `gorm:"type:integer;not null;comment:最近一次扫描完成时间 Unix 秒"`
+	LastScanError  string                           `gorm:"type:text;not null;default:'';comment:最近一次扫描错误"`
+	ExclusionsJson string                           `gorm:"type:text;not null;default:'';comment:排除的工作区 JSON"`
 }
 
 func (SkillUsageSettings) TableName() string {

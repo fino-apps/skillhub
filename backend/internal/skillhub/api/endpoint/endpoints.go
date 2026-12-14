@@ -68,6 +68,7 @@ type Endpoints struct {
 	ScanSkillUsageEndpoint                   endpoint.Endpoint
 	ClearSkillUsageEndpoint                  endpoint.Endpoint
 	DeleteSkillUsageWorkspaceEndpoint        endpoint.Endpoint
+	SetSkillUsageExclusionEndpoint           endpoint.Endpoint
 	GetSkillUsageStatsEndpoint               endpoint.Endpoint
 	GetGitHubUpdateEndpoint                  endpoint.Endpoint
 	SetGitHubUpdateEndpoint                  endpoint.Endpoint
@@ -156,6 +157,7 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		ScanSkillUsageEndpoint:                   MakeScanSkillUsageEndpoint(service),
 		ClearSkillUsageEndpoint:                  MakeClearSkillUsageEndpoint(service),
 		DeleteSkillUsageWorkspaceEndpoint:        MakeDeleteSkillUsageWorkspaceEndpoint(service),
+		SetSkillUsageExclusionEndpoint:           MakeSetSkillUsageExclusionEndpoint(service),
 		GetSkillUsageStatsEndpoint:               MakeGetSkillUsageStatsEndpoint(service),
 		GetGitHubUpdateEndpoint:                  MakeGetGitHubUpdateEndpoint(service),
 		SetGitHubUpdateEndpoint:                  MakeSetGitHubUpdateEndpoint(service),
@@ -781,6 +783,23 @@ func MakeDeleteSkillUsageWorkspaceEndpoint(s pb.SkillhubServiceServer) endpoint.
 			return nil, fmt.Errorf("unexpected DeleteSkillUsageWorkspace request type %T", request)
 		}
 		v, err := s.DeleteSkillUsageWorkspace(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeSetSkillUsageExclusionEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint SetSkillUsageExclusion")
+		}
+		req, ok := request.(*pb.SetSkillUsageExclusionRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected SetSkillUsageExclusion request type %T", request)
+		}
+		v, err := s.SetSkillUsageExclusion(ctx, req)
 		if err != nil {
 			return nil, err
 		}
@@ -1660,6 +1679,7 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.ScanSkillUsageEndpoint = middleware(e.ScanSkillUsageEndpoint)
 	e.ClearSkillUsageEndpoint = middleware(e.ClearSkillUsageEndpoint)
 	e.DeleteSkillUsageWorkspaceEndpoint = middleware(e.DeleteSkillUsageWorkspaceEndpoint)
+	e.SetSkillUsageExclusionEndpoint = middleware(e.SetSkillUsageExclusionEndpoint)
 	e.GetSkillUsageStatsEndpoint = middleware(e.GetSkillUsageStatsEndpoint)
 	e.GetGitHubUpdateEndpoint = middleware(e.GetGitHubUpdateEndpoint)
 	e.SetGitHubUpdateEndpoint = middleware(e.SetGitHubUpdateEndpoint)
@@ -1753,6 +1773,7 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.ScanSkillUsageEndpoint = middleware("ScanSkillUsage", e.ScanSkillUsageEndpoint)
 	e.ClearSkillUsageEndpoint = middleware("ClearSkillUsage", e.ClearSkillUsageEndpoint)
 	e.DeleteSkillUsageWorkspaceEndpoint = middleware("DeleteSkillUsageWorkspace", e.DeleteSkillUsageWorkspaceEndpoint)
+	e.SetSkillUsageExclusionEndpoint = middleware("SetSkillUsageExclusion", e.SetSkillUsageExclusionEndpoint)
 	e.GetSkillUsageStatsEndpoint = middleware("GetSkillUsageStats", e.GetSkillUsageStatsEndpoint)
 	e.GetGitHubUpdateEndpoint = middleware("GetGitHubUpdate", e.GetGitHubUpdateEndpoint)
 	e.SetGitHubUpdateEndpoint = middleware("SetGitHubUpdate", e.SetGitHubUpdateEndpoint)

@@ -24,6 +24,7 @@ type CreateSkillUsageEventInput struct {
 	WorkspaceLabel string
 	SkillFilePath  string
 	OccurredAt     int64
+	ProjectPath    string
 	DayKey         string
 }
 
@@ -37,6 +38,7 @@ type UpdateSkillUsageEventInput struct {
 	WorkspaceLabel string
 	SkillFilePath  string
 	OccurredAt     int64
+	ProjectPath    string
 	DayKey         string
 	UpdateMask     []string
 }
@@ -61,6 +63,7 @@ type SkillUsageEventSnapshot struct {
 	WorkspaceLabel string
 	SkillFilePath  string
 	OccurredAt     int64
+	ProjectPath    string
 	DayKey         string
 }
 
@@ -75,6 +78,7 @@ type SkillUsageEvent struct {
 	workspaceLabel string
 	skillFilePath  string
 	occurredAt     int64
+	projectPath    string
 	dayKey         string
 }
 
@@ -95,6 +99,7 @@ func NewSkillUsageEvent(input CreateSkillUsageEventInput) (*SkillUsageEvent, err
 		workspaceLabel: input.WorkspaceLabel,
 		skillFilePath:  input.SkillFilePath,
 		occurredAt:     input.OccurredAt,
+		projectPath:    input.ProjectPath,
 		dayKey:         input.DayKey,
 	}, nil
 }
@@ -111,6 +116,7 @@ func RebuildSkillUsageEvent(snapshot SkillUsageEventSnapshot) *SkillUsageEvent {
 		workspaceLabel: snapshot.WorkspaceLabel,
 		skillFilePath:  snapshot.SkillFilePath,
 		occurredAt:     snapshot.OccurredAt,
+		projectPath:    snapshot.ProjectPath,
 		dayKey:         snapshot.DayKey,
 	}
 }
@@ -145,6 +151,8 @@ func (e *SkillUsageEvent) ApplyUpdate(input UpdateSkillUsageEventInput) error {
 			updated.skillFilePath = input.SkillFilePath
 		case "occurredAt":
 			updated.occurredAt = input.OccurredAt
+		case "projectPath":
+			updated.projectPath = input.ProjectPath
 		case "dayKey":
 			updated.dayKey = input.DayKey
 		default:
@@ -172,6 +180,7 @@ func (e *SkillUsageEvent) Snapshot() SkillUsageEventSnapshot {
 		WorkspaceLabel: e.workspaceLabel,
 		SkillFilePath:  e.skillFilePath,
 		OccurredAt:     e.occurredAt,
+		ProjectPath:    e.projectPath,
 		DayKey:         e.dayKey,
 	}
 }
@@ -254,6 +263,14 @@ func (e *SkillUsageEvent) OccurredAt() int64 {
 		return zero
 	}
 	return e.occurredAt
+}
+
+func (e *SkillUsageEvent) ProjectPath() string {
+	if e == nil {
+		var zero string
+		return zero
+	}
+	return e.projectPath
 }
 
 func (e *SkillUsageEvent) DayKey() string {

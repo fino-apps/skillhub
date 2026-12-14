@@ -15,20 +15,22 @@ import (
 type SkillUsageSettingsID string
 
 type CreateSkillUsageSettingsInput struct {
-	Enabled       bool
-	ClientsJson   string
-	LookbackDays  int32
-	LastScannedAt int64
-	LastScanError string
+	Enabled        bool
+	ClientsJson    string
+	LookbackDays   int32
+	LastScannedAt  int64
+	LastScanError  string
+	ExclusionsJson string
 }
 
 type UpdateSkillUsageSettingsInput struct {
-	Enabled       bool
-	ClientsJson   string
-	LookbackDays  int32
-	LastScannedAt int64
-	LastScanError string
-	UpdateMask    []string
+	Enabled        bool
+	ClientsJson    string
+	LookbackDays   int32
+	LastScannedAt  int64
+	LastScanError  string
+	ExclusionsJson string
+	UpdateMask     []string
 }
 
 type ListSkillUsageSettingsQuery struct {
@@ -41,21 +43,23 @@ type ListSkillUsageSettingsQuery struct {
 type ListSkillUsageSettingsResult = pagination.Page[*SkillUsageSettings]
 
 type SkillUsageSettingsSnapshot struct {
-	ID            SkillUsageSettingsID
-	Enabled       bool
-	ClientsJson   string
-	LookbackDays  int32
-	LastScannedAt int64
-	LastScanError string
+	ID             SkillUsageSettingsID
+	Enabled        bool
+	ClientsJson    string
+	LookbackDays   int32
+	LastScannedAt  int64
+	LastScanError  string
+	ExclusionsJson string
 }
 
 type SkillUsageSettings struct {
-	id            SkillUsageSettingsID
-	enabled       bool
-	clientsJson   string
-	lookbackDays  int32
-	lastScannedAt int64
-	lastScanError string
+	id             SkillUsageSettingsID
+	enabled        bool
+	clientsJson    string
+	lookbackDays   int32
+	lastScannedAt  int64
+	lastScanError  string
+	exclusionsJson string
 }
 
 func NewSkillUsageSettings(input CreateSkillUsageSettingsInput) (*SkillUsageSettings, error) {
@@ -65,23 +69,25 @@ func NewSkillUsageSettings(input CreateSkillUsageSettingsInput) (*SkillUsageSett
 	}
 
 	return &SkillUsageSettings{
-		id:            SkillUsageSettingsID(id.String()),
-		enabled:       input.Enabled,
-		clientsJson:   input.ClientsJson,
-		lookbackDays:  input.LookbackDays,
-		lastScannedAt: input.LastScannedAt,
-		lastScanError: input.LastScanError,
+		id:             SkillUsageSettingsID(id.String()),
+		enabled:        input.Enabled,
+		clientsJson:    input.ClientsJson,
+		lookbackDays:   input.LookbackDays,
+		lastScannedAt:  input.LastScannedAt,
+		lastScanError:  input.LastScanError,
+		exclusionsJson: input.ExclusionsJson,
 	}, nil
 }
 
 func RebuildSkillUsageSettings(snapshot SkillUsageSettingsSnapshot) *SkillUsageSettings {
 	return &SkillUsageSettings{
-		id:            snapshot.ID,
-		enabled:       snapshot.Enabled,
-		clientsJson:   snapshot.ClientsJson,
-		lookbackDays:  snapshot.LookbackDays,
-		lastScannedAt: snapshot.LastScannedAt,
-		lastScanError: snapshot.LastScanError,
+		id:             snapshot.ID,
+		enabled:        snapshot.Enabled,
+		clientsJson:    snapshot.ClientsJson,
+		lookbackDays:   snapshot.LookbackDays,
+		lastScannedAt:  snapshot.LastScannedAt,
+		lastScanError:  snapshot.LastScanError,
+		exclusionsJson: snapshot.ExclusionsJson,
 	}
 }
 
@@ -107,6 +113,8 @@ func (e *SkillUsageSettings) ApplyUpdate(input UpdateSkillUsageSettingsInput) er
 			updated.lastScannedAt = input.LastScannedAt
 		case "lastScanError":
 			updated.lastScanError = input.LastScanError
+		case "exclusionsJson":
+			updated.exclusionsJson = input.ExclusionsJson
 		default:
 			return fmt.Errorf("unsupported skill_usage_settings update field %q", path)
 		}
@@ -122,12 +130,13 @@ func (e *SkillUsageSettings) Snapshot() SkillUsageSettingsSnapshot {
 	}
 
 	return SkillUsageSettingsSnapshot{
-		ID:            e.id,
-		Enabled:       e.enabled,
-		ClientsJson:   e.clientsJson,
-		LookbackDays:  e.lookbackDays,
-		LastScannedAt: e.lastScannedAt,
-		LastScanError: e.lastScanError,
+		ID:             e.id,
+		Enabled:        e.enabled,
+		ClientsJson:    e.clientsJson,
+		LookbackDays:   e.lookbackDays,
+		LastScannedAt:  e.lastScannedAt,
+		LastScanError:  e.lastScanError,
+		ExclusionsJson: e.exclusionsJson,
 	}
 }
 
@@ -177,4 +186,12 @@ func (e *SkillUsageSettings) LastScanError() string {
 		return zero
 	}
 	return e.lastScanError
+}
+
+func (e *SkillUsageSettings) ExclusionsJson() string {
+	if e == nil {
+		var zero string
+		return zero
+	}
+	return e.exclusionsJson
 }

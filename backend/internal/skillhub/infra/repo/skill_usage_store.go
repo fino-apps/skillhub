@@ -42,7 +42,13 @@ func (s *SkillUsageStore) GetSettings(ctx context.Context) (port.UsageSettingsRe
 		_ = json.Unmarshal([]byte(row.ClientsJson), &clients)
 	}
 
+	var exclusions []port.UsageExclusion
+	if row.ExclusionsJson != "" {
+		_ = json.Unmarshal([]byte(row.ExclusionsJson), &exclusions)
+	}
+
 	return port.UsageSettingsRecord{
+		Exclusions:    exclusions,
 		Enabled:       row.Enabled,
 		Clients:       clients,
 		LookbackDays:  row.LookbackDays,
@@ -57,13 +63,19 @@ func (s *SkillUsageStore) SaveSettings(ctx context.Context, record port.UsageSet
 		return err
 	}
 
+	rawExclusions, err := json.Marshal(record.Exclusions)
+	if err != nil {
+		return err
+	}
+
 	row := model.SkillUsageSettings{
-		ID:            skillUsageSettingsRecordID,
-		Enabled:       record.Enabled,
-		ClientsJson:   string(rawClients),
-		LookbackDays:  record.LookbackDays,
-		LastScannedAt: record.LastScannedAt,
-		LastScanError: record.LastScanError,
+		ExclusionsJson: string(rawExclusions),
+		ID:             skillUsageSettingsRecordID,
+		Enabled:        record.Enabled,
+		ClientsJson:    string(rawClients),
+		LookbackDays:   record.LookbackDays,
+		LastScannedAt:  record.LastScannedAt,
+		LastScanError:  record.LastScanError,
 	}
 
 	return s.session(ctx).Clauses(clause.OnConflict{UpdateAll: true}).Create(&row).Error
@@ -146,6 +158,7 @@ func (s *SkillUsageStore) UpsertEvents(ctx context.Context, events []port.UsageE
 				if !exists {
 					toInsert = append(toInsert, model.SkillUsageEvent{
 						ID:             domain.SkillUsageEventID(ev.ID),
+						ProjectPath:    ev.ProjectPath,
 						SkillId:        ev.SkillID,
 						SkillName:      ev.SkillName,
 						Client:         ev.Client,
@@ -160,6 +173,11 @@ func (s *SkillUsageStore) UpsertEvents(ctx context.Context, events []port.UsageE
 					continue
 				}
 
+				if ev.ProjectPath != "" {
+					if err := tx.Model(&model.SkillUsageEvent{}).Where("id = ? AND project_path = ?", ev.ID, "").Update("project_path", ev.ProjectPath).Error; err != nil {
+						return err
+					}
+				}
 				if port.UsageScopePriority(ev.WorkspaceScope) > port.UsageScopePriority(prevScope) {
 					if err := tx.Model(&model.SkillUsageEvent{}).
 						Where("id = ?", ev.ID).
@@ -201,11 +219,15 @@ func (s *SkillUsageStore) ListEvents(ctx context.Context, query port.UsageEventQ
 	if query.EndUnix > 0 {
 		tx = tx.Where("occurred_at < ?", query.EndUnix)
 	}
-	if query.WorkspacePath != "" {
-		tx = tx.Where("workspace_path = ?", query.WorkspacePath)
-	}
-	if query.WorkspaceScope != "" {
-		tx = tx.Where("workspace_scope = ?", query.WorkspaceScope)
+	if query.WorkspacePath != "" && query.WorkspaceScope == "project" {
+		tx = tx.Where("project_path = ? OR (project_path = '' AND workspace_scope = ? AND workspace_path = ?)", query.WorkspacePath, "project", query.WorkspacePath)
+	} else {
+		if query.WorkspacePath != "" {
+			tx = tx.Where("workspace_path = ?", query.WorkspacePath)
+		}
+		if query.WorkspaceScope != "" {
+			tx = tx.Where("workspace_scope = ?", query.WorkspaceScope)
+		}
 	}
 
 	var rows []model.SkillUsageEvent
@@ -217,6 +239,7 @@ func (s *SkillUsageStore) ListEvents(ctx context.Context, query port.UsageEventQ
 	for _, row := range rows {
 		out = append(out, port.UsageEventRecord{
 			ID:             string(row.ID),
+			ProjectPath:    row.ProjectPath,
 			SkillID:        row.SkillId,
 			SkillName:      row.SkillName,
 			Client:         row.Client,
@@ -233,7 +256,13 @@ func (s *SkillUsageStore) ListEvents(ctx context.Context, query port.UsageEventQ
 }
 
 func (s *SkillUsageStore) DeleteWorkspaceEvents(ctx context.Context, path, scope string) (int64, error) {
-	result := s.session(ctx).Where("workspace_path = ? AND workspace_scope = ?", path, scope).Delete(&model.SkillUsageEvent{})
+	tx := s.session(ctx)
+	if scope == "project" {
+		tx = tx.Where("project_path = ? OR (project_path = '' AND workspace_path = ? AND workspace_scope = ?)", path, path, scope)
+	} else {
+		tx = tx.Where("workspace_path = ? AND workspace_scope = ?", path, scope)
+	}
+	result := tx.Delete(&model.SkillUsageEvent{})
 	return result.RowsAffected, result.Error
 }
 
@@ -249,7 +278,7 @@ func (s *SkillUsageStore) ListWorkspaceSummary(ctx context.Context) ([]port.Usag
 	err := s.session(ctx).
 		Model(&model.SkillUsageEvent{}).
 		Select("workspace_path, workspace_scope, MAX(workspace_label) AS workspace_label, COUNT(*) AS calls").
-		Where("workspace_path <> ''").
+		Where("workspace_path <> '' AND (workspace_scope <> ? OR project_path = '')", "project").
 		Group("workspace_path, workspace_scope").
 		Order("calls DESC").
 		Scan(&rows).Error
@@ -265,6 +294,30 @@ func (s *SkillUsageStore) ListWorkspaceSummary(ctx context.Context) ([]port.Usag
 			WorkspaceLabel: row.WorkspaceLabel,
 			Calls:          row.Calls,
 		})
+	}
+	var projects []summaryRow
+	err = s.session(ctx).Model(&model.SkillUsageEvent{}).
+		Select("project_path AS workspace_path, COUNT(*) AS calls").
+		Where("project_path <> ''").Group("project_path").Scan(&projects).Error
+	if err != nil {
+		return nil, err
+	}
+	for _, project := range projects {
+		found := false
+		for i := range out {
+			if out[i].WorkspaceScope == "project" && out[i].WorkspacePath == project.WorkspacePath {
+				out[i].Calls += project.Calls
+				found = true
+				break
+			}
+		}
+		if !found {
+			out = append(out, port.UsageWorkspaceSummary{
+				WorkspacePath:  project.WorkspacePath,
+				WorkspaceScope: "project",
+				Calls:          project.Calls,
+			})
+		}
 	}
 	return out, nil
 }

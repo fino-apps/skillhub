@@ -579,6 +579,7 @@ func buildUsageEvent(client string, hit rawUsageHit, resolver *skillResolver) (r
 
 	return repo.UsageEventRecord{
 		ID:             eventID,
+		ProjectPath:    strings.TrimSpace(hit.ProjectPath),
 		SkillID:        skillID,
 		SkillName:      resolvedName,
 		Client:         client,

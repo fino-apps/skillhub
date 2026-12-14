@@ -476,6 +476,21 @@ export const apiRoutes = {
       workspaceScope: "",
     },
   },
+  setSkillUsageExclusion: {
+    service: "SkillhubService",
+    rpc: "SetSkillUsageExclusion",
+    binding: "SetSkillUsageExclusion",
+    method: "POST",
+    path: "/skillhub/v1/usage/exclusion",
+    pathParams: [],
+    queryParams: [],
+    body: "*",
+    defaultPayload: {
+      workspacePath: "",
+      workspaceScope: "",
+      excluded: false,
+    },
+  },
   getSkillUsageStats: {
     service: "SkillhubService",
     rpc: "GetSkillUsageStats",

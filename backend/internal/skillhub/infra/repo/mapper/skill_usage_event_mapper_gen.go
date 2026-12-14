@@ -27,6 +27,7 @@ func SkillUsageEventToRecord(entity *model.SkillUsageEvent) *pmodel.SkillUsageEv
 		WorkspaceLabel: snapshot.WorkspaceLabel,
 		SkillFilePath:  snapshot.SkillFilePath,
 		OccurredAt:     snapshot.OccurredAt,
+		ProjectPath:    snapshot.ProjectPath,
 		DayKey:         snapshot.DayKey,
 	}
 }
@@ -47,6 +48,7 @@ func RecordToSkillUsageEvent(record *pmodel.SkillUsageEvent) *model.SkillUsageEv
 		WorkspaceLabel: record.WorkspaceLabel,
 		SkillFilePath:  record.SkillFilePath,
 		OccurredAt:     record.OccurredAt,
+		ProjectPath:    record.ProjectPath,
 		DayKey:         record.DayKey,
 	})
 }
@@ -86,6 +88,8 @@ func SkillUsageEventFields(snapshot model.SkillUsageEventSnapshot, updateMask []
 			fields["skill_file_path"] = snapshot.SkillFilePath
 		case "occurredAt":
 			fields["occurred_at"] = snapshot.OccurredAt
+		case "projectPath":
+			fields["project_path"] = snapshot.ProjectPath
 		case "dayKey":
 			fields["day_key"] = snapshot.DayKey
 		}

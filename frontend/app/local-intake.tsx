@@ -336,12 +336,14 @@ export function UploadIntake({
       const reply = { addedCount: 0, existingCount: 0, failures: [] as NonNullable<ImportResult["failures"]> };
       for (const path of selected) {
         try {
+          const item = items.find((candidate) => (candidate.path ?? "") === path);
+          const hasMatch = item && existingSkills.some((skill) => skill.name.trim().toLocaleLowerCase() === item.name.trim().toLocaleLowerCase());
           const part = await commitUpload<ImportResult>({
             uploadId,
             skillPaths: [path],
             targetSkillId: skillId || targets[path] || undefined,
             makeDefault: !!skillId && makeDefault,
-            createSeparate: !skillId && !targets[path],
+            createSeparate: !!hasMatch && !skillId && !targets[path],
             directoryUpload: directory,
             metadata,
           });
@@ -421,6 +423,7 @@ export function UploadIntake({
           <div className="intake-results-heading">
             <h3>{skillId ? "选择要导入的版本内容" : "选择要收录的技能"}</h3>
           </div>
+          {directory && <p className="hint">文件夹导入时会在提交后核对文件内容，已有相同内容不会重复创建版本。</p>}
           <CandidatePicker
             items={items}
             selected={selected}

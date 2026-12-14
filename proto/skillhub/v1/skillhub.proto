@@ -147,6 +147,10 @@ service SkillhubService {
     option (google.api.http) = {post: "/skillhub/v1/usage/workspace:delete" body: "*"};
   }
 
+  rpc SetSkillUsageExclusion(SetSkillUsageExclusionRequest) returns (GetSkillUsageSettingsResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/usage/exclusion" body: "*"};
+  }
+
   rpc GetSkillUsageStats(GetSkillUsageStatsRequest) returns (GetSkillUsageStatsResponse) {
     option (google.api.http) = {get: "/skillhub/v1/usage/stats"};
   }
@@ -1334,6 +1338,7 @@ message GetSkillUsageSettingsResponse {
   int64 total_events = 6;
   int64 tracked_files = 7;
   repeated UsageClientOption available_clients = 8;
+  repeated UsageExclusion exclusions = 9;
 }
 
 message SetSkillUsageSettingsRequest {
@@ -1353,6 +1358,17 @@ message ScanSkillUsageResponse {
 }
 
 message ClearSkillUsageRequest {}
+
+message UsageExclusion {
+  string workspace_path = 1;
+  string workspace_scope = 2;
+}
+
+message SetSkillUsageExclusionRequest {
+  string workspace_path = 1 [(fino.validate) = {max: 2048}];
+  string workspace_scope = 2 [(fino.validate) = {max: 16}];
+  bool excluded = 3;
+}
 
 message DeleteSkillUsageWorkspaceRequest {
   string workspace_path = 1 [(fino.validate) = {max: 2048}];

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { clearSkillUsage, getSkillUsageSettings, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
+import { clearSkillUsage, getSkillUsageSettings, scanSkillUsage, setSkillUsageExclusion, setSkillUsageSettings } from "@/generated/api-client";
 import { Loading } from "./loading";
 import { OperationFeedback, useConfirm, useSkillOperation } from "./skill-ui";
 import { userPresets } from "./workspace-presets";
@@ -22,6 +22,7 @@ export type UsageSettingsData = {
   totalEvents: number;
   trackedFiles: number;
   availableClients: UsageClientOption[];
+  exclusions: { workspacePath: string; workspaceScope: string }[];
 };
 
 function formatUnixTime(unix: number) {
@@ -46,6 +47,7 @@ function normalizeSettings(raw: Partial<UsageSettingsData>): UsageSettingsData {
     totalEvents: Number(raw.totalEvents) || 0,
     trackedFiles: Number(raw.trackedFiles) || 0,
     availableClients: available,
+    exclusions: Array.isArray(raw.exclusions) ? raw.exclusions : [],
   };
 }
 
@@ -101,6 +103,15 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
       setSettings(normalizeSettings(res));
       window.dispatchEvent(new Event("skillhub-usage-changed"));
       if (notice) operation.setNotice(notice);
+    });
+  }
+
+  async function restoreExclusion(workspacePath: string, workspaceScope: string) {
+    await operation.run("恢复工作目录", async () => {
+      const res = await setSkillUsageExclusion<Partial<UsageSettingsData>>({ workspacePath, workspaceScope, excluded: false });
+      setSettings(normalizeSettings(res));
+      window.dispatchEvent(new Event("skillhub-usage-changed"));
+      operation.setNotice("已恢复采集；如需历史记录，请执行全量重扫。");
     });
   }
 
@@ -217,6 +228,19 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
           </select>
         </label>
       </div>
+
+      {settings.exclusions.length > 0 && (
+        <div className="settings-section">
+          <span className="settings-section-title">已排除的目录</span>
+          <p className="usage-settings-hint">恢复后可全量重扫以重新采集历史记录。</p>
+          {settings.exclusions.map((item) => (
+            <div className="usage-platform-heading" key={`${item.workspaceScope}:${item.workspacePath}`}>
+              <code>{item.workspacePath}</code>
+              <button type="button" className="text-button" disabled={busy} onClick={() => void restoreExclusion(item.workspacePath, item.workspaceScope)}>恢复</button>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="settings-section usage-status-card">
         <span className="settings-section-title">扫描状态</span>

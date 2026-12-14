@@ -16,6 +16,9 @@
       "type": "string",
       "format": "int64"
     },
+    "projectPath": {
+      "type": "string"
+    },
     "sessionId": {
       "type": "string"
     },

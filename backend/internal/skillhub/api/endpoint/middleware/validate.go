@@ -94,6 +94,8 @@ func validateRequest(request interface{}) error {
 		return validateSetSkillUsageSettingsRequest(request)
 	case *pb.DeleteSkillUsageWorkspaceRequest:
 		return validateDeleteSkillUsageWorkspaceRequest(request)
+	case *pb.SetSkillUsageExclusionRequest:
+		return validateSetSkillUsageExclusionRequest(request)
 	case *pb.GetSkillUsageStatsRequest:
 		return validateGetSkillUsageStatsRequest(request)
 	case *pb.GetGitHubUpdateRequest:
@@ -252,6 +254,18 @@ func validateSetSkillUsageSettingsRequest(req *pb.SetSkillUsageSettingsRequest) 
 }
 
 func validateDeleteSkillUsageWorkspaceRequest(req *pb.DeleteSkillUsageWorkspaceRequest) error {
+	if err := requestValidator.Var(req.GetWorkspacePath(), "max=2048"); err != nil {
+		return newRequestValidationError("workspace_path", err)
+	}
+
+	if err := requestValidator.Var(req.GetWorkspaceScope(), "max=16"); err != nil {
+		return newRequestValidationError("workspace_scope", err)
+	}
+
+	return nil
+}
+
+func validateSetSkillUsageExclusionRequest(req *pb.SetSkillUsageExclusionRequest) error {
 	if err := requestValidator.Var(req.GetWorkspacePath(), "max=2048"); err != nil {
 		return newRequestValidationError("workspace_path", err)
 	}

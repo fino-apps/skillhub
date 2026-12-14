@@ -17,12 +17,13 @@ func SkillUsageSettingsToRecord(entity *model.SkillUsageSettings) *pmodel.SkillU
 
 	snapshot := entity.Snapshot()
 	return &pmodel.SkillUsageSettings{
-		ID:            snapshot.ID,
-		Enabled:       snapshot.Enabled,
-		ClientsJson:   snapshot.ClientsJson,
-		LookbackDays:  snapshot.LookbackDays,
-		LastScannedAt: snapshot.LastScannedAt,
-		LastScanError: snapshot.LastScanError,
+		ID:             snapshot.ID,
+		Enabled:        snapshot.Enabled,
+		ClientsJson:    snapshot.ClientsJson,
+		LookbackDays:   snapshot.LookbackDays,
+		LastScannedAt:  snapshot.LastScannedAt,
+		LastScanError:  snapshot.LastScanError,
+		ExclusionsJson: snapshot.ExclusionsJson,
 	}
 }
 
@@ -32,12 +33,13 @@ func RecordToSkillUsageSettings(record *pmodel.SkillUsageSettings) *model.SkillU
 	}
 
 	return model.RebuildSkillUsageSettings(model.SkillUsageSettingsSnapshot{
-		ID:            record.ID,
-		Enabled:       record.Enabled,
-		ClientsJson:   record.ClientsJson,
-		LookbackDays:  record.LookbackDays,
-		LastScannedAt: record.LastScannedAt,
-		LastScanError: record.LastScanError,
+		ID:             record.ID,
+		Enabled:        record.Enabled,
+		ClientsJson:    record.ClientsJson,
+		LookbackDays:   record.LookbackDays,
+		LastScannedAt:  record.LastScannedAt,
+		LastScanError:  record.LastScanError,
+		ExclusionsJson: record.ExclusionsJson,
 	})
 }
 
@@ -68,6 +70,8 @@ func SkillUsageSettingsFields(snapshot model.SkillUsageSettingsSnapshot, updateM
 			fields["last_scanned_at"] = snapshot.LastScannedAt
 		case "lastScanError":
 			fields["last_scan_error"] = snapshot.LastScanError
+		case "exclusionsJson":
+			fields["exclusions_json"] = snapshot.ExclusionsJson
 		}
 	}
 

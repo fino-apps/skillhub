@@ -2097,6 +2097,13 @@ func usageSettingsToProto(view service.UsageSettingsView) *pb.GetSkillUsageSetti
 		})
 	}
 
+	exclusions := make([]*pb.UsageExclusion, 0, len(view.Exclusions))
+	for _, item := range view.Exclusions {
+		exclusions = append(exclusions, &pb.UsageExclusion{
+			WorkspacePath:  item.WorkspacePath,
+			WorkspaceScope: item.WorkspaceScope,
+		})
+	}
 	return &pb.GetSkillUsageSettingsResponse{
 		Enabled:          view.Enabled,
 		Clients:          view.Clients,
@@ -2106,6 +2113,7 @@ func usageSettingsToProto(view service.UsageSettingsView) *pb.GetSkillUsageSetti
 		TotalEvents:      view.TotalEvents,
 		TrackedFiles:     view.TrackedFiles,
 		AvailableClients: clients,
+		Exclusions:       exclusions,
 	}
 }
 
@@ -2197,4 +2205,23 @@ func (s skillhubServer) DeleteSkillUsageWorkspace(ctx context.Context, in *pb.De
 	}
 
 	return &pb.DeleteSkillUsageWorkspaceResponse{DeletedCount: count}, nil
+}
+
+// SetSkillUsageExclusion implements Interface. fino:req-fields 1=WorkspacePath,2=WorkspaceScope,3=Excluded
+func (s skillhubServer) SetSkillUsageExclusion(ctx context.Context, in *pb.SetSkillUsageExclusionRequest) (*pb.GetSkillUsageSettingsResponse, error) {
+	logs.Ctx(ctx).Debugw("SetSkillUsageExclusion")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid set_skill_usage_exclusion request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.usage == nil {
+		return nil, rpcError(ctx, "SetSkillUsageExclusion", repo.ErrNotFound)
+	}
+
+	view, err := s.usage.SetExclusion(ctx, in.GetWorkspacePath(), in.GetWorkspaceScope(), in.GetExcluded())
+	if err != nil {
+		return nil, rpcError(ctx, "SetSkillUsageExclusion", err)
+	}
+	return usageSettingsToProto(view), nil
 }

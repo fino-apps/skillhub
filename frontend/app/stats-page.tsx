@@ -1,9 +1,11 @@
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, RefreshCw, Settings, Trash2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, RefreshCw } from "lucide-react";
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { deleteSkillUsageWorkspace, getSkillUsageSettings, getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
+import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { deleteSkillUsageWorkspace, setSkillUsageExclusion, getSkillUsageSettings, getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
 import { Loading } from "./loading";
-import { OperationFeedback, Popover, SearchInput, SegmentedControl, useConfirm, useSkillOperation } from "./skill-ui";
+import { workspaceProjectRoot } from "./recommendation-prompt";
+import type { WorkspaceContext } from "./workspace-state";
+import { Menu, OperationFeedback, Popover, SearchInput, SegmentedControl, useConfirm, useSkillOperation } from "./skill-ui";
 
 type UsageBreakdownItem = {
   key: string;
@@ -146,6 +148,7 @@ function formatScannedTime(unix: number) {
 
 export default function StatsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const { state: workspaceState } = useOutletContext<WorkspaceContext>();
   const from = searchParams.get("from") || "";
   const workspacePath = searchParams.get("workspacePath") || "";
   const workspaceScope = searchParams.get("workspaceScope") || "";
@@ -279,6 +282,23 @@ export default function StatsPage() {
     });
   }
 
+  async function handleExcludeWorkspace() {
+    const confirmed = await confirm({
+      title: "排除工作目录",
+      message: `将删除 ${workspacePath} 的已有统计记录，并在今后的扫描中排除该目录。可在采集设置中恢复，恢复后需全量重扫历史记录。`,
+      confirmLabel: "排除目录",
+      danger: true,
+    });
+    if (!confirmed) return;
+    await operation.run("排除工作目录", async () => {
+      await setSkillUsageExclusion({ workspacePath, workspaceScope, excluded: true });
+      handleScopeChange("");
+      reloadStats();
+      window.dispatchEvent(new Event("skillhub-usage-changed"));
+      operation.setNotice("已排除该目录，可在采集设置中恢复。");
+    });
+  }
+
   function handleScopeChange(value: string) {
     const next = new URLSearchParams(searchParams);
     if (!value) {
@@ -354,7 +374,11 @@ export default function StatsPage() {
   const comparisonStatus = previousResult?.key !== queryKey ? "正在加载上一区间…" : "上一区间数据加载失败";
   const comparisonTitle = previous ? `对比 ${previous.rangeStart} – ${previous.rangeEnd}` : undefined;
   const currentScopeValue = workspacePath ? `${workspaceScope}:${workspacePath}` : "";
-  const workspaces = statsResult?.data.workspaces ?? [];
+  const projectNames = new Map(workspaceState.items.filter((item) => item.scope === "project").map((item) => [workspaceProjectRoot(item.path), item.name]));
+  const workspaces = (statsResult?.data.workspaces ?? []).map((item) => ({
+    ...item,
+    label: item.workspaceScope === "project" ? projectNames.get(item.workspacePath) || item.label : item.label,
+  }));
   const hasCurrentScope = workspaces.some((ws) => `${ws.workspaceScope}:${ws.workspacePath}` === currentScopeValue);
   const workspaceOptions = [
     ...(currentScopeValue && !hasCurrentScope ? [{ workspaceScope, workspacePath, label: workspaceLabel || workspacePath.split("/").pop() || "当前工作区", calls: undefined }] : []),
@@ -378,9 +402,9 @@ export default function StatsPage() {
             onChange={handleScopeChange}
             options={[
               { value: "", label: "全部工作区", group: "全局" },
-              ...([ ["user", "用户级"], ["project", "项目"], ["other", "其他"] ] as const).flatMap(([scope, group]) =>
+              ...([ ["user", "用户级"], ["project", "已添加项目"], ["other", "其他工作目录"] ] as const).flatMap(([scope, group]) =>
                 workspaceOptions
-                  .filter((ws) => scope === "other" ? ws.workspaceScope !== "user" && ws.workspaceScope !== "project" : ws.workspaceScope === scope)
+                  .filter((ws) => scope === "project" ? ws.workspaceScope === "project" && projectNames.has(ws.workspacePath) : scope === "other" ? ws.workspaceScope !== "user" && (ws.workspaceScope !== "project" || !projectNames.has(ws.workspacePath)) : ws.workspaceScope === scope)
                   .map((ws) => ({
                     value: `${ws.workspaceScope}:${ws.workspacePath}`,
                     label: scope === "user" ? ws.label.replace(/^全局 · /, "") : ws.label,
@@ -391,20 +415,19 @@ export default function StatsPage() {
               ),
             ]}
           />
-          {isWorkspaceScoped && workspaces.some((ws) => ws.workspacePath === workspacePath && ws.workspaceScope === workspaceScope) && (
-            <button type="button" className="secondary stats-icon-button" disabled={loading || refreshing} onClick={() => void handleDeleteWorkspace()}>
-              <Trash2 size={14} strokeWidth={1.7} aria-hidden="true" />
-              <span>删除记录</span>
-            </button>
-          )}
           <button type="button" className="secondary stats-icon-button" disabled={loading || refreshing} onClick={() => void handleRefresh()}>
             <RefreshCw className={refreshing ? "is-loading" : undefined} size={14} strokeWidth={1.7} aria-hidden="true" />
             <span>{refreshing ? "扫描中…" : "刷新"}</span>
           </button>
-          <button type="button" className="secondary stats-icon-button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>
-            <Settings size={14} strokeWidth={1.7} aria-hidden="true" />
-            <span>采集设置</span>
-          </button>
+          <Menu label="调用统计更多操作">
+            <button type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>采集设置</button>
+            {isWorkspaceScoped && workspaces.some((ws) => ws.workspacePath === workspacePath && ws.workspaceScope === workspaceScope) && (
+              <>
+                <button type="button" className="danger-text" disabled={loading || refreshing} onClick={() => void handleDeleteWorkspace()}>删除记录</button>
+                {(workspaceScope === "project" || workspaceScope === "user") && <button type="button" className="danger-text" disabled={loading || refreshing} onClick={() => void handleExcludeWorkspace()}>排除此目录</button>}
+              </>
+            )}
+          </Menu>
         </div>
       </div>
 

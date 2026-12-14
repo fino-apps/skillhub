@@ -2,7 +2,13 @@ package repo
 
 import "context"
 
+type UsageExclusion struct {
+	WorkspacePath  string `json:"workspacePath"`
+	WorkspaceScope string `json:"workspaceScope"`
+}
+
 type UsageSettingsRecord struct {
+	Exclusions    []UsageExclusion
 	Enabled       bool
 	Clients       []string
 	LookbackDays  int32
@@ -22,6 +28,7 @@ type UsageCursorRecord struct {
 }
 
 type UsageEventRecord struct {
+	ProjectPath    string
 	ID             string
 	SkillID        string
 	SkillName      string

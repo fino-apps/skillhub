@@ -9,6 +9,9 @@
     "enabled": {
       "type": "boolean"
     },
+    "exclusionsJson": {
+      "type": "string"
+    },
     "id": {
       "type": "string"
     },

@@ -20,6 +20,7 @@ type SkillUsageEvent struct {
 	WorkspaceLabel string                        `gorm:"type:text;not null;default:'';comment:展示用的工作区名称"`
 	SkillFilePath  string                        `gorm:"type:text;not null;default:'';comment:日志中读取到的原始文件路径"`
 	OccurredAt     int64                         `gorm:"type:integer;not null;index;comment:调用发生时间 Unix 秒"`
+	ProjectPath    string                        `gorm:"type:text;not null;default:'';index;comment:调用发生的工作目录"`
 	DayKey         string                        `gorm:"type:text;not null;index;comment:本地日期 YYYY-MM-DD"`
 }
 

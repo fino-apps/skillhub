@@ -345,6 +345,10 @@ export function deleteSkillUsageWorkspace<TResponse = unknown>(payload: ApiReque
   return requestApi<TResponse>(apiRoutes.deleteSkillUsageWorkspace, payload, options);
 }
 
+export function setSkillUsageExclusion<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.setSkillUsageExclusion, payload, options);
+}
+
 export function getSkillUsageStats<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.getSkillUsageStats, payload, options);
 }

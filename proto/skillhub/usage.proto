@@ -16,6 +16,7 @@ message SkillUsageSettings {
   int32 lookback_days = 4 [(fino.db) = {default: "30" comment: "扫描回溯天数"}];
   int64 last_scanned_at = 5 [(fino.db) = {comment: "最近一次扫描完成时间 Unix 秒"}];
   string last_scan_error = 6 [(fino.db) = {len: 1024 default: "''" comment: "最近一次扫描错误"}];
+  string exclusions_json = 7 [(fino.db) = {default: "''" comment: "排除的工作区 JSON"}];
 }
 
 // SkillUsageCursor 保存本地会话日志文件的增量读取游标。
@@ -46,5 +47,6 @@ message SkillUsageEvent {
   string workspace_label = 8 [(fino.db) = {len: 256 default: "''" comment: "展示用的工作区名称"}];
   string skill_file_path = 9 [(fino.db) = {len: 2048 default: "''" comment: "日志中读取到的原始文件路径"}];
   int64 occurred_at = 10 [(fino.db) = {index: "" comment: "调用发生时间 Unix 秒"}];
+  string project_path = 12 [(fino.db) = {len: 2048 default: "''" index: "" comment: "调用发生的工作目录"}];
   string day_key = 11 [(fino.db) = {len: 10 index: "" comment: "本地日期 YYYY-MM-DD"}];
 }

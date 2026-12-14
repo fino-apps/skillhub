@@ -295,6 +295,7 @@ erDiagram
 | `workspace_label` | `string` | 长度 256；默认值 `''` | 展示用的工作区名称 |
 | `skill_file_path` | `string` | 长度 2048；默认值 `''` | 日志中读取到的原始文件路径 |
 | `occurred_at` | `int64` | 索引 （自动命名） | 调用发生时间 Unix 秒 |
+| `project_path` | `string` | 长度 2048；索引 （自动命名）；默认值 `''` | 调用发生的工作目录 |
 | `day_key` | `string` | 长度 10；索引 （自动命名） | 本地日期 YYYY-MM-DD |
 
 ### `skillhub.SkillUsageSettings`
@@ -309,6 +310,7 @@ erDiagram
 | `lookback_days` | `int32` | 默认值 `30` | 扫描回溯天数 |
 | `last_scanned_at` | `int64` |  | 最近一次扫描完成时间 Unix 秒 |
 | `last_scan_error` | `string` | 长度 1024；默认值 `''` | 最近一次扫描错误 |
+| `exclusions_json` | `string` | 默认值 `''` | 排除的工作区 JSON |
 
 ### `skillhub.SkillVersion`
 

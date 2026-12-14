@@ -10,6 +10,7 @@ SkillUsageSettings 保存本地会话日志调用统计的采集开关与状态�
 | `lookbackDays` | `integer` | `Int32` | 否 | 30 | 扫描回溯天数 |
 | `lastScannedAt` | `integer` | `Int64` | 否 |  | 最近一次扫描完成时间 Unix 秒 |
 | `lastScanError` | `string` |  | 否 | '' | 最近一次扫描错误 |
+| `exclusionsJson` | `string` |  | 否 | '' | 排除的工作区 JSON |
 
 
 ## `skillhub.SkillUsageCursor`
@@ -44,4 +45,5 @@ SkillUsageEvent 保存去重后的单次 Skill 调用事件。
 | `workspaceLabel` | `string` |  | 否 | '' | 展示用的工作区名称 |
 | `skillFilePath` | `string` |  | 否 | '' | 日志中读取到的原始文件路径 |
 | `occurredAt` | `integer` | `Int64` | 否 |  | 调用发生时间 Unix 秒 |
+| `projectPath` | `string` |  | 否 | '' | 调用发生的工作目录 |
 | `dayKey` | `string` |  | 否 |  | 本地日期 YYYY-MM-DD |

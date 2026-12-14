@@ -84,6 +84,7 @@ func TestSkillUsageHTTPFlow(t *testing.T) {
 		ScanSkillUsageEndpoint:            endpoint.MakeScanSkillUsageEndpoint(server),
 		ClearSkillUsageEndpoint:           endpoint.MakeClearSkillUsageEndpoint(server),
 		DeleteSkillUsageWorkspaceEndpoint: endpoint.MakeDeleteSkillUsageWorkspaceEndpoint(server),
+		SetSkillUsageExclusionEndpoint:    endpoint.MakeSetSkillUsageExclusionEndpoint(server),
 		GetSkillUsageStatsEndpoint:        endpoint.MakeGetSkillUsageStatsEndpoint(server),
 	}, nhttp.NewConfig())
 
@@ -231,6 +232,65 @@ func TestSkillUsageHTTPFlow(t *testing.T) {
 	scanResult, err := usageService.Scan(context.Background(), false)
 	if err != nil || scanResult.NewEvents != 0 {
 		t.Fatalf("incremental scan=%+v err=%v", scanResult, err)
+	}
+
+	// 用户级技能在项目中调用时，可通过会话工作目录查询。
+	_, err = store.UpsertEvents(context.Background(), []domainrepo.UsageEventRecord{{
+		ID:             "global-in-project",
+		SkillName:      "global",
+		Client:         "claude",
+		SessionID:      "global-session",
+		WorkspacePath:  userSkillDir,
+		WorkspaceScope: "user",
+		ProjectPath:    projectDir,
+		OccurredAt:     now.Unix(),
+		DayKey:         now.Format("2006-01-02"),
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	projectEvents, err := store.ListEvents(context.Background(), domainrepo.UsageEventQuery{
+		WorkspacePath:  projectDir,
+		WorkspaceScope: "project",
+	})
+	if err != nil || len(projectEvents) != 1 || projectEvents[0].ID != "global-in-project" {
+		t.Fatalf("project events=%+v err=%v", projectEvents, err)
+	}
+
+	// 排除后全量重扫不应恢复记录，恢复后可重新扫描。
+	exclusionBody, err := json.Marshal(map[string]interface{}{
+		"workspacePath":  projectDir,
+		"workspaceScope": "project",
+		"excluded":       true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	exclusionReq := httptest.NewRequest(http.MethodPost, "http://127.0.0.1/skillhub/v1/usage/exclusion", bytes.NewReader(exclusionBody))
+	exclusionReq.Header.Set("Content-Type", "application/json")
+	exclusionResp := httptest.NewRecorder()
+	router.ServeHTTP(exclusionResp, exclusionReq)
+	if exclusionResp.Code != http.StatusOK {
+		t.Fatalf("exclusion status=%d body=%s", exclusionResp.Code, exclusionResp.Body.String())
+	}
+	var exclusionSettings struct {
+		Exclusions []struct {
+			WorkspacePath string `json:"workspacePath"`
+		} `json:"exclusions"`
+	}
+	if err := json.Unmarshal(exclusionResp.Body.Bytes(), &exclusionSettings); err != nil || len(exclusionSettings.Exclusions) != 1 || exclusionSettings.Exclusions[0].WorkspacePath != projectDir {
+		t.Fatalf("exclusion response=%s err=%v", exclusionResp.Body.String(), err)
+	}
+	scanResult, err = usageService.Scan(context.Background(), true)
+	if err != nil || scanResult.NewEvents != 0 {
+		t.Fatalf("excluded force scan=%+v err=%v", scanResult, err)
+	}
+	if _, err := usageService.SetExclusion(context.Background(), projectDir, "project", false); err != nil {
+		t.Fatal(err)
+	}
+	scanResult, err = usageService.Scan(context.Background(), true)
+	if err != nil || scanResult.NewEvents != 1 {
+		t.Fatalf("restored force scan=%+v err=%v", scanResult, err)
 	}
 
 	// 4. 清空统计

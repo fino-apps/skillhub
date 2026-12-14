@@ -25,6 +25,7 @@ type UsageClientOption struct {
 }
 
 type UsageSettingsView struct {
+	Exclusions       []repo.UsageExclusion
 	Enabled          bool
 	Clients          []string
 	LookbackDays     int32
@@ -160,6 +161,7 @@ func (s *UsageService) Settings(ctx context.Context) (UsageSettingsView, error) 
 
 	return UsageSettingsView{
 		Enabled:          cfg.Enabled,
+		Exclusions:       cfg.Exclusions,
 		Clients:          cfg.Clients,
 		LookbackDays:     cfg.LookbackDays,
 		LastScannedAt:    cfg.LastScannedAt,
@@ -200,6 +202,54 @@ func (s *UsageService) UpdateSettings(ctx context.Context, enabled bool, clients
 	}
 
 	return s.Settings(ctx)
+}
+
+// SetExclusion controls whether a workspace is included in future scans.
+func (s *UsageService) SetExclusion(ctx context.Context, path, scope string, excluded bool) (UsageSettingsView, error) {
+	if strings.TrimSpace(path) == "" || !filepath.IsAbs(path) || (scope != "project" && scope != "user") {
+		return UsageSettingsView{}, ErrInvalid
+	}
+	path = filepath.Clean(path)
+
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+
+	cfg, err := s.loadSettings(ctx)
+	if err != nil {
+		return UsageSettingsView{}, err
+	}
+	cfg.Exclusions = slices.DeleteFunc(cfg.Exclusions, func(item repo.UsageExclusion) bool {
+		return item.WorkspacePath == path && item.WorkspaceScope == scope
+	})
+	if excluded {
+		cfg.Exclusions = append(cfg.Exclusions, repo.UsageExclusion{
+			WorkspacePath:  path,
+			WorkspaceScope: scope,
+		})
+	}
+
+	if err := s.store.SaveSettings(ctx, cfg); err != nil {
+		return UsageSettingsView{}, err
+	}
+
+	if excluded {
+		if _, err := s.store.DeleteWorkspaceEvents(ctx, path, scope); err != nil {
+			return UsageSettingsView{}, err
+		}
+	}
+	return s.Settings(ctx)
+}
+
+func excludedUsageEvent(ev repo.UsageEventRecord, exclusions []repo.UsageExclusion) bool {
+	for _, item := range exclusions {
+		if item.WorkspaceScope == "project" && (ev.ProjectPath == item.WorkspacePath || (ev.ProjectPath == "" && ev.WorkspaceScope == "project" && ev.WorkspacePath == item.WorkspacePath)) {
+			return true
+		}
+		if item.WorkspaceScope == "user" && ev.WorkspaceScope == "user" && ev.WorkspacePath == item.WorkspacePath {
+			return true
+		}
+	}
+	return false
 }
 
 // DeleteWorkspace removes the recorded events while keeping incremental scan cursors.
@@ -300,7 +350,9 @@ func (s *UsageService) Scan(ctx context.Context, force bool) (_ UsageScanResult,
 
 	eventsToSave := make([]repo.UsageEventRecord, 0, len(mergedEvents))
 	for _, ev := range mergedEvents {
-		eventsToSave = append(eventsToSave, ev)
+		if !excludedUsageEvent(ev, cfg.Exclusions) {
+			eventsToSave = append(eventsToSave, ev)
+		}
 	}
 
 	inserted, err := s.store.UpsertEvents(ctx, eventsToSave)
@@ -442,6 +494,9 @@ func (s *UsageService) Stats(ctx context.Context, query UsageStatsQuery) (UsageS
 
 	workspaces := make([]UsageWorkspaceOption, 0, len(workspaceSummaries))
 	for _, ws := range workspaceSummaries {
+		if ws.WorkspaceLabel == "" {
+			ws.WorkspaceLabel = formatWorkspaceLabel(ws.WorkspaceScope, ws.WorkspacePath)
+		}
 		workspaces = append(workspaces, UsageWorkspaceOption{
 			WorkspacePath:  ws.WorkspacePath,
 			WorkspaceScope: ws.WorkspaceScope,
@@ -787,6 +842,9 @@ func sortBreakdowns(counts map[string]int64, labels map[string]string, total int
 func eventGroupKeyLabel(groupBy string, ev repo.UsageEventRecord) (string, string) {
 	switch groupBy {
 	case "project":
+		if ev.ProjectPath != "" {
+			return "project:" + ev.ProjectPath, formatWorkspaceLabel("project", ev.ProjectPath)
+		}
 		if ev.WorkspacePath == "" {
 			return "unknown", "未知工作区"
 		}
