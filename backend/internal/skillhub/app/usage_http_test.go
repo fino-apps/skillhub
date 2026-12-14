@@ -32,7 +32,8 @@ func TestSkillUsageHTTPFlow(t *testing.T) {
 	}
 
 	now := time.Now()
-	ts := now.Add(-15 * time.Minute).UTC().Format(time.RFC3339)
+	windowStart := now.UTC().Truncate(5 * time.Minute).Add(-15 * time.Minute)
+	ts := windowStart.Format(time.RFC3339)
 	claudeDir := filepath.Join(home, ".claude", "projects", "demo")
 	if err := os.MkdirAll(claudeDir, 0o755); err != nil {
 		t.Fatal(err)
@@ -141,7 +142,7 @@ func TestSkillUsageHTTPFlow(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(userSkillDir, "SKILL.md"), []byte("# user fino"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	tsLater := now.Add(-14 * time.Minute).UTC().Format(time.RFC3339)
+	tsLater := windowStart.Add(time.Minute).Format(time.RFC3339)
 	extraLine := `{"type":"assistant","sessionId":"http-sess-1","cwd":"` + projectDir + `","timestamp":"` + tsLater + `","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"` + filepath.Join(userSkillDir, "SKILL.md") + `"}}]}}` + "\n"
 	logFile := filepath.Join(claudeDir, "http-sess-1.jsonl")
 	f, err := os.OpenFile(logFile, os.O_APPEND|os.O_WRONLY, 0o644)
@@ -197,5 +198,21 @@ func TestSkillUsageHTTPFlow(t *testing.T) {
 	view, err := usageService.Settings(context.Background())
 	if err != nil || view.TotalEvents != 0 {
 		t.Fatalf("expected 0 events after clear, got %+v err=%v", view, err)
+	}
+
+	emptyReq := httptest.NewRequest(http.MethodPut, "http://127.0.0.1/skillhub/v1/usage/settings", bytes.NewBufferString(`{"enabled":true,"clients":[],"lookbackDays":30}`))
+	emptyReq.Header.Set("Content-Type", "application/json")
+	emptyResp := httptest.NewRecorder()
+	router.ServeHTTP(emptyResp, emptyReq)
+	if emptyResp.Code != http.StatusOK {
+		t.Fatalf("PUT empty clients status=%d body=%s", emptyResp.Code, emptyResp.Body.String())
+	}
+	view, err = usageService.Settings(context.Background())
+	if err != nil || !view.Enabled || len(view.Clients) != 0 {
+		t.Fatalf("empty clients not preserved: %+v err=%v", view, err)
+	}
+	result, err := usageService.Scan(context.Background(), true)
+	if err != nil || result.NewEvents != 0 || result.ScannedFiles != 0 {
+		t.Fatalf("empty clients should not scan: %+v err=%v", result, err)
 	}
 }

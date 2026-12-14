@@ -34,10 +34,9 @@ function formatUnixTime(unix: number) {
 
 function normalizeSettings(raw: Partial<UsageSettingsData>): UsageSettingsData {
   const available = Array.isArray(raw.availableClients) ? raw.availableClients : [];
-  const supportedIds = available.filter((c) => c.supported).map((c) => c.id);
   return {
     enabled: Boolean(raw.enabled),
-    clients: Array.isArray(raw.clients) && raw.clients.length > 0 ? raw.clients : supportedIds,
+    clients: Array.isArray(raw.clients) ? raw.clients : [],
     lookbackDays: Number(raw.lookbackDays) || 30,
     lastScannedAt: Number(raw.lastScannedAt) || 0,
     lastScanError: raw.lastScanError ?? "",
@@ -56,7 +55,8 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
 
   const scanning = operation.busy === "扫描会话日志";
   const busy = loading || Boolean(operation.busy);
-  const selectedSupportedCount = settings?.availableClients.filter((item) => item.supported && settings.clients.includes(item.id)).length ?? 0;
+  const supportedClients = settings?.availableClients.filter((item) => item.supported).map((item) => item.id) ?? [];
+  const allClientsSelected = supportedClients.length > 0 && supportedClients.every((id) => settings?.clients.includes(id));
   const platforms = settings ? [...settings.availableClients].sort((a, b) => {
     const position = (name: string) => {
       const index = userPresets.findIndex((preset) => preset.name === name);
@@ -153,7 +153,10 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
       </div>
 
       <div className="settings-section">
-        <span className="settings-section-title">采集平台</span>
+        <div className="usage-platform-heading">
+          <span className="settings-section-title">采集平台</span>
+          <button type="button" className="text-button" disabled={busy || supportedClients.length === 0} onClick={() => void save({ ...settings, clients: allClientsSelected ? [] : supportedClients }, "已更新采集平台。")}>{allClientsSelected ? "全不选" : "全选"}</button>
+        </div>
         <div className="usage-client-list">
           {platforms.map((item) => {
             const checked = settings.clients.includes(item.id);
@@ -163,7 +166,7 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
                 <input
                   type="checkbox"
                   checked={checked}
-                  disabled={busy || !item.supported || (checked && selectedSupportedCount <= 1)}
+                  disabled={busy || !item.supported}
                   onChange={(event) => {
                     const nextClients = event.target.checked
                       ? [...settings.clients, item.id]
@@ -179,7 +182,6 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
             );
           })}
         </div>
-        {settings.clients.includes("cursor") && <p className="usage-settings-hint">Cursor 的调用时间取自前一条提问，精确到分钟；没有时间标签的记录会跳过。</p>}
         {settings.availableClients.some((item) => !item.supported) && (
           <p className="usage-settings-hint">暂不支持的平台可用于目录归属识别，尚未接入日志采集。</p>
         )}
@@ -220,10 +222,10 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
           <p className="inline-alert" role="alert">上次扫描异常：{settings.lastScanError}</p>
         )}
         <div className="action-row usage-scan-actions">
-          <button type="button" disabled={busy} onClick={() => void runScan(false)}>
+          <button type="button" disabled={busy || !settings.enabled || settings.clients.length === 0} onClick={() => void runScan(false)}>
             {scanning ? "正在扫描…" : "立即增量扫描"}
           </button>
-          <button type="button" className="secondary" disabled={busy} onClick={() => void runScan(true)}>
+          <button type="button" className="secondary" disabled={busy || !settings.enabled || settings.clients.length === 0} onClick={() => void runScan(true)}>
             全量重扫
           </button>
           <button type="button" className="secondary danger-text" disabled={busy || (settings.totalEvents === 0 && settings.trackedFiles === 0)} onClick={() => void handleClear()}>

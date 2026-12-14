@@ -3849,6 +3849,13 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   gap: 10px 12px;
 }
 
+.usage-platform-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .usage-settings-hint {
   margin: 0;
   color: var(--muted);

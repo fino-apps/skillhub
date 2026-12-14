@@ -199,6 +199,55 @@ type memoryUsageStore struct {
 	events   map[string]repo.UsageEventRecord
 }
 
+func TestUsageScanRequiresEnabledAndSelectedClients(t *testing.T) {
+	home := t.TempDir()
+	logDir := filepath.Join(home, ".claude", "projects", "project")
+	if err := os.MkdirAll(logDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	line := `{"sessionId":"session","timestamp":"` + now.Format(time.RFC3339) + `","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"example"}}]}}` + "\n"
+	if err := os.WriteFile(filepath.Join(logDir, "session.jsonl"), []byte(line), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	store := newMemoryUsageStore()
+	svc := NewUsageService(UsageServiceDeps{
+		Store:   store,
+		HomeDir: home,
+		Now:     func() time.Time { return now },
+	})
+	ctx := context.Background()
+	settings, err := svc.Settings(ctx)
+	if err != nil || settings.Enabled {
+		t.Fatalf("initial settings: %+v, err=%v", settings, err)
+	}
+	result, err := svc.Scan(ctx, true)
+	if err != nil || result.NewEvents != 0 || result.ScannedFiles != 0 {
+		t.Fatalf("disabled force scan: %+v, err=%v", result, err)
+	}
+
+	if _, err := svc.UpdateSettings(ctx, true, nil, 30); err != nil {
+		t.Fatal(err)
+	}
+	settings, err = svc.Settings(ctx)
+	if err != nil || !settings.Enabled || len(settings.Clients) != 0 {
+		t.Fatalf("empty selection: %+v, err=%v", settings, err)
+	}
+	result, err = svc.Scan(ctx, true)
+	if err != nil || result.NewEvents != 0 || result.ScannedFiles != 0 {
+		t.Fatalf("empty selection scan: %+v, err=%v", result, err)
+	}
+
+	if _, err := svc.UpdateSettings(ctx, true, []string{"claude"}, 30); err != nil {
+		t.Fatal(err)
+	}
+	result, err = svc.Scan(ctx, false)
+	if err != nil || result.NewEvents != 1 {
+		t.Fatalf("enabled scan: %+v, err=%v", result, err)
+	}
+}
+
 func newMemoryUsageStore() *memoryUsageStore {
 	return &memoryUsageStore{
 		cursors: make(map[string]repo.UsageCursorRecord),
@@ -208,11 +257,7 @@ func newMemoryUsageStore() *memoryUsageStore {
 
 func (m *memoryUsageStore) GetSettings(context.Context) (repo.UsageSettingsRecord, error) {
 	if !m.hasSet {
-		return repo.UsageSettingsRecord{
-			Enabled:      false,
-			Clients:      []string{"claude", "codex"},
-			LookbackDays: defaultUsageLookback,
-		}, nil
+		return repo.UsageSettingsRecord{}, repo.ErrNotFound
 	}
 	return m.settings, nil
 }

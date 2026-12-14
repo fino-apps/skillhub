@@ -232,7 +232,7 @@ func (s *UsageService) Scan(ctx context.Context, force bool) (UsageScanResult, e
 		return UsageScanResult{}, err
 	}
 
-	if !cfg.Enabled && !force {
+	if !cfg.Enabled || len(cfg.Clients) == 0 {
 		view, err := s.Settings(ctx)
 		if err != nil {
 			return UsageScanResult{}, err
@@ -464,9 +464,6 @@ func (s *UsageService) loadSettings(ctx context.Context) (repo.UsageSettingsReco
 		return repo.UsageSettingsRecord{}, err
 	}
 
-	if len(record.Clients) == 0 {
-		record.Clients = defaultEnabledUsageClients()
-	}
 	if record.LookbackDays <= 0 {
 		record.LookbackDays = defaultUsageLookback
 	}
@@ -474,10 +471,6 @@ func (s *UsageService) loadSettings(ctx context.Context) (repo.UsageSettingsReco
 }
 
 func normalizeUsageClients(clients []string) ([]string, error) {
-	if len(clients) == 0 {
-		return defaultEnabledUsageClients(), nil
-	}
-
 	seen := make(map[string]struct{}, len(clients))
 	out := make([]string, 0, len(clients))
 	for _, raw := range clients {
@@ -495,9 +488,6 @@ func normalizeUsageClients(clients []string) ([]string, error) {
 		out = append(out, c)
 	}
 
-	if len(out) == 0 {
-		return nil, fmt.Errorf("%w: 至少需要选择一个客户端", ErrInvalid)
-	}
 	return out, nil
 }
 

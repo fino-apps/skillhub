@@ -156,6 +156,11 @@ export default function StatsPage() {
     await operation.run("开启并扫描", async () => {
       const settings = await getSkillUsageSettings<{ clients?: string[]; lookbackDays?: number }>({});
       await setSkillUsageSettings({ enabled: true, clients: settings.clients ?? [], lookbackDays: settings.lookbackDays ?? 30 });
+      if (!settings.clients?.length) {
+        await loadStats();
+        operation.setNotice("已开启统计，请在采集设置中选择平台。");
+        return;
+      }
       const scanRes = await scanSkillUsage<{ newEvents?: number }>({ force: false });
       await loadStats();
       operation.setNotice(`已开启本地日志统计，发现 ${scanRes.newEvents ?? 0} 条调用记录。`);
