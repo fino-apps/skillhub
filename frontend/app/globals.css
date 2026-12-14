@@ -1141,7 +1141,7 @@ button.secondary.danger-text:hover:where(:not(:disabled)) {
 /* Application shell & sidebar */
 .desktop-app {
   display: grid;
-  grid-template-columns: 208px minmax(0, 1fr);
+  grid-template-columns: min(var(--sidebar-width, 208px), calc(100vw - 320px)) minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -1155,6 +1155,20 @@ button.secondary.danger-text:hover:where(:not(:disabled)) {
   border-right: 1px solid var(--line);
   background: var(--sidebar-background);
 }
+
+.sidebar-resize-handle {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  right: -4px;
+  width: 8px;
+  height: 100%;
+  cursor: col-resize;
+  touch-action: none;
+}
+.desktop-sidebar:has(.sidebar-resize-handle:hover, .sidebar-resize-handle:focus-visible),
+.desktop-app[data-resizing] .desktop-sidebar { border-right-color: var(--accent); }
+.desktop-app[data-resizing] { cursor: col-resize; user-select: none; }
 
 .desktop-brand {
   display: flex;
@@ -1448,6 +1462,8 @@ html[data-theme="dark"] .workspace-brand-monochrome { filter: invert(1); }
   .desktop-sidebar {
     padding-inline: 8px;
   }
+
+  .sidebar-resize-handle { display: none; }
 
   .desktop-brand {
     justify-content: center;

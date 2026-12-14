@@ -51,6 +51,18 @@ export default function AppLayout() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const [state, setState] = useState(readWorkspaces);
+  const [sidebarWidth, setSidebarWidth] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem("skillhub-sidebar-width"));
+      return saved >= 160 && saved <= 400 ? saved : 208;
+    } catch { return 208; }
+  });
+  const [resizingSidebar, setResizingSidebar] = useState(false);
+  const resizeSidebar = (width: number) => setSidebarWidth(Math.max(160, Math.min(400, window.innerWidth - 320, width)));
+
+  useEffect(() => {
+    try { localStorage.setItem("skillhub-sidebar-width", String(sidebarWidth)); } catch { /* Storage may be unavailable. */ }
+  }, [sidebarWidth]);
   const draggedProject = useRef<string | null>(null);
   const [draggingProject, setDraggingProject] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<{ id: string; after: boolean } | null>(null);
@@ -121,7 +133,7 @@ export default function AppLayout() {
   const dragColor = (!dragged?.icon || dragged.icon.startsWith("lucide:")) && projectIconColors.some((color) => color.id === dragged?.iconColor) ? dragged?.iconColor : "default";
 
   return (
-    <div className="desktop-app">
+    <div className="desktop-app" style={{ "--sidebar-width": `${sidebarWidth}px` } as React.CSSProperties} data-resizing={resizingSidebar || undefined}>
       <aside className="desktop-sidebar">
         <Link className="desktop-brand" to="/" aria-label="skillhub 首页">
           <span>skillhub</span>
@@ -338,6 +350,31 @@ export default function AppLayout() {
             <span className="desktop-nav-label">设置</span>
           </button>
         </nav>
+        <div
+          className="sidebar-resize-handle"
+          role="separator"
+          aria-label="调整侧栏宽度"
+          aria-orientation="vertical"
+          aria-valuemin={160}
+          aria-valuemax={400}
+          aria-valuenow={sidebarWidth}
+          tabIndex={0}
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            setResizingSidebar(true);
+            event.preventDefault();
+          }}
+          onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) resizeSidebar(event.clientX); }}
+          onPointerUp={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); setResizingSidebar(false); }}
+          onLostPointerCapture={() => setResizingSidebar(false)}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+              event.preventDefault();
+              resizeSidebar(sidebarWidth + (event.key === "ArrowLeft" ? -10 : 10));
+            }
+          }}
+        />
       </aside>
       <div className="desktop-content">
         <Outlet context={{ state, setState, storageError, libraryRevision, githubCheck }} />
