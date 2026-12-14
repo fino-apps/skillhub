@@ -10,16 +10,16 @@ import opencodeIcon from "@lobehub/icons-static-svg/icons/opencode.svg";
 import piIcon from "@lobehub/icons-static-svg/icons/pi.svg";
 
 export const userPresets = [
-  { name: "Codex", path: ".codex/skills", icon: codexIcon },
-  { name: "Claude Code", path: ".claude/skills", icon: claudeIcon },
-  { name: "Gemini CLI", path: ".gemini/skills", icon: geminiIcon },
-  { name: "Antigravity", path: ".gemini/antigravity/skills", icon: antigravityIcon },
-  { name: "Cursor", path: ".cursor/skills", icon: cursorIcon, monochrome: true },
-  { name: "GitHub Copilot", path: ".copilot/skills", icon: copilotIcon, monochrome: true },
-  { name: "OpenCode", path: ".config/opencode/skills", icon: opencodeIcon, monochrome: true },
-  { name: "CodeBuddy", path: ".codebuddy/skills", icon: codebuddyIcon },
-  { name: "Junie", path: ".junie/skills", icon: junieIcon },
-  { name: "Pi", path: ".pi/agent/skills", icon: piIcon, monochrome: true },
+  { id: "codex", name: "Codex", path: ".codex/skills", icon: codexIcon },
+  { id: "claude", name: "Claude Code", path: ".claude/skills", icon: claudeIcon },
+  { id: "gemini", name: "Gemini CLI", path: ".gemini/skills", icon: geminiIcon },
+  { id: "antigravity", name: "Antigravity", path: ".gemini/antigravity/skills", icon: antigravityIcon },
+  { id: "cursor", name: "Cursor", path: ".cursor/skills", icon: cursorIcon, monochrome: true },
+  { id: "copilot", name: "GitHub Copilot", path: ".copilot/skills", icon: copilotIcon, monochrome: true },
+  { id: "opencode", name: "OpenCode", path: ".config/opencode/skills", icon: opencodeIcon, monochrome: true },
+  { id: "codebuddy", name: "CodeBuddy", path: ".codebuddy/skills", icon: codebuddyIcon },
+  { id: "junie", name: "Junie", path: ".junie/skills", icon: junieIcon },
+  { id: "pi", name: "Pi", path: ".pi/agent/skills", icon: piIcon, monochrome: true },
 ] as const;
 
 export function findUserPreset(item: { name: string; path: string }) {

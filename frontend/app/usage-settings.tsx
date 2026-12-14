@@ -4,6 +4,9 @@ import { Loading } from "./loading";
 import { OperationFeedback, useConfirm, useSkillOperation } from "./skill-ui";
 import { userPresets } from "./workspace-presets";
 
+const presetById = new Map<string, (typeof userPresets)[number]>(userPresets.map((preset) => [preset.id, preset]));
+const presetOrder = new Map<string, number>(userPresets.map((preset, index) => [preset.id, index]));
+
 export type UsageClientOption = {
   id: string;
   label: string;
@@ -50,20 +53,18 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
   const [settings, setSettings] = useState<UsageSettingsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const operation = useSkillOperation();
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   const scanning = operation.busy === "扫描会话日志";
   const busy = loading || Boolean(operation.busy);
+  const canScan = !busy && Boolean(settings?.enabled && settings.clients.length);
   const supportedClients = settings?.availableClients.filter((item) => item.supported).map((item) => item.id) ?? [];
   const allClientsSelected = supportedClients.length > 0 && supportedClients.every((id) => settings?.clients.includes(id));
-  const platforms = settings ? [...settings.availableClients].sort((a, b) => {
-    const position = (name: string) => {
-      const index = userPresets.findIndex((preset) => preset.name === name);
-      return index < 0 ? userPresets.length : index;
-    };
-    return position(a.label) - position(b.label);
-  }) : [];
+  const platforms = settings ? [...settings.availableClients].sort((a, b) =>
+    (presetOrder.get(a.id) ?? userPresets.length) - (presetOrder.get(b.id) ?? userPresets.length),
+  ) : [];
 
   useEffect(() => {
     onBusyChange?.(busy);
@@ -72,6 +73,7 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
+    setLoadError("");
     void getSkillUsageSettings<Partial<UsageSettingsData>>({}, { signal: controller.signal })
       .then((res) => {
         if (!controller.signal.aborted) {
@@ -86,7 +88,7 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
         }
       });
     return () => controller.abort();
-  }, []);
+  }, [loadAttempt]);
 
   async function save(next: UsageSettingsData, notice?: string) {
     setLoadError("");
@@ -104,11 +106,11 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
   async function runScan(force: boolean) {
     setLoadError("");
     await operation.run("扫描会话日志", async () => {
-      const res = await scanSkillUsage<{ settings?: Partial<UsageSettingsData>; newEvents?: number; scannedFiles?: number }>({ force });
+      const res = await scanSkillUsage<{ settings?: Partial<UsageSettingsData>; newEvents?: number }>({ force });
       if (res.settings) {
         setSettings(normalizeSettings(res.settings));
       }
-      operation.setNotice(`扫描完成：检查 ${res.scannedFiles ?? 0} 个变更文件，新增 ${res.newEvents ?? 0} 条调用记录。`);
+      operation.setNotice(`扫描完成，新增 ${res.newEvents ?? 0} 条调用记录。`);
     });
   }
 
@@ -128,11 +130,19 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
     });
   }
 
-  if (loading || !settings) {
+  if (loading) {
     return (
       <div className="settings-section">
         <p role="status"><Loading>正在加载调用统计配置…</Loading></p>
-        {loadError && <p className="inline-alert" role="alert">{loadError}</p>}
+      </div>
+    );
+  }
+
+  if (!settings) {
+    return (
+      <div className="settings-section">
+        <p className="inline-alert" role="alert">{loadError}</p>
+        <button type="button" className="secondary" onClick={() => { setLoading(true); setLoadAttempt((value) => value + 1); }}>重试</button>
       </div>
     );
   }
@@ -160,7 +170,7 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
         <div className="usage-client-list">
           {platforms.map((item) => {
             const checked = settings.clients.includes(item.id);
-            const preset = userPresets.find((entry) => entry.name === item.label);
+            const preset = presetById.get(item.id);
             return (
               <label key={item.id} className="checkbox-row usage-client-option">
                 <input
@@ -222,10 +232,10 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
           <p className="inline-alert" role="alert">上次扫描异常：{settings.lastScanError}</p>
         )}
         <div className="action-row usage-scan-actions">
-          <button type="button" disabled={busy || !settings.enabled || settings.clients.length === 0} onClick={() => void runScan(false)}>
+          <button type="button" disabled={!canScan} onClick={() => void runScan(false)}>
             {scanning ? "正在扫描…" : "立即增量扫描"}
           </button>
-          <button type="button" className="secondary" disabled={busy || !settings.enabled || settings.clients.length === 0} onClick={() => void runScan(true)}>
+          <button type="button" className="secondary" disabled={!canScan} onClick={() => void runScan(true)}>
             全量重扫
           </button>
           <button type="button" className="secondary danger-text" disabled={busy || (settings.totalEvents === 0 && settings.trackedFiles === 0)} onClick={() => void handleClear()}>

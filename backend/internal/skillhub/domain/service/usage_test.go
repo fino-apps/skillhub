@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -197,6 +198,91 @@ type memoryUsageStore struct {
 	hasSet   bool
 	cursors  map[string]repo.UsageCursorRecord
 	events   map[string]repo.UsageEventRecord
+}
+
+type blockingUsageStore struct {
+	*memoryUsageStore
+	started chan struct{}
+	release chan struct{}
+}
+
+func (s *blockingUsageStore) ListCursors(ctx context.Context) ([]repo.UsageCursorRecord, error) {
+	close(s.started)
+	<-s.release
+	return s.memoryUsageStore.ListCursors(ctx)
+}
+
+type failingUsageStore struct {
+	*memoryUsageStore
+}
+
+func (s *failingUsageStore) ListCursors(context.Context) ([]repo.UsageCursorRecord, error) {
+	return nil, errors.New("读取扫描游标失败")
+}
+
+func TestUsageScanPreservesConcurrentSettingsUpdate(t *testing.T) {
+	store := &blockingUsageStore{
+		memoryUsageStore: newMemoryUsageStore(),
+		started:          make(chan struct{}),
+		release:          make(chan struct{}),
+	}
+	svc := NewUsageService(UsageServiceDeps{
+		Store:   store,
+		HomeDir: t.TempDir(),
+	})
+	ctx := context.Background()
+	if _, err := svc.UpdateSettings(ctx, true, []string{"claude"}, 30); err != nil {
+		t.Fatal(err)
+	}
+	scanDone := make(chan error, 1)
+	go func() {
+		_, err := svc.Scan(ctx, false)
+		scanDone <- err
+	}()
+	<-store.started
+	updateStarted := make(chan struct{})
+	updateDone := make(chan error, 1)
+	go func() {
+		close(updateStarted)
+		_, err := svc.UpdateSettings(ctx, false, []string{"codex"}, 7)
+		updateDone <- err
+	}()
+	<-updateStarted
+	select {
+	case err := <-updateDone:
+		t.Fatalf("settings update completed during scan: %v", err)
+	case <-time.After(30 * time.Millisecond):
+	}
+	close(store.release)
+	if err := <-scanDone; err != nil {
+		t.Fatal(err)
+	}
+	if err := <-updateDone; err != nil {
+		t.Fatal(err)
+	}
+	settings, err := svc.Settings(ctx)
+	if err != nil || settings.Enabled || settings.LookbackDays != 7 || len(settings.Clients) != 1 || settings.Clients[0] != "codex" {
+		t.Fatalf("settings update lost: %+v, err=%v", settings, err)
+	}
+}
+
+func TestUsageScanRecordsFailure(t *testing.T) {
+	store := &failingUsageStore{memoryUsageStore: newMemoryUsageStore()}
+	svc := NewUsageService(UsageServiceDeps{
+		Store:   store,
+		HomeDir: t.TempDir(),
+	})
+	ctx := context.Background()
+	if _, err := svc.UpdateSettings(ctx, true, []string{"claude"}, 30); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Scan(ctx, false); err == nil {
+		t.Fatal("expected scan failure")
+	}
+	settings, err := svc.Settings(ctx)
+	if err != nil || settings.LastScanError != "读取扫描游标失败" {
+		t.Fatalf("scan error not saved: %+v, err=%v", settings, err)
+	}
 }
 
 func TestUsageScanRequiresEnabledAndSelectedClients(t *testing.T) {

@@ -184,6 +184,9 @@ func (s *UsageService) UpdateSettings(ctx context.Context, enabled bool, clients
 		return UsageSettingsView{}, fmt.Errorf("%w: 回溯天数不能超过 365 天", ErrInvalid)
 	}
 
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+
 	current, err := s.loadSettings(ctx)
 	if err != nil {
 		return UsageSettingsView{}, err
@@ -223,7 +226,7 @@ func (s *UsageService) Clear(ctx context.Context) (UsageSettingsView, error) {
 }
 
 // Scan 增量扫描本地会话日志并提取 Skill 调用事件。
-func (s *UsageService) Scan(ctx context.Context, force bool) (UsageScanResult, error) {
+func (s *UsageService) Scan(ctx context.Context, force bool) (_ UsageScanResult, scanErr error) {
 	s.scanMu.Lock()
 	defer s.scanMu.Unlock()
 
@@ -240,6 +243,12 @@ func (s *UsageService) Scan(ctx context.Context, force bool) (UsageScanResult, e
 
 		return UsageScanResult{Settings: view}, nil
 	}
+	defer func() {
+		if scanErr != nil && ctx.Err() == nil {
+			cfg.LastScanError = scanErr.Error()
+			_ = s.store.SaveSettings(ctx, cfg)
+		}
+	}()
 
 	cursors, err := s.store.ListCursors(ctx)
 	if err != nil {
@@ -285,8 +294,6 @@ func (s *UsageService) Scan(ctx context.Context, force bool) (UsageScanResult, e
 
 	inserted, err := s.store.UpsertEvents(ctx, eventsToSave)
 	if err != nil {
-		cfg.LastScanError = err.Error()
-		_ = s.store.SaveSettings(ctx, cfg)
 		return UsageScanResult{}, err
 	}
 
