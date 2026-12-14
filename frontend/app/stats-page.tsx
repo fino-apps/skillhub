@@ -342,9 +342,6 @@ export default function StatsPage() {
   ];
   const backTarget = from === "workspace" ? "/workspace" : "/";
   const backLabel = from === "workspace" ? "返回工作区" : "返回技能库";
-  const pageTitle = isWorkspaceScoped
-    ? `工作区调用统计 · ${workspaceLabel || workspacePath.split("/").pop() || "当前工作区"}`
-    : "全局调用统计";
 
   return (
     <main className="page-detail-shell stats-page">
@@ -385,11 +382,11 @@ export default function StatsPage() {
       </div>
 
       <header className="stats-header">
-        <h1 className="page-detail-heading">{pageTitle}</h1>
-        <p className="stats-subtitle">
-          基于本地 AI 会话日志增量统计，最近扫描：{formatScannedTime(stats?.lastScannedAt ?? 0)}
-          {stats ? ` · 当前区间共 ${stats.totalCalls ?? 0} 次调用` : ""}
-        </p>
+        <h1 className="page-detail-heading">调用统计</h1>
+        <div className="stats-subtitle">
+          <span>基于本地 AI 会话日志</span>
+          <span>{stats?.lastScannedAt ? `最近扫描：${formatScannedTime(stats.lastScannedAt)}` : "尚未扫描"}</span>
+        </div>
       </header>
 
       {loadError && <p className="inline-alert" role="alert">{loadError} <button type="button" className="text-button" onClick={reloadStats}>重试</button></p>}
@@ -684,13 +681,20 @@ export default function StatsPage() {
                 {([ ["平台", clientBreakdown], ["工作区", projectBreakdown] ] as const).map(([label, items]) => (
                   <div className="stats-distribution-group" key={label}>
                     <h3>{label}</h3>
-                    {items.length === 0 ? <p className="stats-empty-note">暂无分布数据。</p> : (showAllDistributions ? items : items.slice(0, 5)).map((item) => (
+                    {items.length === 0 ? <p className="stats-empty-note">暂无分布数据。</p> : (showAllDistributions ? items : items.slice(0, 5)).map((item, index) => (
                       <div className="stats-distribution-item" key={item.key}>
                         <div className="stats-distribution-line">
                           <span title={item.label}>{item.label}</span>
                           <span>{item.calls} 次 · {formatPercent(item.percentage)}</span>
                         </div>
-                        <div className="stats-distribution-track" aria-hidden="true"><span style={{ width: `${item.percentage}%` }} /></div>
+                        <div className="stats-distribution-track" aria-hidden="true">
+                          <span style={{
+                            width: `${item.percentage}%`,
+                            backgroundColor: ((label === "平台" && effectiveGroupBy === "client") || (label === "工作区" && effectiveGroupBy === "project"))
+                              ? colorMap.get(item.key) ?? chartPalette[index % chartPalette.length]
+                              : chartPalette[index % chartPalette.length],
+                          }} />
+                        </div>
                       </div>
                     ))}
                   </div>
