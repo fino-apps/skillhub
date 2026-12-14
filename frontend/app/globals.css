@@ -1167,7 +1167,7 @@ button.secondary.danger-text:hover:where(:not(:disabled)) {
   touch-action: none;
 }
 .desktop-sidebar:has(.sidebar-resize-handle:hover, .sidebar-resize-handle:focus-visible),
-.desktop-app[data-resizing] .desktop-sidebar { border-right-color: var(--accent); }
+.desktop-app[data-resizing] .desktop-sidebar { border-right-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
 .desktop-app[data-resizing] { cursor: col-resize; user-select: none; }
 
 .desktop-brand {
