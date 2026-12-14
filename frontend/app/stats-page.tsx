@@ -72,7 +72,7 @@ function formatPercent(value: number) {
 }
 
 function formatComparison(current: number, previous: number) {
-  if (previous === 0) return current === 0 ? "上一区间无记录" : "上一区间无记录 · 本期新增";
+  if (previous === 0) return "上一区间无记录";
   const change = (current - previous) / previous * 100;
   return `较上一区间 ${change > 0 ? "+" : ""}${change.toFixed(1)}%`;
 }
@@ -243,6 +243,8 @@ export default function StatsPage() {
       else next.delete("workspaceLabel");
     }
     setOffset(0);
+    setSelectedDayKey("");
+    setHoveredDayKey("");
     setExpanded({});
     setSearchParams(next, { replace: true });
   }
@@ -367,7 +369,7 @@ export default function StatsPage() {
             </button>
             {offset > 0 && <button type="button" className="text-button" onClick={() => changePeriod(days, 0)}>回到最近</button>}
           </div>
-          <span className="stats-period-range" aria-live="polite">{stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : "正在加载时间段…"}</span>
+          <span className="stats-period-range" aria-live="polite">{stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : loadError ? "时间段加载失败" : "正在加载时间段…"}</span>
         </div>
       ) : null}
 
@@ -400,7 +402,7 @@ export default function StatsPage() {
             <div className="stats-summary-card">
               <span className="stats-summary-label">日均调用</span>
               <strong className="stats-summary-value">{avgDailyCalls}</strong>
-              <span className="stats-summary-sub" title={comparisonTitle}>{previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus} · 活跃 {activeDaysCount} 天</span>
+              <span className="stats-summary-sub">{days} 天内活跃 {activeDaysCount} 天</span>
             </div>
             <div className="stats-summary-card">
               <span className="stats-summary-label">活跃 Skill</span>
@@ -436,7 +438,6 @@ export default function StatsPage() {
             <div className="stats-range-bar">
               <div className="stats-range-label">
                 <span className="stats-selected-date">{selectedDay?.label ?? "—"} <span>· {selectedTotal} 次调用</span></span>
-                <span className="stats-range-text">{stats?.rangeStart} – {stats?.rangeEnd}</span>
               </div>
             </div>
 
@@ -505,38 +506,6 @@ export default function StatsPage() {
               </div>
             ) : (
               <p className="stats-empty-note">当前时间段内暂无调用记录。</p>
-            )}
-          </section>
-
-          <section className="stats-distribution" aria-labelledby="usage-distribution-heading">
-            <div className="stats-panel-head">
-              <div>
-                <h2 id="usage-distribution-heading">区间调用分布</h2>
-                <p className="stats-panel-desc">所选时间范围内各平台和工作区的调用占比。</p>
-              </div>
-            </div>
-            {totalCallsCount === 0 ? <p className="stats-empty-note">当前时间段内暂无调用记录。</p> : (
-              <div className="stats-distribution-grid">
-                {([ ["平台", clientBreakdown], ["工作区", projectBreakdown] ] as const).map(([label, items]) => (
-                  <div className="stats-distribution-group" key={label}>
-                    <h3>{label}</h3>
-                    {items.length === 0 ? <p className="stats-empty-note">暂无分布数据。</p> : (showAllDistributions ? items : items.slice(0, 5)).map((item) => (
-                      <div className="stats-distribution-item" key={item.key}>
-                        <div className="stats-distribution-line">
-                          <span title={item.label}>{item.label}</span>
-                          <span>{item.calls} 次 · {formatPercent(item.percentage)}</span>
-                        </div>
-                        <div className="stats-distribution-track" aria-hidden="true"><span style={{ width: `${item.percentage}%` }} /></div>
-                      </div>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            )}
-            {(clientBreakdown.length > 5 || projectBreakdown.length > 5) && (
-              <button type="button" className="text-button stats-distribution-more" onClick={() => setShowAllDistributions((value) => !value)}>
-                {showAllDistributions ? "收起分布" : "显示全部分布"}
-              </button>
             )}
           </section>
 
@@ -656,6 +625,37 @@ export default function StatsPage() {
                   </div>
                 )}
               </>
+            )}
+          </section>
+          <section className="stats-distribution" aria-labelledby="usage-distribution-heading">
+            <div className="stats-panel-head">
+              <div>
+                <h2 id="usage-distribution-heading">区间调用分布</h2>
+                <p className="stats-panel-desc">所选时间范围内各平台和工作区的调用占比。</p>
+              </div>
+            </div>
+            {totalCallsCount === 0 ? <p className="stats-empty-note">当前时间段内暂无调用记录。</p> : (
+              <div className="stats-distribution-grid">
+                {([ ["平台", clientBreakdown], ["工作区", projectBreakdown] ] as const).map(([label, items]) => (
+                  <div className="stats-distribution-group" key={label}>
+                    <h3>{label}</h3>
+                    {items.length === 0 ? <p className="stats-empty-note">暂无分布数据。</p> : (showAllDistributions ? items : items.slice(0, 5)).map((item) => (
+                      <div className="stats-distribution-item" key={item.key}>
+                        <div className="stats-distribution-line">
+                          <span title={item.label}>{item.label}</span>
+                          <span>{item.calls} 次 · {formatPercent(item.percentage)}</span>
+                        </div>
+                        <div className="stats-distribution-track" aria-hidden="true"><span style={{ width: `${item.percentage}%` }} /></div>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
+            {(clientBreakdown.length > 5 || projectBreakdown.length > 5) && (
+              <button type="button" className="text-button stats-distribution-more" onClick={() => setShowAllDistributions((value) => !value)}>
+                {showAllDistributions ? "收起分布" : "显示全部分布"}
+              </button>
             )}
           </section>
         </div>

@@ -4014,9 +4014,8 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 .stats-summary-sub {
   font-size: 12px;
   color: var(--muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .stats-history-panel,
@@ -4070,12 +4069,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   align-items: center;
   justify-content: space-between;
   margin-bottom: 10px;
-}
-
-.stats-range-text {
-  font-size: 13px;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .stats-range-label {
@@ -4329,6 +4322,10 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 .stats-ranking-table {
   min-width: 560px;
+}
+
+.stats-ranking-table th:first-child {
+  width: 43%;
 }
 
 .stats-ranking-table .stats-num-col {
