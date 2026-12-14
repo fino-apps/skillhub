@@ -172,6 +172,7 @@ export default function StatsPage() {
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   const refreshing = Boolean(operation.busy);
+  const scanning = operation.busy === "刷新调用统计";
 
   const isWorkspaceScoped = Boolean(workspacePath);
   const effectiveGroupBy = isWorkspaceScoped && groupBy === "project" ? "client" : groupBy;
@@ -336,10 +337,10 @@ export default function StatsPage() {
   const legend = stats?.seriesLegend ?? [];
   const daily = stats?.daily ?? [];
   const ranking = stats?.ranking ?? [];
-  const committedDay = daily.find((day) => day.dayKey === selectedDayKey) ?? daily[daily.length - 1];
+  const committedDay = daily.find((day) => day.dayKey === selectedDayKey);
   const selectedDay = daily.find((day) => day.dayKey === hoveredDayKey) ?? committedDay;
-  const selectedTotal = selectedDay?.totalCalls ?? 0;
-  const selectedSegments = new Map((selectedDay?.segments ?? []).map((segment) => [segment.key, segment.calls ?? 0]));
+  const selectedTotal = selectedDay ? selectedDay.totalCalls ?? 0 : stats?.totalCalls ?? 0;
+  const selectedSegments = new Map((selectedDay ? selectedDay.segments ?? [] : legend).map((segment) => [segment.key, segment.calls ?? 0]));
 
   const colorMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -415,9 +416,8 @@ export default function StatsPage() {
               ),
             ]}
           />
-          <button type="button" className="secondary stats-icon-button" disabled={loading || refreshing} onClick={() => void handleRefresh()}>
-            <RefreshCw className={refreshing ? "is-loading" : undefined} size={14} strokeWidth={1.7} aria-hidden="true" />
-            <span>{refreshing ? "扫描中…" : "刷新"}</span>
+          <button type="button" className="secondary stats-icon-button" disabled={loading || refreshing} aria-busy={scanning} onClick={() => void handleRefresh()}>
+            {scanning ? <Loading>刷新</Loading> : <><RefreshCw size={14} strokeWidth={1.7} aria-hidden="true" /><span>刷新</span></>}
           </button>
           <Menu label="调用统计更多操作">
             <button type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>采集设置</button>
@@ -511,7 +511,7 @@ export default function StatsPage() {
             <div className="stats-panel-head">
               <div>
                 <h2 id="usage-history-heading">调用历史记录</h2>
-                <p className="stats-panel-desc">选择日期查看当天各分组的调用分布。</p>
+                <p className="stats-panel-desc">悬停或选择日期查看当天各分组的调用分布。</p>
               </div>
               <div className="stats-controls">
                 <StatsSelect
@@ -529,12 +529,12 @@ export default function StatsPage() {
 
             <div className="stats-range-bar">
               <div className="stats-range-label">
-                <span className="stats-selected-date">{selectedDay?.label ?? "—"} <span>· {selectedTotal} 次调用</span></span>
+                <span className="stats-selected-date">{selectedDay?.label ?? (stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : "—")} <span>· {selectedTotal} 次调用</span></span>
               </div>
             </div>
 
             <div className="stats-chart" role="group" aria-label="按日期查看 Skill 调用趋势">
-              <div className="stats-chart-bars" data-compact={days === "30" ? "true" : undefined}>
+              <div className="stats-chart-bars" data-compact={days === "30" ? "true" : undefined} data-has-active={selectedDay ? "true" : undefined}>
                 {daily.map((day, idx) => {
                   const totalCalls = day.totalCalls ?? 0;
                   const segments = day.segments ?? [];
@@ -552,7 +552,7 @@ export default function StatsPage() {
                       aria-pressed={committedDay?.dayKey === day.dayKey}
                       aria-label={tooltip}
                       title={tooltip}
-                      onClick={() => setSelectedDayKey(day.dayKey)}
+                      onClick={() => setSelectedDayKey((current) => current === day.dayKey ? "" : day.dayKey)}
                       onPointerEnter={(event) => { if (event.pointerType === "mouse") setHoveredDayKey(day.dayKey); }}
                       onPointerLeave={() => setHoveredDayKey("")}
                       onFocus={() => setHoveredDayKey(day.dayKey)}

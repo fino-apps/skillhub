@@ -4346,9 +4346,8 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   min-height: 4px;
 }
 
-.stats-bar-col[data-active="true"] .stats-bar-track {
-  background: var(--surface-muted);
-  border-radius: 4px;
+.stats-chart-bars[data-has-active="true"] .stats-bar-col:not([data-active="true"]) .stats-bar-stack {
+  opacity: 0.4;
 }
 
 .stats-bar-col[data-active="true"] .stats-bar-label {
