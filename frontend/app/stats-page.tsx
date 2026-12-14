@@ -206,6 +206,14 @@ export default function StatsPage() {
     setSearchParams(next, { replace: true });
   }
 
+  function changePeriod(nextDays: "7" | "30", nextOffset: number) {
+    setDays(nextDays);
+    setOffset(nextOffset);
+    setSelectedDayKey("");
+    setHoveredDayKey("");
+    setExpanded({});
+  }
+
   function toggleRank(rowKey: string) {
     setExpanded((prev) => ({ ...prev, [rowKey]: !prev[rowKey] }));
   }
@@ -297,6 +305,27 @@ export default function StatsPage() {
       {!loadError && !operation.error && stats?.lastScanError && <p className="inline-alert" role="alert">上次扫描异常：{stats.lastScanError}</p>}
       <OperationFeedback {...operation} />
 
+      {(statsResult?.data.enabled || statsResult?.data.totalCalls) ? (
+        <div className="stats-period-toolbar" aria-label="统计时间范围">
+          <SegmentedControl
+            value={days}
+            label="时间范围"
+            items={[{ value: "7", label: "7 天" }, { value: "30", label: "30 天" }]}
+            onChange={(value) => changePeriod(value === "30" ? "30" : "7", 0)}
+          />
+          <div className="stats-period-navigation">
+            <button type="button" className="secondary stats-nav-btn" aria-label="上一时间段" onClick={() => changePeriod(days, offset + 1)}>
+              <ChevronLeft size={15} strokeWidth={1.7} aria-hidden="true" />
+            </button>
+            <button type="button" className="secondary stats-nav-btn" aria-label="下一时间段" disabled={offset === 0} onClick={() => changePeriod(days, Math.max(0, offset - 1))}>
+              <ChevronRight size={15} strokeWidth={1.7} aria-hidden="true" />
+            </button>
+            {offset > 0 && <button type="button" className="text-button" onClick={() => changePeriod(days, 0)}>回到最近</button>}
+          </div>
+          <span className="stats-period-range" aria-live="polite">{stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : "正在加载时间段…"}</span>
+        </div>
+      ) : null}
+
       {loading && !stats ? (
         <div className="section-panel">
           <p role="status"><Loading>正在加载统计数据…</Loading></p>
@@ -325,7 +354,7 @@ export default function StatsPage() {
             <div className="stats-summary-card">
               <span className="stats-summary-label">日均调用</span>
               <strong className="stats-summary-value">{avgDailyCalls}</strong>
-              <span className="stats-summary-sub">活跃 {activeDaysCount} / {days} 天</span>
+              <span className="stats-summary-sub">按区间 {days} 天计算 · 活跃 {activeDaysCount} 天</span>
             </div>
             <div className="stats-summary-card">
               <span className="stats-summary-label">活跃 Skill</span>
@@ -334,7 +363,7 @@ export default function StatsPage() {
             </div>
             <div className="stats-summary-card">
               <span className="stats-summary-label">最高频 Skill</span>
-              <strong className="stats-summary-value stats-summary-name">{topSkill ? topSkill.skillName : "—"}</strong>
+              <strong className="stats-summary-value stats-summary-name" title={topSkill?.skillName}>{topSkill ? topSkill.skillName : "—"}</strong>
               <span className="stats-summary-sub">{topSkill ? `${topSkill.calls} 次 (${formatPercent(topSkill.percentage ?? 0)})` : "暂无数据"}</span>
             </div>
           </section>
@@ -343,21 +372,9 @@ export default function StatsPage() {
             <div className="stats-panel-head">
               <div>
                 <h2 id="usage-history-heading">调用历史记录</h2>
-                <p className="stats-panel-desc">按天查看工作区或平台内的 Skill 调用分布。</p>
+                <p className="stats-panel-desc">选择日期查看当天各分组的调用分布。</p>
               </div>
               <div className="stats-controls">
-                <SegmentedControl
-                  value={days}
-                  label="时间范围"
-                  items={[
-                    { value: "7", label: "7 天" },
-                    { value: "30", label: "30 天" },
-                  ]}
-                  onChange={(val) => {
-                    setDays(val === "30" ? "30" : "7");
-                    setOffset(0);
-                  }}
-                />
                 <select
                   aria-label="分组维度"
                   value={effectiveGroupBy}
@@ -374,14 +391,6 @@ export default function StatsPage() {
               <div className="stats-range-label">
                 <span className="stats-selected-date">{selectedDay?.label ?? "—"} <span>· {selectedTotal} 次调用</span></span>
                 <span className="stats-range-text">{stats?.rangeStart} – {stats?.rangeEnd}</span>
-              </div>
-              <div className="stats-range-nav">
-                <button type="button" className="secondary stats-nav-btn" aria-label="上一时间段" onClick={() => setOffset((o) => o + 1)}>
-                  <ChevronLeft size={15} strokeWidth={1.7} aria-hidden="true" />
-                </button>
-                <button type="button" className="secondary stats-nav-btn" aria-label="下一时间段" disabled={offset === 0} onClick={() => setOffset((o) => Math.max(0, o - 1))}>
-                  <ChevronRight size={15} strokeWidth={1.7} aria-hidden="true" />
-                </button>
               </div>
             </div>
 
@@ -442,7 +451,7 @@ export default function StatsPage() {
                   <div key={item.key} className="stats-legend-item">
                     <span className="stats-legend-bar" style={{ backgroundColor: colorMap.get(item.key) ?? "var(--accent)" }} aria-hidden="true" />
                     <div className="stats-legend-meta">
-                      <span className="stats-legend-name">{item.label}</span>
+                      <span className="stats-legend-name" title={item.label}>{item.label}</span>
                       <span className="stats-legend-val">{formatPercent(selectedTotal > 0 ? (selectedSegments.get(item.key) ?? 0) / selectedTotal * 100 : 0)} · {selectedSegments.get(item.key) ?? 0} 次</span>
                     </div>
                   </div>
@@ -457,7 +466,7 @@ export default function StatsPage() {
             <div className="stats-panel-head">
               <div>
                 <h2 id="usage-ranking-heading">Skill 调用排行</h2>
-                <p className="stats-panel-desc">按调用次数排序，点击行可展开查看各平台与项目明细。</p>
+                <p className="stats-panel-desc">按所选时间范围内的调用次数排序，展开可查看平台与工作区明细。</p>
               </div>
               {ranking.length > 0 && (
                 <div className="stats-rank-search">
@@ -478,86 +487,89 @@ export default function StatsPage() {
               <p className="stats-empty-note">没有匹配 “{rankQuery}” 的 Skill。</p>
             ) : (
               <>
-                <table className="data-table stats-ranking-table">
-                  <thead>
-                    <tr>
-                      <th>Skill</th>
-                      <th className="stats-num-col">占总调用 %</th>
-                      <th className="stats-num-col">调用次数</th>
-                      <th className="stats-num-col">最近调用</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleRanking.map((item) => {
-                      const rowKey = item.skillId || item.skillName;
-                      const isOpen = Boolean(expanded[rowKey]);
-                      return (
-                        <Fragment key={rowKey}>
-                          <tr
-                            className="stats-rank-row"
-                            onClick={() => toggleRank(rowKey)}
-                          >
-                            <td>
-                              <div className="stats-rank-name-cell">
-                                <button
-                                  type="button"
-                                  className="text-button stats-expand-btn"
-                                  aria-expanded={isOpen}
-                                  aria-label={isOpen ? `收起 ${item.skillName} 明细` : `展开 ${item.skillName} 明细`}
-                                  onClick={(event) => {
-                                    event.stopPropagation();
-                                    toggleRank(rowKey);
-                                  }}
-                                >
-                                  {isOpen ? <ChevronDown size={14} strokeWidth={1.7} /> : <ChevronRight size={14} strokeWidth={1.7} />}
-                                </button>
-                                <span className="stats-skill-name">{item.skillName}</span>
-                                {!item.skillId && <span className="badge stats-untracked-badge">未入库</span>}
-                                {item.skillId && (
-                                  <Link
-                                    className="stats-skill-link"
-                                    to={`/skills/${encodeURIComponent(item.skillId)}`}
-                                    title="查看 Skill 详情"
-                                    onClick={(event) => event.stopPropagation()}
+                <div className="stats-table-scroll" role="region" aria-label="Skill 调用排行表" tabIndex={0}>
+                  <table className="data-table stats-ranking-table">
+                    <thead>
+                      <tr>
+                        <th>Skill</th>
+                        <th className="stats-num-col">占总调用 %</th>
+                        <th className="stats-num-col">调用次数</th>
+                        <th className="stats-num-col">最近调用</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visibleRanking.map((item) => {
+                        const rowKey = item.skillId || item.skillName;
+                        const isOpen = Boolean(expanded[rowKey]);
+                        return (
+                          <Fragment key={rowKey}>
+                            <tr
+                              className="stats-rank-row"
+                              onClick={() => toggleRank(rowKey)}
+                            >
+                              <td>
+                                <div className="stats-rank-name-cell">
+                                  <button
+                                    type="button"
+                                    className="text-button stats-expand-btn"
+                                    aria-expanded={isOpen}
+                                    aria-label={isOpen ? `收起 ${item.skillName} 明细` : `展开 ${item.skillName} 明细`}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      toggleRank(rowKey);
+                                    }}
                                   >
-                                    <ExternalLink size={13} strokeWidth={1.7} aria-hidden="true" />
-                                  </Link>
-                                )}
-                              </div>
-                            </td>
-                            <td className="stats-num-col">{formatPercent(item.percentage)}</td>
-                            <td className="stats-num-col">{item.calls}</td>
-                            <td className="stats-num-col">{formatRelativeTime(item.lastUsedAt)}</td>
-                          </tr>
-                          {isOpen && (
-                            <tr className="stats-rank-detail-row">
-                              <td colSpan={4}>
-                                <div className="stats-rank-detail">
-                                  <div>
-                                    <span className="stats-detail-title">按平台分布</span>
-                                    <div className="stats-detail-chips">
-                                      {(item.byClient ?? []).map((c) => (
-                                        <span key={c.key} className="stats-detail-chip">{c.label}：{c.calls} 次 ({formatPercent(c.percentage)})</span>
-                                      ))}
-                                    </div>
-                                  </div>
-                                  <div>
-                                    <span className="stats-detail-title">按工作区分布</span>
-                                    <div className="stats-detail-chips">
-                                      {(item.byProject ?? []).map((p) => (
-                                        <span key={p.key} className="stats-detail-chip">{p.label}：{p.calls} 次 ({formatPercent(p.percentage)})</span>
-                                      ))}
-                                    </div>
-                                  </div>
+                                    {isOpen ? <ChevronDown size={14} strokeWidth={1.7} /> : <ChevronRight size={14} strokeWidth={1.7} />}
+                                  </button>
+                                  <span className="stats-skill-name">{item.skillName}</span>
+                                  {!item.skillId && <span className="badge stats-untracked-badge">未入库</span>}
+                                  {item.skillId && (
+                                    <Link
+                                      className="stats-skill-link"
+                                      to={`/skills/${encodeURIComponent(item.skillId)}`}
+                                      title="查看 Skill 详情"
+                                      aria-label={`查看 ${item.skillName} 详情`}
+                                      onClick={(event) => event.stopPropagation()}
+                                    >
+                                      <ExternalLink size={13} strokeWidth={1.7} aria-hidden="true" />
+                                    </Link>
+                                  )}
                                 </div>
                               </td>
+                              <td className="stats-num-col">{formatPercent(item.percentage)}</td>
+                              <td className="stats-num-col">{item.calls}</td>
+                              <td className="stats-num-col">{formatRelativeTime(item.lastUsedAt)}</td>
                             </tr>
-                          )}
-                        </Fragment>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                            {isOpen && (
+                              <tr className="stats-rank-detail-row">
+                                <td colSpan={4}>
+                                  <div className="stats-rank-detail">
+                                    <div>
+                                      <span className="stats-detail-title">按平台分布</span>
+                                      <div className="stats-detail-chips">
+                                        {(item.byClient ?? []).map((c) => (
+                                          <span key={c.key} className="stats-detail-chip">{c.label}：{c.calls} 次 ({formatPercent(c.percentage)})</span>
+                                        ))}
+                                      </div>
+                                    </div>
+                                    <div>
+                                      <span className="stats-detail-title">按工作区分布</span>
+                                      <div className="stats-detail-chips">
+                                        {(item.byProject ?? []).map((p) => (
+                                          <span key={p.key} className="stats-detail-chip">{p.label}：{p.calls} 次 ({formatPercent(p.percentage)})</span>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
                 {!rankQuery.trim() && ranking.length > 10 && (
                   <div className="load-more">
                     <button type="button" className="secondary" onClick={() => setShowAllRows((v) => !v)}>

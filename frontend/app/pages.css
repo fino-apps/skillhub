@@ -3946,6 +3946,26 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   font-size: 13px;
 }
 
+.stats-period-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 20px;
+}
+
+.stats-period-navigation {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stats-period-range {
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
 .stats-sections {
   display: flex;
   flex-direction: column;
@@ -4076,12 +4096,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   font-weight: 400;
 }
 
-.stats-range-nav {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .stats-nav-btn {
   display: inline-flex;
   align-items: center;
@@ -4181,6 +4195,11 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   min-height: 4px;
 }
 
+.stats-bar-col[data-active="true"] .stats-bar-track {
+  background: var(--surface-muted);
+  border-radius: 4px;
+}
+
 .stats-bar-col[data-active="true"] .stats-bar-label {
   color: var(--text);
   font-weight: 600;
@@ -4246,6 +4265,14 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   color: var(--muted);
 }
 
+.stats-table-scroll {
+  overflow-x: auto;
+}
+
+.stats-ranking-table {
+  min-width: 560px;
+}
+
 .stats-ranking-table .stats-num-col {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -4277,7 +4304,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 .stats-skill-name {
   font-weight: 500;
   color: var(--text);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .stats-untracked-badge {
