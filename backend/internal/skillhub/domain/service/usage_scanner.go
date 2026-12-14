@@ -95,6 +95,8 @@ var usagePlatforms = []usagePlatformSpec{
 		Label:         "CodeBuddy",
 		UserRelDir:    ".codebuddy/skills",
 		ProjectSubdir: ".codebuddy/skills",
+		LogRootRel:    ".codebuddy/projects",
+		Parser:        parseCodeBuddyUsageLine,
 	},
 	{
 		ID:            "junie",
@@ -268,6 +270,66 @@ func parseCopilotUsageLine(line, sessionID, activeProject string) ([]rawUsageHit
 		SessionID:     sessionID,
 		ProjectPath:   activeProject,
 	}}, sessionID, activeProject
+}
+
+func parseCodeBuddyUsageLine(line, sessionID, activeProject string) ([]rawUsageHit, string, string) {
+	var entry struct {
+		Type      string          `json:"type"`
+		Name      string          `json:"name"`
+		Cwd       string          `json:"cwd"`
+		Timestamp int64           `json:"timestamp"`
+		Arguments json.RawMessage `json:"arguments"`
+	}
+	if json.Unmarshal([]byte(line), &entry) != nil {
+		return nil, sessionID, activeProject
+	}
+	if entry.Cwd != "" {
+		activeProject = filepath.Clean(entry.Cwd)
+	}
+	if entry.Type != "function_call" || entry.Timestamp <= 0 {
+		return nil, sessionID, activeProject
+	}
+
+	var args map[string]interface{}
+	if json.Unmarshal(entry.Arguments, &args) != nil {
+		var encoded string
+		if json.Unmarshal(entry.Arguments, &encoded) != nil || json.Unmarshal([]byte(encoded), &args) != nil {
+			return nil, sessionID, activeProject
+		}
+	}
+	var paths []string
+	var name string
+	switch entry.Name {
+	case "Skill":
+		name = stringFromMap(args, "skill", "name")
+	case "Read":
+		if path := stringFromMap(args, "file_path", "path"); isSkillMarkdownPath(path) {
+			paths = append(paths, path)
+		}
+	}
+	stamp := entry.Timestamp / 1000
+	if name != "" {
+		return []rawUsageHit{{
+			SkillName:   name,
+			OccurredAt:  stamp,
+			SessionID:   sessionID,
+			ProjectPath: activeProject,
+		}}, sessionID, activeProject
+	}
+	var hits []rawUsageHit
+	for _, path := range paths {
+		if !filepath.IsAbs(path) && activeProject != "" {
+			path = filepath.Join(activeProject, path)
+		}
+		hits = append(hits, rawUsageHit{
+			SkillName:     skillNameFromPath(path),
+			SkillFilePath: path,
+			OccurredAt:    stamp,
+			SessionID:     sessionID,
+			ProjectPath:   activeProject,
+		})
+	}
+	return hits, sessionID, activeProject
 }
 
 type claudeLogEntry struct {

@@ -64,7 +64,7 @@ In the app, use **Discover** to browse or import skills, and **Workspaces** to m
 ## Workspaces and data
 
 - **User-directory presets (desktop)**: Checks `~/.agents/skills`, plus user skill directories for Codex, Claude Code, Cursor, GitHub Copilot, OpenCode, CodeBuddy, Junie, and Pi (missing directories are shown as missing; presets indicate checked paths and do not imply every agent version has been tested). Project directories can also be scanned as workspaces.
-- **Usage statistics**: Collects local session events for Claude Code, Codex, GitHub Copilot CLI, Pi, Gemini CLI, Antigravity and OpenCode 2.x. Gemini records successful `activate_skill` calls; Antigravity reads skill file calls in session transcripts; OpenCode reads skill activations and completed `skill` calls from SQLite. Enable newly supported platforms in usage settings before scanning.
+- **Usage statistics**: Collects local session events for Claude Code, Codex, GitHub Copilot CLI, CodeBuddy CLI, Pi, Gemini CLI, Antigravity and OpenCode 2.x. CodeBuddy records timestamped `Skill` and `Read` calls; Gemini records successful `activate_skill` calls; Antigravity reads skill file calls in session transcripts; OpenCode reads skill activations and completed `skill` calls from SQLite. Enable newly supported platforms in usage settings before scanning.
 - **Data and logs (macOS desktop)**:
   - Database and snapshots: `~/Library/Application Support/skillhub/`
   - Logs: `~/Library/Logs/skillhub/app.log`

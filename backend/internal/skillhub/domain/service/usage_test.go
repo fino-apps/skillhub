@@ -310,6 +310,48 @@ func TestCopilotUsageIncrementalScan(t *testing.T) {
 	}
 }
 
+func TestCodeBuddyUsageIncrementalScan(t *testing.T) {
+	home := t.TempDir()
+	project := filepath.Join(home, "project")
+	dir := filepath.Join(home, ".codebuddy", "projects", "project")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	stamp := now.UnixMilli()
+	lines := fmt.Sprintf("{\"type\":\"message\",\"cwd\":%q,\"timestamp\":%d}\n", project, stamp) +
+		fmt.Sprintf("{\"type\":\"function_call\",\"name\":\"Read\",\"timestamp\":%d,\"arguments\":{\"file_path\":\".agents/skills/example/SKILL.md\"}}\n", stamp) +
+		fmt.Sprintf("{\"type\":\"function_call\",\"name\":\"Skill\",\"timestamp\":%d,\"arguments\":\"{\\\"skill\\\":\\\"other\\\"}\"}\n", stamp) +
+		fmt.Sprintf("{\"type\":\"message\",\"timestamp\":%d,\"content\":\".agents/skills/noise/SKILL.md\"}\n", stamp)
+	if err := os.WriteFile(filepath.Join(dir, "session.jsonl"), []byte(lines), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	store := newMemoryUsageStore()
+	svc := NewUsageService(UsageServiceDeps{
+		Store:   store,
+		HomeDir: home,
+		Now:     func() time.Time { return now },
+	})
+	ctx := context.Background()
+	if _, err := svc.UpdateSettings(ctx, true, []string{"codebuddy"}, 30); err != nil {
+		t.Fatal(err)
+	}
+	result, err := svc.Scan(ctx, false)
+	if err != nil || result.NewEvents != 2 {
+		t.Fatalf("first scan: result=%+v err=%v", result, err)
+	}
+	for _, event := range store.events {
+		if event.Client != "codebuddy" || event.SessionID != "session" || event.WorkspacePath != project {
+			t.Fatalf("unexpected event: %+v", event)
+		}
+	}
+	result, err = svc.Scan(ctx, false)
+	if err != nil || result.NewEvents != 0 || result.ScannedFiles != 0 {
+		t.Fatalf("incremental scan: result=%+v err=%v", result, err)
+	}
+}
+
 func TestUsageServiceIncrementalScanAndStats(t *testing.T) {
 	home := t.TempDir()
 	projectA := filepath.Join(home, "work", "alpha")
