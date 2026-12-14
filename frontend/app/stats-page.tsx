@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, RefreshCw, Settings } from "lucide-react";
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getSkillUsageSettings, getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
 import { Loading } from "./loading";
@@ -102,7 +102,8 @@ export default function StatsPage() {
   const [days, setDays] = useState<"7" | "30">("7");
   const [offset, setOffset] = useState(0);
   const [groupBy, setGroupBy] = useState<"client" | "project" | "skill">("client");
-  const [stats, setStats] = useState<UsageStatsResponse | null>(null);
+  const [statsResult, setStatsResult] = useState<{ key: string; data: UsageStatsResponse } | null>(null);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [showAllRows, setShowAllRows] = useState(false);
@@ -115,24 +116,34 @@ export default function StatsPage() {
   const isWorkspaceScoped = Boolean(workspacePath);
   const effectiveGroupBy = isWorkspaceScoped && groupBy === "project" ? "client" : groupBy;
 
-  const loadStats = useCallback(async (signal?: AbortSignal) => {
-    const res = await getSkillUsageStats<UsageStatsResponse>({
-      days: Number(days),
-      offset,
-      groupBy: effectiveGroupBy,
-      workspacePath,
-      workspaceScope,
-    }, signal ? { signal } : {});
-    setStats(res);
-  }, [days, offset, effectiveGroupBy, workspacePath, workspaceScope]);
+  const queryKey = JSON.stringify([days, offset, effectiveGroupBy, workspacePath, workspaceScope]);
+  const stats = statsResult?.key === queryKey ? statsResult.data : null;
+
+  function reloadStats() {
+    setLoadAttempt((value) => value + 1);
+  }
+
+  useEffect(() => {
+    window.addEventListener("skillhub-usage-changed", reloadStats);
+    return () => window.removeEventListener("skillhub-usage-changed", reloadStats);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setLoadError("");
-    void loadStats(controller.signal)
-      .then(() => {
-        if (!controller.signal.aborted) setLoading(false);
+    void getSkillUsageStats<UsageStatsResponse>({
+      days: Number(days),
+      offset,
+      groupBy: effectiveGroupBy,
+      workspacePath,
+      workspaceScope,
+    }, { signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setStatsResult({ key: queryKey, data });
+          setLoading(false);
+        }
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
@@ -141,13 +152,16 @@ export default function StatsPage() {
         }
       });
     return () => controller.abort();
-  }, [loadStats]);
+  }, [days, offset, effectiveGroupBy, workspacePath, workspaceScope, queryKey, loadAttempt]);
 
   async function handleRefresh() {
     setLoadError("");
     await operation.run("刷新调用统计", async () => {
-      await scanSkillUsage({ force: false });
-      await loadStats();
+      try {
+        await scanSkillUsage({ force: false });
+      } finally {
+        reloadStats();
+      }
     });
   }
 
@@ -156,14 +170,17 @@ export default function StatsPage() {
     await operation.run("开启并扫描", async () => {
       const settings = await getSkillUsageSettings<{ clients?: string[]; lookbackDays?: number }>({});
       await setSkillUsageSettings({ enabled: true, clients: settings.clients ?? [], lookbackDays: settings.lookbackDays ?? 30 });
+      reloadStats();
       if (!settings.clients?.length) {
-        await loadStats();
         operation.setNotice("已开启统计，请在采集设置中选择平台。");
         return;
       }
-      const scanRes = await scanSkillUsage<{ newEvents?: number }>({ force: false });
-      await loadStats();
-      operation.setNotice(`已开启本地日志统计，发现 ${scanRes.newEvents ?? 0} 条调用记录。`);
+      try {
+        const scanRes = await scanSkillUsage<{ newEvents?: number }>({ force: false });
+        operation.setNotice(`已开启本地日志统计，发现 ${scanRes.newEvents ?? 0} 条调用记录。`);
+      } finally {
+        reloadStats();
+      }
     });
   }
 
@@ -185,6 +202,10 @@ export default function StatsPage() {
     setOffset(0);
     setExpanded({});
     setSearchParams(next, { replace: true });
+  }
+
+  function toggleRank(rowKey: string) {
+    setExpanded((prev) => ({ ...prev, [rowKey]: !prev[rowKey] }));
   }
 
   const legend = stats?.seriesLegend ?? [];
@@ -220,6 +241,7 @@ export default function StatsPage() {
   const avgDailyCalls = activeDaysCount > 0 ? Math.round(totalCallsCount / Number(days)) : 0;
   const topSkill = ranking[0];
   const currentScopeValue = workspacePath ? `${workspaceScope}:${workspacePath}` : "";
+  const hasCurrentScope = (stats?.workspaces ?? []).some((ws) => `${ws.workspaceScope}:${ws.workspacePath}` === currentScopeValue);
   const backTarget = from === "workspace" ? "/workspace" : "/";
   const backLabel = from === "workspace" ? "返回工作区" : "返回技能库";
   const pageTitle = isWorkspaceScoped
@@ -238,6 +260,7 @@ export default function StatsPage() {
             <span className="sr-only">统计范围</span>
             <select value={currentScopeValue} disabled={loading || refreshing} onChange={(event) => handleScopeChange(event.target.value)}>
               <option value="">全部工作区（全局）</option>
+              {currentScopeValue && !hasCurrentScope && <option value={currentScopeValue}>{workspaceLabel || workspacePath.split("/").pop() || "当前工作区"}</option>}
               {(stats?.workspaces ?? []).map((ws) => (
                 <option key={`${ws.workspaceScope}:${ws.workspacePath}`} value={`${ws.workspaceScope}:${ws.workspacePath}`}>
                   {ws.label} ({ws.calls})
@@ -264,14 +287,15 @@ export default function StatsPage() {
         </p>
       </header>
 
-      {loadError && <p className="inline-alert" role="alert">{loadError}</p>}
+      {loadError && <p className="inline-alert" role="alert">{loadError} <button type="button" className="text-button" onClick={reloadStats}>重试</button></p>}
+      {!loadError && !operation.error && stats?.lastScanError && <p className="inline-alert" role="alert">上次扫描异常：{stats.lastScanError}</p>}
       <OperationFeedback {...operation} />
 
       {loading && !stats ? (
         <div className="section-panel">
           <p role="status"><Loading>正在加载统计数据…</Loading></p>
         </div>
-      ) : !stats?.enabled && (stats?.totalCalls ?? 0) === 0 ? (
+      ) : !stats ? null : !stats.enabled && (stats.totalCalls ?? 0) === 0 ? (
         <section className="empty-state stats-empty-state">
           <h2>尚未开启本地会话日志统计</h2>
           <p>开启后将增量扫描已选择平台的本机会话记录，按平台与项目维度统计 Skill 调用频次。</p>
@@ -449,7 +473,7 @@ export default function StatsPage() {
                         <Fragment key={rowKey}>
                           <tr
                             className="stats-rank-row"
-                            onClick={() => setExpanded((prev) => ({ ...prev, [rowKey]: !isOpen }))}
+                            onClick={() => toggleRank(rowKey)}
                           >
                             <td>
                               <div className="stats-rank-name-cell">
@@ -460,7 +484,7 @@ export default function StatsPage() {
                                   aria-label={isOpen ? `收起 ${item.skillName} 明细` : `展开 ${item.skillName} 明细`}
                                   onClick={(event) => {
                                     event.stopPropagation();
-                                    setExpanded((prev) => ({ ...prev, [rowKey]: !isOpen }));
+                                    toggleRank(rowKey);
                                   }}
                                 >
                                   {isOpen ? <ChevronDown size={14} strokeWidth={1.7} /> : <ChevronRight size={14} strokeWidth={1.7} />}

@@ -99,6 +99,7 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
         lookbackDays: next.lookbackDays,
       });
       setSettings(normalizeSettings(res));
+      window.dispatchEvent(new Event("skillhub-usage-changed"));
       if (notice) operation.setNotice(notice);
     });
   }
@@ -106,11 +107,15 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
   async function runScan(force: boolean) {
     setLoadError("");
     await operation.run("扫描会话日志", async () => {
-      const res = await scanSkillUsage<{ settings?: Partial<UsageSettingsData>; newEvents?: number }>({ force });
-      if (res.settings) {
-        setSettings(normalizeSettings(res.settings));
+      try {
+        const res = await scanSkillUsage<{ settings?: Partial<UsageSettingsData>; newEvents?: number }>({ force });
+        if (res.settings) {
+          setSettings(normalizeSettings(res.settings));
+        }
+        operation.setNotice(`扫描完成，新增 ${res.newEvents ?? 0} 条调用记录。`);
+      } finally {
+        window.dispatchEvent(new Event("skillhub-usage-changed"));
       }
-      operation.setNotice(`扫描完成，新增 ${res.newEvents ?? 0} 条调用记录。`);
     });
   }
 
@@ -126,6 +131,7 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
     await operation.run("清空统计记录", async () => {
       const res = await clearSkillUsage<Partial<UsageSettingsData>>({});
       setSettings(normalizeSettings(res));
+      window.dispatchEvent(new Event("skillhub-usage-changed"));
       operation.setNotice("已清空全部调用统计记录。");
     });
   }
