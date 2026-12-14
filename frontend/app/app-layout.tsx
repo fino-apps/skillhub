@@ -8,7 +8,7 @@ import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import SettingsDialog from "./settings-dialog";
 import { ThemeToggle } from "./theme-toggle";
 import { useGitHubLibraryCheck } from "./use-github-library-check";
-import { ProjectIcon } from "./workspace-icons";
+import { ProjectIcon, projectIconColors } from "./workspace-icons";
 import { findUserPreset } from "./workspace-presets";
 import { readWorkspaces, storageKey, syncUserWorkspaces, type UserWorkspaceResult, type Workspace } from "./workspace-state";
 
@@ -51,6 +51,9 @@ export default function AppLayout() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const [state, setState] = useState(readWorkspaces);
+  const draggedProject = useRef<string | null>(null);
+  const [draggingProject, setDraggingProject] = useState<string | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ id: string; after: boolean } | null>(null);
   const [storageError, setStorageError] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(true);
   const [userWorkspacesOpen, setUserWorkspacesOpen] = useState(true);
@@ -113,6 +116,9 @@ export default function AppLayout() {
   }, [pathname]);
 
   const inLibrary = pathname === "/" || pathname.startsWith("/skills/");
+
+  const dragged = state.items.find((entry) => entry.id === draggedProject.current);
+  const dragColor = (!dragged?.icon || dragged.icon.startsWith("lucide:")) && projectIconColors.some((color) => color.id === dragged?.iconColor) ? dragged?.iconColor : "default";
 
   return (
     <div className="desktop-app">
@@ -241,15 +247,72 @@ export default function AppLayout() {
                   <Plus size={16} strokeWidth={1.7} aria-hidden="true" />
                 </Link>
               </div>
-              <div id="project-workspace-navigation" hidden={!projectWorkspacesOpen}>
+              <div id="project-workspace-navigation" hidden={!projectWorkspacesOpen} onDragLeave={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget(null);
+              }}>
                 {state.items.filter((item) => item.scope === "project").map((item) => {
                   const edit = () => { setState((previous) => ({ ...previous, selected: item.id })); navigate(`/workspace?edit=${encodeURIComponent(item.id)}`); };
-                  return <div className="project-nav-row" key={item.id}>
-                    <Link className="workspace-nav-item workspace-nav-child project-nav-link" to="/workspace" title={item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>
+                  return <div
+                    className={`project-nav-row${dropTarget?.id === item.id ? ` project-icon-color-${dragColor}` : ""}`}
+                    key={item.id}
+                    draggable
+                    data-dragging={draggingProject === item.id || undefined}
+                    data-drop={dropTarget?.id === item.id ? (dropTarget.after ? "after" : "before") : undefined}
+                    onDragStart={(event) => {
+                      draggedProject.current = item.id;
+                      const preview = document.createElement("div");
+                      preview.className = "project-drag-preview";
+                      const nameBounds = event.currentTarget.querySelector(".project-nav-name")?.getBoundingClientRect();
+                      const sidebarBounds = event.currentTarget.closest(".desktop-sidebar")?.getBoundingClientRect();
+                      if (nameBounds && sidebarBounds) preview.style.width = `${sidebarBounds.right - nameBounds.left}px`;
+                      const icon = event.currentTarget.querySelector(".workspace-item-icon");
+                      if (icon) preview.appendChild(icon.cloneNode(true));
+                      const name = document.createElement("span");
+                      name.textContent = item.name;
+                      preview.appendChild(name);
+                      document.body.appendChild(preview);
+                      event.dataTransfer.setDragImage(preview, 16, 16);
+                      window.setTimeout(() => preview.remove(), 0);
+                      setDraggingProject(item.id);
+                      event.dataTransfer.effectAllowed = "move";
+                      event.dataTransfer.setData("text/plain", item.id);
+                    }}
+                    onDragOver={(event) => {
+                      if (!draggedProject.current) return;
+                      if (draggedProject.current === item.id) { setDropTarget(null); return; }
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = "move";
+                      const bounds = event.currentTarget.getBoundingClientRect();
+                      setDropTarget({ id: item.id, after: event.clientY >= bounds.top + bounds.height / 2 });
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      const dragged = draggedProject.current;
+                      const after = event.clientY >= event.currentTarget.getBoundingClientRect().top + event.currentTarget.offsetHeight / 2;
+                      if (dragged && dragged !== item.id) {
+                        setState((previous) => {
+                          const projects = previous.items.filter((entry) => entry.scope === "project");
+                          const source = projects.findIndex((entry) => entry.id === dragged);
+                          if (source < 0) return previous;
+                          const [moved] = projects.splice(source, 1);
+                          const target = projects.findIndex((entry) => entry.id === item.id);
+                          if (target < 0) return previous;
+                          projects.splice(target + Number(after), 0, moved);
+                          let index = 0;
+                          return { ...previous, items: previous.items.map((entry) => entry.scope === "project" ? projects[index++] : entry) };
+                        });
+                      }
+                      draggedProject.current = null;
+                      setDraggingProject(null);
+                      setDropTarget(null);
+                    }}
+                    onDragEnd={() => { draggedProject.current = null; setDraggingProject(null); setDropTarget(null); }}
+                  >
+                    <Link draggable={false} className="workspace-nav-item workspace-nav-child project-nav-link" to="/workspace" title={item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>
                       <WorkspaceIcon item={item} /><ProjectName name={item.name} />
                     </Link>
                     <div className="project-nav-actions">
-                      <button type="button" className="project-nav-action" aria-label={`编辑${item.name}`} title="编辑项目" onClick={edit}><Pencil size={15} aria-hidden="true" /></button>
+                      <button type="button" draggable={false} onDragStart={(event) => event.preventDefault()} className="project-nav-action" aria-label={`编辑${item.name}`} title="编辑项目" onClick={edit}><Pencil size={15} aria-hidden="true" /></button>
                     </div>
                   </div>;
                 })}
