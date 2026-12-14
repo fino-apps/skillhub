@@ -248,6 +248,14 @@ export default function WorkspacePage() {
   }, [searchParams, setSearchParams, editing]);
 
   useEffect(() => {
+    const id = searchParams.get("edit");
+    if (!id) return;
+    const item = state.items.find((entry) => entry.id === id && entry.scope === "project");
+    if (item) { setFeedback(""); setEditing(item); }
+    setSearchParams((previous) => { const next = new URLSearchParams(previous); next.delete("edit"); return next; }, { replace: true });
+  }, [searchParams, setSearchParams, state.items]);
+
+  useEffect(() => {
     const scope = searchParams.get("add");
     if (scope !== "project" && scope !== "user") return;
     setEditing({ id: crypto.randomUUID(), name: "", scope, path: "" });

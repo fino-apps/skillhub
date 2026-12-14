@@ -1,6 +1,6 @@
-import { BookOpen, ChevronRight, Compass, Folder, FolderKanban, LibraryBig, Plug, Plus, Settings, Sparkles, UserRound } from "lucide-react";
-import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { BookOpen, ChevronRight, Compass, Folder, FolderKanban, LibraryBig, Plug, Plus, Settings, Sparkles, UserRound, Pencil } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { listUserWorkspaces } from "@/generated/api-client";
 import { invalidateLibraryCache } from "./library-api";
 import { isDesktop } from "@/lib/config";
@@ -31,8 +31,25 @@ function WorkspaceIcon({ item }: { item: Workspace }) {
   return <Icon className="workspace-item-icon" size={16} strokeWidth={1.7} aria-hidden="true" />;
 }
 
+function ProjectName({ name }: { name: string }) {
+  const container = useRef<HTMLSpanElement>(null);
+  const text = useRef<HTMLSpanElement>(null);
+  const [overflow, setOverflow] = useState(0);
+
+  useEffect(() => {
+    const measure = () => setOverflow(Math.max(0, (text.current?.scrollWidth || 0) - (container.current?.clientWidth || 0)));
+    const observer = new ResizeObserver(measure);
+    if (container.current) observer.observe(container.current);
+    measure();
+    return () => observer.disconnect();
+  }, [name]);
+
+  return <span className="project-nav-name" ref={container}><span ref={text} style={{ "--project-overflow": `${overflow}px`, "--project-duration": `${Math.max(3, overflow / 25)}s` } as React.CSSProperties} data-overflow={overflow > 0 || undefined}>{name}</span></span>;
+}
+
 export default function AppLayout() {
   const { pathname, search } = useLocation();
+  const navigate = useNavigate();
   const [state, setState] = useState(readWorkspaces);
   const [storageError, setStorageError] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(true);
@@ -225,19 +242,17 @@ export default function AppLayout() {
                 </Link>
               </div>
               <div id="project-workspace-navigation" hidden={!projectWorkspacesOpen}>
-                {state.items.filter((item) => item.scope === "project").map((item) => (
-                  <Link
-                    className="workspace-nav-item workspace-nav-child"
-                    key={item.id}
-                    to="/workspace"
-                    title={item.name}
-                    aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined}
-                    onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}
-                  >
-                    <WorkspaceIcon item={item} />
-                    {item.name}
-                  </Link>
-                ))}
+                {state.items.filter((item) => item.scope === "project").map((item) => {
+                  const edit = () => { setState((previous) => ({ ...previous, selected: item.id })); navigate(`/workspace?edit=${encodeURIComponent(item.id)}`); };
+                  return <div className="project-nav-row" key={item.id}>
+                    <Link className="workspace-nav-item workspace-nav-child project-nav-link" to="/workspace" title={item.name} aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined} onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}>
+                      <WorkspaceIcon item={item} /><ProjectName name={item.name} />
+                    </Link>
+                    <div className="project-nav-actions">
+                      <button type="button" className="project-nav-action" aria-label={`编辑${item.name}`} title="编辑项目" onClick={edit}><Pencil size={15} aria-hidden="true" /></button>
+                    </div>
+                  </div>;
+                })}
               </div>
             </div>
           </div>
