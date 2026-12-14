@@ -179,6 +179,7 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
             );
           })}
         </div>
+        {settings.clients.includes("cursor") && <p className="usage-settings-hint">Cursor 的调用时间取自前一条提问，精确到分钟；没有时间标签的记录会跳过。</p>}
         {settings.availableClients.some((item) => !item.supported) && (
           <p className="usage-settings-hint">暂不支持的平台可用于目录归属识别，尚未接入日志采集。</p>
         )}

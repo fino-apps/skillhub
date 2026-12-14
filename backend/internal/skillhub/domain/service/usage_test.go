@@ -12,6 +12,92 @@ import (
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 )
 
+func TestJunieUsageSnapshot(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("JUNIE_HOME", filepath.Join(home, ".junie"))
+	project := filepath.Join(home, "project")
+	dir := filepath.Join(home, ".junie", "sessions", "session")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	skillPath := filepath.Join(project, ".agents", "skills", "example", "SKILL.md")
+	line := func(state string, stamp int64) string {
+		return fmt.Sprintf("{\"kind\":\"SessionA2uxEvent\",\"timestampMs\":%d,\"event\":{\"state\":%q,\"agentEvent\":{\"kind\":\"ViewFilesBlockUpdatedEvent\",\"stepId\":\"step-1\",\"files\":[{\"relativePath\":%q}]}}}\n", stamp, state, skillPath)
+	}
+	lines := line("RUNNING", now.Add(-time.Hour).UnixMilli()) + line("COMPLETED", now.Add(-30*time.Minute).UnixMilli()) + line("COMPLETED", now.UnixMilli())
+	if err := os.WriteFile(filepath.Join(dir, "events.jsonl"), []byte(lines), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	store := newMemoryUsageStore()
+	svc := NewUsageService(UsageServiceDeps{
+		Store:   store,
+		HomeDir: home,
+		Now:     func() time.Time { return now },
+	})
+	ctx := context.Background()
+	if _, err := svc.UpdateSettings(ctx, true, []string{"junie"}, 30); err != nil {
+		t.Fatal(err)
+	}
+	result, err := svc.Scan(ctx, false)
+	if err != nil || result.NewEvents != 1 {
+		t.Fatalf("first scan: result=%+v err=%v", result, err)
+	}
+	for _, event := range store.events {
+		if event.Client != "junie" || event.SkillName != "example" || event.WorkspacePath != project || event.OccurredAt != now.Add(-30*time.Minute).Unix() {
+			t.Fatalf("unexpected event: %+v", event)
+		}
+	}
+	result, err = svc.Scan(ctx, false)
+	if err != nil || result.NewEvents != 0 {
+		t.Fatalf("repeat scan: result=%+v err=%v", result, err)
+	}
+}
+
+func TestCursorUsageSnapshot(t *testing.T) {
+	home := t.TempDir()
+	project := filepath.Join(home, "project")
+	dir := filepath.Join(home, ".cursor", "projects", "project", "agent-transcripts", "session")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	stamp := now.Format("Monday, Jan 2, 2006, 3:04 PM")
+	path := filepath.Join(project, ".cursor", "skills", "example", "SKILL.md")
+	lines := fmt.Sprintf("{\"role\":\"user\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"<timestamp>%s (UTC+0)</timestamp>\"}]}}\n", stamp) +
+		fmt.Sprintf("{\"role\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"path\":%q}}]}}\n", path) +
+		`{"role":"user","message":{"content":[{"type":"text","text":"no timestamp"}]}}` + "\n" +
+		fmt.Sprintf("{\"role\":\"assistant\",\"message\":{\"content\":[{\"type\":\"tool_use\",\"name\":\"Read\",\"input\":{\"path\":%q}}]}}\n", filepath.Join(project, ".cursor", "skills", "ignored", "SKILL.md"))
+	if err := os.WriteFile(filepath.Join(dir, "session.jsonl"), []byte(lines), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	store := newMemoryUsageStore()
+	svc := NewUsageService(UsageServiceDeps{
+		Store:   store,
+		HomeDir: home,
+		Now:     func() time.Time { return now },
+	})
+	ctx := context.Background()
+	if _, err := svc.UpdateSettings(ctx, true, []string{"cursor"}, 30); err != nil {
+		t.Fatal(err)
+	}
+	result, err := svc.Scan(ctx, false)
+	if err != nil || result.NewEvents != 1 {
+		t.Fatalf("first scan: result=%+v err=%v", result, err)
+	}
+	for _, event := range store.events {
+		if event.Client != "cursor" || event.SkillName != "example" || event.WorkspacePath != project {
+			t.Fatalf("unexpected event: %+v", event)
+		}
+	}
+	result, err = svc.Scan(ctx, false)
+	if err != nil || result.NewEvents != 0 {
+		t.Fatalf("repeat scan: result=%+v err=%v", result, err)
+	}
+}
+
 func TestUsageSnapshots(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("XDG_DATA_HOME", filepath.Join(home, "data"))

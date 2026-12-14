@@ -73,6 +73,7 @@ var usagePlatforms = []usagePlatformSpec{
 		Label:         "Cursor",
 		UserRelDir:    ".cursor/skills",
 		ProjectSubdir: ".cursor/skills",
+		Snapshot:      true,
 	},
 	{
 		ID:            "copilot",
@@ -103,6 +104,7 @@ var usagePlatforms = []usagePlatformSpec{
 		Label:         "Junie",
 		UserRelDir:    ".junie/skills",
 		ProjectSubdir: ".junie/skills",
+		Snapshot:      true,
 	},
 	{
 		ID:            "pi",

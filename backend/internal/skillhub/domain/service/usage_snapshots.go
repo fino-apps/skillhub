@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -38,6 +40,10 @@ func (s *UsageService) scanUsageSnapshot(ctx context.Context, client string, cut
 		return s.scanGeminiSessions(ctx, cutoff, resolver, events)
 	case "antigravity":
 		return s.scanAntigravitySessions(ctx, cutoff, resolver, events)
+	case "cursor":
+		return s.scanCursorSessions(ctx, cutoff, resolver, events)
+	case "junie":
+		return s.scanJunieSessions(ctx, cutoff, resolver, events)
 	case "opencode":
 		return s.scanOpenCodeSessions(ctx, cutoff, resolver, events)
 	default:
@@ -232,6 +238,217 @@ func scanAntigravityTranscript(path, sessionID string, cutoff time.Time, resolve
 			}
 			if hit.OccurredAt >= cutoff.Unix() {
 				if event, ok := buildUsageEvent("antigravity", hit, resolver); ok {
+					mergeUsageEvent(events, event)
+				}
+			}
+		}
+	}
+	return scanner.Err()
+}
+
+var cursorTimestampPattern = regexp.MustCompile(`<timestamp>([^<\n]+?)\s+\(UTC([+-])(\d{1,2})(?::(\d{2}))?\)</timestamp>`)
+
+func cursorPromptTime(text string) int64 {
+	match := cursorTimestampPattern.FindStringSubmatch(text)
+	if match == nil {
+		return 0
+	}
+	hours, _ := strconv.Atoi(match[3])
+	minutes, _ := strconv.Atoi(match[4])
+	if hours > 14 || minutes > 59 {
+		return 0
+	}
+	offset := (hours*60 + minutes) * 60
+	if match[2] == "-" {
+		offset = -offset
+	}
+	parsed, err := time.ParseInLocation("Monday, Jan 2, 2006, 3:04 PM", match[1], time.FixedZone("", offset))
+	if err != nil {
+		return 0
+	}
+	return parsed.Unix()
+}
+
+func (s *UsageService) scanCursorSessions(ctx context.Context, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) (int, error) {
+	root := filepath.Join(s.homeDir, ".cursor", "projects")
+	scanned := 0
+	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+		if errors.Is(walkErr, os.ErrNotExist) {
+			return nil
+		}
+		if walkErr != nil {
+			return walkErr
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".jsonl") || !strings.Contains(filepath.ToSlash(path), "/agent-transcripts/") {
+			return nil
+		}
+		info, err := entry.Info()
+		if err != nil {
+			return err
+		}
+		if info.ModTime().Before(cutoff) {
+			return nil
+		}
+		if err := scanCursorTranscript(path, cutoff, resolver, events); err != nil {
+			return err
+		}
+		scanned++
+		return nil
+	})
+	return scanned, err
+}
+
+func scanCursorTranscript(path string, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) error {
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	sessionID := strings.TrimSuffix(filepath.Base(path), ".jsonl")
+	var promptTime int64
+	scanner := bufio.NewScanner(file)
+	scanner.Buffer(make([]byte, 4096), 32*1024*1024)
+	for scanner.Scan() {
+		var entry struct {
+			Role    string `json:"role"`
+			Message struct {
+				Content []struct {
+					Type  string                 `json:"type"`
+					Text  string                 `json:"text"`
+					Name  string                 `json:"name"`
+					Input map[string]interface{} `json:"input"`
+				} `json:"content"`
+			} `json:"message"`
+		}
+		if json.Unmarshal(scanner.Bytes(), &entry) != nil {
+			continue
+		}
+		if entry.Role == "user" {
+			promptTime = 0
+			for _, block := range entry.Message.Content {
+				if block.Type == "text" {
+					if stamp := cursorPromptTime(block.Text); stamp > 0 {
+						promptTime = stamp
+						break
+					}
+				}
+			}
+			continue
+		}
+		if entry.Role != "assistant" || promptTime < cutoff.Unix() {
+			continue
+		}
+		for _, block := range entry.Message.Content {
+			if block.Type != "tool_use" || block.Name != "Read" {
+				continue
+			}
+			skillPath := stringFromMap(block.Input, "path", "file_path")
+			if !filepath.IsAbs(skillPath) || !isSkillMarkdownPath(skillPath) {
+				continue
+			}
+			hit := rawUsageHit{
+				SkillName:     skillNameFromPath(skillPath),
+				SkillFilePath: skillPath,
+				OccurredAt:    promptTime,
+				SessionID:     sessionID,
+			}
+			if event, ok := buildUsageEvent("cursor", hit, resolver); ok {
+				mergeUsageEvent(events, event)
+			}
+		}
+	}
+	return scanner.Err()
+}
+
+func (s *UsageService) scanJunieSessions(ctx context.Context, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) (int, error) {
+	home := os.Getenv("JUNIE_HOME")
+	if home == "" {
+		home = filepath.Join(s.homeDir, ".junie")
+	}
+	root := filepath.Join(home, "sessions")
+	dirs, err := os.ReadDir(root)
+	if errors.Is(err, os.ErrNotExist) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	scanned := 0
+	for _, dir := range dirs {
+		if err := ctx.Err(); err != nil {
+			return scanned, err
+		}
+		if !dir.IsDir() {
+			continue
+		}
+		path := filepath.Join(root, dir.Name(), "events.jsonl")
+		info, err := os.Stat(path)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return scanned, err
+		}
+		if info.ModTime().Before(cutoff) {
+			continue
+		}
+		if err := scanJunieTranscript(path, dir.Name(), cutoff, resolver, events); err != nil {
+			return scanned, err
+		}
+		scanned++
+	}
+	return scanned, nil
+}
+
+func scanJunieTranscript(path, sessionID string, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) error {
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	seen := make(map[string]bool)
+	scanner := bufio.NewScanner(file)
+	scanner.Buffer(make([]byte, 4096), 32*1024*1024)
+	for scanner.Scan() {
+		var entry struct {
+			Kind      string `json:"kind"`
+			Timestamp int64  `json:"timestampMs"`
+			Event     struct {
+				State      string `json:"state"`
+				AgentEvent struct {
+					Kind   string `json:"kind"`
+					StepID string `json:"stepId"`
+					Files  []struct {
+						Path string `json:"relativePath"`
+					} `json:"files"`
+				} `json:"agentEvent"`
+			} `json:"event"`
+		}
+		if json.Unmarshal(scanner.Bytes(), &entry) != nil || entry.Kind != "SessionA2uxEvent" || entry.Event.State != "COMPLETED" || entry.Event.AgentEvent.Kind != "ViewFilesBlockUpdatedEvent" || entry.Event.AgentEvent.StepID == "" || entry.Timestamp <= 0 {
+			continue
+		}
+		stepID := entry.Event.AgentEvent.StepID
+		if seen[stepID] || len(entry.Event.AgentEvent.Files) == 0 {
+			continue
+		}
+		seen[stepID] = true
+		for _, file := range entry.Event.AgentEvent.Files {
+			if !filepath.IsAbs(file.Path) || !isSkillMarkdownPath(file.Path) {
+				continue
+			}
+			hit := rawUsageHit{
+				SkillName:     skillNameFromPath(file.Path),
+				SkillFilePath: file.Path,
+				OccurredAt:    entry.Timestamp / 1000,
+				SessionID:     sessionID,
+			}
+			if hit.OccurredAt >= cutoff.Unix() {
+				if event, ok := buildUsageEvent("junie", hit, resolver); ok {
 					mergeUsageEvent(events, event)
 				}
 			}

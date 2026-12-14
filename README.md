@@ -72,7 +72,7 @@
 ## 工作区与数据
 
 - **预设目录（桌面版）**：内置检查共享目录 `~/.agents/skills`，以及 Codex、Claude Code、Cursor、GitHub Copilot、OpenCode、CodeBuddy、Junie 和 Pi 的用户级技能目录（不存在的目录会显示为缺失；这些预设仅表示扫描路径，不代表已验证所有 Agent 的每个版本）。项目目录也可作为工作区扫描。
-- **调用统计**：支持从 Claude Code、Codex、GitHub Copilot CLI、CodeBuddy CLI、Pi、Gemini CLI、Antigravity 和 OpenCode 2.x 本地会话采集；CodeBuddy CLI 识别带时间戳的 `Skill` 和 `Read` 调用，Gemini 识别成功的 `activate_skill`，Antigravity 识别会话转录中的 Skill 文件读取，OpenCode 读取 SQLite 中的 Skill 激活记录和已完成的 `skill` 工具调用。Copilot CLI 识别 `skill.invoked`，Pi 识别通过 `read` 工具读取 `SKILL.md` 的记录。已有配置需在采集设置中勾选新增平台后扫描。
+- **调用统计**：支持从 Claude Code、Codex、GitHub Copilot CLI、CodeBuddy CLI、Pi、Gemini CLI、Antigravity、Cursor、Junie 和 OpenCode 2.x 本地会话采集；Cursor 识别转录中的绝对路径读取，调用时间近似为前一条提问时间（分钟精度）；Junie 识别已完成的文件查看步骤并合并重复更新。CodeBuddy CLI 识别带时间戳的 `Skill` 和 `Read` 调用，Gemini 识别成功的 `activate_skill`，Antigravity 识别会话转录中的 Skill 文件读取，OpenCode 读取 SQLite 中的 Skill 激活记录和已完成的 `skill` 工具调用。Copilot CLI 识别 `skill.invoked`，Pi 识别通过 `read` 工具读取 `SKILL.md` 的记录。已有配置需在采集设置中勾选新增平台后扫描。
 - **数据与日志路径（macOS 桌面版）**：
   - 数据库与快照：`~/Library/Application Support/skillhub/`
   - 运行日志：`~/Library/Logs/skillhub/app.log`
