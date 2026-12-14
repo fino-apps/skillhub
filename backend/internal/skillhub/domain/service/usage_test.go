@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"database/sql"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -9,6 +11,88 @@ import (
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 )
+
+func TestUsageSnapshots(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("XDG_DATA_HOME", filepath.Join(home, "data"))
+	now := time.Now().UTC()
+	project := filepath.Join(home, "project")
+	chatDir := filepath.Join(home, ".gemini", "tmp", "project", "chats")
+	if err := os.MkdirAll(chatDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(filepath.Dir(chatDir), ".project_root"), []byte(project), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	stamp := now.Format(time.RFC3339)
+	chat := `{"sessionId":"gemini-session","messages":[{"type":"gemini","timestamp":"` + stamp + `","toolCalls":[{"name":"activate_skill","status":"success","args":{"name":"gemini-skill"}},{"name":"activate_skill","status":"error","args":{"name":"failed"}}]}]}`
+	if err := os.WriteFile(filepath.Join(chatDir, "session-test.json"), []byte(chat), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	jsonl := `{"sessionId":"gemini-jsonl","projectHash":"project"}` + "\n" +
+		`{"id":"message-1","type":"gemini","timestamp":"` + stamp + `","toolCalls":[{"name":"activate_skill","status":"success","args":{"name":"jsonl-skill"}}]}` + "\n"
+	if err := os.WriteFile(filepath.Join(chatDir, "session-test.jsonl"), []byte(jsonl), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dbDir := filepath.Join(home, "data", "opencode")
+	if err := os.MkdirAll(dbDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	db, err := sql.Open("sqlite3", filepath.Join(dbDir, "opencode.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	for _, query := range []string{
+		`CREATE TABLE session_v2 (id TEXT, directory TEXT)`,
+		`CREATE TABLE session_message (session_id TEXT, type TEXT, time_created INTEGER, time_updated INTEGER, data TEXT)`,
+		`CREATE TABLE session_part (session_id TEXT, type TEXT, time_created INTEGER, time_updated INTEGER, data TEXT)`,
+	} {
+		if _, err := db.Exec(query); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := db.Exec(`INSERT INTO session_v2 VALUES (?, ?)`, "opencode-session", project); err != nil {
+		t.Fatal(err)
+	}
+	for _, status := range []string{"completed", "error"} {
+		data := fmt.Sprintf(`{"name":"skill","state":{"status":%q,"input":{"name":"opencode-skill"}}}`, status)
+		if _, err := db.Exec(`INSERT INTO session_part VALUES (?, ?, ?, ?, ?)`, "opencode-session", "tool", now.UnixMilli(), now.UnixMilli(), data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	inline := `{"content":[{"type":"tool","name":"skill","state":{"status":"completed","input":{"name":"inline-skill"}}}]}`
+	if _, err := db.Exec(`INSERT INTO session_message VALUES (?, ?, ?, ?, ?)`, "opencode-session", "assistant", now.UnixMilli(), now.UnixMilli(), inline); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO session_message VALUES (?, ?, ?, ?, ?)`, "opencode-session", "skill", now.UnixMilli(), now.UnixMilli(), `{"name":"direct-skill"}`); err != nil {
+		t.Fatal(err)
+	}
+
+	store := newMemoryUsageStore()
+	svc := NewUsageService(UsageServiceDeps{
+		Store:   store,
+		HomeDir: home,
+		Now:     func() time.Time { return now },
+	})
+	ctx := context.Background()
+	if _, err := svc.UpdateSettings(ctx, true, []string{"gemini", "opencode"}, 30); err != nil {
+		t.Fatal(err)
+	}
+	result, err := svc.Scan(ctx, false)
+	if err != nil || result.NewEvents != 5 {
+		t.Fatalf("first scan: result=%+v err=%v", result, err)
+	}
+	for _, event := range store.events {
+		if event.Client == "opencode" && (event.WorkspacePath != project || (event.SkillName != "opencode-skill" && event.SkillName != "inline-skill" && event.SkillName != "direct-skill")) {
+			t.Fatalf("unexpected OpenCode event: %+v", event)
+		}
+	}
+	result, err = svc.Scan(ctx, false)
+	if err != nil || result.NewEvents != 0 {
+		t.Fatalf("repeat scan: result=%+v err=%v", result, err)
+	}
+}
 
 type memoryUsageStore struct {
 	settings repo.UsageSettingsRecord

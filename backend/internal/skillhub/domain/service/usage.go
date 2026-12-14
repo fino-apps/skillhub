@@ -154,7 +154,7 @@ func (s *UsageService) Settings(ctx context.Context) (UsageSettingsView, error) 
 		available = append(available, UsageClientOption{
 			ID:        p.ID,
 			Label:     p.Label,
-			Supported: p.Parser != nil,
+			Supported: p.Parser != nil || p.Snapshot,
 		})
 	}
 
@@ -262,11 +262,16 @@ func (s *UsageService) Scan(ctx context.Context, force bool) (UsageScanResult, e
 
 	for _, clientID := range cfg.Clients {
 		spec, ok := platformByID[clientID]
-		if !ok || spec.Parser == nil {
+		if !ok || (spec.Parser == nil && !spec.Snapshot) {
 			continue
 		}
 
-		count, err := s.scanPlatformLogs(ctx, spec, cutoff, force, cursorByPath, resolver, mergedEvents)
+		var count int
+		if spec.Snapshot {
+			count, err = s.scanUsageSnapshot(ctx, spec.ID, cutoff, resolver, mergedEvents)
+		} else {
+			count, err = s.scanPlatformLogs(ctx, spec, cutoff, force, cursorByPath, resolver, mergedEvents)
+		}
 		if err != nil {
 			return UsageScanResult{}, err
 		}

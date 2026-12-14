@@ -33,6 +33,7 @@ type usagePlatformSpec struct {
 	LogRootRel    string
 	LogFileName   string
 	Parser        usageLineParser
+	Snapshot      bool
 }
 
 // usagePlatforms 统一维护默认平台清单、技能目录规则及日志解析能力。
@@ -58,6 +59,7 @@ var usagePlatforms = []usagePlatformSpec{
 		Label:         "Gemini CLI",
 		UserRelDir:    ".gemini/skills",
 		ProjectSubdir: ".gemini/skills",
+		Snapshot:      true,
 	},
 	{
 		ID:            "antigravity",
@@ -85,6 +87,7 @@ var usagePlatforms = []usagePlatformSpec{
 		Label:         "OpenCode",
 		UserRelDir:    ".config/opencode/skills",
 		ProjectSubdir: ".opencode/skills",
+		Snapshot:      true,
 	},
 	{
 		ID:            "codebuddy",
@@ -133,7 +136,7 @@ func init() {
 func defaultEnabledUsageClients() []string {
 	var out []string
 	for _, p := range usagePlatforms {
-		if p.Parser != nil {
+		if p.Parser != nil || p.Snapshot {
 			out = append(out, p.ID)
 		}
 	}
