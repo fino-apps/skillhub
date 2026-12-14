@@ -4058,6 +4058,24 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   font-variant-numeric: tabular-nums;
 }
 
+.stats-range-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stats-selected-date {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.stats-selected-date span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
 .stats-range-nav {
   display: flex;
   align-items: center;
@@ -4109,6 +4127,18 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   align-items: center;
   gap: 6px;
   min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.stats-bar-col:hover:not(:disabled) {
+  background: transparent;
 }
 
 .stats-bar-track {
@@ -4149,6 +4179,11 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   border-radius: 3px 3px 0 0;
   overflow: hidden;
   min-height: 4px;
+}
+
+.stats-bar-col[data-active="true"] .stats-bar-label {
+  color: var(--text);
+  font-weight: 600;
 }
 
 .stats-bar-seg {

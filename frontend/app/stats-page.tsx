@@ -109,6 +109,8 @@ export default function StatsPage() {
   const [showAllRows, setShowAllRows] = useState(false);
   const [rankQuery, setRankQuery] = useState("");
   const [loadError, setLoadError] = useState("");
+  const [selectedDayKey, setSelectedDayKey] = useState("");
+  const [hoveredDayKey, setHoveredDayKey] = useState("");
   const operation = useSkillOperation();
 
   const refreshing = Boolean(operation.busy);
@@ -211,6 +213,10 @@ export default function StatsPage() {
   const legend = stats?.seriesLegend ?? [];
   const daily = stats?.daily ?? [];
   const ranking = stats?.ranking ?? [];
+  const committedDay = daily.find((day) => day.dayKey === selectedDayKey) ?? daily[daily.length - 1];
+  const selectedDay = daily.find((day) => day.dayKey === hoveredDayKey) ?? committedDay;
+  const selectedTotal = selectedDay?.totalCalls ?? 0;
+  const selectedSegments = new Map((selectedDay?.segments ?? []).map((segment) => [segment.key, segment.calls ?? 0]));
 
   const colorMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -365,7 +371,10 @@ export default function StatsPage() {
             </div>
 
             <div className="stats-range-bar">
-              <span className="stats-range-text">{stats?.rangeStart} – {stats?.rangeEnd}</span>
+              <div className="stats-range-label">
+                <span className="stats-selected-date">{selectedDay?.label ?? "—"} <span>· {selectedTotal} 次调用</span></span>
+                <span className="stats-range-text">{stats?.rangeStart} – {stats?.rangeEnd}</span>
+              </div>
               <div className="stats-range-nav">
                 <button type="button" className="secondary stats-nav-btn" aria-label="上一时间段" onClick={() => setOffset((o) => o + 1)}>
                   <ChevronLeft size={15} strokeWidth={1.7} aria-hidden="true" />
@@ -376,7 +385,7 @@ export default function StatsPage() {
               </div>
             </div>
 
-            <div className="stats-chart" role="img" aria-label="Skill 调用趋势柱状图">
+            <div className="stats-chart" role="group" aria-label="按日期查看 Skill 调用趋势">
               <div className="stats-chart-bars" data-compact={days === "30" ? "true" : undefined}>
                 {daily.map((day, idx) => {
                   const totalCalls = day.totalCalls ?? 0;
@@ -387,7 +396,20 @@ export default function StatsPage() {
                     ? `${day.label}: 0 次`
                     : `${day.label}: 共 ${totalCalls} 次 (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})`;
                   return (
-                    <div key={day.dayKey} className="stats-bar-col" title={tooltip}>
+                    <button
+                      key={day.dayKey}
+                      type="button"
+                      className="stats-bar-col"
+                      data-active={selectedDay?.dayKey === day.dayKey ? "true" : undefined}
+                      aria-pressed={committedDay?.dayKey === day.dayKey}
+                      aria-label={tooltip}
+                      title={tooltip}
+                      onClick={() => setSelectedDayKey(day.dayKey)}
+                      onPointerEnter={(event) => { if (event.pointerType === "mouse") setHoveredDayKey(day.dayKey); }}
+                      onPointerLeave={() => setHoveredDayKey("")}
+                      onFocus={() => setHoveredDayKey(day.dayKey)}
+                      onBlur={() => setHoveredDayKey("")}
+                    >
                       <div className="stats-bar-track">
                         {totalCalls > 0 && (
                           <div className="stats-bar-stack-wrap" style={{ height: `${heightPct}%` }}>
@@ -408,7 +430,7 @@ export default function StatsPage() {
                         )}
                       </div>
                       <span className="stats-bar-label">{showLabel ? day.label : ""}</span>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -421,7 +443,7 @@ export default function StatsPage() {
                     <span className="stats-legend-bar" style={{ backgroundColor: colorMap.get(item.key) ?? "var(--accent)" }} aria-hidden="true" />
                     <div className="stats-legend-meta">
                       <span className="stats-legend-name">{item.label}</span>
-                      <span className="stats-legend-val">{formatPercent(item.percentage ?? 0)} · {item.calls ?? 0} 次</span>
+                      <span className="stats-legend-val">{formatPercent(selectedTotal > 0 ? (selectedSegments.get(item.key) ?? 0) / selectedTotal * 100 : 0)} · {selectedSegments.get(item.key) ?? 0} 次</span>
                     </div>
                   </div>
                 ))}
