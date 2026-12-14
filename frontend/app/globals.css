@@ -1212,7 +1212,7 @@ button.secondary.danger-text:hover:where(:not(:disabled)) {
   gap: 8px;
   min-height: 38px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: 10px;
   color: var(--muted);
   font-size: 14px;
   font-weight: 600;
@@ -1249,7 +1249,7 @@ button.secondary.danger-text:hover:where(:not(:disabled)) {
   display: flex;
   align-items: center;
   min-width: 0;
-  border-radius: 6px;
+  border-radius: 10px;
 }
 
 .workspace-nav-heading:hover {
@@ -1378,7 +1378,7 @@ button.secondary.danger-text:hover:where(:not(:disabled)) {
   display: block;
   min-width: 0;
   padding: 7px 10px;
-  border-radius: 5px;
+  border-radius: 10px;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.35;
@@ -1536,6 +1536,7 @@ html[data-theme="dark"] .workspace-brand-monochrome { filter: invert(1); }
 .project-nav-row[data-drop="after"]::before { bottom: -4px; }
 .project-nav-row[data-drop="after"]::after { bottom: -1px; }
 .project-nav-link { display: flex; align-items: center; }
+.project-nav-link[aria-current] { background: var(--sidebar-hover); }
 .project-nav-link .workspace-item-icon { flex: none; }
 .project-nav-name { min-width: 0; overflow: hidden; white-space: nowrap; }
 .project-nav-name > span { display: inline-block; min-width: max-content; }
