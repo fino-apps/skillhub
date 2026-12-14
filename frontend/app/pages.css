@@ -3828,6 +3828,14 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 /* Usage Settings & Stats Page */
+.stats-page {
+  --stats-series-1: var(--accent);
+  --stats-series-2: #f97316;
+  --stats-series-3: var(--ok);
+  --stats-series-4: #a855f7;
+  --stats-series-5: #ec4899;
+}
+
 .usage-settings-panel .usage-client-list {
   display: flex;
   flex-direction: column;

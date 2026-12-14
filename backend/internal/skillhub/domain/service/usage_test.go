@@ -57,10 +57,15 @@ func (m *memoryUsageStore) UpsertCursor(_ context.Context, record repo.UsageCurs
 func (m *memoryUsageStore) UpsertEvents(_ context.Context, events []repo.UsageEventRecord) (int, error) {
 	inserted := 0
 	for _, ev := range events {
-		if _, ok := m.events[ev.ID]; !ok {
+		prev, ok := m.events[ev.ID]
+		if !ok {
 			inserted++
+			m.events[ev.ID] = ev
+			continue
 		}
-		m.events[ev.ID] = ev
+		if scopePriority(ev.WorkspaceScope) > scopePriority(prev.WorkspaceScope) {
+			m.events[ev.ID] = ev
+		}
 	}
 	return inserted, nil
 }
@@ -244,5 +249,19 @@ func TestUsageServiceIncrementalScanAndStats(t *testing.T) {
 	}
 	if res2.NewEvents != 1 || res2.ScannedFiles != 1 {
 		t.Fatalf("expected 1 new event and 1 scanned file, got new=%d files=%d", res2.NewEvents, res2.ScannedFiles)
+	}
+
+	// 日志文件被截断重写（size < offset）时应从头重读并恢复游标。
+	ts5 := now.Add(-5 * time.Minute).UTC().Format(time.RFC3339)
+	truncated := `{"type":"assistant","sessionId":"sess-2","cwd":"` + projectA + `","timestamp":"` + ts5 + `","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"fino"}}]}}` + "\n"
+	if err := os.WriteFile(claudeLogPath, []byte(truncated), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	res3, err := svc.Scan(ctx, false)
+	if err != nil {
+		t.Fatalf("truncated Scan failed: %v", err)
+	}
+	if res3.NewEvents != 1 || res3.ScannedFiles != 1 {
+		t.Fatalf("expected 1 new event after log truncation, got new=%d files=%d", res3.NewEvents, res3.ScannedFiles)
 	}
 }

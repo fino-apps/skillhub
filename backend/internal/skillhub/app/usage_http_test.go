@@ -133,6 +133,59 @@ func TestSkillUsageHTTPFlow(t *testing.T) {
 		t.Fatalf("unexpected stats payload: %s", statsResp.Body.String())
 	}
 
+	// 3.1 同一 5 分钟窗口追加一条 user 级读取，再执行强制重扫：不应重复计数，且不应把 project 降级覆盖为 user。
+	userSkillDir := filepath.Join(home, ".agents", "skills", "fino")
+	if err := os.MkdirAll(userSkillDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(userSkillDir, "SKILL.md"), []byte("# user fino"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	tsLater := now.Add(-14 * time.Minute).UTC().Format(time.RFC3339)
+	extraLine := `{"type":"assistant","sessionId":"http-sess-1","cwd":"` + projectDir + `","timestamp":"` + tsLater + `","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"` + filepath.Join(userSkillDir, "SKILL.md") + `"}}]}}` + "\n"
+	logFile := filepath.Join(claudeDir, "http-sess-1.jsonl")
+	f, err := os.OpenFile(logFile, os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteString(extraLine); err != nil {
+		t.Fatal(err)
+	}
+	_ = f.Close()
+
+	forceScanReq := httptest.NewRequest(http.MethodPost, "http://127.0.0.1/skillhub/v1/usage/scan", bytes.NewBufferString(`{"force":true}`))
+	forceScanReq.Header.Set("Content-Type", "application/json")
+	forceScanResp := httptest.NewRecorder()
+	router.ServeHTTP(forceScanResp, forceScanReq)
+	if forceScanResp.Code != http.StatusOK {
+		t.Fatalf("POST force scan status=%d body=%s", forceScanResp.Code, forceScanResp.Body.String())
+	}
+	var forcePayload struct {
+		NewEvents int `json:"newEvents"`
+	}
+	if err := json.Unmarshal(forceScanResp.Body.Bytes(), &forcePayload); err != nil {
+		t.Fatal(err)
+	}
+	if forcePayload.NewEvents != 0 {
+		t.Fatalf("expected 0 new events on idempotent force rescan, got %d", forcePayload.NewEvents)
+	}
+
+	projectStatsReq := httptest.NewRequest(http.MethodGet, "http://127.0.0.1/skillhub/v1/usage/stats?days=7&groupBy=client&workspaceScope=project", nil)
+	projectStatsResp := httptest.NewRecorder()
+	router.ServeHTTP(projectStatsResp, projectStatsReq)
+	if projectStatsResp.Code != http.StatusOK {
+		t.Fatalf("GET project stats status=%d body=%s", projectStatsResp.Code, projectStatsResp.Body.String())
+	}
+	var projectStats struct {
+		TotalCalls int64 `json:"totalCalls"`
+	}
+	if err := json.Unmarshal(projectStatsResp.Body.Bytes(), &projectStats); err != nil {
+		t.Fatal(err)
+	}
+	if projectStats.TotalCalls != 1 {
+		t.Fatalf("expected project scope preserved with 1 call, got %d", projectStats.TotalCalls)
+	}
+
 	// 4. 清空统计
 	clearReq := httptest.NewRequest(http.MethodPost, "http://127.0.0.1/skillhub/v1/usage/clear", bytes.NewBufferString(`{}`))
 	clearReq.Header.Set("Content-Type", "application/json")

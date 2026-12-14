@@ -106,37 +106,102 @@ func (s *SkillUsageStore) UpsertCursor(ctx context.Context, record port.UsageCur
 	return s.session(ctx).Clauses(clause.OnConflict{UpdateAll: true}).Create(&row).Error
 }
 
+func usageScopePriority(scope string) int {
+	switch scope {
+	case "project":
+		return 3
+	case "user":
+		return 2
+	default:
+		return 1
+	}
+}
+
 func (s *SkillUsageStore) UpsertEvents(ctx context.Context, events []port.UsageEventRecord) (int, error) {
 	if len(events) == 0 {
 		return 0, nil
 	}
 
-	rows := make([]model.SkillUsageEvent, 0, len(events))
-	for _, ev := range events {
-		rows = append(rows, model.SkillUsageEvent{
-			ID:             domain.SkillUsageEventID(ev.ID),
-			SkillId:        ev.SkillID,
-			SkillName:      ev.SkillName,
-			Client:         ev.Client,
-			SessionId:      ev.SessionID,
-			WorkspaceScope: ev.WorkspaceScope,
-			WorkspacePath:  ev.WorkspacePath,
-			WorkspaceLabel: ev.WorkspaceLabel,
-			SkillFilePath:  ev.SkillFilePath,
-			OccurredAt:     ev.OccurredAt,
-			DayKey:         ev.DayKey,
-		})
+	inserted := 0
+	const batchSize = 200
+
+	err := s.session(ctx).Transaction(func(tx *gorm.DB) error {
+		for start := 0; start < len(events); start += batchSize {
+			end := min(start+batchSize, len(events))
+			chunk := events[start:end]
+
+			ids := make([]domain.SkillUsageEventID, 0, len(chunk))
+			for _, ev := range chunk {
+				ids = append(ids, domain.SkillUsageEventID(ev.ID))
+			}
+
+			var existingRows []struct {
+				ID             domain.SkillUsageEventID
+				WorkspaceScope string
+			}
+			if err := tx.Model(&model.SkillUsageEvent{}).
+				Select("id, workspace_scope").
+				Where("id IN ?", ids).
+				Find(&existingRows).Error; err != nil {
+				return err
+			}
+
+			existingScope := make(map[string]string, len(existingRows))
+			for _, row := range existingRows {
+				existingScope[string(row.ID)] = row.WorkspaceScope
+			}
+
+			var toInsert []model.SkillUsageEvent
+			for _, ev := range chunk {
+				prevScope, exists := existingScope[ev.ID]
+				if !exists {
+					toInsert = append(toInsert, model.SkillUsageEvent{
+						ID:             domain.SkillUsageEventID(ev.ID),
+						SkillId:        ev.SkillID,
+						SkillName:      ev.SkillName,
+						Client:         ev.Client,
+						SessionId:      ev.SessionID,
+						WorkspaceScope: ev.WorkspaceScope,
+						WorkspacePath:  ev.WorkspacePath,
+						WorkspaceLabel: ev.WorkspaceLabel,
+						SkillFilePath:  ev.SkillFilePath,
+						OccurredAt:     ev.OccurredAt,
+						DayKey:         ev.DayKey,
+					})
+					continue
+				}
+
+				if usageScopePriority(ev.WorkspaceScope) > usageScopePriority(prevScope) {
+					if err := tx.Model(&model.SkillUsageEvent{}).
+						Where("id = ?", ev.ID).
+						Updates(map[string]interface{}{
+							"skill_id":        ev.SkillID,
+							"skill_name":      ev.SkillName,
+							"workspace_scope": ev.WorkspaceScope,
+							"workspace_path":  ev.WorkspacePath,
+							"workspace_label": ev.WorkspaceLabel,
+							"skill_file_path": ev.SkillFilePath,
+						}).Error; err != nil {
+						return err
+					}
+				}
+			}
+
+			if len(toInsert) > 0 {
+				if err := tx.Create(&toInsert).Error; err != nil {
+					return err
+				}
+				inserted += len(toInsert)
+			}
+		}
+
+		return nil
+	})
+	if err != nil {
+		return 0, err
 	}
 
-	res := s.session(ctx).Clauses(clause.OnConflict{
-		Columns:   []clause.Column{{Name: "id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"skill_id", "skill_name", "workspace_scope", "workspace_path", "workspace_label", "skill_file_path"}),
-	}).CreateInBatches(&rows, 100)
-	if res.Error != nil {
-		return 0, res.Error
-	}
-
-	return int(res.RowsAffected), nil
+	return inserted, nil
 }
 
 func (s *SkillUsageStore) ListEvents(ctx context.Context, query port.UsageEventQuery) ([]port.UsageEventRecord, error) {

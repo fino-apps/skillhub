@@ -57,11 +57,11 @@ type UsageStatsResponse = {
 };
 
 const chartPalette = [
-  "var(--accent)",
-  "#f97316",
-  "#10b981",
-  "#a855f7",
-  "#ec4899",
+  "var(--stats-series-1)",
+  "var(--stats-series-2)",
+  "var(--stats-series-3)",
+  "var(--stats-series-4)",
+  "var(--stats-series-5)",
   "var(--muted)",
 ];
 
