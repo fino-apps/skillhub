@@ -68,7 +68,7 @@ const chartPalette = [
 function StatsSelect({ label, value, options, onChange }: {
   label: string;
   value: string;
-  options: { value: string; label: string; detail?: string }[];
+  options: { value: string; label: string; detail?: string; group?: string; path?: string }[];
   onChange: (value: string) => void;
 }) {
   const selected = options.find((option) => option.value === value);
@@ -80,11 +80,17 @@ function StatsSelect({ label, value, options, onChange }: {
       closeOnSelect
     >
       <div className="menu-items stats-select-options" role="group" aria-label={label}>
-        {options.map((option) => (
-          <button type="button" key={option.value} aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
-            <span className="stats-select-label">{option.label}</span>
-            {option.detail && <span className="stats-select-detail">{option.detail}</span>}
-          </button>
+        {options.map((option, index) => (
+          <Fragment key={option.value}>
+            {option.group && option.group !== options[index - 1]?.group && <div className="stats-select-group">{option.group}</div>}
+            <button type="button" aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
+              <span className="stats-select-text">
+                <span className="stats-select-label">{option.label}</span>
+                {option.path && <span className="stats-select-path">{option.path}</span>}
+              </span>
+              {option.detail && <span className="stats-select-detail">{option.detail}</span>}
+            </button>
+          </Fragment>
         ))}
       </div>
     </Popover>
@@ -330,6 +336,10 @@ export default function StatsPage() {
   const currentScopeValue = workspacePath ? `${workspaceScope}:${workspacePath}` : "";
   const workspaces = statsResult?.data.workspaces ?? [];
   const hasCurrentScope = workspaces.some((ws) => `${ws.workspaceScope}:${ws.workspacePath}` === currentScopeValue);
+  const workspaceOptions = [
+    ...(currentScopeValue && !hasCurrentScope ? [{ workspaceScope, workspacePath, label: workspaceLabel || workspacePath.split("/").pop() || "当前工作区", calls: undefined }] : []),
+    ...workspaces,
+  ];
   const backTarget = from === "workspace" ? "/workspace" : "/";
   const backLabel = from === "workspace" ? "返回工作区" : "返回技能库";
   const pageTitle = isWorkspaceScoped
@@ -349,9 +359,18 @@ export default function StatsPage() {
             value={currentScopeValue}
             onChange={handleScopeChange}
             options={[
-              { value: "", label: "全部工作区（全局）" },
-              ...(currentScopeValue && !hasCurrentScope ? [{ value: currentScopeValue, label: workspaceLabel || workspacePath.split("/").pop() || "当前工作区" }] : []),
-              ...workspaces.map((ws) => ({ value: `${ws.workspaceScope}:${ws.workspacePath}`, label: ws.label, detail: `${ws.calls} 次` })),
+              { value: "", label: "全部工作区", group: "全局" },
+              ...([ ["user", "用户级"], ["project", "项目"], ["other", "其他"] ] as const).flatMap(([scope, group]) =>
+                workspaceOptions
+                  .filter((ws) => scope === "other" ? ws.workspaceScope !== "user" && ws.workspaceScope !== "project" : ws.workspaceScope === scope)
+                  .map((ws) => ({
+                    value: `${ws.workspaceScope}:${ws.workspacePath}`,
+                    label: scope === "user" ? ws.label.replace(/^全局 · /, "") : ws.label,
+                    detail: ws.calls === undefined ? undefined : `${ws.calls} 次`,
+                    path: ws.workspacePath,
+                    group,
+                  })),
+              ),
             ]}
           />
           <button type="button" className="secondary stats-icon-button" disabled={loading || refreshing} onClick={() => void handleRefresh()}>

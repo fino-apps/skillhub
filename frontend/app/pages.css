@@ -3977,7 +3977,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 .stats-select > .stats-select-options {
   min-width: max(100%, 180px);
   width: max-content;
-  max-width: min(360px, 85vw);
+  max-width: min(440px, 85vw);
   max-height: min(340px, 55vh);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -3985,6 +3985,18 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 .stats-controls .stats-select > .stats-select-options {
   min-width: 100%;
+}
+
+.stats-select-group {
+  padding: 9px 10px 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.stats-select-group:not(:first-child) {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
 }
 
 .stats-controls .stats-select-options button {
@@ -4011,9 +4023,24 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   font-weight: 600;
 }
 
-.stats-select-label {
+.stats-select-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+}
+
+.stats-select-label,
+.stats-select-path {
   overflow-wrap: anywhere;
+}
+
+.stats-select-path {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.4;
 }
 
 .stats-select-detail {
