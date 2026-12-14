@@ -36,6 +36,8 @@ func (s *UsageService) scanUsageSnapshot(ctx context.Context, client string, cut
 	switch client {
 	case "gemini":
 		return s.scanGeminiSessions(ctx, cutoff, resolver, events)
+	case "antigravity":
+		return s.scanAntigravitySessions(ctx, cutoff, resolver, events)
 	case "opencode":
 		return s.scanOpenCodeSessions(ctx, cutoff, resolver, events)
 	default:
@@ -136,6 +138,106 @@ func (s *UsageService) scanGeminiSessions(ctx context.Context, cutoff time.Time,
 		return nil
 	})
 	return scanned, err
+}
+
+func (s *UsageService) scanAntigravitySessions(ctx context.Context, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) (int, error) {
+	scanned := 0
+	for _, product := range []string{"antigravity", "antigravity-ide", "antigravity-cli"} {
+		root := filepath.Join(s.homeDir, ".gemini", product, "brain")
+		dirs, err := os.ReadDir(root)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return scanned, err
+		}
+		for _, dir := range dirs {
+			if err := ctx.Err(); err != nil {
+				return scanned, err
+			}
+			if !dir.IsDir() || strings.HasPrefix(dir.Name(), ".") {
+				continue
+			}
+			base := filepath.Join(root, dir.Name())
+			for _, name := range []string{".system_generated/logs/transcript_full.jsonl", ".system_generated/logs/transcript.jsonl", "transcript.jsonl", "logs/transcript.jsonl"} {
+				path := filepath.Join(base, filepath.FromSlash(name))
+				info, err := os.Stat(path)
+				if errors.Is(err, os.ErrNotExist) {
+					continue
+				}
+				if err != nil {
+					return scanned, err
+				}
+				if !info.ModTime().Before(cutoff) {
+					if err := scanAntigravityTranscript(path, dir.Name(), cutoff, resolver, events); err != nil {
+						return scanned, err
+					}
+					scanned++
+				}
+				break
+			}
+		}
+	}
+	return scanned, nil
+}
+
+func scanAntigravityTranscript(path, sessionID string, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) error {
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+	scanner.Buffer(make([]byte, 4096), 32*1024*1024)
+	project := ""
+	for scanner.Scan() {
+		var step struct {
+			Timestamp string `json:"created_at"`
+			ToolCalls []struct {
+				Name string          `json:"name"`
+				Args json.RawMessage `json:"args"`
+			} `json:"tool_calls"`
+		}
+		if json.Unmarshal(scanner.Bytes(), &step) != nil {
+			continue
+		}
+		for _, call := range step.ToolCalls {
+			var args map[string]interface{}
+			if json.Unmarshal(call.Args, &args) != nil {
+				var encoded string
+				if json.Unmarshal(call.Args, &encoded) != nil || json.Unmarshal([]byte(encoded), &args) != nil {
+					continue
+				}
+			}
+			if cwd := stringFromMap(args, "Cwd", "cwd"); cwd != "" {
+				project = filepath.Clean(cwd)
+			}
+			if call.Name != "view_file" && call.Name != "read_file" {
+				continue
+			}
+			skillPath := stringFromMap(args, "AbsolutePath", "Path", "path", "file_path")
+			if !isSkillMarkdownPath(skillPath) {
+				continue
+			}
+			if !filepath.IsAbs(skillPath) && project != "" {
+				skillPath = filepath.Join(project, skillPath)
+			}
+			hit := rawUsageHit{
+				SkillName:     skillNameFromPath(skillPath),
+				SkillFilePath: skillPath,
+				OccurredAt:    parseLogTimestamp(step.Timestamp),
+				SessionID:     sessionID,
+				ProjectPath:   project,
+			}
+			if hit.OccurredAt >= cutoff.Unix() {
+				if event, ok := buildUsageEvent("antigravity", hit, resolver); ok {
+					mergeUsageEvent(events, event)
+				}
+			}
+		}
+	}
+	return scanner.Err()
 }
 
 func (s *UsageService) scanOpenCodeSessions(ctx context.Context, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) (int, error) {

@@ -34,6 +34,18 @@ func TestUsageSnapshots(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(chatDir, "session-test.jsonl"), []byte(jsonl), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	agyDir := filepath.Join(home, ".gemini", "antigravity", "brain", "agy-session", ".system_generated", "logs")
+	if err := os.MkdirAll(agyDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	agy := `{"created_at":"` + stamp + `","tool_calls":[{"name":"view_file","args":{"AbsolutePath":"` + filepath.Join(project, ".agents", "skills", "agy-skill", "SKILL.md") + `"}},{"name":"read_file","args":{"Path":"` + filepath.Join(project, ".agents", "skills", "agy-other", "SKILL.md") + `"}}]}` + "\n" +
+		`{"created_at":"` + stamp + `","content":".agents/skills/noise/SKILL.md"}` + "\n"
+	if err := os.WriteFile(filepath.Join(agyDir, "transcript_full.jsonl"), []byte(agy), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(agyDir, "transcript.jsonl"), []byte(agy), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	dbDir := filepath.Join(home, "data", "opencode")
 	if err := os.MkdirAll(dbDir, 0o755); err != nil {
 		t.Fatal(err)
@@ -76,11 +88,11 @@ func TestUsageSnapshots(t *testing.T) {
 		Now:     func() time.Time { return now },
 	})
 	ctx := context.Background()
-	if _, err := svc.UpdateSettings(ctx, true, []string{"gemini", "opencode"}, 30); err != nil {
+	if _, err := svc.UpdateSettings(ctx, true, []string{"gemini", "antigravity", "opencode"}, 30); err != nil {
 		t.Fatal(err)
 	}
 	result, err := svc.Scan(ctx, false)
-	if err != nil || result.NewEvents != 5 {
+	if err != nil || result.NewEvents != 7 {
 		t.Fatalf("first scan: result=%+v err=%v", result, err)
 	}
 	for _, event := range store.events {
