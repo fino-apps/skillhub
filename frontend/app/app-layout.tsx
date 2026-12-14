@@ -40,6 +40,7 @@ export default function AppLayout() {
   const [projectWorkspacesOpen, setProjectWorkspacesOpen] = useState(true);
   const [discoverOpen, setDiscoverOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsSubview, setSettingsSubview] = useState<"menu" | "usage">("menu");
   const [libraryRevision, setLibraryRevision] = useState(0);
   const githubCheck = useGitHubLibraryCheck(pathname === "/" ? search : "");
 
@@ -75,9 +76,19 @@ export default function AppLayout() {
   }, []);
 
   useEffect(() => {
+    const openUsage = () => {
+      setSettingsSubview("usage");
+      setSettingsOpen(true);
+    };
+    window.addEventListener("skillhub-open-usage-settings", openUsage);
+    return () => window.removeEventListener("skillhub-open-usage-settings", openUsage);
+  }, []);
+
+  useEffect(() => {
     const pageTitle = pathname === "/issues" ? "Issues"
       : pathname === "/console" ? "API Console"
       : pathname === "/mcp" ? "MCP 服务"
+      : pathname === "/stats" ? "调用统计"
       : pathname === "/discover/recommendations" ? "项目推荐"
       : pathname === "/discover" ? "发现"
       : pathname.startsWith("/workspace") ? "工作区" : "";
@@ -240,7 +251,10 @@ export default function AppLayout() {
             aria-label="设置"
             aria-haspopup="dialog"
             aria-expanded={settingsOpen}
-            onClick={() => setSettingsOpen(true)}
+            onClick={() => {
+              setSettingsSubview("menu");
+              setSettingsOpen(true);
+            }}
           >
             <span className="desktop-nav-icon" aria-hidden="true"><Settings size={18} strokeWidth={1.7} /></span>
             <span className="desktop-nav-label">设置</span>
@@ -253,7 +267,11 @@ export default function AppLayout() {
       {settingsOpen && (
         <SettingsDialog
           githubCheck={githubCheck}
-          onClose={() => setSettingsOpen(false)}
+          initialSubview={settingsSubview}
+          onClose={() => {
+            setSettingsOpen(false);
+            setSettingsSubview("menu");
+          }}
           onImported={() => {
             invalidateLibraryCache();
             setLibraryRevision((revision) => revision + 1);

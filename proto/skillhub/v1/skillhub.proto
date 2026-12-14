@@ -127,6 +127,26 @@ service SkillhubService {
     option (google.api.http) = {post: "/skillhub/v1/proxy/test" body: "*"};
   }
 
+  rpc GetSkillUsageSettings(GetSkillUsageSettingsRequest) returns (GetSkillUsageSettingsResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/usage/settings"};
+  }
+
+  rpc SetSkillUsageSettings(SetSkillUsageSettingsRequest) returns (GetSkillUsageSettingsResponse) {
+    option (google.api.http) = {put: "/skillhub/v1/usage/settings" body: "*"};
+  }
+
+  rpc ScanSkillUsage(ScanSkillUsageRequest) returns (ScanSkillUsageResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/usage/scan" body: "*"};
+  }
+
+  rpc ClearSkillUsage(ClearSkillUsageRequest) returns (GetSkillUsageSettingsResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/usage/clear" body: "*"};
+  }
+
+  rpc GetSkillUsageStats(GetSkillUsageStatsRequest) returns (GetSkillUsageStatsResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/usage/stats"};
+  }
+
   rpc GetGitHubUpdate(GetGitHubUpdateRequest) returns (GetGitHubUpdateResponse) {
     option (google.api.http) = {get: "/skillhub/v1/skills/{skill_id}/github-update"};
   }
@@ -1291,4 +1311,100 @@ message TestProxyConnectionResponse {
   int64 latency_ms = 2;
   string target = 3;
   string error = 4;
+}
+
+message GetSkillUsageSettingsRequest {}
+
+message UsageClientOption {
+  string id = 1;
+  string label = 2;
+  bool supported = 3;
+}
+
+message GetSkillUsageSettingsResponse {
+  bool enabled = 1;
+  repeated string clients = 2;
+  int32 lookback_days = 3;
+  int64 last_scanned_at = 4;
+  string last_scan_error = 5;
+  int64 total_events = 6;
+  int64 tracked_files = 7;
+  repeated UsageClientOption available_clients = 8;
+}
+
+message SetSkillUsageSettingsRequest {
+  bool enabled = 1;
+  repeated string clients = 2 [(fino.validate) = {max: 50}];
+  int32 lookback_days = 3 [(fino.validate) = {min: 1 max: 365}];
+}
+
+message ScanSkillUsageRequest {
+  bool force = 1;
+}
+
+message ScanSkillUsageResponse {
+  GetSkillUsageSettingsResponse settings = 1;
+  int32 new_events = 2;
+  int32 scanned_files = 3;
+}
+
+message ClearSkillUsageRequest {}
+
+message GetSkillUsageStatsRequest {
+  int32 days = 1 [(fino.validate) = {omitempty: true min: 1 max: 90}];
+  int32 offset = 2 [(fino.validate) = {omitempty: true min: 0 max: 100}];
+  string group_by = 3 [(fino.validate) = {omitempty: true max: 16}];
+  string workspace_path = 4 [(fino.validate) = {omitempty: true max: 2048}];
+  string workspace_scope = 5 [(fino.validate) = {omitempty: true max: 16}];
+}
+
+message UsageBreakdownItem {
+  string key = 1;
+  string label = 2;
+  int64 calls = 3;
+  double percentage = 4;
+}
+
+message UsageDaySegment {
+  string key = 1;
+  string label = 2;
+  int64 calls = 3;
+}
+
+message UsageDailyBucket {
+  string day_key = 1;
+  string label = 2;
+  int64 total_calls = 3;
+  repeated UsageDaySegment segments = 4;
+}
+
+message UsageSkillRankItem {
+  string skill_id = 1;
+  string skill_name = 2;
+  int64 calls = 3;
+  double percentage = 4;
+  int64 last_used_at = 5;
+  repeated UsageBreakdownItem by_client = 6;
+  repeated UsageBreakdownItem by_project = 7;
+}
+
+message UsageWorkspaceOption {
+  string workspace_path = 1;
+  string workspace_scope = 2;
+  string label = 3;
+  int64 calls = 4;
+}
+
+message GetSkillUsageStatsResponse {
+  bool enabled = 1;
+  int64 last_scanned_at = 2;
+  string last_scan_error = 3;
+  string range_start = 4;
+  string range_end = 5;
+  int64 total_calls = 6;
+  string group_by = 7;
+  repeated UsageBreakdownItem series_legend = 8;
+  repeated UsageDailyBucket daily = 9;
+  repeated UsageSkillRankItem ranking = 10;
+  repeated UsageWorkspaceOption workspaces = 11;
 }

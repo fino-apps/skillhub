@@ -1,0 +1,63 @@
+package repo
+
+import "context"
+
+type UsageSettingsRecord struct {
+	Enabled       bool
+	Clients       []string
+	LookbackDays  int32
+	LastScannedAt int64
+	LastScanError string
+}
+
+type UsageCursorRecord struct {
+	ID                string
+	Client            string
+	FilePath          string
+	FileMtime         int64
+	FileSize          int64
+	ByteOffset        int64
+	SessionID         string
+	ActiveProjectPath string
+}
+
+type UsageEventRecord struct {
+	ID             string
+	SkillID        string
+	SkillName      string
+	Client         string
+	SessionID      string
+	WorkspaceScope string
+	WorkspacePath  string
+	WorkspaceLabel string
+	SkillFilePath  string
+	OccurredAt     int64
+	DayKey         string
+}
+
+type UsageEventQuery struct {
+	StartUnix      int64
+	EndUnix        int64
+	WorkspacePath  string
+	WorkspaceScope string
+}
+
+type UsageWorkspaceSummary struct {
+	WorkspacePath  string
+	WorkspaceScope string
+	WorkspaceLabel string
+	Calls          int64
+}
+
+type UsageStore interface {
+	GetSettings(ctx context.Context) (UsageSettingsRecord, error)
+	SaveSettings(ctx context.Context, record UsageSettingsRecord) error
+	ListCursors(ctx context.Context) ([]UsageCursorRecord, error)
+	UpsertCursor(ctx context.Context, record UsageCursorRecord) error
+	UpsertEvents(ctx context.Context, events []UsageEventRecord) (int, error)
+	ListEvents(ctx context.Context, query UsageEventQuery) ([]UsageEventRecord, error)
+	ListWorkspaceSummary(ctx context.Context) ([]UsageWorkspaceSummary, error)
+	StatsMeta(ctx context.Context) (totalEvents int64, trackedFiles int64, err error)
+	ListWorkspaceLinks(ctx context.Context) ([]WorkspaceLink, error)
+	ClearAll(ctx context.Context) error
+}

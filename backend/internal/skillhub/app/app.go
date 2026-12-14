@@ -31,6 +31,7 @@ type ServiceDeps struct {
 	Mcp                   *service.McpManager
 	McpRuntime            *mcpserver.Runtime
 	McpConfig             McpConfigChecker
+	Usage                 *service.UsageService
 	DefaultLibraryArchive []byte
 }
 
@@ -43,6 +44,7 @@ type skillhubServer struct {
 	mcp                   *service.McpManager
 	mcpRuntime            *mcpserver.Runtime
 	mcpConfig             McpConfigChecker
+	usage                 *service.UsageService
 	defaultLibraryArchive []byte
 }
 
@@ -57,6 +59,7 @@ func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
 		mcp:                   deps.Mcp,
 		mcpRuntime:            deps.McpRuntime,
 		mcpConfig:             deps.McpConfig,
+		usage:                 deps.Usage,
 		defaultLibraryArchive: deps.DefaultLibraryArchive,
 	}
 }
@@ -1977,4 +1980,201 @@ func (s skillhubServer) PreviewDefaultLibraryImport(ctx context.Context, in *pb.
 	}
 
 	return previewBackupResponse(ctx, s.library, "PreviewDefaultLibraryImport", s.defaultLibraryArchive)
+}
+
+// GetSkillUsageSettings implements Interface. fino:req-fields
+func (s skillhubServer) GetSkillUsageSettings(ctx context.Context, in *pb.GetSkillUsageSettingsRequest) (*pb.GetSkillUsageSettingsResponse, error) {
+	logs.Ctx(ctx).Debugw("GetSkillUsageSettings")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid get_skill_usage_settings request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+	if s.usage == nil {
+		return nil, rpcError(ctx, "GetSkillUsageSettings", repo.ErrNotFound)
+	}
+
+	view, err := s.usage.Settings(ctx)
+	if err != nil {
+		return nil, rpcError(ctx, "GetSkillUsageSettings", err)
+	}
+
+	return usageSettingsToProto(view), nil
+}
+
+// SetSkillUsageSettings implements Interface. fino:req-fields 1=Enabled,2=Clients,3=LookbackDays
+func (s skillhubServer) SetSkillUsageSettings(ctx context.Context, in *pb.SetSkillUsageSettingsRequest) (*pb.GetSkillUsageSettingsResponse, error) {
+	logs.Ctx(ctx).Debugw("SetSkillUsageSettings")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid set_skill_usage_settings request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+	if s.usage == nil {
+		return nil, rpcError(ctx, "SetSkillUsageSettings", repo.ErrNotFound)
+	}
+
+	view, err := s.usage.UpdateSettings(ctx, in.GetEnabled(), in.GetClients(), in.GetLookbackDays())
+	if err != nil {
+		return nil, rpcError(ctx, "SetSkillUsageSettings", err)
+	}
+
+	return usageSettingsToProto(view), nil
+}
+
+// ScanSkillUsage implements Interface. fino:req-fields 1=Force
+func (s skillhubServer) ScanSkillUsage(ctx context.Context, in *pb.ScanSkillUsageRequest) (*pb.ScanSkillUsageResponse, error) {
+	logs.Ctx(ctx).Debugw("ScanSkillUsage")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid scan_skill_usage request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+	if s.usage == nil {
+		return nil, rpcError(ctx, "ScanSkillUsage", repo.ErrNotFound)
+	}
+
+	result, err := s.usage.Scan(ctx, in.GetForce())
+	if err != nil {
+		return nil, rpcError(ctx, "ScanSkillUsage", err)
+	}
+
+	return &pb.ScanSkillUsageResponse{
+		Settings:     usageSettingsToProto(result.Settings),
+		NewEvents:    safecount.Int32(int64(result.NewEvents)),
+		ScannedFiles: safecount.Int32(int64(result.ScannedFiles)),
+	}, nil
+}
+
+// ClearSkillUsage implements Interface. fino:req-fields
+func (s skillhubServer) ClearSkillUsage(ctx context.Context, in *pb.ClearSkillUsageRequest) (*pb.GetSkillUsageSettingsResponse, error) {
+	logs.Ctx(ctx).Debugw("ClearSkillUsage")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid clear_skill_usage request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+	if s.usage == nil {
+		return nil, rpcError(ctx, "ClearSkillUsage", repo.ErrNotFound)
+	}
+
+	view, err := s.usage.Clear(ctx)
+	if err != nil {
+		return nil, rpcError(ctx, "ClearSkillUsage", err)
+	}
+
+	return usageSettingsToProto(view), nil
+}
+
+// GetSkillUsageStats implements Interface. fino:req-fields 1=Days,2=Offset,3=GroupBy,4=WorkspacePath,5=WorkspaceScope
+func (s skillhubServer) GetSkillUsageStats(ctx context.Context, in *pb.GetSkillUsageStatsRequest) (*pb.GetSkillUsageStatsResponse, error) {
+	logs.Ctx(ctx).Debugw("GetSkillUsageStats")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid get_skill_usage_stats request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+	if s.usage == nil {
+		return nil, rpcError(ctx, "GetSkillUsageStats", repo.ErrNotFound)
+	}
+
+	stats, err := s.usage.Stats(ctx, service.UsageStatsQuery{
+		Days:           int(in.GetDays()),
+		Offset:         int(in.GetOffset()),
+		GroupBy:        in.GetGroupBy(),
+		WorkspacePath:  in.GetWorkspacePath(),
+		WorkspaceScope: in.GetWorkspaceScope(),
+	})
+	if err != nil {
+		return nil, rpcError(ctx, "GetSkillUsageStats", err)
+	}
+
+	return usageStatsToProto(stats), nil
+}
+
+func usageSettingsToProto(view service.UsageSettingsView) *pb.GetSkillUsageSettingsResponse {
+	clients := make([]*pb.UsageClientOption, 0, len(view.AvailableClients))
+	for _, c := range view.AvailableClients {
+		clients = append(clients, &pb.UsageClientOption{
+			Id:        c.ID,
+			Label:     c.Label,
+			Supported: c.Supported,
+		})
+	}
+
+	return &pb.GetSkillUsageSettingsResponse{
+		Enabled:          view.Enabled,
+		Clients:          view.Clients,
+		LookbackDays:     view.LookbackDays,
+		LastScannedAt:    view.LastScannedAt,
+		LastScanError:    view.LastScanError,
+		TotalEvents:      view.TotalEvents,
+		TrackedFiles:     view.TrackedFiles,
+		AvailableClients: clients,
+	}
+}
+
+func usageBreakdownsToProto(items []service.UsageBreakdown) []*pb.UsageBreakdownItem {
+	out := make([]*pb.UsageBreakdownItem, 0, len(items))
+	for _, item := range items {
+		out = append(out, &pb.UsageBreakdownItem{
+			Key:        item.Key,
+			Label:      item.Label,
+			Calls:      item.Calls,
+			Percentage: item.Percentage,
+		})
+	}
+	return out
+}
+
+func usageStatsToProto(stats service.UsageStatsView) *pb.GetSkillUsageStatsResponse {
+	daily := make([]*pb.UsageDailyBucket, 0, len(stats.Daily))
+	for _, day := range stats.Daily {
+		segments := make([]*pb.UsageDaySegment, 0, len(day.Segments))
+		for _, seg := range day.Segments {
+			segments = append(segments, &pb.UsageDaySegment{
+				Key:   seg.Key,
+				Label: seg.Label,
+				Calls: seg.Calls,
+			})
+		}
+		daily = append(daily, &pb.UsageDailyBucket{
+			DayKey:     day.DayKey,
+			Label:      day.Label,
+			TotalCalls: day.TotalCalls,
+			Segments:   segments,
+		})
+	}
+
+	ranking := make([]*pb.UsageSkillRankItem, 0, len(stats.Ranking))
+	for _, item := range stats.Ranking {
+		ranking = append(ranking, &pb.UsageSkillRankItem{
+			SkillId:    item.SkillID,
+			SkillName:  item.SkillName,
+			Calls:      item.Calls,
+			Percentage: item.Percentage,
+			LastUsedAt: item.LastUsedAt,
+			ByClient:   usageBreakdownsToProto(item.ByClient),
+			ByProject:  usageBreakdownsToProto(item.ByProject),
+		})
+	}
+
+	workspaces := make([]*pb.UsageWorkspaceOption, 0, len(stats.Workspaces))
+	for _, ws := range stats.Workspaces {
+		workspaces = append(workspaces, &pb.UsageWorkspaceOption{
+			WorkspacePath:  ws.WorkspacePath,
+			WorkspaceScope: ws.WorkspaceScope,
+			Label:          ws.Label,
+			Calls:          ws.Calls,
+		})
+	}
+
+	return &pb.GetSkillUsageStatsResponse{
+		Enabled:       stats.Enabled,
+		LastScannedAt: stats.LastScannedAt,
+		LastScanError: stats.LastScanError,
+		RangeStart:    stats.RangeStart,
+		RangeEnd:      stats.RangeEnd,
+		TotalCalls:    stats.TotalCalls,
+		GroupBy:       stats.GroupBy,
+		SeriesLegend:  usageBreakdownsToProto(stats.SeriesLegend),
+		Daily:         daily,
+		Ranking:       ranking,
+		Workspaces:    workspaces,
+	}
 }

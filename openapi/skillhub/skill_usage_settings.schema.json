@@ -1,0 +1,27 @@
+{
+  "title": "skillhub.SkillUsageSettings",
+  "description": "SkillUsageSettings 保存本地会话日志调用统计的采集开关与状态。",
+  "type": "object",
+  "properties": {
+    "clientsJson": {
+      "type": "string"
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "id": {
+      "type": "string"
+    },
+    "lastScanError": {
+      "type": "string"
+    },
+    "lastScannedAt": {
+      "type": "string",
+      "format": "int64"
+    },
+    "lookbackDays": {
+      "type": "integer",
+      "format": "int32"
+    }
+  }
+}

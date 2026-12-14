@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package skillhub;
+
+import "fino/options.proto";
+
+option go_package = "github.com/fino-apps/skillhub/go/skillhub;skillhub";
+
+// SkillUsageSettings 保存本地会话日志调用统计的采集开关与状态。
+message SkillUsageSettings {
+  option (fino.model) = {generate: true services: "SkillhubService"};
+
+  string id = 1 [(fino.db) = {len: 36 comment: "固定设置标识"}];
+  bool enabled = 2 [(fino.db) = {comment: "是否开启本地会话日志扫描"}];
+  string clients_json = 3 [(fino.db) = {len: 2048 default: "''" comment: "启用的客户端平台列表 JSON"}];
+  int32 lookback_days = 4 [(fino.db) = {default: "30" comment: "扫描回溯天数"}];
+  int64 last_scanned_at = 5 [(fino.db) = {comment: "最近一次扫描完成时间 Unix 秒"}];
+  string last_scan_error = 6 [(fino.db) = {len: 1024 default: "''" comment: "最近一次扫描错误"}];
+}
+
+// SkillUsageCursor 保存本地会话日志文件的增量读取游标。
+message SkillUsageCursor {
+  option (fino.model) = {generate: true services: "SkillhubService"};
+
+  string id = 1 [(fino.db) = {len: 36 comment: "文件路径摘要主键"}];
+  string client = 2 [(fino.db) = {len: 32 index: "" comment: "客户端平台标识"}];
+  string file_path = 3 [(fino.db) = {len: 2048 unique_index: "idx_skill_usage_cursor_path" comment: "日志文件路径"}];
+  int64 file_mtime = 4 [(fino.db) = {comment: "文件修改时间 Unix 纳秒"}];
+  int64 file_size = 5 [(fino.db) = {comment: "文件字节数"}];
+  int64 byte_offset = 6 [(fino.db) = {comment: "已读取字节偏移"}];
+  string session_id = 7 [(fino.db) = {len: 128 default: "''" comment: "会话标识"}];
+  string active_project_path = 8 [(fino.db) = {len: 2048 default: "''" comment: "会话当前工作目录"}];
+}
+
+// SkillUsageEvent 保存去重后的单次 Skill 调用事件。
+message SkillUsageEvent {
+  option (fino.model) = {generate: true services: "SkillhubService"};
+
+  string id = 1 [(fino.db) = {len: 36 comment: "去重后的确定性事件主键"}];
+  string skill_id = 2 [(fino.db) = {len: 36 default: "''" index: "" comment: "关联 Skill ID，未入库为空"}];
+  string skill_name = 3 [(fino.db) = {len: 128 index: "" comment: "Skill 名称"}];
+  string client = 4 [(fino.db) = {len: 32 index: "" comment: "客户端平台标识（如 claude、codex、gemini、cursor 等）"}];
+  string session_id = 5 [(fino.db) = {len: 128 index: "" comment: "会话标识"}];
+  string workspace_scope = 6 [(fino.db) = {len: 16 default: "'unknown'" index: "" comment: "project、user 或 unknown"}];
+  string workspace_path = 7 [(fino.db) = {len: 2048 default: "''" index: "" comment: "归属的项目或用户工作区路径"}];
+  string workspace_label = 8 [(fino.db) = {len: 256 default: "''" comment: "展示用的工作区名称"}];
+  string skill_file_path = 9 [(fino.db) = {len: 2048 default: "''" comment: "日志中读取到的原始文件路径"}];
+  int64 occurred_at = 10 [(fino.db) = {index: "" comment: "调用发生时间 Unix 秒"}];
+  string day_key = 11 [(fino.db) = {len: 10 index: "" comment: "本地日期 YYYY-MM-DD"}];
+}

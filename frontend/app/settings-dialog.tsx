@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronRight, Download, Globe, ListTodo, Moon, Palette, RefreshCw, Sun, TerminalSquare } from "lucide-react";
+import { ArrowLeft, BarChart3, ChevronRight, Download, Globe, ListTodo, Moon, Palette, RefreshCw, Sun, TerminalSquare } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { setGitHubUpdateSettings } from "@/generated/api-client";
@@ -12,19 +12,21 @@ import { Loading } from "./loading";
 import { ProxySettings } from "./proxy-settings";
 import { mergeSummaryText } from "./skill-merge";
 import { Dialog, OperationFeedback, useSkillOperation } from "./skill-ui";
+import { UsageSettings } from "./usage-settings";
 
-type Subview = "menu" | "appearance" | "updates" | "proxy" | "backup";
+type Subview = "menu" | "appearance" | "updates" | "proxy" | "usage" | "backup";
 
 const titles: Record<Subview, string> = {
   menu: "设置",
   appearance: "外观",
   updates: "GitHub 更新",
   proxy: "网络代理",
+  usage: "调用统计",
   backup: "应用与备份",
 };
 
-export default function SettingsDialog({ githubCheck, onClose, onImported }: { githubCheck: GitHubLibraryCheck; onClose: () => void; onImported: () => void }) {
-  const [subview, setSubview] = useState<Subview>("menu");
+export default function SettingsDialog({ githubCheck, initialSubview = "menu", onClose, onImported }: { githubCheck: GitHubLibraryCheck; initialSubview?: Subview; onClose: () => void; onImported: () => void }) {
+  const [subview, setSubview] = useState<Subview>(initialSubview);
   const [returned, setReturned] = useState<Exclude<Subview, "menu">>();
   const [palette, setPalette] = useState(() => {
     const current = document.documentElement.dataset.palette || "original";
@@ -142,6 +144,15 @@ export default function SettingsDialog({ githubCheck, onClose, onImported }: { g
           </div>
           <ProxySettings onBusyChange={setSubviewBusy} />
         </div>
+      ) : subview === "usage" ? (
+        <div className="settings-subview">
+          <div>
+            <button type="button" className="text-button settings-back" autoFocus disabled={busy} onClick={() => backToMenu("usage")}>
+              <ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回设置
+            </button>
+          </div>
+          <UsageSettings onBusyChange={setSubviewBusy} />
+        </div>
       ) : subview === "backup" ? (
         <div className="settings-subview">
           <div>
@@ -231,6 +242,11 @@ export default function SettingsDialog({ githubCheck, onClose, onImported }: { g
             <button type="button" autoFocus={returned === "proxy"} onClick={() => setSubview("proxy")}>
               <Globe className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />
               网络代理
+              <ChevronRight className="settings-menu-chevron" size={16} strokeWidth={1.7} aria-hidden="true" />
+            </button>
+            <button type="button" autoFocus={returned === "usage"} onClick={() => setSubview("usage")}>
+              <BarChart3 className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />
+              调用统计
               <ChevronRight className="settings-menu-chevron" size={16} strokeWidth={1.7} aria-hidden="true" />
             </button>
             <button type="button" autoFocus={returned === "backup"} disabled={busy} onClick={() => { operation.dismiss(); setSubview("backup"); }}>

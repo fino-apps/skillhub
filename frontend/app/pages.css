@@ -3826,3 +3826,321 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
     grid-row: 1;
   }
 }
+
+/* Usage Settings & Stats Page */
+.usage-settings-panel .usage-client-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.usage-status-meta {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+}
+
+.usage-status-meta > div {
+  background: var(--surface-recessed);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.usage-status-meta dt {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 2px;
+}
+
+.usage-status-meta dd {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 0;
+}
+
+.stats-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.stats-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stats-scope-select select {
+  min-width: 180px;
+}
+
+.stats-header {
+  margin-bottom: 18px;
+}
+
+.stats-subtitle {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.stats-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.stats-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.stats-panel-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.stats-panel-desc {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.stats-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stats-range-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.stats-range-text {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-range-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.stats-nav-btn {
+  padding: 0 8px;
+  min-width: 32px;
+}
+
+.stats-chart {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 16px 4px 8px;
+}
+
+.stats-chart-bars {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.stats-chart-bars[data-compact="true"] {
+  grid-template-columns: repeat(30, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.stats-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stats-bar-track {
+  width: 100%;
+  max-width: 32px;
+  height: 150px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: linear-gradient(to bottom, transparent 0%, transparent 49.5%, var(--line) 50%, transparent 50.5%, transparent 100%);
+}
+
+.stats-chart-bars[data-compact="true"] .stats-bar-track {
+  max-width: 16px;
+}
+
+.stats-bar-stack {
+  width: 100%;
+  display: flex;
+  flex-direction: column-reverse;
+  border-radius: 4px 4px 2px 2px;
+  overflow: hidden;
+  min-height: 4px;
+}
+
+.stats-bar-seg {
+  width: 100%;
+  display: block;
+}
+
+.stats-bar-label {
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  height: 16px;
+  line-height: 16px;
+}
+
+.stats-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px 16px;
+  margin-top: 14px;
+}
+
+.stats-legend-item {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.stats-legend-bar {
+  width: 3px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.stats-legend-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stats-legend-name {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stats-legend-val {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-empty-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.stats-ranking-table .stats-num-col {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stats-rank-row {
+  cursor: pointer;
+}
+
+.stats-rank-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stats-expand-btn {
+  padding: 2px;
+  height: auto;
+  min-height: 0;
+  color: var(--muted);
+}
+
+.stats-skill-name {
+  font-weight: 500;
+  color: var(--text);
+}
+
+.stats-untracked-badge {
+  font-size: 11px;
+  padding: 1px 6px;
+}
+
+.stats-skill-link {
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+}
+
+.stats-skill-link:hover {
+  color: var(--accent);
+}
+
+.stats-rank-detail-row td {
+  background: var(--surface-recessed);
+  padding: 10px 14px;
+}
+
+.stats-rank-detail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.stats-detail-title {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.stats-detail-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stats-detail-chip {
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+
+@container detail-shell (max-width: 640px) {
+  .usage-status-meta {
+    grid-template-columns: 1fr;
+  }
+
+  .stats-rank-detail {
+    grid-template-columns: 1fr;
+  }
+}

@@ -49,6 +49,11 @@ const (
 	SkillhubService_GetProxySettings_FullMethodName                 = "/skillhub.v1.SkillhubService/GetProxySettings"
 	SkillhubService_SetProxySettings_FullMethodName                 = "/skillhub.v1.SkillhubService/SetProxySettings"
 	SkillhubService_TestProxyConnection_FullMethodName              = "/skillhub.v1.SkillhubService/TestProxyConnection"
+	SkillhubService_GetSkillUsageSettings_FullMethodName            = "/skillhub.v1.SkillhubService/GetSkillUsageSettings"
+	SkillhubService_SetSkillUsageSettings_FullMethodName            = "/skillhub.v1.SkillhubService/SetSkillUsageSettings"
+	SkillhubService_ScanSkillUsage_FullMethodName                   = "/skillhub.v1.SkillhubService/ScanSkillUsage"
+	SkillhubService_ClearSkillUsage_FullMethodName                  = "/skillhub.v1.SkillhubService/ClearSkillUsage"
+	SkillhubService_GetSkillUsageStats_FullMethodName               = "/skillhub.v1.SkillhubService/GetSkillUsageStats"
 	SkillhubService_GetGitHubUpdate_FullMethodName                  = "/skillhub.v1.SkillhubService/GetGitHubUpdate"
 	SkillhubService_SetGitHubUpdate_FullMethodName                  = "/skillhub.v1.SkillhubService/SetGitHubUpdate"
 	SkillhubService_ListGitHubUpdates_FullMethodName                = "/skillhub.v1.SkillhubService/ListGitHubUpdates"
@@ -132,6 +137,11 @@ type SkillhubServiceClient interface {
 	GetProxySettings(ctx context.Context, in *GetProxySettingsRequest, opts ...grpc.CallOption) (*GetProxySettingsResponse, error)
 	SetProxySettings(ctx context.Context, in *SetProxySettingsRequest, opts ...grpc.CallOption) (*GetProxySettingsResponse, error)
 	TestProxyConnection(ctx context.Context, in *TestProxyConnectionRequest, opts ...grpc.CallOption) (*TestProxyConnectionResponse, error)
+	GetSkillUsageSettings(ctx context.Context, in *GetSkillUsageSettingsRequest, opts ...grpc.CallOption) (*GetSkillUsageSettingsResponse, error)
+	SetSkillUsageSettings(ctx context.Context, in *SetSkillUsageSettingsRequest, opts ...grpc.CallOption) (*GetSkillUsageSettingsResponse, error)
+	ScanSkillUsage(ctx context.Context, in *ScanSkillUsageRequest, opts ...grpc.CallOption) (*ScanSkillUsageResponse, error)
+	ClearSkillUsage(ctx context.Context, in *ClearSkillUsageRequest, opts ...grpc.CallOption) (*GetSkillUsageSettingsResponse, error)
+	GetSkillUsageStats(ctx context.Context, in *GetSkillUsageStatsRequest, opts ...grpc.CallOption) (*GetSkillUsageStatsResponse, error)
 	GetGitHubUpdate(ctx context.Context, in *GetGitHubUpdateRequest, opts ...grpc.CallOption) (*GetGitHubUpdateResponse, error)
 	SetGitHubUpdate(ctx context.Context, in *SetGitHubUpdateRequest, opts ...grpc.CallOption) (*GetGitHubUpdateResponse, error)
 	ListGitHubUpdates(ctx context.Context, in *ListGitHubUpdatesRequest, opts ...grpc.CallOption) (*ListGitHubUpdatesResponse, error)
@@ -445,6 +455,51 @@ func (c *skillhubServiceClient) SetProxySettings(ctx context.Context, in *SetPro
 func (c *skillhubServiceClient) TestProxyConnection(ctx context.Context, in *TestProxyConnectionRequest, opts ...grpc.CallOption) (*TestProxyConnectionResponse, error) {
 	out := new(TestProxyConnectionResponse)
 	err := c.cc.Invoke(ctx, SkillhubService_TestProxyConnection_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) GetSkillUsageSettings(ctx context.Context, in *GetSkillUsageSettingsRequest, opts ...grpc.CallOption) (*GetSkillUsageSettingsResponse, error) {
+	out := new(GetSkillUsageSettingsResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_GetSkillUsageSettings_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) SetSkillUsageSettings(ctx context.Context, in *SetSkillUsageSettingsRequest, opts ...grpc.CallOption) (*GetSkillUsageSettingsResponse, error) {
+	out := new(GetSkillUsageSettingsResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_SetSkillUsageSettings_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) ScanSkillUsage(ctx context.Context, in *ScanSkillUsageRequest, opts ...grpc.CallOption) (*ScanSkillUsageResponse, error) {
+	out := new(ScanSkillUsageResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_ScanSkillUsage_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) ClearSkillUsage(ctx context.Context, in *ClearSkillUsageRequest, opts ...grpc.CallOption) (*GetSkillUsageSettingsResponse, error) {
+	out := new(GetSkillUsageSettingsResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_ClearSkillUsage_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) GetSkillUsageStats(ctx context.Context, in *GetSkillUsageStatsRequest, opts ...grpc.CallOption) (*GetSkillUsageStatsResponse, error) {
+	out := new(GetSkillUsageStatsResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_GetSkillUsageStats_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -916,6 +971,11 @@ type SkillhubServiceServer interface {
 	GetProxySettings(context.Context, *GetProxySettingsRequest) (*GetProxySettingsResponse, error)
 	SetProxySettings(context.Context, *SetProxySettingsRequest) (*GetProxySettingsResponse, error)
 	TestProxyConnection(context.Context, *TestProxyConnectionRequest) (*TestProxyConnectionResponse, error)
+	GetSkillUsageSettings(context.Context, *GetSkillUsageSettingsRequest) (*GetSkillUsageSettingsResponse, error)
+	SetSkillUsageSettings(context.Context, *SetSkillUsageSettingsRequest) (*GetSkillUsageSettingsResponse, error)
+	ScanSkillUsage(context.Context, *ScanSkillUsageRequest) (*ScanSkillUsageResponse, error)
+	ClearSkillUsage(context.Context, *ClearSkillUsageRequest) (*GetSkillUsageSettingsResponse, error)
+	GetSkillUsageStats(context.Context, *GetSkillUsageStatsRequest) (*GetSkillUsageStatsResponse, error)
 	GetGitHubUpdate(context.Context, *GetGitHubUpdateRequest) (*GetGitHubUpdateResponse, error)
 	SetGitHubUpdate(context.Context, *SetGitHubUpdateRequest) (*GetGitHubUpdateResponse, error)
 	ListGitHubUpdates(context.Context, *ListGitHubUpdatesRequest) (*ListGitHubUpdatesResponse, error)
@@ -1057,6 +1117,21 @@ func (UnimplementedSkillhubServiceServer) SetProxySettings(context.Context, *Set
 }
 func (UnimplementedSkillhubServiceServer) TestProxyConnection(context.Context, *TestProxyConnectionRequest) (*TestProxyConnectionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method TestProxyConnection not implemented")
+}
+func (UnimplementedSkillhubServiceServer) GetSkillUsageSettings(context.Context, *GetSkillUsageSettingsRequest) (*GetSkillUsageSettingsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetSkillUsageSettings not implemented")
+}
+func (UnimplementedSkillhubServiceServer) SetSkillUsageSettings(context.Context, *SetSkillUsageSettingsRequest) (*GetSkillUsageSettingsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetSkillUsageSettings not implemented")
+}
+func (UnimplementedSkillhubServiceServer) ScanSkillUsage(context.Context, *ScanSkillUsageRequest) (*ScanSkillUsageResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ScanSkillUsage not implemented")
+}
+func (UnimplementedSkillhubServiceServer) ClearSkillUsage(context.Context, *ClearSkillUsageRequest) (*GetSkillUsageSettingsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ClearSkillUsage not implemented")
+}
+func (UnimplementedSkillhubServiceServer) GetSkillUsageStats(context.Context, *GetSkillUsageStatsRequest) (*GetSkillUsageStatsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetSkillUsageStats not implemented")
 }
 func (UnimplementedSkillhubServiceServer) GetGitHubUpdate(context.Context, *GetGitHubUpdateRequest) (*GetGitHubUpdateResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetGitHubUpdate not implemented")
@@ -1733,6 +1808,96 @@ func _SkillhubService_TestProxyConnection_Handler(srv interface{}, ctx context.C
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SkillhubServiceServer).TestProxyConnection(ctx, req.(*TestProxyConnectionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_GetSkillUsageSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSkillUsageSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).GetSkillUsageSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_GetSkillUsageSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).GetSkillUsageSettings(ctx, req.(*GetSkillUsageSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_SetSkillUsageSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetSkillUsageSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).SetSkillUsageSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_SetSkillUsageSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).SetSkillUsageSettings(ctx, req.(*SetSkillUsageSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_ScanSkillUsage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ScanSkillUsageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).ScanSkillUsage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_ScanSkillUsage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).ScanSkillUsage(ctx, req.(*ScanSkillUsageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_ClearSkillUsage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ClearSkillUsageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).ClearSkillUsage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_ClearSkillUsage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).ClearSkillUsage(ctx, req.(*ClearSkillUsageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_GetSkillUsageStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSkillUsageStatsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).GetSkillUsageStats(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_GetSkillUsageStats_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).GetSkillUsageStats(ctx, req.(*GetSkillUsageStatsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -2723,6 +2888,26 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "TestProxyConnection",
 			Handler:    _SkillhubService_TestProxyConnection_Handler,
+		},
+		{
+			MethodName: "GetSkillUsageSettings",
+			Handler:    _SkillhubService_GetSkillUsageSettings_Handler,
+		},
+		{
+			MethodName: "SetSkillUsageSettings",
+			Handler:    _SkillhubService_SetSkillUsageSettings_Handler,
+		},
+		{
+			MethodName: "ScanSkillUsage",
+			Handler:    _SkillhubService_ScanSkillUsage_Handler,
+		},
+		{
+			MethodName: "ClearSkillUsage",
+			Handler:    _SkillhubService_ClearSkillUsage_Handler,
+		},
+		{
+			MethodName: "GetSkillUsageStats",
+			Handler:    _SkillhubService_GetSkillUsageStats_Handler,
 		},
 		{
 			MethodName: "GetGitHubUpdate",

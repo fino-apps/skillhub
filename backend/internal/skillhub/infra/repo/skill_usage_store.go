@@ -1,0 +1,252 @@
+package repo
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+
+	domain "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
+	port "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
+	model "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/model/sqlite"
+	"github.com/fino-io/finokit/db"
+	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
+)
+
+const skillUsageSettingsRecordID = domain.SkillUsageSettingsID("default")
+
+type SkillUsageStore struct {
+	provider db.Provider
+}
+
+func NewSkillUsageStore(provider db.Provider) *SkillUsageStore {
+	return &SkillUsageStore{provider: provider}
+}
+
+func (s *SkillUsageStore) session(ctx context.Context) *gorm.DB {
+	return s.provider.NewSession(ctx)
+}
+
+func (s *SkillUsageStore) GetSettings(ctx context.Context) (port.UsageSettingsRecord, error) {
+	var row model.SkillUsageSettings
+	err := s.session(ctx).First(&row, "id = ?", skillUsageSettingsRecordID).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return port.UsageSettingsRecord{}, port.ErrNotFound
+	}
+	if err != nil {
+		return port.UsageSettingsRecord{}, err
+	}
+
+	var clients []string
+	if row.ClientsJson != "" {
+		_ = json.Unmarshal([]byte(row.ClientsJson), &clients)
+	}
+
+	return port.UsageSettingsRecord{
+		Enabled:       row.Enabled,
+		Clients:       clients,
+		LookbackDays:  row.LookbackDays,
+		LastScannedAt: row.LastScannedAt,
+		LastScanError: row.LastScanError,
+	}, nil
+}
+
+func (s *SkillUsageStore) SaveSettings(ctx context.Context, record port.UsageSettingsRecord) error {
+	rawClients, err := json.Marshal(record.Clients)
+	if err != nil {
+		return err
+	}
+
+	row := model.SkillUsageSettings{
+		ID:            skillUsageSettingsRecordID,
+		Enabled:       record.Enabled,
+		ClientsJson:   string(rawClients),
+		LookbackDays:  record.LookbackDays,
+		LastScannedAt: record.LastScannedAt,
+		LastScanError: record.LastScanError,
+	}
+
+	return s.session(ctx).Clauses(clause.OnConflict{UpdateAll: true}).Create(&row).Error
+}
+
+func (s *SkillUsageStore) ListCursors(ctx context.Context) ([]port.UsageCursorRecord, error) {
+	var rows []model.SkillUsageCursor
+	if err := s.session(ctx).Find(&rows).Error; err != nil {
+		return nil, err
+	}
+
+	out := make([]port.UsageCursorRecord, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, port.UsageCursorRecord{
+			ID:                string(row.ID),
+			Client:            row.Client,
+			FilePath:          row.FilePath,
+			FileMtime:         row.FileMtime,
+			FileSize:          row.FileSize,
+			ByteOffset:        row.ByteOffset,
+			SessionID:         row.SessionId,
+			ActiveProjectPath: row.ActiveProjectPath,
+		})
+	}
+	return out, nil
+}
+
+func (s *SkillUsageStore) UpsertCursor(ctx context.Context, record port.UsageCursorRecord) error {
+	row := model.SkillUsageCursor{
+		ID:                domain.SkillUsageCursorID(record.ID),
+		Client:            record.Client,
+		FilePath:          record.FilePath,
+		FileMtime:         record.FileMtime,
+		FileSize:          record.FileSize,
+		ByteOffset:        record.ByteOffset,
+		SessionId:         record.SessionID,
+		ActiveProjectPath: record.ActiveProjectPath,
+	}
+
+	return s.session(ctx).Clauses(clause.OnConflict{UpdateAll: true}).Create(&row).Error
+}
+
+func (s *SkillUsageStore) UpsertEvents(ctx context.Context, events []port.UsageEventRecord) (int, error) {
+	if len(events) == 0 {
+		return 0, nil
+	}
+
+	rows := make([]model.SkillUsageEvent, 0, len(events))
+	for _, ev := range events {
+		rows = append(rows, model.SkillUsageEvent{
+			ID:             domain.SkillUsageEventID(ev.ID),
+			SkillId:        ev.SkillID,
+			SkillName:      ev.SkillName,
+			Client:         ev.Client,
+			SessionId:      ev.SessionID,
+			WorkspaceScope: ev.WorkspaceScope,
+			WorkspacePath:  ev.WorkspacePath,
+			WorkspaceLabel: ev.WorkspaceLabel,
+			SkillFilePath:  ev.SkillFilePath,
+			OccurredAt:     ev.OccurredAt,
+			DayKey:         ev.DayKey,
+		})
+	}
+
+	res := s.session(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "id"}},
+		DoUpdates: clause.AssignmentColumns([]string{"skill_id", "skill_name", "workspace_scope", "workspace_path", "workspace_label", "skill_file_path"}),
+	}).CreateInBatches(&rows, 100)
+	if res.Error != nil {
+		return 0, res.Error
+	}
+
+	return int(res.RowsAffected), nil
+}
+
+func (s *SkillUsageStore) ListEvents(ctx context.Context, query port.UsageEventQuery) ([]port.UsageEventRecord, error) {
+	tx := s.session(ctx).Model(&model.SkillUsageEvent{})
+	if query.StartUnix > 0 {
+		tx = tx.Where("occurred_at >= ?", query.StartUnix)
+	}
+	if query.EndUnix > 0 {
+		tx = tx.Where("occurred_at < ?", query.EndUnix)
+	}
+	if query.WorkspacePath != "" {
+		tx = tx.Where("workspace_path = ?", query.WorkspacePath)
+	}
+	if query.WorkspaceScope != "" {
+		tx = tx.Where("workspace_scope = ?", query.WorkspaceScope)
+	}
+
+	var rows []model.SkillUsageEvent
+	if err := tx.Order("occurred_at DESC").Find(&rows).Error; err != nil {
+		return nil, err
+	}
+
+	out := make([]port.UsageEventRecord, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, port.UsageEventRecord{
+			ID:             string(row.ID),
+			SkillID:        row.SkillId,
+			SkillName:      row.SkillName,
+			Client:         row.Client,
+			SessionID:      row.SessionId,
+			WorkspaceScope: row.WorkspaceScope,
+			WorkspacePath:  row.WorkspacePath,
+			WorkspaceLabel: row.WorkspaceLabel,
+			SkillFilePath:  row.SkillFilePath,
+			OccurredAt:     row.OccurredAt,
+			DayKey:         row.DayKey,
+		})
+	}
+	return out, nil
+}
+
+func (s *SkillUsageStore) ListWorkspaceSummary(ctx context.Context) ([]port.UsageWorkspaceSummary, error) {
+	type summaryRow struct {
+		WorkspacePath  string
+		WorkspaceScope string
+		WorkspaceLabel string
+		Calls          int64
+	}
+
+	var rows []summaryRow
+	err := s.session(ctx).
+		Model(&model.SkillUsageEvent{}).
+		Select("workspace_path, workspace_scope, MAX(workspace_label) AS workspace_label, COUNT(*) AS calls").
+		Where("workspace_path <> ''").
+		Group("workspace_path, workspace_scope").
+		Order("calls DESC").
+		Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]port.UsageWorkspaceSummary, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, port.UsageWorkspaceSummary{
+			WorkspacePath:  row.WorkspacePath,
+			WorkspaceScope: row.WorkspaceScope,
+			WorkspaceLabel: row.WorkspaceLabel,
+			Calls:          row.Calls,
+		})
+	}
+	return out, nil
+}
+
+func (s *SkillUsageStore) StatsMeta(ctx context.Context) (int64, int64, error) {
+	var totalEvents int64
+	if err := s.session(ctx).Model(&model.SkillUsageEvent{}).Count(&totalEvents).Error; err != nil {
+		return 0, 0, err
+	}
+
+	var trackedFiles int64
+	if err := s.session(ctx).Model(&model.SkillUsageCursor{}).Count(&trackedFiles).Error; err != nil {
+		return 0, 0, err
+	}
+
+	return totalEvents, trackedFiles, nil
+}
+
+func (s *SkillUsageStore) ListWorkspaceLinks(ctx context.Context) ([]port.WorkspaceLink, error) {
+	var rows []model.WorkspaceLink
+	if err := s.session(ctx).Find(&rows).Error; err != nil {
+		return nil, err
+	}
+
+	out := make([]port.WorkspaceLink, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, port.WorkspaceLink{
+			ID:         string(row.ID),
+			Directory:  row.Directory,
+			SkillID:    row.SkillId,
+			BaseDigest: row.BaseDigest,
+		})
+	}
+	return out, nil
+}
+
+func (s *SkillUsageStore) ClearAll(ctx context.Context) error {
+	return s.session(ctx).Transaction(func(tx *gorm.DB) error {
+		if err := tx.Where("1 = 1").Delete(&model.SkillUsageEvent{}).Error; err != nil {
+			return err
+		}
+		return tx.Where("1 = 1").Delete(&model.SkillUsageCursor{}).Error
+	})
+}

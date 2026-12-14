@@ -1,0 +1,248 @@
+package service
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
+)
+
+type memoryUsageStore struct {
+	settings repo.UsageSettingsRecord
+	hasSet   bool
+	cursors  map[string]repo.UsageCursorRecord
+	events   map[string]repo.UsageEventRecord
+}
+
+func newMemoryUsageStore() *memoryUsageStore {
+	return &memoryUsageStore{
+		cursors: make(map[string]repo.UsageCursorRecord),
+		events:  make(map[string]repo.UsageEventRecord),
+	}
+}
+
+func (m *memoryUsageStore) GetSettings(context.Context) (repo.UsageSettingsRecord, error) {
+	if !m.hasSet {
+		return repo.UsageSettingsRecord{
+			Enabled:      false,
+			Clients:      []string{"claude", "codex"},
+			LookbackDays: defaultUsageLookback,
+		}, nil
+	}
+	return m.settings, nil
+}
+
+func (m *memoryUsageStore) SaveSettings(_ context.Context, record repo.UsageSettingsRecord) error {
+	m.hasSet = true
+	m.settings = record
+	return nil
+}
+
+func (m *memoryUsageStore) ListCursors(context.Context) ([]repo.UsageCursorRecord, error) {
+	out := make([]repo.UsageCursorRecord, 0, len(m.cursors))
+	for _, c := range m.cursors {
+		out = append(out, c)
+	}
+	return out, nil
+}
+
+func (m *memoryUsageStore) UpsertCursor(_ context.Context, record repo.UsageCursorRecord) error {
+	m.cursors[record.FilePath] = record
+	return nil
+}
+
+func (m *memoryUsageStore) UpsertEvents(_ context.Context, events []repo.UsageEventRecord) (int, error) {
+	inserted := 0
+	for _, ev := range events {
+		if _, ok := m.events[ev.ID]; !ok {
+			inserted++
+		}
+		m.events[ev.ID] = ev
+	}
+	return inserted, nil
+}
+
+func (m *memoryUsageStore) ListEvents(_ context.Context, query repo.UsageEventQuery) ([]repo.UsageEventRecord, error) {
+	var out []repo.UsageEventRecord
+	for _, ev := range m.events {
+		if query.StartUnix > 0 && ev.OccurredAt < query.StartUnix {
+			continue
+		}
+		if query.EndUnix > 0 && ev.OccurredAt >= query.EndUnix {
+			continue
+		}
+		if query.WorkspacePath != "" && ev.WorkspacePath != query.WorkspacePath {
+			continue
+		}
+		if query.WorkspaceScope != "" && ev.WorkspaceScope != query.WorkspaceScope {
+			continue
+		}
+		out = append(out, ev)
+	}
+	return out, nil
+}
+
+func (m *memoryUsageStore) ListWorkspaceSummary(context.Context) ([]repo.UsageWorkspaceSummary, error) {
+	type key struct {
+		path  string
+		scope string
+	}
+	counts := make(map[key]repo.UsageWorkspaceSummary)
+	for _, ev := range m.events {
+		if ev.WorkspacePath == "" {
+			continue
+		}
+		k := key{path: ev.WorkspacePath, scope: ev.WorkspaceScope}
+		item := counts[k]
+		item.WorkspacePath = ev.WorkspacePath
+		item.WorkspaceScope = ev.WorkspaceScope
+		item.WorkspaceLabel = ev.WorkspaceLabel
+		item.Calls++
+		counts[k] = item
+	}
+
+	out := make([]repo.UsageWorkspaceSummary, 0, len(counts))
+	for _, item := range counts {
+		out = append(out, item)
+	}
+	return out, nil
+}
+
+func (m *memoryUsageStore) StatsMeta(context.Context) (int64, int64, error) {
+	return int64(len(m.events)), int64(len(m.cursors)), nil
+}
+
+func (m *memoryUsageStore) ListWorkspaceLinks(context.Context) ([]repo.WorkspaceLink, error) {
+	return nil, nil
+}
+
+func (m *memoryUsageStore) ClearAll(context.Context) error {
+	m.cursors = make(map[string]repo.UsageCursorRecord)
+	m.events = make(map[string]repo.UsageEventRecord)
+	return nil
+}
+
+func TestUsageServiceIncrementalScanAndStats(t *testing.T) {
+	home := t.TempDir()
+	projectA := filepath.Join(home, "work", "alpha")
+	userSkills := filepath.Join(home, ".agents", "skills")
+
+	if err := os.MkdirAll(filepath.Join(projectA, ".claude", "skills", "fino"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(projectA, ".claude", "skills", "fino", "SKILL.md"), []byte("# fino"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(userSkills, "fino"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(userSkills, "fino", "SKILL.md"), []byte("# user fino"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(userSkills, "playwright"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(userSkills, "playwright", "SKILL.md"), []byte("# playwright"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	now := time.Date(2026, 12, 14, 11, 30, 0, 0, time.Local)
+	ts1 := now.Add(-2 * time.Hour).UTC().Format(time.RFC3339)
+	ts2 := now.Add(-2*time.Hour + 30*time.Second).UTC().Format(time.RFC3339)
+	ts3 := now.Add(-1 * time.Hour).UTC().Format(time.RFC3339)
+
+	claudeLogDir := filepath.Join(home, ".claude", "projects", "alpha")
+	if err := os.MkdirAll(claudeLogDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	claudeLogPath := filepath.Join(claudeLogDir, "sess-1.jsonl")
+	claudeLines := "" +
+		`{"type":"assistant","sessionId":"sess-1","cwd":"` + projectA + `","timestamp":"` + ts1 + `","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"fino"}}]}}` + "\n" +
+		`{"type":"assistant","sessionId":"sess-1","cwd":"` + projectA + `","timestamp":"` + ts2 + `","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"` + filepath.Join(userSkills, "fino", "SKILL.md") + `"}}]}}` + "\n"
+	if err := os.WriteFile(claudeLogPath, []byte(claudeLines), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	codexLogDir := filepath.Join(home, ".codex", "sessions", "2026", "12", "14")
+	if err := os.MkdirAll(codexLogDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	codexLogPath := filepath.Join(codexLogDir, "rollout-1.jsonl")
+	codexLines := "" +
+		`{"type":"session_meta","timestamp":"` + ts3 + `","payload":{"id":"codex-1","cwd":"` + projectA + `"}}` + "\n" +
+		`{"type":"response_item","timestamp":"` + ts3 + `","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"cat ` + filepath.Join(userSkills, "playwright", "SKILL.md") + `\"}"}}` + "\n"
+	if err := os.WriteFile(codexLogPath, []byte(codexLines), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	store := newMemoryUsageStore()
+	svc := NewUsageService(UsageServiceDeps{
+		Store:   store,
+		HomeDir: home,
+		Now:     func() time.Time { return now },
+	})
+
+	ctx := context.Background()
+	if _, err := svc.UpdateSettings(ctx, true, []string{"claude", "codex"}, 30); err != nil {
+		t.Fatalf("UpdateSettings failed: %v", err)
+	}
+
+	res, err := svc.Scan(ctx, false)
+	if err != nil {
+		t.Fatalf("Scan failed: %v", err)
+	}
+	if res.NewEvents != 2 {
+		t.Fatalf("expected 2 deduplicated events, got %d", res.NewEvents)
+	}
+
+	// 同窗口内既有 Skill("fino") 命中项目级，又有 Read(user/fino)，应合并为项目级。
+	statsProject, err := svc.Stats(ctx, UsageStatsQuery{
+		Days:           7,
+		GroupBy:        "client",
+		WorkspacePath:  projectA,
+		WorkspaceScope: "project",
+	})
+	if err != nil {
+		t.Fatalf("Stats project failed: %v", err)
+	}
+	if statsProject.TotalCalls != 1 || len(statsProject.Ranking) != 1 || statsProject.Ranking[0].SkillName != "fino" {
+		t.Fatalf("unexpected project stats: %+v", statsProject)
+	}
+
+	// 用户级工作区仅包含 playwright。
+	statsUser, err := svc.Stats(ctx, UsageStatsQuery{
+		Days:           7,
+		GroupBy:        "skill",
+		WorkspacePath:  userSkills,
+		WorkspaceScope: "user",
+	})
+	if err != nil {
+		t.Fatalf("Stats user failed: %v", err)
+	}
+	if statsUser.TotalCalls != 1 || len(statsUser.Ranking) != 1 || statsUser.Ranking[0].SkillName != "playwright" {
+		t.Fatalf("unexpected user stats: %+v", statsUser)
+	}
+
+	// 追加新行后再次增量扫描，只新增新事件且不重复扫描旧行。
+	ts4 := now.Add(-10 * time.Minute).UTC().Format(time.RFC3339)
+	extra := `{"type":"assistant","sessionId":"sess-1","cwd":"` + projectA + `","timestamp":"` + ts4 + `","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"fino"}}]}}` + "\n"
+	f, err := os.OpenFile(claudeLogPath, os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteString(extra); err != nil {
+		t.Fatal(err)
+	}
+	_ = f.Close()
+
+	res2, err := svc.Scan(ctx, false)
+	if err != nil {
+		t.Fatalf("incremental Scan failed: %v", err)
+	}
+	if res2.NewEvents != 1 || res2.ScannedFiles != 1 {
+		t.Fatalf("expected 1 new event and 1 scanned file, got new=%d files=%d", res2.NewEvents, res2.ScannedFiles)
+	}
+}

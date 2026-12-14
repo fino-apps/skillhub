@@ -1,0 +1,34 @@
+{
+  "title": "skillhub.SkillUsageCursor",
+  "description": "SkillUsageCursor 保存本地会话日志文件的增量读取游标。",
+  "type": "object",
+  "properties": {
+    "activeProjectPath": {
+      "type": "string"
+    },
+    "byteOffset": {
+      "type": "string",
+      "format": "int64"
+    },
+    "client": {
+      "type": "string"
+    },
+    "fileMtime": {
+      "type": "string",
+      "format": "int64"
+    },
+    "filePath": {
+      "type": "string"
+    },
+    "fileSize": {
+      "type": "string",
+      "format": "int64"
+    },
+    "id": {
+      "type": "string"
+    },
+    "sessionId": {
+      "type": "string"
+    }
+  }
+}

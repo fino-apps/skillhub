@@ -819,6 +819,163 @@ POST /skillhub/v1/proxy/test
 | `error` | `string` |  | 否 |  |  |
 
 
+## Get Skill Usage Settings
+
+### 请求路径
+
+```http
+GET /skillhub/v1/usage/settings
+```
+
+### 请求参数
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `enabled` | `boolean` |  | 否 |  |  |
+| `clients` | `Array<string>` |  | 否 |  |  |
+| `lookbackDays` | `integer` | `Int32` | 否 |  |  |
+| `lastScannedAt` | `integer` | `Int64` | 否 |  |  |
+| `lastScanError` | `string` |  | 否 |  |  |
+| `totalEvents` | `integer` | `Int64` | 否 |  |  |
+| `trackedFiles` | `integer` | `Int64` | 否 |  |  |
+| `availableClients` | `Array<skillhub.v1.UsageClientOption>` |  | 否 |  |  |
+
+
+## Set Skill Usage Settings
+
+### 请求路径
+
+```http
+PUT /skillhub/v1/usage/settings
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `enabled` | `boolean` |  | 否 |  |  |
+| `clients` | `Array<string>` |  | 否 |  | 最大长度为 50 |
+| `lookbackDays` | `integer` | `Int32` | 否 |  | 最小值为 1；最大值为 365 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `enabled` | `boolean` |  | 否 |  |  |
+| `clients` | `Array<string>` |  | 否 |  |  |
+| `lookbackDays` | `integer` | `Int32` | 否 |  |  |
+| `lastScannedAt` | `integer` | `Int64` | 否 |  |  |
+| `lastScanError` | `string` |  | 否 |  |  |
+| `totalEvents` | `integer` | `Int64` | 否 |  |  |
+| `trackedFiles` | `integer` | `Int64` | 否 |  |  |
+| `availableClients` | `Array<skillhub.v1.UsageClientOption>` |  | 否 |  |  |
+
+
+## Scan Skill Usage
+
+### 请求路径
+
+```http
+POST /skillhub/v1/usage/scan
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `force` | `boolean` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `settings` | `skillhub.v1.GetSkillUsageSettingsResponse` |  | 否 |  |  |
+| `newEvents` | `integer` | `Int32` | 否 |  |  |
+| `scannedFiles` | `integer` | `Int32` | 否 |  |  |
+
+
+## Clear Skill Usage
+
+### 请求路径
+
+```http
+POST /skillhub/v1/usage/clear
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `enabled` | `boolean` |  | 否 |  |  |
+| `clients` | `Array<string>` |  | 否 |  |  |
+| `lookbackDays` | `integer` | `Int32` | 否 |  |  |
+| `lastScannedAt` | `integer` | `Int64` | 否 |  |  |
+| `lastScanError` | `string` |  | 否 |  |  |
+| `totalEvents` | `integer` | `Int64` | 否 |  |  |
+| `trackedFiles` | `integer` | `Int64` | 否 |  |  |
+| `availableClients` | `Array<skillhub.v1.UsageClientOption>` |  | 否 |  |  |
+
+
+## Get Skill Usage Stats
+
+### 请求路径
+
+```http
+GET /skillhub/v1/usage/stats
+```
+
+### 请求参数
+
+#### Query 参数
+
+| 参数名 | 参数类型 | 格式类型 | 是否必须 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `days` | `integer` | `Int32` | 否 |  | 最小值为 1；最大值为 90 |
+| `offset` | `integer` | `Int32` | 否 |  | 最小值为 0；最大值为 100 |
+| `groupBy` | `string` |  | 否 |  | 最大长度为 16 |
+| `workspacePath` | `string` |  | 否 |  | 最大长度为 2048 |
+| `workspaceScope` | `string` |  | 否 |  | 最大长度为 16 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `enabled` | `boolean` |  | 否 |  |  |
+| `lastScannedAt` | `integer` | `Int64` | 否 |  |  |
+| `lastScanError` | `string` |  | 否 |  |  |
+| `rangeStart` | `string` |  | 否 |  |  |
+| `rangeEnd` | `string` |  | 否 |  |  |
+| `totalCalls` | `integer` | `Int64` | 否 |  |  |
+| `groupBy` | `string` |  | 否 |  |  |
+| `seriesLegend` | `Array<skillhub.v1.UsageBreakdownItem>` |  | 否 |  |  |
+| `daily` | `Array<skillhub.v1.UsageDailyBucket>` |  | 否 |  |  |
+| `ranking` | `Array<skillhub.v1.UsageSkillRankItem>` |  | 否 |  |  |
+| `workspaces` | `Array<skillhub.v1.UsageWorkspaceOption>` |  | 否 |  |  |
+
+
 ## Get Git Hub Update
 
 ### 请求路径
@@ -2477,6 +2634,74 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `revision` | `integer` | `Uint32` | 否 |  | 每轮非空检查结束时递增，供轮询客户端识别两次请求之间结束的任务。 |
 | `pendingTotal` | `integer` | `Int32` | 否 |  | 本轮到期且在开始时属于「有更新」的 Skill，以及其中已复查的数量。 |
 | `pendingChecked` | `integer` | `Int32` | 否 |  |  |
+
+### `skillhub.v1.UsageClientOption`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  |  |
+| `label` | `string` |  | 否 |  |  |
+| `supported` | `boolean` |  | 否 |  |  |
+
+### `skillhub.v1.GetSkillUsageSettingsResponse`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `enabled` | `boolean` |  | 否 |  |  |
+| `clients` | `Array<string>` |  | 否 |  |  |
+| `lookbackDays` | `integer` | `Int32` | 否 |  |  |
+| `lastScannedAt` | `integer` | `Int64` | 否 |  |  |
+| `lastScanError` | `string` |  | 否 |  |  |
+| `totalEvents` | `integer` | `Int64` | 否 |  |  |
+| `trackedFiles` | `integer` | `Int64` | 否 |  |  |
+| `availableClients` | `Array<skillhub.v1.UsageClientOption>` |  | 否 |  |  |
+
+### `skillhub.v1.UsageBreakdownItem`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `key` | `string` |  | 否 |  |  |
+| `label` | `string` |  | 否 |  |  |
+| `calls` | `integer` | `Int64` | 否 |  |  |
+| `percentage` | `number` | `Double` | 否 |  |  |
+
+### `skillhub.v1.UsageDailyBucket`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `dayKey` | `string` |  | 否 |  |  |
+| `label` | `string` |  | 否 |  |  |
+| `totalCalls` | `integer` | `Int64` | 否 |  |  |
+| `segments` | `Array<skillhub.v1.UsageDaySegment>` |  | 否 |  |  |
+
+### `skillhub.v1.UsageDaySegment`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `key` | `string` |  | 否 |  |  |
+| `label` | `string` |  | 否 |  |  |
+| `calls` | `integer` | `Int64` | 否 |  |  |
+
+### `skillhub.v1.UsageSkillRankItem`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `skillId` | `string` |  | 否 |  |  |
+| `skillName` | `string` |  | 否 |  |  |
+| `calls` | `integer` | `Int64` | 否 |  |  |
+| `percentage` | `number` | `Double` | 否 |  |  |
+| `lastUsedAt` | `integer` | `Int64` | 否 |  |  |
+| `byClient` | `Array<skillhub.v1.UsageBreakdownItem>` |  | 否 |  |  |
+| `byProject` | `Array<skillhub.v1.UsageBreakdownItem>` |  | 否 |  |  |
+
+### `skillhub.v1.UsageWorkspaceOption`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `workspacePath` | `string` |  | 否 |  |  |
+| `workspaceScope` | `string` |  | 否 |  |  |
+| `label` | `string` |  | 否 |  |  |
+| `calls` | `integer` | `Int64` | 否 |  |  |
 
 ### `skillhub.v1.GitHubUpdateView`
 

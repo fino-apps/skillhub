@@ -1,4 +1,4 @@
-import { FolderPlus, SlidersHorizontal, Sparkles } from "lucide-react";
+import { BarChart3, FolderPlus, SlidersHorizontal, Sparkles } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
@@ -494,6 +494,22 @@ export default function WorkspacePage() {
             </p>
             <div className="action-row">
               <button type="button" disabled={!selectedPath} onClick={() => { setInitialSkillId(""); setAdding(true); }}>添加 Skill</button>
+              {(() => {
+                const statsPath = selected.scope === "project" ? selectedProjectRoot : selectedPath;
+                if (!statsPath) return null;
+                const params = new URLSearchParams({
+                  workspacePath: statsPath,
+                  workspaceScope: selected.scope,
+                  workspaceLabel: selected.name,
+                  from: "workspace",
+                });
+                return (
+                  <button type="button" className="secondary" onClick={() => navigate(`/stats?${params.toString()}`)}>
+                    <BarChart3 size={15} strokeWidth={1.7} aria-hidden="true" />
+                    调用统计
+                  </button>
+                );
+              })()}
               {selected.scope === "project" && selectedProjectRoot && (
                 <button
                   type="button"

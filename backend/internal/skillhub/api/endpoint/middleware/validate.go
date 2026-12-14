@@ -90,6 +90,10 @@ func validateRequest(request interface{}) error {
 		return validateSetProxySettingsRequest(request)
 	case *pb.TestProxyConnectionRequest:
 		return validateTestProxyConnectionRequest(request)
+	case *pb.SetSkillUsageSettingsRequest:
+		return validateSetSkillUsageSettingsRequest(request)
+	case *pb.GetSkillUsageStatsRequest:
+		return validateGetSkillUsageStatsRequest(request)
 	case *pb.GetGitHubUpdateRequest:
 		return validateGetGitHubUpdateRequest(request)
 	case *pb.SetGitHubUpdateRequest:
@@ -228,6 +232,42 @@ func validateTestProxyConnectionRequest(req *pb.TestProxyConnectionRequest) erro
 
 	if err := requestValidator.Var(req.GetTarget(), "omitempty,max=32"); err != nil {
 		return newRequestValidationError("target", err)
+	}
+
+	return nil
+}
+
+func validateSetSkillUsageSettingsRequest(req *pb.SetSkillUsageSettingsRequest) error {
+	if err := requestValidator.Var(req.GetClients(), "max=50"); err != nil {
+		return newRequestValidationError("clients", err)
+	}
+
+	if err := requestValidator.Var(req.GetLookbackDays(), "min=1,max=365"); err != nil {
+		return newRequestValidationError("lookback_days", err)
+	}
+
+	return nil
+}
+
+func validateGetSkillUsageStatsRequest(req *pb.GetSkillUsageStatsRequest) error {
+	if err := requestValidator.Var(req.GetDays(), "omitempty,min=1,max=90"); err != nil {
+		return newRequestValidationError("days", err)
+	}
+
+	if err := requestValidator.Var(req.GetOffset(), "omitempty,min=0,max=100"); err != nil {
+		return newRequestValidationError("offset", err)
+	}
+
+	if err := requestValidator.Var(req.GetGroupBy(), "omitempty,max=16"); err != nil {
+		return newRequestValidationError("group_by", err)
+	}
+
+	if err := requestValidator.Var(req.GetWorkspacePath(), "omitempty,max=2048"); err != nil {
+		return newRequestValidationError("workspace_path", err)
+	}
+
+	if err := requestValidator.Var(req.GetWorkspaceScope(), "omitempty,max=16"); err != nil {
+		return newRequestValidationError("workspace_scope", err)
 	}
 
 	return nil

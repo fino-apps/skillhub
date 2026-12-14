@@ -1,0 +1,41 @@
+{
+  "title": "skillhub.SkillUsageEvent",
+  "description": "SkillUsageEvent 保存去重后的单次 Skill 调用事件。",
+  "type": "object",
+  "properties": {
+    "client": {
+      "type": "string"
+    },
+    "dayKey": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "int64"
+    },
+    "sessionId": {
+      "type": "string"
+    },
+    "skillFilePath": {
+      "type": "string"
+    },
+    "skillId": {
+      "type": "string"
+    },
+    "skillName": {
+      "type": "string"
+    },
+    "workspaceLabel": {
+      "type": "string"
+    },
+    "workspacePath": {
+      "type": "string"
+    },
+    "workspaceScope": {
+      "type": "string"
+    }
+  }
+}

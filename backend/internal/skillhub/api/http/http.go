@@ -662,6 +662,106 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "GetSkillUsageSettings",
+			BindingName: "GetSkillUsageSettings",
+			Method:      "GET",
+			Path:        "/skillhub/v1/usage/settings",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.GetSkillUsageSettingsEndpoint,
+					DecodeHTTPGetSkillUsageSettingsRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "SetSkillUsageSettings",
+			BindingName: "SetSkillUsageSettings",
+			Method:      "PUT",
+			Path:        "/skillhub/v1/usage/settings",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.SetSkillUsageSettingsEndpoint,
+					DecodeHTTPSetSkillUsageSettingsRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "ScanSkillUsage",
+			BindingName: "ScanSkillUsage",
+			Method:      "POST",
+			Path:        "/skillhub/v1/usage/scan",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ScanSkillUsageEndpoint,
+					DecodeHTTPScanSkillUsageRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "ClearSkillUsage",
+			BindingName: "ClearSkillUsage",
+			Method:      "POST",
+			Path:        "/skillhub/v1/usage/clear",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ClearSkillUsageEndpoint,
+					DecodeHTTPClearSkillUsageRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "GetSkillUsageStats",
+			BindingName: "GetSkillUsageStats",
+			Method:      "GET",
+			Path:        "/skillhub/v1/usage/stats",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.GetSkillUsageStatsEndpoint,
+					DecodeHTTPGetSkillUsageStatsRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "GetGitHubUpdate",
 			BindingName: "GetGitHubUpdate",
 			Method:      "GET",
@@ -2494,6 +2594,147 @@ func DecodeHTTPTestProxyConnectionRequest(_ context.Context, r *http.Request) (i
 
 	queryParams := core.NewUrlQueryFrom(r.URL.Query())
 	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPGetSkillUsageSettingsRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded getskillusagesettings request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPGetSkillUsageSettingsRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.GetSkillUsageSettingsRequest
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPSetSkillUsageSettingsRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded setskillusagesettings request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPSetSkillUsageSettingsRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.SetSkillUsageSettingsRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPScanSkillUsageRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded scanskillusage request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPScanSkillUsageRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ScanSkillUsageRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPClearSkillUsageRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded clearskillusage request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPClearSkillUsageRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ClearSkillUsageRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPGetSkillUsageStatsRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded getskillusagestats request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPGetSkillUsageStatsRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.GetSkillUsageStatsRequest
+	var err error
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalQueryParam(queryParams, &req.Days, "days")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the days query parameter")
+	}
+
+	err = unmarshalQueryParam(queryParams, &req.Offset, "offset")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the offset query parameter")
+	}
+
+	err = unmarshalQueryParam(queryParams, &req.GroupBy, "groupBy")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the groupBy query parameter")
+	}
+
+	err = unmarshalQueryParam(queryParams, &req.WorkspacePath, "workspacePath")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the workspacePath query parameter")
+	}
+
+	err = unmarshalQueryParam(queryParams, &req.WorkspaceScope, "workspaceScope")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the workspaceScope query parameter")
+	}
 
 	return &req, nil
 }

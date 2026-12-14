@@ -1200,6 +1200,103 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.ImportSkillResponse'
+  /skillhub/v1/usage/clear:
+    post:
+      operationId: ClearSkillUsage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.ClearSkillUsageRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetSkillUsageSettingsResponse'
+  /skillhub/v1/usage/scan:
+    post:
+      operationId: ScanSkillUsage
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.ScanSkillUsageRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ScanSkillUsageResponse'
+  /skillhub/v1/usage/settings:
+    get:
+      operationId: GetSkillUsageSettings
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetSkillUsageSettingsResponse'
+    put:
+      operationId: SetSkillUsageSettings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.SetSkillUsageSettingsRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetSkillUsageSettingsResponse'
+  /skillhub/v1/usage/stats:
+    get:
+      operationId: GetSkillUsageStats
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 90
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            format: int32
+            minimum: 0
+            maximum: 100
+        - name: groupBy
+          in: query
+          schema:
+            type: string
+            maxLength: 16
+        - name: workspacePath
+          in: query
+          schema:
+            type: string
+            maxLength: 2048
+        - name: workspaceScope
+          in: query
+          schema:
+            type: string
+            maxLength: 16
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetSkillUsageStatsResponse'
   /skillhub/v1/workspaces/import:commit:
     post:
       operationId: CommitWorkspaceImport
@@ -1505,6 +1602,9 @@ components:
           type: string
           format: uuid
           maxLength: 36
+    skillhub.v1.ClearSkillUsageRequest:
+      title: skillhub.v1.ClearSkillUsageRequest
+      type: object
     skillhub.v1.CommitLibraryImportRequest:
       title: skillhub.v1.CommitLibraryImportRequest
       type: object
@@ -2001,6 +2101,96 @@ components:
       properties:
         skill:
           $ref: '#/components/schemas/skillhub.v1.SkillView'
+    skillhub.v1.GetSkillUsageSettingsRequest:
+      title: skillhub.v1.GetSkillUsageSettingsRequest
+      type: object
+    skillhub.v1.GetSkillUsageSettingsResponse:
+      title: skillhub.v1.GetSkillUsageSettingsResponse
+      type: object
+      properties:
+        availableClients:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.UsageClientOption'
+        clients:
+          type: array
+          items:
+            type: string
+        enabled:
+          type: boolean
+        lastScanError:
+          type: string
+        lastScannedAt:
+          type: string
+          format: int64
+        lookbackDays:
+          type: integer
+          format: int32
+        totalEvents:
+          type: string
+          format: int64
+        trackedFiles:
+          type: string
+          format: int64
+    skillhub.v1.GetSkillUsageStatsRequest:
+      title: skillhub.v1.GetSkillUsageStatsRequest
+      type: object
+      properties:
+        days:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 90
+        groupBy:
+          type: string
+          maxLength: 16
+        offset:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 100
+        workspacePath:
+          type: string
+          maxLength: 2048
+        workspaceScope:
+          type: string
+          maxLength: 16
+    skillhub.v1.GetSkillUsageStatsResponse:
+      title: skillhub.v1.GetSkillUsageStatsResponse
+      type: object
+      properties:
+        daily:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.UsageDailyBucket'
+        enabled:
+          type: boolean
+        groupBy:
+          type: string
+        lastScanError:
+          type: string
+        lastScannedAt:
+          type: string
+          format: int64
+        rangeEnd:
+          type: string
+        rangeStart:
+          type: string
+        ranking:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.UsageSkillRankItem'
+        seriesLegend:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.UsageBreakdownItem'
+        totalCalls:
+          type: string
+          format: int64
+        workspaces:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.UsageWorkspaceOption'
     skillhub.v1.GetSkillhubMcpRequest:
       title: skillhub.v1.GetSkillhubMcpRequest
       type: object
@@ -3097,6 +3287,24 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.SkillCandidate'
+    skillhub.v1.ScanSkillUsageRequest:
+      title: skillhub.v1.ScanSkillUsageRequest
+      type: object
+      properties:
+        force:
+          type: boolean
+    skillhub.v1.ScanSkillUsageResponse:
+      title: skillhub.v1.ScanSkillUsageResponse
+      type: object
+      properties:
+        newEvents:
+          type: integer
+          format: int32
+        scannedFiles:
+          type: integer
+          format: int32
+        settings:
+          $ref: '#/components/schemas/skillhub.v1.GetSkillUsageSettingsResponse'
     skillhub.v1.SearchDiscoveryRequest:
       title: skillhub.v1.SearchDiscoveryRequest
       description: SearchDiscovery queries the skills.sh directory.
@@ -3187,6 +3395,22 @@ components:
           maxLength: 512
       required:
         - mode
+    skillhub.v1.SetSkillUsageSettingsRequest:
+      title: skillhub.v1.SetSkillUsageSettingsRequest
+      type: object
+      properties:
+        clients:
+          type: array
+          items:
+            type: string
+          maxItems: 50
+        enabled:
+          type: boolean
+        lookbackDays:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 365
     skillhub.v1.SetSkillhubMcpRequest:
       title: skillhub.v1.SetSkillhubMcpRequest
       type: object
@@ -3479,6 +3703,94 @@ components:
           items:
             $ref: '#/components/schemas/skillhub.v1.SkillCandidate'
         uploadId:
+          type: string
+    skillhub.v1.UsageBreakdownItem:
+      title: skillhub.v1.UsageBreakdownItem
+      type: object
+      properties:
+        calls:
+          type: string
+          format: int64
+        key:
+          type: string
+        label:
+          type: string
+        percentage:
+          type: number
+          format: double
+    skillhub.v1.UsageClientOption:
+      title: skillhub.v1.UsageClientOption
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        supported:
+          type: boolean
+    skillhub.v1.UsageDailyBucket:
+      title: skillhub.v1.UsageDailyBucket
+      type: object
+      properties:
+        dayKey:
+          type: string
+        label:
+          type: string
+        segments:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.UsageDaySegment'
+        totalCalls:
+          type: string
+          format: int64
+    skillhub.v1.UsageDaySegment:
+      title: skillhub.v1.UsageDaySegment
+      type: object
+      properties:
+        calls:
+          type: string
+          format: int64
+        key:
+          type: string
+        label:
+          type: string
+    skillhub.v1.UsageSkillRankItem:
+      title: skillhub.v1.UsageSkillRankItem
+      type: object
+      properties:
+        byClient:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.UsageBreakdownItem'
+        byProject:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.UsageBreakdownItem'
+        calls:
+          type: string
+          format: int64
+        lastUsedAt:
+          type: string
+          format: int64
+        percentage:
+          type: number
+          format: double
+        skillId:
+          type: string
+        skillName:
+          type: string
+    skillhub.v1.UsageWorkspaceOption:
+      title: skillhub.v1.UsageWorkspaceOption
+      type: object
+      properties:
+        calls:
+          type: string
+          format: int64
+        label:
+          type: string
+        workspacePath:
+          type: string
+        workspaceScope:
           type: string
     skillhub.v1.UserWorkspace:
       title: skillhub.v1.UserWorkspace

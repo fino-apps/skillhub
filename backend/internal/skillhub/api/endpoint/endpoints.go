@@ -63,6 +63,11 @@ type Endpoints struct {
 	GetProxySettingsEndpoint                 endpoint.Endpoint
 	SetProxySettingsEndpoint                 endpoint.Endpoint
 	TestProxyConnectionEndpoint              endpoint.Endpoint
+	GetSkillUsageSettingsEndpoint            endpoint.Endpoint
+	SetSkillUsageSettingsEndpoint            endpoint.Endpoint
+	ScanSkillUsageEndpoint                   endpoint.Endpoint
+	ClearSkillUsageEndpoint                  endpoint.Endpoint
+	GetSkillUsageStatsEndpoint               endpoint.Endpoint
 	GetGitHubUpdateEndpoint                  endpoint.Endpoint
 	SetGitHubUpdateEndpoint                  endpoint.Endpoint
 	ListGitHubUpdatesEndpoint                endpoint.Endpoint
@@ -145,6 +150,11 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		GetProxySettingsEndpoint:                 MakeGetProxySettingsEndpoint(service),
 		SetProxySettingsEndpoint:                 MakeSetProxySettingsEndpoint(service),
 		TestProxyConnectionEndpoint:              MakeTestProxyConnectionEndpoint(service),
+		GetSkillUsageSettingsEndpoint:            MakeGetSkillUsageSettingsEndpoint(service),
+		SetSkillUsageSettingsEndpoint:            MakeSetSkillUsageSettingsEndpoint(service),
+		ScanSkillUsageEndpoint:                   MakeScanSkillUsageEndpoint(service),
+		ClearSkillUsageEndpoint:                  MakeClearSkillUsageEndpoint(service),
+		GetSkillUsageStatsEndpoint:               MakeGetSkillUsageStatsEndpoint(service),
 		GetGitHubUpdateEndpoint:                  MakeGetGitHubUpdateEndpoint(service),
 		SetGitHubUpdateEndpoint:                  MakeSetGitHubUpdateEndpoint(service),
 		ListGitHubUpdatesEndpoint:                MakeListGitHubUpdatesEndpoint(service),
@@ -684,6 +694,91 @@ func MakeTestProxyConnectionEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoi
 			return nil, fmt.Errorf("unexpected TestProxyConnection request type %T", request)
 		}
 		v, err := s.TestProxyConnection(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeGetSkillUsageSettingsEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint GetSkillUsageSettings")
+		}
+		req, ok := request.(*pb.GetSkillUsageSettingsRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected GetSkillUsageSettings request type %T", request)
+		}
+		v, err := s.GetSkillUsageSettings(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeSetSkillUsageSettingsEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint SetSkillUsageSettings")
+		}
+		req, ok := request.(*pb.SetSkillUsageSettingsRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected SetSkillUsageSettings request type %T", request)
+		}
+		v, err := s.SetSkillUsageSettings(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeScanSkillUsageEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ScanSkillUsage")
+		}
+		req, ok := request.(*pb.ScanSkillUsageRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ScanSkillUsage request type %T", request)
+		}
+		v, err := s.ScanSkillUsage(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeClearSkillUsageEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ClearSkillUsage")
+		}
+		req, ok := request.(*pb.ClearSkillUsageRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ClearSkillUsage request type %T", request)
+		}
+		v, err := s.ClearSkillUsage(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeGetSkillUsageStatsEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint GetSkillUsageStats")
+		}
+		req, ok := request.(*pb.GetSkillUsageStatsRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected GetSkillUsageStats request type %T", request)
+		}
+		v, err := s.GetSkillUsageStats(ctx, req)
 		if err != nil {
 			return nil, err
 		}
@@ -1541,6 +1636,11 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.GetProxySettingsEndpoint = middleware(e.GetProxySettingsEndpoint)
 	e.SetProxySettingsEndpoint = middleware(e.SetProxySettingsEndpoint)
 	e.TestProxyConnectionEndpoint = middleware(e.TestProxyConnectionEndpoint)
+	e.GetSkillUsageSettingsEndpoint = middleware(e.GetSkillUsageSettingsEndpoint)
+	e.SetSkillUsageSettingsEndpoint = middleware(e.SetSkillUsageSettingsEndpoint)
+	e.ScanSkillUsageEndpoint = middleware(e.ScanSkillUsageEndpoint)
+	e.ClearSkillUsageEndpoint = middleware(e.ClearSkillUsageEndpoint)
+	e.GetSkillUsageStatsEndpoint = middleware(e.GetSkillUsageStatsEndpoint)
 	e.GetGitHubUpdateEndpoint = middleware(e.GetGitHubUpdateEndpoint)
 	e.SetGitHubUpdateEndpoint = middleware(e.SetGitHubUpdateEndpoint)
 	e.ListGitHubUpdatesEndpoint = middleware(e.ListGitHubUpdatesEndpoint)
@@ -1628,6 +1728,11 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.GetProxySettingsEndpoint = middleware("GetProxySettings", e.GetProxySettingsEndpoint)
 	e.SetProxySettingsEndpoint = middleware("SetProxySettings", e.SetProxySettingsEndpoint)
 	e.TestProxyConnectionEndpoint = middleware("TestProxyConnection", e.TestProxyConnectionEndpoint)
+	e.GetSkillUsageSettingsEndpoint = middleware("GetSkillUsageSettings", e.GetSkillUsageSettingsEndpoint)
+	e.SetSkillUsageSettingsEndpoint = middleware("SetSkillUsageSettings", e.SetSkillUsageSettingsEndpoint)
+	e.ScanSkillUsageEndpoint = middleware("ScanSkillUsage", e.ScanSkillUsageEndpoint)
+	e.ClearSkillUsageEndpoint = middleware("ClearSkillUsage", e.ClearSkillUsageEndpoint)
+	e.GetSkillUsageStatsEndpoint = middleware("GetSkillUsageStats", e.GetSkillUsageStatsEndpoint)
 	e.GetGitHubUpdateEndpoint = middleware("GetGitHubUpdate", e.GetGitHubUpdateEndpoint)
 	e.SetGitHubUpdateEndpoint = middleware("SetGitHubUpdate", e.SetGitHubUpdateEndpoint)
 	e.ListGitHubUpdatesEndpoint = middleware("ListGitHubUpdates", e.ListGitHubUpdatesEndpoint)

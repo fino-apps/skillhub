@@ -1,6 +1,6 @@
-import { ArrowUp, X } from "lucide-react";
+import { ArrowUp, BarChart3, X } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, deleteSkill, listFacets, listSkills, repairVersion } from "@/generated/api-client";
 import { cachedFetch } from "./request-cache";
 import GitHubIntake from "./github-intake";
@@ -239,6 +239,7 @@ function LibraryToolbar({
 export default function HomePage() {
   const { libraryRevision, githubCheck } = useOutletContext<{ libraryRevision: number; githubCheck: GitHubLibraryCheck }>();
   const [params, setParams] = useSearchParams();
+  const navigate = useNavigate();
   const scope = params.toString();
   const initial = useRef(libraryNavigation.returning?.scope === scope ? libraryNavigation.returning : null);
   const request = useRef<AbortController | null>(null);
@@ -533,6 +534,10 @@ export default function HomePage() {
           <div className="action-row library-import-actions">
             <button type="button" onClick={() => setPanel({ kind: "file" })}>导入文件</button>
             <button type="button" className="secondary" onClick={() => setPanel({ kind: "github" })}>导入 GitHub</button>
+            <button type="button" className="secondary" onClick={() => navigate("/stats")}>
+              <BarChart3 size={15} strokeWidth={1.7} aria-hidden="true" />
+              调用统计
+            </button>
             <Menu label="备份与恢复">
               <button type="button" disabled={!!operation.busy} onClick={exportBackup}>
                 {operation.busy === "backup-export" ? <Loading>正在导出技能库…</Loading> : "导出技能库"}

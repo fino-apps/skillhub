@@ -1,0 +1,148 @@
+package app
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/api/endpoint"
+	apihttp "github.com/fino-apps/skillhub/backend/internal/skillhub/api/http"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
+	infrarepo "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/dao"
+	"github.com/fino-io/finokit/db"
+	nhttp "github.com/fino-io/gokit/transport/http"
+	"github.com/gorilla/mux"
+)
+
+func TestSkillUsageHTTPFlow(t *testing.T) {
+	home := t.TempDir()
+	projectDir := filepath.Join(home, "code", "demo")
+	if err := os.MkdirAll(filepath.Join(projectDir, ".agents", "skills", "fino"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(projectDir, ".agents", "skills", "fino", "SKILL.md"), []byte("# fino"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	now := time.Now()
+	ts := now.Add(-15 * time.Minute).UTC().Format(time.RFC3339)
+	claudeDir := filepath.Join(home, ".claude", "projects", "demo")
+	if err := os.MkdirAll(claudeDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	logLine := `{"type":"assistant","sessionId":"http-sess-1","cwd":"` + projectDir + `","timestamp":"` + ts + `","message":{"content":[{"type":"tool_use","name":"Read","input":{"file_path":"` + filepath.Join(projectDir, ".agents", "skills", "fino", "SKILL.md") + `"}}]}}` + "\n"
+	if err := os.WriteFile(filepath.Join(claudeDir, "http-sess-1.jsonl"), []byte(logLine), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	provider, err := db.NewWithConfig(&db.Config{
+		Driver: db.SqliteDriver,
+		DSN:    filepath.Join(t.TempDir(), "usage-test.db"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = provider.Close() })
+	if err := dao.AutoMigrateSkillUsageSettings(provider); err != nil {
+		t.Fatal(err)
+	}
+	if err := dao.AutoMigrateSkillUsageCursor(provider); err != nil {
+		t.Fatal(err)
+	}
+	if err := dao.AutoMigrateSkillUsageEvent(provider); err != nil {
+		t.Fatal(err)
+	}
+	if err := dao.AutoMigrateSkill(provider); err != nil {
+		t.Fatal(err)
+	}
+	if err := dao.AutoMigrateWorkspaceLink(provider); err != nil {
+		t.Fatal(err)
+	}
+
+	libraryRepo := infrarepo.NewLibrary(infrarepo.LibraryDeps{DB: provider})
+	usageService := service.NewUsageService(service.UsageServiceDeps{
+		Store:   infrarepo.NewSkillUsageStore(provider),
+		Library: libraryRepo,
+		HomeDir: home,
+		Now:     func() time.Time { return now },
+	})
+	server := NewService(ServiceDeps{Usage: usageService})
+
+	router := mux.NewRouter()
+	apihttp.RegisterHttpHandler(router, endpoint.Endpoints{
+		GetSkillUsageSettingsEndpoint: endpoint.MakeGetSkillUsageSettingsEndpoint(server),
+		SetSkillUsageSettingsEndpoint: endpoint.MakeSetSkillUsageSettingsEndpoint(server),
+		ScanSkillUsageEndpoint:        endpoint.MakeScanSkillUsageEndpoint(server),
+		ClearSkillUsageEndpoint:       endpoint.MakeClearSkillUsageEndpoint(server),
+		GetSkillUsageStatsEndpoint:    endpoint.MakeGetSkillUsageStatsEndpoint(server),
+	}, nhttp.NewConfig())
+
+	// 1. 开启统计
+	putBody := bytes.NewBufferString(`{"enabled":true,"clients":["claude","codex"],"lookbackDays":30}`)
+	putReq := httptest.NewRequest(http.MethodPut, "http://127.0.0.1/skillhub/v1/usage/settings", putBody)
+	putReq.Header.Set("Content-Type", "application/json")
+	putResp := httptest.NewRecorder()
+	router.ServeHTTP(putResp, putReq)
+	if putResp.Code != http.StatusOK {
+		t.Fatalf("PUT settings status=%d body=%s", putResp.Code, putResp.Body.String())
+	}
+
+	// 2. 执行扫描
+	scanReq := httptest.NewRequest(http.MethodPost, "http://127.0.0.1/skillhub/v1/usage/scan", bytes.NewBufferString(`{"force":false}`))
+	scanReq.Header.Set("Content-Type", "application/json")
+	scanResp := httptest.NewRecorder()
+	router.ServeHTTP(scanResp, scanReq)
+	if scanResp.Code != http.StatusOK {
+		t.Fatalf("POST scan status=%d body=%s", scanResp.Code, scanResp.Body.String())
+	}
+	var scanPayload struct {
+		NewEvents int `json:"newEvents"`
+	}
+	if err := json.Unmarshal(scanResp.Body.Bytes(), &scanPayload); err != nil {
+		t.Fatal(err)
+	}
+	if scanPayload.NewEvents != 1 {
+		t.Fatalf("expected 1 new event, got %d", scanPayload.NewEvents)
+	}
+
+	// 3. 查询统计结果
+	statsReq := httptest.NewRequest(http.MethodGet, "http://127.0.0.1/skillhub/v1/usage/stats?days=7&groupBy=client", nil)
+	statsResp := httptest.NewRecorder()
+	router.ServeHTTP(statsResp, statsReq)
+	if statsResp.Code != http.StatusOK {
+		t.Fatalf("GET stats status=%d body=%s", statsResp.Code, statsResp.Body.String())
+	}
+	var statsPayload struct {
+		TotalCalls int64 `json:"totalCalls"`
+		Ranking    []struct {
+			SkillName string `json:"skillName"`
+			Calls     int64  `json:"calls"`
+		} `json:"ranking"`
+	}
+	if err := json.Unmarshal(statsResp.Body.Bytes(), &statsPayload); err != nil {
+		t.Fatal(err)
+	}
+	if statsPayload.TotalCalls != 1 || len(statsPayload.Ranking) != 1 || statsPayload.Ranking[0].SkillName != "fino" {
+		t.Fatalf("unexpected stats payload: %s", statsResp.Body.String())
+	}
+
+	// 4. 清空统计
+	clearReq := httptest.NewRequest(http.MethodPost, "http://127.0.0.1/skillhub/v1/usage/clear", bytes.NewBufferString(`{}`))
+	clearReq.Header.Set("Content-Type", "application/json")
+	clearResp := httptest.NewRecorder()
+	router.ServeHTTP(clearResp, clearReq)
+	if clearResp.Code != http.StatusOK {
+		t.Fatalf("POST clear status=%d body=%s", clearResp.Code, clearResp.Body.String())
+	}
+	view, err := usageService.Settings(context.Background())
+	if err != nil || view.TotalEvents != 0 {
+		t.Fatalf("expected 0 events after clear, got %+v err=%v", view, err)
+	}
+}

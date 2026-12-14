@@ -325,6 +325,26 @@ export function testProxyConnection<TResponse = unknown>(payload: ApiRequest = {
   return requestApi<TResponse>(apiRoutes.testProxyConnection, payload, options);
 }
 
+export function getSkillUsageSettings<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.getSkillUsageSettings, payload, options);
+}
+
+export function setSkillUsageSettings<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.setSkillUsageSettings, payload, options);
+}
+
+export function scanSkillUsage<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.scanSkillUsage, payload, options);
+}
+
+export function clearSkillUsage<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.clearSkillUsage, payload, options);
+}
+
+export function getSkillUsageStats<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.getSkillUsageStats, payload, options);
+}
+
 export function getGitHubUpdate<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.getGitHubUpdate, payload, options);
 }

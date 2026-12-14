@@ -224,6 +224,36 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCTestProxyConnectionResponse,
 			serverOptions...,
 		),
+		getSkillUsageSettings: grpctransport.NewServer(
+			endpoints.GetSkillUsageSettingsEndpoint,
+			DecodeGRPCGetSkillUsageSettingsRequest,
+			EncodeGRPCGetSkillUsageSettingsResponse,
+			serverOptions...,
+		),
+		setSkillUsageSettings: grpctransport.NewServer(
+			endpoints.SetSkillUsageSettingsEndpoint,
+			DecodeGRPCSetSkillUsageSettingsRequest,
+			EncodeGRPCSetSkillUsageSettingsResponse,
+			serverOptions...,
+		),
+		scanSkillUsage: grpctransport.NewServer(
+			endpoints.ScanSkillUsageEndpoint,
+			DecodeGRPCScanSkillUsageRequest,
+			EncodeGRPCScanSkillUsageResponse,
+			serverOptions...,
+		),
+		clearSkillUsage: grpctransport.NewServer(
+			endpoints.ClearSkillUsageEndpoint,
+			DecodeGRPCClearSkillUsageRequest,
+			EncodeGRPCClearSkillUsageResponse,
+			serverOptions...,
+		),
+		getSkillUsageStats: grpctransport.NewServer(
+			endpoints.GetSkillUsageStatsEndpoint,
+			DecodeGRPCGetSkillUsageStatsRequest,
+			EncodeGRPCGetSkillUsageStatsResponse,
+			serverOptions...,
+		),
 		getGitHubUpdate: grpctransport.NewServer(
 			endpoints.GetGitHubUpdateEndpoint,
 			DecodeGRPCGetGitHubUpdateRequest,
@@ -548,6 +578,11 @@ type grpcServer struct {
 	getProxySettings                 grpctransport.Handler
 	setProxySettings                 grpctransport.Handler
 	testProxyConnection              grpctransport.Handler
+	getSkillUsageSettings            grpctransport.Handler
+	setSkillUsageSettings            grpctransport.Handler
+	scanSkillUsage                   grpctransport.Handler
+	clearSkillUsage                  grpctransport.Handler
+	getSkillUsageStats               grpctransport.Handler
 	getGitHubUpdate                  grpctransport.Handler
 	setGitHubUpdate                  grpctransport.Handler
 	listGitHubUpdates                grpctransport.Handler
@@ -830,6 +865,46 @@ func (s *grpcServer) TestProxyConnection(ctx context.Context, req *pb.TestProxyC
 		return nil, err
 	}
 	return rep.(*pb.TestProxyConnectionResponse), nil
+}
+
+func (s *grpcServer) GetSkillUsageSettings(ctx context.Context, req *pb.GetSkillUsageSettingsRequest) (*pb.GetSkillUsageSettingsResponse, error) {
+	_, rep, err := s.getSkillUsageSettings.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetSkillUsageSettingsResponse), nil
+}
+
+func (s *grpcServer) SetSkillUsageSettings(ctx context.Context, req *pb.SetSkillUsageSettingsRequest) (*pb.GetSkillUsageSettingsResponse, error) {
+	_, rep, err := s.setSkillUsageSettings.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetSkillUsageSettingsResponse), nil
+}
+
+func (s *grpcServer) ScanSkillUsage(ctx context.Context, req *pb.ScanSkillUsageRequest) (*pb.ScanSkillUsageResponse, error) {
+	_, rep, err := s.scanSkillUsage.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ScanSkillUsageResponse), nil
+}
+
+func (s *grpcServer) ClearSkillUsage(ctx context.Context, req *pb.ClearSkillUsageRequest) (*pb.GetSkillUsageSettingsResponse, error) {
+	_, rep, err := s.clearSkillUsage.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetSkillUsageSettingsResponse), nil
+}
+
+func (s *grpcServer) GetSkillUsageStats(ctx context.Context, req *pb.GetSkillUsageStatsRequest) (*pb.GetSkillUsageStatsResponse, error) {
+	_, rep, err := s.getSkillUsageStats.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetSkillUsageStatsResponse), nil
 }
 
 func (s *grpcServer) GetGitHubUpdate(ctx context.Context, req *pb.GetGitHubUpdateRequest) (*pb.GetGitHubUpdateResponse, error) {
@@ -1421,6 +1496,41 @@ func DecodeGRPCTestProxyConnectionRequest(_ context.Context, grpcReq interface{}
 	return req, nil
 }
 
+// DecodeGRPCGetSkillUsageSettingsRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC GetSkillUsageSettings request to a user-domain GetSkillUsageSettings request. Primarily useful in a server.
+func DecodeGRPCGetSkillUsageSettingsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.GetSkillUsageSettingsRequest)
+	return req, nil
+}
+
+// DecodeGRPCSetSkillUsageSettingsRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC SetSkillUsageSettings request to a user-domain SetSkillUsageSettings request. Primarily useful in a server.
+func DecodeGRPCSetSkillUsageSettingsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.SetSkillUsageSettingsRequest)
+	return req, nil
+}
+
+// DecodeGRPCScanSkillUsageRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ScanSkillUsage request to a user-domain ScanSkillUsage request. Primarily useful in a server.
+func DecodeGRPCScanSkillUsageRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ScanSkillUsageRequest)
+	return req, nil
+}
+
+// DecodeGRPCClearSkillUsageRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ClearSkillUsage request to a user-domain ClearSkillUsage request. Primarily useful in a server.
+func DecodeGRPCClearSkillUsageRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ClearSkillUsageRequest)
+	return req, nil
+}
+
+// DecodeGRPCGetSkillUsageStatsRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC GetSkillUsageStats request to a user-domain GetSkillUsageStats request. Primarily useful in a server.
+func DecodeGRPCGetSkillUsageStatsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.GetSkillUsageStatsRequest)
+	return req, nil
+}
+
 // DecodeGRPCGetGitHubUpdateRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC GetGitHubUpdate request to a user-domain GetGitHubUpdate request. Primarily useful in a server.
 func DecodeGRPCGetGitHubUpdateRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -1959,6 +2069,41 @@ func EncodeGRPCSetProxySettingsResponse(_ context.Context, response interface{})
 // user-domain TestProxyConnection response to a gRPC TestProxyConnection reply. Primarily useful in a server.
 func EncodeGRPCTestProxyConnectionResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.TestProxyConnectionResponse)
+	return resp, nil
+}
+
+// EncodeGRPCGetSkillUsageSettingsResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain GetSkillUsageSettings response to a gRPC GetSkillUsageSettings reply. Primarily useful in a server.
+func EncodeGRPCGetSkillUsageSettingsResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetSkillUsageSettingsResponse)
+	return resp, nil
+}
+
+// EncodeGRPCSetSkillUsageSettingsResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain SetSkillUsageSettings response to a gRPC SetSkillUsageSettings reply. Primarily useful in a server.
+func EncodeGRPCSetSkillUsageSettingsResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetSkillUsageSettingsResponse)
+	return resp, nil
+}
+
+// EncodeGRPCScanSkillUsageResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ScanSkillUsage response to a gRPC ScanSkillUsage reply. Primarily useful in a server.
+func EncodeGRPCScanSkillUsageResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ScanSkillUsageResponse)
+	return resp, nil
+}
+
+// EncodeGRPCClearSkillUsageResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ClearSkillUsage response to a gRPC ClearSkillUsage reply. Primarily useful in a server.
+func EncodeGRPCClearSkillUsageResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetSkillUsageSettingsResponse)
+	return resp, nil
+}
+
+// EncodeGRPCGetSkillUsageStatsResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain GetSkillUsageStats response to a gRPC GetSkillUsageStats reply. Primarily useful in a server.
+func EncodeGRPCGetSkillUsageStatsResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetSkillUsageStatsResponse)
 	return resp, nil
 }
 

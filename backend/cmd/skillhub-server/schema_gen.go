@@ -49,6 +49,15 @@ func migrateSchema(provider db.Provider) error {
 	if err := dao.AutoMigrateSkillTag(provider); err != nil {
 		return fmt.Errorf("migrate skill_tag schema: %w", err)
 	}
+	if err := dao.AutoMigrateSkillUsageCursor(provider); err != nil {
+		return fmt.Errorf("migrate skill_usage_cursor schema: %w", err)
+	}
+	if err := dao.AutoMigrateSkillUsageEvent(provider); err != nil {
+		return fmt.Errorf("migrate skill_usage_event schema: %w", err)
+	}
+	if err := dao.AutoMigrateSkillUsageSettings(provider); err != nil {
+		return fmt.Errorf("migrate skill_usage_settings schema: %w", err)
+	}
 	if err := dao.AutoMigrateSkillVersion(provider); err != nil {
 		return fmt.Errorf("migrate skill_version schema: %w", err)
 	}

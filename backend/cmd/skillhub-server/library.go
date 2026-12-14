@@ -91,6 +91,12 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		libraryService,
 	)
 
+	usageService := service.NewUsageService(service.UsageServiceDeps{
+		Store:   infrarepo.NewSkillUsageStore(deps.DB),
+		Library: libraryRepo,
+		HomeDir: home,
+	})
+
 	libraryApp := app.NewService(app.ServiceDeps{Library: libraryService})
 	runtime, err := mcpserver.NewRuntime(
 		filepath.Join(filepath.Dir(paths.snapshots), "mcp-settings.json"),
@@ -145,6 +151,7 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 			Mcp:                   mcp,
 			McpRuntime:            runtime,
 			McpConfig:             scanner,
+			Usage:                 usageService,
 			DefaultLibraryArchive: defaultLibraryArchive,
 		}), func() {
 			recommendationRunner.Close()

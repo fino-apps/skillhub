@@ -48,6 +48,16 @@ erDiagram
         id string PK "主键"
         skill_id string "Skill ID"
     }
+    "skillhub.SkillUsageCursor"["SkillUsageCursor"] {
+        id string PK "文件路径摘要主键"
+    }
+    "skillhub.SkillUsageEvent"["SkillUsageEvent"] {
+        id string PK "去重后的确定性事件主键"
+        skill_id string "IDX · 关联 Skill ID，…"
+    }
+    "skillhub.SkillUsageSettings"["SkillUsageSettings"] {
+        id string PK "固定设置标识"
+    }
     "skillhub.SkillVersion"["SkillVersion"] {
         id string PK "IDX · 主键"
         skill_id string "IDX · Skill ID"
@@ -58,6 +68,7 @@ erDiagram
     }
     "skillhub.SkillSourceAlias" }o..o| "skillhub.Skill" : "skill_id"
     "skillhub.SkillTag" }o..o| "skillhub.Skill" : "skill_id"
+    "skillhub.SkillUsageEvent" }o..o| "skillhub.Skill" : "skill_id"
     "skillhub.SkillVersion" }o..o| "skillhub.Skill" : "skill_id"
     "skillhub.WorkspaceLink" }o..o| "skillhub.Skill" : "skill_id"
 ```
@@ -66,6 +77,7 @@ erDiagram
 |---|---|---|---|
 | `skillhub.SkillSourceAlias.skill_id` | `skillhub.Skill.id` | 字段引用 | 显式声明 |
 | `skillhub.SkillTag.skill_id` | `skillhub.Skill.id` | 字段引用 | 命名推断（候选） |
+| `skillhub.SkillUsageEvent.skill_id` | `skillhub.Skill.id` | 字段引用 | 命名推断（候选） |
 | `skillhub.SkillVersion.skill_id` | `skillhub.Skill.id` | 字段引用 | 命名推断（候选） |
 | `skillhub.WorkspaceLink.skill_id` | `skillhub.Skill.id` | 字段引用 | 命名推断（候选） |
 
@@ -74,6 +86,8 @@ erDiagram
 - skillhub.McpSyncOperation.server_id：目标模型缺失或存在歧义，未建立关联
 - skillhub.McpSyncTarget.server_id：目标模型缺失或存在歧义，未建立关联
 - skillhub.Skill.default_version_id：目标模型缺失或存在歧义，未建立关联
+- skillhub.SkillUsageCursor.session_id：目标模型缺失或存在歧义，未建立关联
+- skillhub.SkillUsageEvent.session_id：目标模型缺失或存在歧义，未建立关联
 
 ## 模型详情
 
@@ -249,6 +263,52 @@ erDiagram
 | `tag` | `string` | 长度 128；唯一索引 `idx_skill_tag` | 标签 |
 | `create_time` | `timestamp` |  | 创建时间 |
 | `update_time` | `timestamp` |  | 最后更新时间 |
+
+### `skillhub.SkillUsageCursor`
+
+来源：[skillhub/usage.proto](../proto/skillhub/usage.proto)
+
+| 字段 | 模型类型 | DB 标注 | 说明 |
+|---|---|---|---|
+| `id` | `string` | PK（默认约定）；长度 36 | 文件路径摘要主键 |
+| `client` | `string` | 长度 32；索引 （自动命名） | 客户端平台标识 |
+| `file_path` | `string` | 长度 2048；唯一索引 `idx_skill_usage_cursor_path` | 日志文件路径 |
+| `file_mtime` | `int64` |  | 文件修改时间 Unix 纳秒 |
+| `file_size` | `int64` |  | 文件字节数 |
+| `byte_offset` | `int64` |  | 已读取字节偏移 |
+| `session_id` | `string` | 长度 128；默认值 `''` | 会话标识 |
+| `active_project_path` | `string` | 长度 2048；默认值 `''` | 会话当前工作目录 |
+
+### `skillhub.SkillUsageEvent`
+
+来源：[skillhub/usage.proto](../proto/skillhub/usage.proto)
+
+| 字段 | 模型类型 | DB 标注 | 说明 |
+|---|---|---|---|
+| `id` | `string` | PK（默认约定）；长度 36 | 去重后的确定性事件主键 |
+| `skill_id` | `string` | 长度 36；索引 （自动命名）；默认值 `''` | 关联 Skill ID，未入库为空 |
+| `skill_name` | `string` | 长度 128；索引 （自动命名） | Skill 名称 |
+| `client` | `string` | 长度 32；索引 （自动命名） | 客户端平台标识（如 claude、codex、gemini、cursor 等） |
+| `session_id` | `string` | 长度 128；索引 （自动命名） | 会话标识 |
+| `workspace_scope` | `string` | 长度 16；索引 （自动命名）；默认值 `'unknown'` | project、user 或 unknown |
+| `workspace_path` | `string` | 长度 2048；索引 （自动命名）；默认值 `''` | 归属的项目或用户工作区路径 |
+| `workspace_label` | `string` | 长度 256；默认值 `''` | 展示用的工作区名称 |
+| `skill_file_path` | `string` | 长度 2048；默认值 `''` | 日志中读取到的原始文件路径 |
+| `occurred_at` | `int64` | 索引 （自动命名） | 调用发生时间 Unix 秒 |
+| `day_key` | `string` | 长度 10；索引 （自动命名） | 本地日期 YYYY-MM-DD |
+
+### `skillhub.SkillUsageSettings`
+
+来源：[skillhub/usage.proto](../proto/skillhub/usage.proto)
+
+| 字段 | 模型类型 | DB 标注 | 说明 |
+|---|---|---|---|
+| `id` | `string` | PK（默认约定）；长度 36 | 固定设置标识 |
+| `enabled` | `bool` |  | 是否开启本地会话日志扫描 |
+| `clients_json` | `string` | 长度 2048；默认值 `''` | 启用的客户端平台列表 JSON |
+| `lookback_days` | `int32` | 默认值 `30` | 扫描回溯天数 |
+| `last_scanned_at` | `int64` |  | 最近一次扫描完成时间 Unix 秒 |
+| `last_scan_error` | `string` | 长度 1024；默认值 `''` | 最近一次扫描错误 |
 
 ### `skillhub.SkillVersion`
 
