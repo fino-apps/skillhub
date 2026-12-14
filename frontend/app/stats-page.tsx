@@ -3,7 +3,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { getSkillUsageSettings, getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
 import { Loading } from "./loading";
-import { OperationFeedback, SearchInput, SegmentedControl, useSkillOperation } from "./skill-ui";
+import { OperationFeedback, Popover, SearchInput, SegmentedControl, useSkillOperation } from "./skill-ui";
 
 type UsageBreakdownItem = {
   key: string;
@@ -64,6 +64,32 @@ const chartPalette = [
   "var(--stats-series-5)",
   "var(--muted)",
 ];
+
+function StatsSelect({ label, value, options, onChange }: {
+  label: string;
+  value: string;
+  options: { value: string; label: string; detail?: string }[];
+  onChange: (value: string) => void;
+}) {
+  const selected = options.find((option) => option.value === value);
+  return (
+    <Popover
+      className="stats-select"
+      label={`${label}：${selected?.label ?? value}`}
+      summary={<><span>{selected?.label ?? value}</span><ChevronDown size={15} strokeWidth={1.7} aria-hidden="true" /></>}
+      closeOnSelect
+    >
+      <div className="menu-items stats-select-options" role="group" aria-label={label}>
+        {options.map((option) => (
+          <button type="button" key={option.value} aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
+            <span className="stats-select-label">{option.label}</span>
+            {option.detail && <span className="stats-select-detail">{option.detail}</span>}
+          </button>
+        ))}
+      </div>
+    </Popover>
+  );
+}
 
 function formatPercent(value: number) {
   if (!value) return "0%";
@@ -236,7 +262,7 @@ export default function StatsPage() {
     } else {
       const [scope, ...rest] = value.split(":");
       const path = rest.join(":");
-      const matched = stats?.workspaces?.find((w) => w.workspaceScope === scope && w.workspacePath === path);
+      const matched = statsResult?.data.workspaces?.find((w) => w.workspaceScope === scope && w.workspacePath === path);
       next.set("workspaceScope", scope);
       next.set("workspacePath", path);
       if (matched?.label) next.set("workspaceLabel", matched.label);
@@ -302,7 +328,8 @@ export default function StatsPage() {
   const comparisonStatus = previousResult?.key !== queryKey ? "正在加载上一区间…" : "上一区间数据加载失败";
   const comparisonTitle = previous ? `对比 ${previous.rangeStart} – ${previous.rangeEnd}` : undefined;
   const currentScopeValue = workspacePath ? `${workspaceScope}:${workspacePath}` : "";
-  const hasCurrentScope = (stats?.workspaces ?? []).some((ws) => `${ws.workspaceScope}:${ws.workspacePath}` === currentScopeValue);
+  const workspaces = statsResult?.data.workspaces ?? [];
+  const hasCurrentScope = workspaces.some((ws) => `${ws.workspaceScope}:${ws.workspacePath}` === currentScopeValue);
   const backTarget = from === "workspace" ? "/workspace" : "/";
   const backLabel = from === "workspace" ? "返回工作区" : "返回技能库";
   const pageTitle = isWorkspaceScoped
@@ -317,18 +344,16 @@ export default function StatsPage() {
           <span>{backLabel}</span>
         </Link>
         <div className="stats-topbar-actions">
-          <label className="stats-scope-select">
-            <span className="sr-only">统计范围</span>
-            <select value={currentScopeValue} disabled={loading || refreshing} onChange={(event) => handleScopeChange(event.target.value)}>
-              <option value="">全部工作区（全局）</option>
-              {currentScopeValue && !hasCurrentScope && <option value={currentScopeValue}>{workspaceLabel || workspacePath.split("/").pop() || "当前工作区"}</option>}
-              {(stats?.workspaces ?? []).map((ws) => (
-                <option key={`${ws.workspaceScope}:${ws.workspacePath}`} value={`${ws.workspaceScope}:${ws.workspacePath}`}>
-                  {ws.label} ({ws.calls})
-                </option>
-              ))}
-            </select>
-          </label>
+          <StatsSelect
+            label="统计范围"
+            value={currentScopeValue}
+            onChange={handleScopeChange}
+            options={[
+              { value: "", label: "全部工作区（全局）" },
+              ...(currentScopeValue && !hasCurrentScope ? [{ value: currentScopeValue, label: workspaceLabel || workspacePath.split("/").pop() || "当前工作区" }] : []),
+              ...workspaces.map((ws) => ({ value: `${ws.workspaceScope}:${ws.workspacePath}`, label: ws.label, detail: `${ws.calls} 次` })),
+            ]}
+          />
           <button type="button" className="secondary stats-icon-button" disabled={loading || refreshing} onClick={() => void handleRefresh()}>
             <RefreshCw className={refreshing ? "is-loading" : undefined} size={14} strokeWidth={1.7} aria-hidden="true" />
             <span>{refreshing ? "扫描中…" : "刷新"}</span>
@@ -423,15 +448,16 @@ export default function StatsPage() {
                 <p className="stats-panel-desc">选择日期查看当天各分组的调用分布。</p>
               </div>
               <div className="stats-controls">
-                <select
-                  aria-label="分组维度"
+                <StatsSelect
+                  label="分组维度"
                   value={effectiveGroupBy}
-                  onChange={(event) => setGroupBy(event.target.value as "client" | "project" | "skill")}
-                >
-                  <option value="client">按平台</option>
-                  {!isWorkspaceScoped && <option value="project">按项目</option>}
-                  <option value="skill">按 Skill</option>
-                </select>
+                  onChange={(value) => setGroupBy(value as "client" | "project" | "skill")}
+                  options={[
+                    { value: "client", label: "按平台" },
+                    ...(!isWorkspaceScoped ? [{ value: "project", label: "按项目" }] : []),
+                    { value: "skill", label: "按 Skill" },
+                  ]}
+                />
               </div>
             </div>
 
