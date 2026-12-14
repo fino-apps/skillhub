@@ -49,12 +49,12 @@ function normalizeSettings(raw: Partial<UsageSettingsData>): UsageSettingsData {
 export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean) => void }) {
   const [settings, setSettings] = useState<UsageSettingsData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [scanning, setScanning] = useState(false);
   const [loadError, setLoadError] = useState("");
   const operation = useSkillOperation();
   const { confirm, dialog: confirmDialog } = useConfirm();
 
-  const busy = loading || scanning || Boolean(operation.busy);
+  const scanning = operation.busy === "扫描会话日志";
+  const busy = loading || Boolean(operation.busy);
 
   useEffect(() => {
     onBusyChange?.(busy);
@@ -94,18 +94,13 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
 
   async function runScan(force: boolean) {
     setLoadError("");
-    setScanning(true);
-    try {
-      await operation.run("扫描会话日志", async () => {
-        const res = await scanSkillUsage<{ settings?: Partial<UsageSettingsData>; newEvents?: number; scannedFiles?: number }>({ force });
-        if (res.settings) {
-          setSettings(normalizeSettings(res.settings));
-        }
-        operation.setNotice(`扫描完成：检查 ${res.scannedFiles ?? 0} 个变更文件，新增 ${res.newEvents ?? 0} 条调用记录。`);
-      });
-    } finally {
-      setScanning(false);
-    }
+    await operation.run("扫描会话日志", async () => {
+      const res = await scanSkillUsage<{ settings?: Partial<UsageSettingsData>; newEvents?: number; scannedFiles?: number }>({ force });
+      if (res.settings) {
+        setSettings(normalizeSettings(res.settings));
+      }
+      operation.setNotice(`扫描完成：检查 ${res.scannedFiles ?? 0} 个变更文件，新增 ${res.newEvents ?? 0} 条调用记录。`);
+    });
   }
 
   async function handleClear() {

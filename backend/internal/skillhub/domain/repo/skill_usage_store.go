@@ -61,3 +61,15 @@ type UsageStore interface {
 	ListWorkspaceLinks(ctx context.Context) ([]WorkspaceLink, error)
 	ClearAll(ctx context.Context) error
 }
+
+// UsageScopePriority 定义工作区归属合并优先级（project > user > unknown）。
+func UsageScopePriority(scope string) int {
+	switch scope {
+	case "project":
+		return 3
+	case "user":
+		return 2
+	default:
+		return 1
+	}
+}

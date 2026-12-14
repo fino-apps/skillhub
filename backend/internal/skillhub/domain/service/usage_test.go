@@ -63,7 +63,7 @@ func (m *memoryUsageStore) UpsertEvents(_ context.Context, events []repo.UsageEv
 			m.events[ev.ID] = ev
 			continue
 		}
-		if scopePriority(ev.WorkspaceScope) > scopePriority(prev.WorkspaceScope) {
+		if repo.UsageScopePriority(ev.WorkspaceScope) > repo.UsageScopePriority(prev.WorkspaceScope) {
 			m.events[ev.ID] = ev
 		}
 	}

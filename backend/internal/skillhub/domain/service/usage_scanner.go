@@ -104,40 +104,24 @@ var usagePlatforms = []usagePlatformSpec{
 
 var (
 	skillPathRegexp     = regexp.MustCompile(`([^\s"'` + "`" + `()<>]+?[/\\]SKILL\.md)\b`)
-	platformByID        = buildPlatformMap()
-	userSkillRelDirs    = buildUserSkillRelDirs()
-	projectSkillMarkers = buildProjectSkillMarkers()
+	platformByID        = make(map[string]usagePlatformSpec, len(usagePlatforms))
+	userSkillRelDirs    = []string{sharedUserSkillsRelDir}
+	projectSkillMarkers = []string{"/" + sharedUserSkillsRelDir + "/"}
 )
 
-func buildPlatformMap() map[string]usagePlatformSpec {
-	out := make(map[string]usagePlatformSpec, len(usagePlatforms))
+func init() {
 	for _, p := range usagePlatforms {
-		out[p.ID] = p
-	}
-	return out
-}
-
-func buildUserSkillRelDirs() []string {
-	dirs := []string{sharedUserSkillsRelDir}
-	for _, p := range usagePlatforms {
-		if p.UserRelDir != "" && !slices.Contains(dirs, p.UserRelDir) {
-			dirs = append(dirs, p.UserRelDir)
+		platformByID[p.ID] = p
+		if p.UserRelDir != "" && !slices.Contains(userSkillRelDirs, p.UserRelDir) {
+			userSkillRelDirs = append(userSkillRelDirs, p.UserRelDir)
 		}
-	}
-	return dirs
-}
-
-func buildProjectSkillMarkers() []string {
-	markers := []string{"/" + sharedUserSkillsRelDir + "/"}
-	for _, p := range usagePlatforms {
 		if p.ProjectSubdir != "" {
 			marker := "/" + p.ProjectSubdir + "/"
-			if !slices.Contains(markers, marker) {
-				markers = append(markers, marker)
+			if !slices.Contains(projectSkillMarkers, marker) {
+				projectSkillMarkers = append(projectSkillMarkers, marker)
 			}
 		}
 	}
-	return markers
 }
 
 func defaultEnabledUsageClients() []string {
@@ -482,19 +466,8 @@ func mergeUsageEvent(target map[string]repo.UsageEventRecord, ev repo.UsageEvent
 		return
 	}
 
-	if scopePriority(ev.WorkspaceScope) > scopePriority(existing.WorkspaceScope) {
+	if repo.UsageScopePriority(ev.WorkspaceScope) > repo.UsageScopePriority(existing.WorkspaceScope) {
 		target[ev.ID] = ev
-	}
-}
-
-func scopePriority(scope string) int {
-	switch scope {
-	case "project":
-		return 3
-	case "user":
-		return 2
-	default:
-		return 1
 	}
 }
 

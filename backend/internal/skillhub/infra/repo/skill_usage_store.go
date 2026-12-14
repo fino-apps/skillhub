@@ -106,17 +106,6 @@ func (s *SkillUsageStore) UpsertCursor(ctx context.Context, record port.UsageCur
 	return s.session(ctx).Clauses(clause.OnConflict{UpdateAll: true}).Create(&row).Error
 }
 
-func usageScopePriority(scope string) int {
-	switch scope {
-	case "project":
-		return 3
-	case "user":
-		return 2
-	default:
-		return 1
-	}
-}
-
 func (s *SkillUsageStore) UpsertEvents(ctx context.Context, events []port.UsageEventRecord) (int, error) {
 	if len(events) == 0 {
 		return 0, nil
@@ -171,7 +160,7 @@ func (s *SkillUsageStore) UpsertEvents(ctx context.Context, events []port.UsageE
 					continue
 				}
 
-				if usageScopePriority(ev.WorkspaceScope) > usageScopePriority(prevScope) {
+				if port.UsageScopePriority(ev.WorkspaceScope) > port.UsageScopePriority(prevScope) {
 					if err := tx.Model(&model.SkillUsageEvent{}).
 						Where("id = ?", ev.ID).
 						Updates(map[string]interface{}{

@@ -104,11 +104,12 @@ export default function StatsPage() {
   const [groupBy, setGroupBy] = useState<"client" | "project" | "skill">("client");
   const [stats, setStats] = useState<UsageStatsResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [showAllRows, setShowAllRows] = useState(false);
   const [loadError, setLoadError] = useState("");
   const operation = useSkillOperation();
+
+  const refreshing = Boolean(operation.busy);
 
   const isWorkspaceScoped = Boolean(workspacePath);
   const effectiveGroupBy = isWorkspaceScoped && groupBy === "project" ? "client" : groupBy;
@@ -143,30 +144,20 @@ export default function StatsPage() {
 
   async function handleRefresh() {
     setLoadError("");
-    setRefreshing(true);
-    try {
-      await operation.run("刷新调用统计", async () => {
-        await scanSkillUsage({ force: false });
-        await loadStats();
-      });
-    } finally {
-      setRefreshing(false);
-    }
+    await operation.run("刷新调用统计", async () => {
+      await scanSkillUsage({ force: false });
+      await loadStats();
+    });
   }
 
   async function handleEnableAndScan() {
     setLoadError("");
-    setRefreshing(true);
-    try {
-      await operation.run("开启并扫描", async () => {
-        await setSkillUsageSettings({ enabled: true, clients: ["claude", "codex"], lookbackDays: 30 });
-        const scanRes = await scanSkillUsage<{ newEvents?: number }>({ force: false });
-        await loadStats();
-        operation.setNotice(`已开启本地日志统计，发现 ${scanRes.newEvents ?? 0} 条调用记录。`);
-      });
-    } finally {
-      setRefreshing(false);
-    }
+    await operation.run("开启并扫描", async () => {
+      await setSkillUsageSettings({ enabled: true, clients: ["claude", "codex"], lookbackDays: 30 });
+      const scanRes = await scanSkillUsage<{ newEvents?: number }>({ force: false });
+      await loadStats();
+      operation.setNotice(`已开启本地日志统计，发现 ${scanRes.newEvents ?? 0} 条调用记录。`);
+    });
   }
 
   function handleScopeChange(value: string) {
