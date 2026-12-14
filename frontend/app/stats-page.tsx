@@ -78,7 +78,7 @@ function StatsSelect({ label, value, options, onChange }: {
     <Popover
       className="stats-select"
       label={`${label}：${selected?.label ?? value}`}
-      summary={<><span>{selected?.label ?? value}</span><ChevronDown size={15} strokeWidth={1.7} aria-hidden="true" /></>}
+      summary={<><span title={selected?.label ?? value}>{selected?.label ?? value}</span><ChevronDown size={15} strokeWidth={1.7} aria-hidden="true" /></>}
       closeOnSelect
     >
       <div className="menu-items stats-select-options" role="group" aria-label={label}>
@@ -87,8 +87,8 @@ function StatsSelect({ label, value, options, onChange }: {
             {option.group && option.group !== options[index - 1]?.group && <div className="stats-select-group">{option.group}</div>}
             <button type="button" aria-pressed={option.value === value} onClick={() => onChange(option.value)}>
               <span className="stats-select-text">
-                <span className="stats-select-label">{option.label}</span>
-                {option.path && <span className="stats-select-path">{option.path}</span>}
+                <span className="stats-select-label" title={option.label}>{option.label}</span>
+                {option.path && <span className="stats-select-path" title={option.path}>{option.path}</span>}
               </span>
               {option.detail && <span className="stats-select-detail">{option.detail}</span>}
             </button>

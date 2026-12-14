@@ -51,7 +51,7 @@ function normalizeSettings(raw: Partial<UsageSettingsData>): UsageSettingsData {
   };
 }
 
-export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean) => void }) {
+export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }: { onBusyChange?: (busy: boolean) => void; showExclusions: boolean; onShowExclusions: () => void }) {
   const [settings, setSettings] = useState<UsageSettingsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -164,6 +164,25 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
     );
   }
 
+  if (showExclusions) {
+    return (
+      <div className="usage-exclusions">
+        <p className="usage-settings-hint">恢复后可全量重扫以重新采集历史记录。</p>
+        {settings.exclusions.length > 0 ? (
+          <div className="usage-exclusion-list" role="region" aria-label="已排除的目录" tabIndex={0}>
+            {settings.exclusions.map((item) => (
+              <div className="usage-exclusion-item" key={`${item.workspaceScope}:${item.workspacePath}`}>
+                <code>{item.workspacePath}</code>
+                <button type="button" className="text-button" disabled={busy} onClick={() => void restoreExclusion(item.workspacePath, item.workspaceScope)}>恢复</button>
+              </div>
+            ))}
+          </div>
+        ) : <p className="usage-settings-hint">暂无排除的目录。</p>}
+        <OperationFeedback {...operation} floating />
+      </div>
+    );
+  }
+
   return (
     <div className="form-stack usage-settings-panel">
       <div className="settings-section">
@@ -229,18 +248,12 @@ export function UsageSettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
         </label>
       </div>
 
-      {settings.exclusions.length > 0 && (
-        <div className="settings-section">
-          <span className="settings-section-title">已排除的目录</span>
-          <p className="usage-settings-hint">恢复后可全量重扫以重新采集历史记录。</p>
-          {settings.exclusions.map((item) => (
-            <div className="usage-platform-heading" key={`${item.workspaceScope}:${item.workspacePath}`}>
-              <code>{item.workspacePath}</code>
-              <button type="button" className="text-button" disabled={busy} onClick={() => void restoreExclusion(item.workspacePath, item.workspaceScope)}>恢复</button>
-            </div>
-          ))}
+      <div className="settings-section">
+        <div className="usage-platform-heading">
+          <span className="settings-section-title">已排除的目录 <span className="usage-exclusion-count">{settings.exclusions.length} 个</span></span>
+          <button type="button" className="text-button" disabled={busy || settings.exclusions.length === 0} onClick={() => { operation.dismiss(); onShowExclusions(); }}>查看详情</button>
         </div>
-      )}
+      </div>
 
       <div className="settings-section usage-status-card">
         <span className="settings-section-title">扫描状态</span>

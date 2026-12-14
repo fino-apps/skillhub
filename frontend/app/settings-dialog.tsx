@@ -38,6 +38,7 @@ export default function SettingsDialog({ githubCheck, initialSubview = "menu", o
   const [backupSettings, setBackupSettings] = useState<AppSettings>();
   const [restoreAppSettings, setRestoreAppSettings] = useState(true);
   const [subviewBusy, setSubviewBusy] = useState(false);
+  const [usageExclusions, setUsageExclusions] = useState(false);
   const operation = useSkillOperation();
   const busy = !!operation.busy || subviewBusy;
 
@@ -48,7 +49,7 @@ export default function SettingsDialog({ githubCheck, initialSubview = "menu", o
 
   return (
     <Dialog
-      title={titles[subview]}
+      title={subview === "usage" && usageExclusions ? "已排除的目录" : titles[subview]}
       className={`settings-dialog${subview === "menu" ? " settings-dialog-menu" : ` settings-dialog-subview${subview === "appearance" ? " settings-dialog-appearance" : ""}`}`}
       disableClose={busy}
       dismissOnBackdrop
@@ -147,11 +148,17 @@ export default function SettingsDialog({ githubCheck, initialSubview = "menu", o
       ) : subview === "usage" ? (
         <div className="settings-subview">
           <div>
-            <button type="button" className="text-button settings-back" autoFocus disabled={busy} onClick={() => backToMenu("usage")}>
-              <ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回设置
+            <button key={usageExclusions ? "exclusions" : "usage"} type="button" className="text-button settings-back" autoFocus disabled={busy} onClick={() => {
+              if (usageExclusions) {
+                setUsageExclusions(false);
+              } else {
+                backToMenu("usage");
+              }
+            }}>
+              <ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> {usageExclusions ? "返回调用统计" : "返回设置"}
             </button>
           </div>
-          <UsageSettings onBusyChange={setSubviewBusy} />
+          <UsageSettings onBusyChange={setSubviewBusy} showExclusions={usageExclusions} onShowExclusions={() => setUsageExclusions(true)} />
         </div>
       ) : subview === "backup" ? (
         <div className="settings-subview">
