@@ -172,6 +172,48 @@ func TestPiUsageIncrementalScan(t *testing.T) {
 	}
 }
 
+func TestCopilotUsageIncrementalScan(t *testing.T) {
+	home := t.TempDir()
+	project := filepath.Join(home, "project")
+	dir := filepath.Join(home, ".copilot", "session-state", "session-1")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(dir, "events.jsonl")
+	now := time.Now().UTC()
+	timestamp := now.Format(time.RFC3339)
+	lines := `{"type":"session.start","data":{"sessionId":"session-1","context":{"cwd":"` + project + `"}}}` + "\n" +
+		`{"type":"user.message","timestamp":"` + timestamp + `","data":{"content":"SKILL.md"}}` + "\n" +
+		`{"type":"skill.invoked","timestamp":"` + timestamp + `","data":{"name":"example","path":".github/skills/example/SKILL.md"}}` + "\n"
+	if err := os.WriteFile(path, []byte(lines), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	store := newMemoryUsageStore()
+	svc := NewUsageService(UsageServiceDeps{
+		Store:   store,
+		HomeDir: home,
+		Now:     func() time.Time { return now },
+	})
+	ctx := context.Background()
+	if _, err := svc.UpdateSettings(ctx, true, []string{"copilot"}, 30); err != nil {
+		t.Fatal(err)
+	}
+	result, err := svc.Scan(ctx, false)
+	if err != nil || result.NewEvents != 1 {
+		t.Fatalf("first scan: result=%+v err=%v", result, err)
+	}
+	for _, event := range store.events {
+		if event.Client != "copilot" || event.SessionID != "session-1" || event.SkillName != "example" || event.WorkspacePath != project {
+			t.Fatalf("unexpected event: %+v", event)
+		}
+	}
+	result, err = svc.Scan(ctx, false)
+	if err != nil || result.NewEvents != 0 || result.ScannedFiles != 0 {
+		t.Fatalf("incremental scan: result=%+v err=%v", result, err)
+	}
+}
+
 func TestUsageServiceIncrementalScanAndStats(t *testing.T) {
 	home := t.TempDir()
 	projectA := filepath.Join(home, "work", "alpha")

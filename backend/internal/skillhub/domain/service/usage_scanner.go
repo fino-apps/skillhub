@@ -31,6 +31,7 @@ type usagePlatformSpec struct {
 	UserRelDir    string
 	ProjectSubdir string
 	LogRootRel    string
+	LogFileName   string
 	Parser        usageLineParser
 }
 
@@ -75,6 +76,9 @@ var usagePlatforms = []usagePlatformSpec{
 		Label:         "GitHub Copilot",
 		UserRelDir:    ".copilot/skills",
 		ProjectSubdir: ".github/skills",
+		LogRootRel:    ".copilot/session-state",
+		LogFileName:   "events.jsonl",
+		Parser:        parseCopilotUsageLine,
 	},
 	{
 		ID:            "opencode",
@@ -166,6 +170,9 @@ func scanLogFile(
 
 	if sessionID == "" {
 		sessionID = strings.TrimSuffix(filepath.Base(path), ".jsonl")
+		if spec.LogFileName != "" {
+			sessionID = filepath.Base(filepath.Dir(path))
+		}
 	}
 
 	reader := bufio.NewReaderSize(file, 64*1024)
@@ -207,10 +214,56 @@ func scanLogFile(
 
 func shouldInspectUsageLine(line string) bool {
 	return strings.Contains(line, "SKILL.md") ||
+		strings.Contains(line, `"skill.invoked"`) ||
+		strings.Contains(line, `"session.start"`) ||
 		strings.Contains(line, `"Skill"`) ||
 		strings.Contains(line, `"session_meta"`) ||
 		strings.Contains(line, `"turn_context"`) ||
 		strings.Contains(line, `"cwd"`)
+}
+
+func parseCopilotUsageLine(line, sessionID, activeProject string) ([]rawUsageHit, string, string) {
+	var entry struct {
+		Type      string `json:"type"`
+		Timestamp string `json:"timestamp"`
+		Data      struct {
+			SessionID string `json:"sessionId"`
+			Name      string `json:"name"`
+			Path      string `json:"path"`
+			Context   struct {
+				Cwd string `json:"cwd"`
+			} `json:"context"`
+		} `json:"data"`
+	}
+	if json.Unmarshal([]byte(line), &entry) != nil {
+		return nil, sessionID, activeProject
+	}
+	if entry.Type == "session.start" {
+		if entry.Data.SessionID != "" {
+			sessionID = entry.Data.SessionID
+		}
+		if entry.Data.Context.Cwd != "" {
+			activeProject = filepath.Clean(entry.Data.Context.Cwd)
+		}
+		return nil, sessionID, activeProject
+	}
+	if entry.Type != "skill.invoked" || strings.TrimSpace(entry.Data.Name) == "" {
+		return nil, sessionID, activeProject
+	}
+
+	path := strings.TrimSpace(entry.Data.Path)
+	if path != "" && !isSkillMarkdownPath(path) {
+		path = ""
+	} else if path != "" && !filepath.IsAbs(path) && activeProject != "" {
+		path = filepath.Join(activeProject, path)
+	}
+	return []rawUsageHit{{
+		SkillName:     entry.Data.Name,
+		SkillFilePath: path,
+		OccurredAt:    parseLogTimestamp(entry.Timestamp),
+		SessionID:     sessionID,
+		ProjectPath:   activeProject,
+	}}, sessionID, activeProject
 }
 
 type claudeLogEntry struct {

@@ -321,7 +321,7 @@ func (s *UsageService) scanPlatformLogs(
 
 	var files []string
 	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err == nil && d != nil && !d.IsDir() && strings.HasSuffix(d.Name(), ".jsonl") {
+		if err == nil && d != nil && !d.IsDir() && strings.HasSuffix(d.Name(), ".jsonl") && (spec.LogFileName == "" || d.Name() == spec.LogFileName) {
 			files = append(files, path)
 		}
 		return nil
