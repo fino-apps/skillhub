@@ -1,5 +1,5 @@
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, RefreshCw } from "lucide-react";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { deleteSkillUsageWorkspace, setSkillUsageExclusion, getSkillUsageSettings, getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
 import { Loading } from "./loading";
@@ -168,6 +168,7 @@ export default function StatsPage() {
   const [loadError, setLoadError] = useState("");
   const [selectedDayKey, setSelectedDayKey] = useState("");
   const [hoveredDayKey, setHoveredDayKey] = useState("");
+  const chartRef = useRef<HTMLDivElement>(null);
   const operation = useSkillOperation();
   const { confirm, dialog: confirmDialog } = useConfirm();
 
@@ -529,17 +530,20 @@ export default function StatsPage() {
 
             <div className="stats-range-bar">
               <div className="stats-range-label">
-                <span className="stats-selected-date">{selectedDay?.label ?? (stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : "—")} <span>· {selectedTotal} 次调用</span></span>
+                <span className="stats-selected-date">{selectedDay?.dayKey ?? (stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : "—")} <span>· {selectedTotal} 次调用</span></span>
               </div>
+              {committedDay && <button type="button" className="text-button" onClick={() => { setSelectedDayKey(""); setHoveredDayKey(""); chartRef.current?.focus(); }}>返回区间</button>}
             </div>
 
-            <div className="stats-chart" role="group" aria-label="按日期查看 Skill 调用趋势">
+            <div ref={chartRef} className="stats-chart" role="group" aria-label="按日期查看 Skill 调用趋势" tabIndex={-1}>
               <div className="stats-chart-bars" data-compact={days === "30" ? "true" : undefined} data-has-active={selectedDay ? "true" : undefined}>
                 {daily.map((day, idx) => {
                   const totalCalls = day.totalCalls ?? 0;
                   const segments = day.segments ?? [];
                   const heightPct = maxDailyCalls > 0 ? Math.max(totalCalls > 0 ? 4 : 0, Math.round((totalCalls / maxDailyCalls) * 100)) : 0;
-                  const showLabel = days === "7" || idx === 0 || idx === daily.length - 1 || idx % 5 === 0;
+                  const majorLabel = idx === 0 || idx === daily.length - 1 || idx === Math.floor(daily.length / 2);
+                  const mediumLabel = days === "7" || idx === 7 || idx === 22;
+                  const wideLabel = days === "30" && idx % 5 === 0;
                   const tooltip = totalCalls === 0
                     ? `${day.label}: 0 次`
                     : `${day.label}: 共 ${totalCalls} 次 (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})`;
@@ -577,7 +581,7 @@ export default function StatsPage() {
                           </div>
                         )}
                       </div>
-                      <span className="stats-bar-label">{showLabel ? day.label : ""}</span>
+                      <span className="stats-bar-label" data-major={majorLabel || undefined} data-medium={mediumLabel || undefined} data-wide={wideLabel || undefined} aria-hidden="true">{day.label}</span>
                     </button>
                   );
                 })}

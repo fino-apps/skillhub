@@ -4226,6 +4226,8 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
   margin-bottom: 10px;
 }
 
@@ -4256,8 +4258,8 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 .stats-chart {
-  border-bottom: 1px solid var(--line);
   padding: 20px 6px 10px;
+  container: stats-chart / inline-size;
 }
 
 .stats-chart-bars {
@@ -4275,6 +4277,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   right: 0;
   top: 0;
   bottom: 22px;
+  border-bottom: 1px solid var(--line);
   background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 50px);
   pointer-events: none;
 }
@@ -4282,6 +4285,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 .stats-chart-bars[data-compact="true"] {
   grid-template-columns: repeat(30, minmax(0, 1fr));
   gap: 4px;
+  margin-inline: min(26px, 5%);
 }
 
 .stats-bar-col {
@@ -4366,6 +4370,27 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   white-space: nowrap;
   height: 16px;
   line-height: 16px;
+  visibility: hidden;
+}
+
+.stats-bar-label[data-major] {
+  visibility: visible;
+}
+
+@container stats-chart (min-width: 550px) {
+  .stats-bar-label[data-medium] {
+    visibility: visible;
+  }
+}
+
+@container stats-chart (min-width: 850px) {
+  .stats-chart-bars[data-compact="true"] .stats-bar-label[data-medium]:not([data-major]) {
+    visibility: hidden;
+  }
+
+  .stats-bar-label[data-wide] {
+    visibility: visible;
+  }
 }
 
 .stats-legend {
