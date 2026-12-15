@@ -420,9 +420,11 @@ export default function StatsPage() {
           />
           <button
             type="button"
-            className="secondary stats-icon-button"
+            className="secondary toolbar-icon-button"
             disabled={loading || refreshing}
             aria-busy={scanning}
+            aria-label={scanning ? "刷新中…" : "刷新"}
+            title={scanning ? "刷新中…" : "刷新"}
             onClick={() => {
               setRefreshCount((count) => count + 1);
               void handleRefresh();
@@ -431,16 +433,16 @@ export default function StatsPage() {
             <RefreshCw
               key={refreshCount}
               className={`${refreshCount ? "is-rotating" : ""}${scanning ? " is-loading" : ""}`}
-              size={14}
+              size={15}
               strokeWidth={1.7}
               aria-hidden="true"
             />
-            <span>刷新</span>
           </button>
           <Menu label="调用统计更多操作">
             <button type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>采集设置</button>
             {isWorkspaceScoped && workspaces.some((ws) => ws.workspacePath === workspacePath && ws.workspaceScope === workspaceScope) && (
               <>
+                <hr />
                 <button type="button" className="danger-text" disabled={loading || refreshing} onClick={() => void handleDeleteWorkspace()}>删除记录</button>
                 {(workspaceScope === "project" || workspaceScope === "user") && <button type="button" className="danger-text" disabled={loading || refreshing} onClick={() => void handleExcludeWorkspace()}>排除此目录</button>}
               </>

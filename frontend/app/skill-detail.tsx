@@ -295,6 +295,7 @@ function Detail({ skillId }: { skillId: string }) {
               {view && !view.available && <button type="button" className="secondary" disabled={busy} onClick={() => repair(view)}>补齐版本</button>}
               <Menu label="Skill 更多操作">
                 <button type="button" disabled={busy} onClick={() => setPanel({ kind: "merge" })}>合并到其他 Skill</button>
+                <hr />
                 <button type="button" className="danger-text" disabled={busy} onClick={() => void removeSkill(skill.name)}>删除 Skill</button>
               </Menu>
             </div>

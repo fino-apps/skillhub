@@ -3824,13 +3824,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 /* Usage Settings & Stats Page */
-.stats-icon-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
 .stats-page {
   --stats-series-1: #3b82f6;
   --stats-series-2: #f97316;
