@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, RefreshCw } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { deleteSkillUsageWorkspace, setSkillUsageExclusion, getSkillUsageSettings, getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
@@ -99,6 +99,54 @@ function StatsSelect({ label, value, options, onChange }: {
   );
 }
 
+function WorkspaceSelect({ value, options, onChange }: {
+  value: string;
+  options: { value: string; label: string; detail?: string; group?: string; path?: string }[];
+  onChange: (value: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const selected = options.find((option) => option.value === value);
+  const search = query.trim().toLowerCase();
+  const filtered = options.filter((option) => `${option.label} ${option.path ?? ""}`.toLowerCase().includes(search));
+
+  return (
+    <Popover
+      className="filter-popover workspace-switcher"
+      label={`统计范围：${selected?.label ?? value}`}
+      summary={(
+        <>
+          <span className="workspace-switcher-name" title={selected?.label ?? value}>{selected?.label ?? value}</span>
+          {selected?.detail && <span className="workspace-switcher-count">{selected.detail}调用</span>}
+          {options.length > 1 && <span className="workspace-switcher-total">共 {options.length - 1} 个工作区</span>}
+        </>
+      )}
+      closeOnSelect
+      onOpenChange={(open) => { if (!open) setQuery(""); }}
+    >
+      <div className="popover-panel workspace-switcher-panel">
+        <div className="workspace-switcher-search">
+          <SearchInput label="搜索工作区" placeholder="搜索工作区名称或路径…" value={query} onChange={setQuery} />
+        </div>
+        <div className="workspace-switcher-list" role="group" aria-label="统计范围">
+          {filtered.map((option, index) => (
+            <Fragment key={option.value}>
+              {option.group && option.group !== filtered[index - 1]?.group && <div className="workspace-switcher-heading">{option.group}</div>}
+              <button type="button" className="workspace-switcher-option" aria-current={option.value === value || undefined} onClick={() => onChange(option.value)}>
+                <span className="workspace-switcher-option-main">
+                  <strong title={option.label}>{option.label}</strong>
+                  {option.path && <code title={option.path}>{option.path}</code>}
+                </span>
+                {option.detail && <span className="workspace-switcher-detail">{option.detail}</span>}
+              </button>
+            </Fragment>
+          ))}
+          {filtered.length === 0 && <p className="hint workspace-switcher-empty">没有匹配的工作区</p>}
+        </div>
+      </div>
+    </Popover>
+  );
+}
+
 function formatPercent(value: number) {
   if (!value) return "0%";
   if (value < 0.1) return "<0.1%";
@@ -149,7 +197,6 @@ function formatScannedTime(unix: number) {
 export default function StatsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { state: workspaceState } = useOutletContext<WorkspaceContext>();
-  const from = searchParams.get("from") || "";
   const workspacePath = searchParams.get("workspacePath") || "";
   const workspaceScope = searchParams.get("workspaceScope") || "";
   const workspaceLabel = searchParams.get("workspaceLabel") || "";
@@ -387,20 +434,14 @@ export default function StatsPage() {
     ...(currentScopeValue && !hasCurrentScope ? [{ workspaceScope, workspacePath, label: workspaceLabel || workspacePath.split("/").pop() || "当前工作区", calls: undefined }] : []),
     ...workspaces,
   ];
-  const backTarget = from === "workspace" ? "/workspace" : "/";
-  const backLabel = from === "workspace" ? "返回工作区" : "返回技能库";
 
   return (
-    <main className="page-detail-shell stats-page">
+    <main className="page-shell stats-page">
       {confirmDialog}
-      <div className="stats-topbar">
-        <Link className="detail-back" to={backTarget}>
-          <ArrowLeft size={15} strokeWidth={1.7} aria-hidden="true" />
-          <span>{backLabel}</span>
-        </Link>
-        <div className="stats-topbar-actions">
-          <StatsSelect
-            label="统计范围"
+      <header className="stats-header">
+        <div className="page-toolbar">
+          <h1 className="page-heading">调用统计</h1>
+          <WorkspaceSelect
             value={currentScopeValue}
             onChange={handleScopeChange}
             options={[
@@ -418,41 +459,39 @@ export default function StatsPage() {
               ),
             ]}
           />
-          <button
-            type="button"
-            className="secondary toolbar-icon-button"
-            disabled={loading || refreshing}
-            aria-busy={scanning}
-            aria-label={scanning ? "刷新中…" : "刷新"}
-            title={scanning ? "刷新中…" : "刷新"}
-            onClick={() => {
-              setRefreshCount((count) => count + 1);
-              void handleRefresh();
-            }}
-          >
-            <RefreshCw
-              key={refreshCount}
-              className={`${refreshCount ? "is-rotating" : ""}${scanning ? " is-loading" : ""}`}
-              size={15}
-              strokeWidth={1.7}
-              aria-hidden="true"
-            />
-          </button>
-          <Menu label="调用统计更多操作">
-            <button type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>采集设置</button>
-            {isWorkspaceScoped && workspaces.some((ws) => ws.workspacePath === workspacePath && ws.workspaceScope === workspaceScope) && (
-              <>
-                <hr />
-                <button type="button" className="danger-text" disabled={loading || refreshing} onClick={() => void handleDeleteWorkspace()}>删除记录</button>
-                {(workspaceScope === "project" || workspaceScope === "user") && <button type="button" className="danger-text" disabled={loading || refreshing} onClick={() => void handleExcludeWorkspace()}>排除此目录</button>}
-              </>
-            )}
-          </Menu>
+          <div className="action-row">
+            <button
+              type="button"
+              className="secondary toolbar-icon-button"
+              disabled={loading || refreshing}
+              aria-busy={scanning}
+              aria-label={scanning ? "刷新中…" : "刷新"}
+              title={scanning ? "刷新中…" : "刷新"}
+              onClick={() => {
+                setRefreshCount((count) => count + 1);
+                void handleRefresh();
+              }}
+            >
+              <RefreshCw
+                key={refreshCount}
+                className={`${refreshCount ? "is-rotating" : ""}${scanning ? " is-loading" : ""}`}
+                size={15}
+                strokeWidth={1.7}
+                aria-hidden="true"
+              />
+            </button>
+            <Menu label="调用统计更多操作">
+              <button type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>采集设置</button>
+              {isWorkspaceScoped && workspaces.some((ws) => ws.workspacePath === workspacePath && ws.workspaceScope === workspaceScope) && (
+                <>
+                  <hr />
+                  <button type="button" className="danger-text" disabled={loading || refreshing} onClick={() => void handleDeleteWorkspace()}>删除记录</button>
+                  {(workspaceScope === "project" || workspaceScope === "user") && <button type="button" className="danger-text" disabled={loading || refreshing} onClick={() => void handleExcludeWorkspace()}>排除此目录</button>}
+                </>
+              )}
+            </Menu>
+          </div>
         </div>
-      </div>
-
-      <header className="stats-header">
-        <h1 className="page-detail-heading">调用统计</h1>
         <div className="stats-subtitle">
           <span>基于本地 AI 会话日志</span>
           <span>{stats?.lastScannedAt ? `最近扫描：${formatScannedTime(stats.lastScannedAt)}` : "尚未扫描"}</span>

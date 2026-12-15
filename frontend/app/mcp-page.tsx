@@ -57,18 +57,18 @@ export default function McpPage() {
 
   const pageHeading = (
     <div className="page-detail-heading">
-      <div className="detail-identity">
-        <h1>MCP 服务</h1>
+      <div>
+        <div className="page-toolbar"><h1 className="page-heading">MCP 服务</h1></div>
         <p className="detail-purpose">连接技能库，管理本机和远程 MCP 服务。</p>
       </div>
     </div>
   );
 
-  if (capabilityError) return <main className="page-detail-shell">{pageHeading}<Failure error={`无法读取 MCP 能力：${capabilityError}`} /></main>;
-  if (mcpSupport === null) return <main className="page-detail-shell">{pageHeading}<p role="status" className="empty-state"><Loading>正在读取 MCP 能力…</Loading></p></main>;
+  if (capabilityError) return <main className="page-shell mcp-page">{pageHeading}<Failure error={`无法读取 MCP 能力：${capabilityError}`} /></main>;
+  if (mcpSupport === null) return <main className="page-shell mcp-page">{pageHeading}<p role="status" className="empty-state"><Loading>正在读取 MCP 能力…</Loading></p></main>;
   if (!mcpSupport) {
     return (
-      <main className="page-detail-shell">
+      <main className="page-shell mcp-page">
         {pageHeading}
         <div className="empty-state"><strong>MCP 管理暂不可用</strong><p>当前服务未绑定本机回环地址，远程部署的 MCP 接入尚未支持。</p></div>
       </main>
@@ -76,7 +76,7 @@ export default function McpPage() {
   }
 
   return (
-    <main className="page-detail-shell">
+    <main className="page-shell mcp-page">
       {pageHeading}
       <Tabs
         label="MCP 服务"
