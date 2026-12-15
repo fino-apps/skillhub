@@ -1017,7 +1017,7 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
     gap: 6px;
   }
 
-  .library-import-actions > button {
+  .library-import-actions > button:not(.toolbar-icon-button) {
     padding-inline: 10px;
   }
 }
@@ -1325,10 +1325,6 @@ button.text-button.discover-reimport-action:is(:hover, :focus-visible) {
   font-size: 13px;
   line-height: 1.5;
   overflow-wrap: anywhere;
-}
-
-.workspace-scan-button {
-  min-width: 5.5em;
 }
 
 .workspace-results {

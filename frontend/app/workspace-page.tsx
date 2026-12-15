@@ -1,4 +1,4 @@
-import { BarChart3, FolderPlus, SlidersHorizontal, Sparkles } from "lucide-react";
+import { BarChart3, FolderPlus, RefreshCw, SlidersHorizontal, Sparkles } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
@@ -271,6 +271,7 @@ export default function WorkspacePage() {
 
   const navigate = useNavigate();
   const [promptOpen, setPromptOpen] = useState(false);
+  const [scanCount, setScanCount] = useState(0);
   const [mcpSupported, setMcpSupported] = useState<boolean | null>(null);
   const [mcpRunning, setMcpRunning] = useState(false);
   const [projectRecommendation, setProjectRecommendation] = useState<{
@@ -503,6 +504,54 @@ export default function WorkspacePage() {
             <div className="action-row">
               <button type="button" disabled={!selectedPath} onClick={() => { setInitialSkillId(""); setAdding(true); }}>添加 Skill</button>
               {(() => {
+                const scanning = busy || (defaultWorkspace && userLoading);
+                const scanLabel = scanning ? "扫描中…" : defaultWorkspace || result ? "重新扫描" : "扫描";
+                return (
+                  <button
+                    className="secondary toolbar-icon-button"
+                    type="button"
+                    disabled={busy || (defaultWorkspace ? userLoading : !selected.path)}
+                    aria-busy={scanning}
+                    aria-label={scanLabel}
+                    title={scanLabel}
+                    onClick={() => {
+                      setScanCount((count) => count + 1);
+                      void scan();
+                    }}
+                  >
+                    <RefreshCw
+                      key={scanCount}
+                      size={15}
+                      strokeWidth={1.7}
+                      className={`${scanCount ? "is-rotating" : ""}${scanning ? " is-loading" : ""}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                );
+              })()}
+              {selected.scope === "project" && selectedProjectRoot && (() => {
+                const pendingCount = projectRecommendation?.pendingCount ?? 0;
+                const label = pendingCount > 0 ? `AI 推荐 (${pendingCount})` : "AI 推荐";
+                return (
+                  <button
+                    type="button"
+                    className="secondary toolbar-icon-button"
+                    aria-label={label}
+                    title={label}
+                    onClick={() => {
+                      if (projectRecommendation) {
+                        navigate(`/discover/recommendations?id=${encodeURIComponent(projectRecommendation.id)}`);
+                      } else {
+                        setPromptOpen(true);
+                      }
+                    }}
+                  >
+                    <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
+                    {pendingCount > 0 && <span className="toolbar-icon-count" aria-hidden="true">{pendingCount}</span>}
+                  </button>
+                );
+              })()}
+              {(() => {
                 const statsPath = selected.scope === "project" ? selectedProjectRoot : selectedPath;
                 if (!statsPath) return null;
                 const params = new URLSearchParams({
@@ -512,49 +561,28 @@ export default function WorkspacePage() {
                   from: "workspace",
                 });
                 return (
-                  <button type="button" className="secondary stats-icon-button" onClick={() => navigate(`/stats?${params.toString()}`)}>
+                  <button
+                    type="button"
+                    className="secondary toolbar-icon-button"
+                    aria-label="调用统计"
+                    title="调用统计"
+                    onClick={() => navigate(`/stats?${params.toString()}`)}
+                  >
                     <BarChart3 size={15} strokeWidth={1.7} aria-hidden="true" />
-                    调用统计
                   </button>
                 );
               })()}
-              {selected.scope === "project" && selectedProjectRoot && (
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => {
-                    if (projectRecommendation) {
-                      navigate(`/discover/recommendations?id=${encodeURIComponent(projectRecommendation.id)}`);
-                    } else {
-                      setPromptOpen(true);
-                    }
-                  }}
-                >
-                  <Sparkles size={15} strokeWidth={1.7} aria-hidden="true" />
-                  {projectRecommendation && projectRecommendation.pendingCount > 0
-                    ? `AI 推荐 (${projectRecommendation.pendingCount})`
-                    : "AI 推荐"}
-                </button>
-              )}
-              <button
-                className="secondary workspace-scan-button"
-                type="button"
-                disabled={busy || (defaultWorkspace ? userLoading : !selected.path)}
-                onClick={() => void scan()}
-              >
-                {busy || (defaultWorkspace && userLoading) ? <Loading>扫描中…</Loading> : defaultWorkspace || result ? "重新扫描" : "扫描"}
-              </button>
               <Menu label="更多">
                 <button type="button" disabled={!selectedPath} onClick={() => setTrashOpen(true)}>回收站</button>
-                {selected.scope === "project" && selectedProjectRoot && (
-                  <button type="button" onClick={() => setPromptOpen(true)}>生成推荐指令</button>
-                )}
                 {!builtIn && (
-                  <button type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>
-                    {selected.path ? "编辑工作区" : "设置目录"}
-                  </button>
+                  <>
+                    <button type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>
+                      {selected.path ? "编辑工作区" : "设置目录"}
+                    </button>
+                    <hr />
+                    <button className="danger-text" type="button" onClick={() => void remove()}>移除工作区</button>
+                  </>
                 )}
-                {!builtIn && <button className="danger-text" type="button" onClick={() => void remove()}>移除工作区</button>}
               </Menu>
             </div>
           </div>

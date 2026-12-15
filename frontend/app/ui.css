@@ -453,6 +453,12 @@
   color: var(--danger);
 }
 
+.menu-items > hr {
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
 /* Tabs & Segmented control */
 .page-tabs {
   display: flex;
@@ -725,6 +731,45 @@
   align-items: center;
   justify-content: center;
   gap: 7px;
+}
+
+.toolbar-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+}
+
+.toolbar-icon-button:has(.toolbar-icon-count) {
+  gap: 5px;
+  padding: 0 10px;
+}
+
+.toolbar-icon-count {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+:where(button, .toolbar-icon-button, .stats-icon-button) > svg.is-rotating {
+  animation: loading-spin 0.6s ease-in-out;
+}
+
+:where(button, .toolbar-icon-button, .stats-icon-button) > svg.is-loading {
+  animation: loading-spin 1s linear infinite;
+}
+
+:where(button, .toolbar-icon-button, .stats-icon-button) > svg.is-rotating.is-loading {
+  animation: loading-spin 0.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(button, .toolbar-icon-button, .stats-icon-button) > svg:is(.is-rotating, .is-loading) {
+    animation: none;
+  }
 }
 
 .loading-indicator > svg {

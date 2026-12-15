@@ -168,6 +168,7 @@ export default function StatsPage() {
   const [loadError, setLoadError] = useState("");
   const [selectedDayKey, setSelectedDayKey] = useState("");
   const [hoveredDayKey, setHoveredDayKey] = useState("");
+  const [refreshCount, setRefreshCount] = useState(0);
   const chartRef = useRef<HTMLDivElement>(null);
   const operation = useSkillOperation();
   const { confirm, dialog: confirmDialog } = useConfirm();
@@ -417,8 +418,24 @@ export default function StatsPage() {
               ),
             ]}
           />
-          <button type="button" className="secondary stats-icon-button" disabled={loading || refreshing} aria-busy={scanning} onClick={() => void handleRefresh()}>
-            {scanning ? <Loading>刷新</Loading> : <><RefreshCw size={14} strokeWidth={1.7} aria-hidden="true" /><span>刷新</span></>}
+          <button
+            type="button"
+            className="secondary stats-icon-button"
+            disabled={loading || refreshing}
+            aria-busy={scanning}
+            onClick={() => {
+              setRefreshCount((count) => count + 1);
+              void handleRefresh();
+            }}
+          >
+            <RefreshCw
+              key={refreshCount}
+              className={`${refreshCount ? "is-rotating" : ""}${scanning ? " is-loading" : ""}`}
+              size={14}
+              strokeWidth={1.7}
+              aria-hidden="true"
+            />
+            <span>刷新</span>
           </button>
           <Menu label="调用统计更多操作">
             <button type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>采集设置</button>

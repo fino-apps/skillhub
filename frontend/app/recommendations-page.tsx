@@ -1,4 +1,4 @@
-import { FolderPlus, Sparkles } from "lucide-react";
+import { FolderPlus, RefreshCw, Sparkles } from "lucide-react";
 import { cachedFetch } from "./request-cache";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
@@ -170,6 +170,7 @@ export default function RecommendationsPage() {
   const [detail, setDetail] = useState<RecommendationDetail | null>(null);
   const [loadingList, setLoadingList] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [refreshCount, setRefreshCount] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [lastInstalledTarget, setLastInstalledTarget] = useState<{ projectName: string; directory: string } | null>(null);
@@ -1037,14 +1038,36 @@ export default function RecommendationsPage() {
       {projectPicker}
       <div className="action-row">
         {detail && promptTemplate && (
-          <CopyButton value={formatRecommendationPrompt(promptTemplate, detail.projectPath)} label="复制推荐指令" variant="secondary" withIcon />
+          <CopyButton value={formatRecommendationPrompt(promptTemplate, detail.projectPath)} label="复制指令" variant="secondary" withIcon />
         )}
-        <button type="button" className={detail ? "secondary icon-button" : "icon-button"} onClick={openNewPromptDialog}>
-          <FolderPlus size={15} strokeWidth={1.7} aria-hidden="true" />
-          分析新项目
+        {!detail && (
+          <button type="button" className="icon-button" onClick={openNewPromptDialog}>
+            <FolderPlus size={15} strokeWidth={1.7} aria-hidden="true" />
+            分析新项目
+          </button>
+        )}
+        <button
+          type="button"
+          className="secondary toolbar-icon-button"
+          disabled={loadingList || loadingDetail}
+          aria-busy={loadingList || loadingDetail}
+          aria-label={loadingList || loadingDetail ? "刷新中…" : "刷新"}
+          title={loadingList || loadingDetail ? "刷新中…" : "刷新"}
+          onClick={() => {
+            setRefreshCount((count) => count + 1);
+            refreshAll();
+          }}
+        >
+          <RefreshCw
+            key={refreshCount}
+            size={15}
+            strokeWidth={1.7}
+            className={`${refreshCount ? "is-rotating" : ""}${loadingList || loadingDetail ? " is-loading" : ""}`}
+            aria-hidden="true"
+          />
         </button>
-        <Menu label="更多操作">
-          {detail && (
+        {detail && (
+          <Menu label="更多操作">
             <button
               type="button"
               onClick={() => openProjectWorkspace(
@@ -1054,8 +1077,6 @@ export default function RecommendationsPage() {
             >
               {matchedWorkspace ? "前往项目工作区" : "添加为项目工作区"}
             </button>
-          )}
-          {detail && (
             <button
               type="button"
               onClick={() => {
@@ -1065,14 +1086,12 @@ export default function RecommendationsPage() {
             >
               查看推荐指令
             </button>
-          )}
-          <button type="button" disabled={loadingList || loadingDetail} onClick={refreshAll}>刷新</button>
-          {detail && (
+            <hr />
             <button type="button" className="danger-text" disabled={busyAction} onClick={() => void removeRecommendation()}>
               删除此项目方案
             </button>
-          )}
-        </Menu>
+          </Menu>
+        )}
       </div>
     </div>
   );
