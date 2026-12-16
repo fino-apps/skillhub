@@ -405,6 +405,12 @@ export default function McpConnect({
 
   async function rotateToken() {
     if (busy || !mcpConnection) return;
+    const ok = await confirm({
+      title: "轮换访问令牌？",
+      message: "轮换后旧令牌立即失效，已配置的客户端需要重新复制配置才能继续连接。",
+      confirmLabel: "确认轮换",
+    });
+    if (!ok) return;
     setBusy(true);
     onError("");
     onNotice("");
@@ -702,7 +708,7 @@ export default function McpConnect({
               {profile.supportsCheck && (
                 <button type="button" className="secondary icon-button mcp-refresh" disabled={busy || refreshingConfig || directoryInvalid} aria-busy={refreshingConfig} onClick={() => void refreshClientConfig(client)}>
                   <RefreshCw key={refreshCount} className={`${refreshCount ? "is-rotating" : ""}${refreshingConfig ? " is-loading" : ""}`} size={14} strokeWidth={1.7} aria-hidden="true" />
-                  {refreshingConfig ? "刷新中…" : "刷新状态"}
+                  <span>刷新</span>
                 </button>
               )}
             </div>
