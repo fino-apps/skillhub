@@ -133,6 +133,12 @@ func (r *Runtime) save(s Settings) error {
 	return os.Rename(name, r.path)
 }
 
+func (r *Runtime) currentToken() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.settings.Token
+}
+
 func (r *Runtime) start(s Settings) error {
 	host := net.JoinHostPort("127.0.0.1", strconv.Itoa(s.Port))
 	listener, err := net.Listen("tcp4", host)
@@ -146,7 +152,7 @@ func (r *Runtime) start(s Settings) error {
 			return
 		}
 
-		if subtle.ConstantTimeCompare([]byte(req.Header.Get("Authorization")), []byte("Bearer "+s.Token)) != 1 {
+		if subtle.ConstantTimeCompare([]byte(req.Header.Get("Authorization")), []byte("Bearer "+r.currentToken())) != 1 {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
@@ -220,6 +226,28 @@ func (r *Runtime) Update(enabled bool, port int) (Status, error) {
 		if old == r.server {
 			r.server = nil
 		}
+	}
+	r.settings = next
+	r.failure = ""
+
+	return Status{
+		Settings: next,
+		Running:  r.server != nil,
+	}, nil
+}
+
+// RotateToken generates and persists a new Bearer token without restarting the listener.
+func (r *Runtime) RotateToken() (Status, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.configError != "" {
+		return Status{}, errors.New(r.configError)
+	}
+
+	next := r.settings
+	next.Token = rand.Text()
+	if err := r.save(next); err != nil {
+		return Status{}, err
 	}
 	r.settings = next
 	r.failure = ""

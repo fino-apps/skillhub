@@ -488,6 +488,7 @@ PUT /skillhub/v1/mcp-connection
 |---|---|---|---|---|---|
 | `enabled` | `boolean` |  | 否 |  |  |
 | `port` | `integer` | `Int32` | 否 |  |  |
+| `rotateToken` | `boolean` |  | 否 |  |  |
 
 ### 返回值
 

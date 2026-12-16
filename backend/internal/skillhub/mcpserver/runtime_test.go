@@ -85,6 +85,20 @@ func TestRuntimeLifecycle(t *testing.T) {
 	require.False(t, file.IsError)
 	require.Contains(t, file.Content[0].(*mcp.TextContent).Text, "skill content")
 	require.NoError(t, client.Close())
+
+	rotated, err := runtime.RotateToken()
+	require.NoError(t, err)
+	require.True(t, rotated.Running)
+	require.NotEqual(t, status.Token, rotated.Token)
+
+	staleReq, err := http.NewRequest(http.MethodGet, url, nil)
+	require.NoError(t, err)
+	staleReq.Header.Set("Authorization", "Bearer "+status.Token)
+	staleResp, err := http.DefaultClient.Do(staleReq)
+	require.NoError(t, err)
+	_ = staleResp.Body.Close()
+	require.Equal(t, http.StatusUnauthorized, staleResp.StatusCode)
+
 	status, err = runtime.Update(false, port)
 	require.NoError(t, err)
 	require.False(t, status.Running)

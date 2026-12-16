@@ -403,6 +403,38 @@ export default function McpConnect({
     }
   }
 
+  async function rotateToken() {
+    if (busy || !mcpConnection) return;
+    setBusy(true);
+    onError("");
+    onNotice("");
+    setTestSynced(false);
+    try {
+      const result = await setSkillhubMcp<Partial<McpConnection>>({
+        enabled: mcpConnection.enabled,
+        port: mcpConnection.port,
+        rotateToken: true,
+      });
+      setMcpConnection({
+        enabled: !!result.enabled,
+        running: !!result.running,
+        port: result.port ?? mcpConnection.port,
+        token: result.token ?? "",
+        error: result.error,
+        configStatus: result.configStatus,
+        connectedClients: result.connectedClients ?? [],
+      });
+      setCheckedDirectories({});
+      setClientStatuses({});
+      setConfigCheckError("");
+      onNotice("已轮换访问令牌，请重新复制客户端配置。");
+    } catch (err) {
+      onError(message(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function checkConnection() {
     if (busy || checkingConnection) return;
     setBusy(true);
@@ -623,6 +655,15 @@ export default function McpConnect({
                       保存
                     </button>
                   </form>
+                </div>
+                <div className="mcp-setting">
+                  <div><strong>访问令牌（Bearer Token）</strong><p>含在客户端配置中；轮换后需重新复制配置。</p></div>
+                  <div className="mcp-connection-row">
+                    <CopyButton value={mcpConnection.token} label="复制" variant="secondary" disabled={!mcpConnection.token} />
+                    <button type="button" className="secondary" disabled={busy || !mcpConnection.token} onClick={() => void rotateToken()}>
+                      轮换
+                    </button>
+                  </div>
                 </div>
                 {writeEnabled !== null && (
                   <div className="mcp-setting">

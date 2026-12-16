@@ -1694,13 +1694,21 @@ func (s skillhubServer) SetMcpAccess(ctx context.Context, in *pb.SetMcpAccessReq
 	return &pb.McpAccessResponse{MetadataWriteEnabled: in.GetMetadataWriteEnabled()}, nil
 }
 
-// SetSkillhubMcp implements Interface. fino:req-fields 1=Enabled,2=Port
+// SetSkillhubMcp implements Interface. fino:req-fields 1=Enabled,2=Port,3=RotateToken
 func (s skillhubServer) SetSkillhubMcp(ctx context.Context, in *pb.SetSkillhubMcpRequest) (*pb.GetSkillhubMcpResponse, error) {
 	if in == nil || s.mcpRuntime == nil {
 		return nil, rpcError(ctx, "SetSkillhubMcp", service.ErrInvalid)
 	}
 
-	status, err := s.mcpRuntime.Update(in.GetEnabled(), int(in.GetPort()))
+	var (
+		status mcpserver.Status
+		err    error
+	)
+	if in.GetRotateToken() {
+		status, err = s.mcpRuntime.RotateToken()
+	} else {
+		status, err = s.mcpRuntime.Update(in.GetEnabled(), int(in.GetPort()))
+	}
 	if err != nil {
 		return nil, errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(err.Error()))
 	}

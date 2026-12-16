@@ -1152,7 +1152,7 @@ message GetSkillhubMcpResponse {
   string config_status = 8;
   repeated McpConnectedClientView connected_clients = 9;
 }
-message SetSkillhubMcpRequest { bool enabled = 1; int32 port = 2; }
+message SetSkillhubMcpRequest { bool enabled = 1; int32 port = 2; bool rotate_token = 3; }
 message TestSkillhubMcpRequest {}
 
 message PreviewMcpSyncRequest {

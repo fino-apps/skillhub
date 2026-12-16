@@ -3485,6 +3485,8 @@ components:
         port:
           type: integer
           format: int32
+        rotateToken:
+          type: boolean
     skillhub.v1.SetWorkspaceLinkRequest:
       title: skillhub.v1.SetWorkspaceLinkRequest
       type: object

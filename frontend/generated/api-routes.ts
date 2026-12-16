@@ -246,6 +246,7 @@ export const apiRoutes = {
     defaultPayload: {
       enabled: false,
       port: 0,
+      rotateToken: false,
     },
   },
   testSkillhubMcp: {
