@@ -2777,7 +2777,39 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 .mcp-client-picker {
-  margin-bottom: 14px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-recessed);
+  margin-bottom: 12px;
+}
+
+.mcp-client-picker button {
+  min-height: 28px;
+  height: auto;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mcp-client-picker button:hover:not(:disabled) {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.mcp-client-picker button.is-active {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
 }
 
 .mcp-connect-group {

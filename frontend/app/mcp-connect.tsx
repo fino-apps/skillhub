@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMcpAccess, getSkillhubMcp, setMcpAccess, setSkillhubMcp, testSkillhubMcp } from "@/generated/api-client";
 import { message } from "./library-api";
-import { CopyButton, Failure, SegmentedControl, type ConfirmOptions } from "./skill-ui";
+import { CopyButton, Failure, type ConfirmOptions } from "./skill-ui";
 
 export type ConnectedClient = {
   name: string;
@@ -719,13 +719,20 @@ export default function McpConnect({
               )}
             </div>
           </div>
-          <SegmentedControl
-            label="目标客户端"
-            className="mcp-client-picker"
-            value={client}
-            items={clientProfiles.map((item) => ({ value: item.id, label: item.label }))}
-            onChange={selectClient}
-          />
+          <div className="mcp-client-picker" role="tablist" aria-label="目标客户端">
+            {clientProfiles.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={client === item.id}
+                className={client === item.id ? "is-active" : undefined}
+                onClick={() => selectClient(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
           {!profile.supportsCheck && (
             <p className="mcp-step-note">适用于支持 Streamable HTTP 的客户端（如 Copilot、OpenCode 等）；可展开下方配置查看地址与令牌，并按目标客户端格式手动加入配置。</p>
           )}
