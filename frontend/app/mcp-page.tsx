@@ -92,7 +92,7 @@ export default function McpPage() {
       )}
 
       <div hidden={view !== "skillhub"}>
-        <McpConnect initialConnection={initialConnection} confirm={confirm} onError={setError} />
+        <McpConnect initialConnection={initialConnection} confirm={confirm} onError={setError} onNotice={setNotice} />
       </div>
 
       <div hidden={view !== "servers"}>

@@ -1,9 +1,8 @@
-import { ChevronRight, RefreshCw } from "lucide-react";
+import { Check, ChevronRight, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMcpAccess, getSkillhubMcp, setMcpAccess, setSkillhubMcp, testSkillhubMcp } from "@/generated/api-client";
 import { message } from "./library-api";
-import { Loading } from "./loading";
 import { CopyButton, Failure, SegmentedControl, type ConfirmOptions } from "./skill-ui";
 
 export type ConnectedClient = {
@@ -134,6 +133,25 @@ const clientProfiles: readonly ClientProfile[] = [
   },
 ];
 
+const readTools = [
+  { name: "search_skills", desc: "按关键词、分类、标签检索本地技能库摘要" },
+  { name: "get_skill", desc: "读取技能元信息与默认版本" },
+  { name: "list_skill_versions", desc: "列出技能已保存的版本列表" },
+  { name: "list_skill_files", desc: "列出指定版本下的文件目录" },
+  { name: "read_skill_file", desc: "读取指定版本中的文本文件内容" },
+  { name: "search_discovery_skills", desc: "在 skills.sh 检索公开技能" },
+  { name: "get_project_recommendations", desc: "读取项目的现有技能推荐记录" },
+  { name: "submit_project_recommendations", desc: "提交项目技能审计与推荐方案" },
+] as const;
+
+const gatedTools = [
+  { name: "organize_skill_metadata", desc: "更新技能分类、用途与标签（需开启写权限）" },
+] as const;
+
+const mcpPrompts = [
+  { name: "recommend_project_skills", desc: "分析当前项目并推荐适配技能" },
+] as const;
+
 function getConfigBadgeLabel({
   directoryInvalid,
   configCheckError,
@@ -216,10 +234,12 @@ export default function McpConnect({
   initialConnection,
   confirm,
   onError,
+  onNotice,
 }: {
   initialConnection: McpConnection | null;
   confirm: (options: ConfirmOptions) => Promise<boolean>;
   onError: (error: string) => void;
+  onNotice: (notice: string) => void;
 }) {
   const [mcpConnection, setMcpConnection] = useState<McpConnection | null>(initialConnection);
   const [mcpPort, setMcpPort] = useState(initialConnection?.port ?? 31201);
@@ -232,8 +252,13 @@ export default function McpConnect({
   const [configCheckError, setConfigCheckError] = useState("");
   const [refreshingConfig, setRefreshingConfig] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
-  const [connectionCheck, setConnectionCheck] = useState("");
+  const [testRefreshCount, setTestRefreshCount] = useState(0);
   const [checkingConnection, setCheckingConnection] = useState(false);
+  const [testSynced, setTestSynced] = useState(false);
+  const [liveTools, setLiveTools] = useState<{ name: string; description?: string }[] | null>(null);
+  const [showTools, setShowTools] = useState(false);
+  const [statusRefreshCount, setStatusRefreshCount] = useState(0);
+  const [refreshingStatus, setRefreshingStatus] = useState(false);
   const [writeEnabled, setWriteEnabled] = useState<boolean | null>(null);
   const [showSnippet, setShowSnippet] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -326,7 +351,7 @@ export default function McpConnect({
       const port = result.port ?? mcpConnection.port;
       setMcpPort((current) => current === mcpConnection.port ? port : current);
       if (port !== mcpConnection.port || !!result.running !== mcpConnection.running || !!result.enabled !== mcpConnection.enabled || (result.token ?? "") !== mcpConnection.token) {
-        setConnectionCheck("");
+        setTestSynced(false);
       }
       setMcpConnection((current) => mergeConnection(current, {
         ...result,
@@ -350,11 +375,12 @@ export default function McpConnect({
     }
   }
 
-  async function changeMcp(enabled: boolean, port = mcpConnection?.port ?? mcpPort) {
+  async function changeMcp(enabled: boolean, port = mcpConnection?.port ?? mcpPort, okMessage?: string) {
     if (busy) return;
     setBusy(true);
     onError("");
-    setConnectionCheck("");
+    onNotice("");
+    setTestSynced(false);
     try {
       const result = await setSkillhubMcp<Partial<McpConnection>>({ enabled, port });
       setMcpConnection({
@@ -369,6 +395,7 @@ export default function McpConnect({
       setCheckedDirectories({});
       setClientStatuses({});
       setConfigCheckError("");
+      if (okMessage) onNotice(okMessage);
     } catch (err) {
       onError(message(err));
     } finally {
@@ -377,12 +404,13 @@ export default function McpConnect({
   }
 
   async function checkConnection() {
-    if (busy) return;
+    if (busy || checkingConnection) return;
     setBusy(true);
     setCheckingConnection(true);
-    setConnectionCheck("");
+    setTestRefreshCount((count) => count + 1);
+    onError("");
     try {
-      const result = await testSkillhubMcp<{ status: string; tools?: { name: string }[] }>({});
+      const result = await testSkillhubMcp<{ status: string; tools?: { name: string; description?: string }[] }>({});
       const messages: Record<string, string> = {
         stopped: "服务未运行，请先启用 MCP 服务。",
         unavailable: "当前环境不支持 skillhub MCP。",
@@ -390,16 +418,39 @@ export default function McpConnect({
         timeout: "连接超时，请检查本机服务状态。",
         failed: "连接失败，请检查本机服务状态和端口。",
       };
-      setConnectionCheck(
-        result.status === "ok"
-          ? `本机服务测试通过，已就绪 ${result.tools?.length ?? 0} 个工具（仅验证本机服务，不代表客户端已连接）。`
-          : messages[result.status] ?? "连接检查失败，请重试。",
-      );
+      if (result.status === "ok") {
+        setTestSynced(true);
+        setLiveTools(result.tools ?? null);
+      } else {
+        setTestSynced(false);
+        onError(messages[result.status] ?? "连接检查失败，请重试。");
+      }
     } catch (err) {
-      setConnectionCheck(`连接检查失败：${message(err)}`);
+      setTestSynced(false);
+      onError(`连接检查失败：${message(err)}`);
     } finally {
       setBusy(false);
       setCheckingConnection(false);
+    }
+  }
+
+  async function refreshConnectionStatus() {
+    if (busy || refreshingStatus) return;
+    setRefreshingStatus(true);
+    setStatusRefreshCount((count) => count + 1);
+    onError("");
+    try {
+      const trimmed = (directories[client] ?? "").trim();
+      const result = await getSkillhubMcp<Partial<McpConnection>>(
+        profile.supportsCheck && (!trimmed || trimmed.startsWith("/"))
+          ? { client, configDirectory: trimmed }
+          : {},
+      );
+      setMcpConnection((current) => mergeConnection(current, result));
+    } catch (err) {
+      onError(`刷新连接状态失败：${message(err)}`);
+    } finally {
+      setRefreshingStatus(false);
     }
   }
 
@@ -415,15 +466,35 @@ export default function McpConnect({
     }
     setBusy(true);
     onError("");
+    onNotice("");
     try {
       await setMcpAccess({ metadataWriteEnabled: enabled });
       setWriteEnabled(enabled);
+      onNotice(enabled ? "已开启 MCP 元数据写入权限。" : "已关闭 MCP 元数据写入权限。");
     } catch (err) {
       onError(message(err));
     } finally {
       setBusy(false);
     }
   }
+
+  const descMap = new Map<string, string>([
+    ...readTools.map((item) => [item.name, item.desc] as const),
+    ...gatedTools.map((item) => [item.name, item.desc] as const),
+  ]);
+  const liveByName = new Map((liveTools ?? []).map((item) => [item.name, item]));
+  const readonlyItems = readTools.map((item) => ({
+    name: item.name,
+    desc: descMap.get(item.name) ?? liveByName.get(item.name)?.description ?? item.desc,
+  }));
+  const gatedItems = gatedTools.map((item) => ({
+    name: item.name,
+    desc: descMap.get(item.name) ?? liveByName.get(item.name)?.description ?? item.desc,
+  }));
+  const extraTools = (liveTools ?? [])
+    .filter((item) => !descMap.has(item.name))
+    .map((item) => ({ name: item.name, desc: item.description ?? "" }));
+  const totalToolCount = readonlyItems.length + gatedItems.length + extraTools.length;
 
   return (
     <div className="detail-layout has-sidebar">
@@ -437,61 +508,132 @@ export default function McpConnect({
                 <span className="mcp-status-dot" aria-hidden="true" />
                 <span>{mcpConnection ? (mcpConnection.running ? "服务已启动" : "服务未运行") : "不可用"}</span>
               </span>
+              {mcpConnection && (
+                mcpConnection.running ? (
+                  <button
+                    type="button"
+                    className="secondary icon-button mcp-refresh"
+                    disabled={busy}
+                    aria-busy={checkingConnection}
+                    onClick={() => void checkConnection()}
+                  >
+                    <RefreshCw
+                      key={testRefreshCount}
+                      size={14}
+                      strokeWidth={1.7}
+                      className={`${testRefreshCount ? "is-rotating" : ""}${checkingConnection ? " is-loading" : ""}`}
+                      aria-hidden="true"
+                    />
+                    <span>刷新</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void changeMcp(true, mcpConnection.port, "MCP 服务已启用。")}
+                  >
+                    {mcpConnection.enabled ? "重试启动" : "启用服务"}
+                  </button>
+                )
+              )}
             </div>
           </div>
           {mcpConnection ? (
             <>
               <Failure error={mcpConnection.error ?? ""} />
-              <div>
+              <button
+                type="button"
+                className="mcp-tools-toggle"
+                aria-expanded={showTools}
+                onClick={() => setShowTools((open) => !open)}
+              >
+                <ChevronRight size={14} className={showTools ? "is-open" : undefined} aria-hidden="true" />
+                <span>工具与资源（{totalToolCount} 个工具 · {mcpPrompts.length} 个提示词）</span>
+                {testSynced && (
+                  <span className="mcp-tools-synced">
+                    <Check size={12} aria-hidden="true" />
+                    <span>已同步</span>
+                  </span>
+                )}
+              </button>
+              {showTools && (
+                <ul className="mcp-tools-list">
+                  {[...readonlyItems, ...extraTools].map((tool) => (
+                    <li key={tool.name}>
+                      <code>{tool.name}</code>
+                      <span>{tool.desc}</span>
+                      <span className="mcp-role-pill">只读</span>
+                    </li>
+                  ))}
+                  {gatedItems.map((tool) => (
+                    <li key={tool.name}>
+                      <code>{tool.name}</code>
+                      <span>{tool.desc}</span>
+                      <span className={writeEnabled ? "mcp-role-pill is-on" : "mcp-role-pill"}>
+                        {writeEnabled ? "受控 · 已开" : "受控 · 未开"}
+                      </span>
+                    </li>
+                  ))}
+                  {mcpPrompts.map((prompt) => (
+                    <li key={prompt.name}>
+                      <code>{prompt.name}</code>
+                      <span>{prompt.desc}</span>
+                      <span className="mcp-role-pill is-prompt">提示词</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <details className="mcp-advanced">
+                <summary>
+                  <ChevronRight size={14} aria-hidden="true" />
+                  <span>服务与权限设置</span>
+                </summary>
                 <div className="mcp-setting">
-                  <div>
-                    <strong>本机服务</strong>
-                    <p className="mcp-connection-feedback" role="status">
-                      {connectionCheck || (mcpConnection.running ? "测试本机服务及工具是否可用。" : "启动服务后即可连接。")}
-                    </p>
-                  </div>
-                  {mcpConnection.running ? (
-                    <button type="button" className="secondary" disabled={busy} onClick={() => void checkConnection()}>
-                      {checkingConnection ? <Loading>测试中…</Loading> : "测试服务"}
-                    </button>
-                  ) : (
-                    <button type="button" disabled={busy} onClick={() => void changeMcp(true)}>
-                      {mcpConnection.enabled ? "重试启动" : "启用服务"}
-                    </button>
-                  )}
+                  <div><strong>启用 MCP 服务</strong><p>skillhub 关闭后服务停止。</p></div>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={mcpConnection.enabled}
+                      disabled={busy}
+                      onChange={(event) => void changeMcp(
+                        event.target.checked,
+                        mcpConnection.port,
+                        event.target.checked ? "MCP 服务已启用。" : "MCP 服务已停用。",
+                      )}
+                    />
+                    <span className="sr-only">启用 MCP 服务</span>
+                  </label>
                 </div>
-                <details className="mcp-advanced">
-                  <summary>服务设置</summary>
-                  <div className="mcp-setting">
-                    <div><strong>启用 MCP 服务</strong><p>skillhub 关闭后服务停止。</p></div>
+                <div className="mcp-setting">
+                  <div><strong>监听端口</strong><p>更改后需更新客户端配置。</p></div>
+                  <form
+                    className="mcp-connection-row"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      if (!busy && Number.isInteger(mcpPort) && mcpPort >= 1 && mcpPort <= 65535 && mcpPort !== mcpConnection.port) {
+                        void changeMcp(mcpConnection.enabled, mcpPort, `监听端口已更新为 ${mcpPort}。`);
+                      }
+                    }}
+                  >
                     <label>
-                      <input type="checkbox" checked={mcpConnection.enabled} disabled={busy} onChange={(event) => void changeMcp(event.target.checked)} />
-                      <span className="sr-only">启用 MCP 服务</span>
+                      <span className="sr-only">监听端口</span>
+                      <input type="number" min="1" max="65535" value={mcpPort || ""} onChange={(event) => setMcpPort(Number(event.target.value))} />
+                    </label>
+                    <button type="submit" className="secondary" disabled={busy || !Number.isInteger(mcpPort) || mcpPort < 1 || mcpPort > 65535 || mcpPort === mcpConnection.port}>
+                      保存
+                    </button>
+                  </form>
+                </div>
+                {writeEnabled !== null && (
+                  <div className="mcp-setting">
+                    <div><strong>允许修改技能信息</strong><p>客户端可修改分类、用途和标签，且可能不会逐次询问。</p></div>
+                    <label>
+                      <input type="checkbox" checked={writeEnabled} disabled={busy} onChange={(event) => void changeWriteAccess(event.target.checked)} />
+                      <span className="sr-only">允许修改技能信息</span>
                     </label>
                   </div>
-                  <div className="mcp-setting">
-                    <div><strong>监听端口</strong><p>更改后需更新客户端配置。</p></div>
-                    <div className="mcp-connection-row">
-                      <label>
-                        <span className="sr-only">监听端口</span>
-                        <input type="number" min="1" max="65535" value={mcpPort || ""} onChange={(event) => setMcpPort(Number(event.target.value))} />
-                      </label>
-                      <button type="button" className="secondary" disabled={busy || !Number.isInteger(mcpPort) || mcpPort < 1 || mcpPort > 65535 || mcpPort === mcpConnection.port} onClick={() => void changeMcp(mcpConnection.enabled, mcpPort)}>
-                        保存
-                      </button>
-                    </div>
-                  </div>
-                  {writeEnabled !== null && (
-                    <div className="mcp-setting">
-                      <div><strong>允许修改技能信息</strong><p>客户端可修改分类、用途和标签，且可能不会逐次询问。</p></div>
-                      <label>
-                        <input type="checkbox" checked={writeEnabled} disabled={busy} onChange={(event) => void changeWriteAccess(event.target.checked)} />
-                        <span className="sr-only">允许修改技能信息</span>
-                      </label>
-                    </div>
-                  )}
-                </details>
-              </div>
+                )}
+              </details>
             </>
           ) : <p className="hint">无法读取 MCP 服务状态。</p>}
         </section>
@@ -601,6 +743,22 @@ export default function McpConnect({
                     : `${clientName} 尚未连接`}
                 </span>
               </span>
+              <button
+                type="button"
+                className="secondary icon-button mcp-refresh"
+                disabled={busy || refreshingStatus}
+                aria-busy={refreshingStatus}
+                onClick={() => void refreshConnectionStatus()}
+              >
+                <RefreshCw
+                  key={statusRefreshCount}
+                  size={14}
+                  strokeWidth={1.7}
+                  className={`${statusRefreshCount ? "is-rotating" : ""}${refreshingStatus ? " is-loading" : ""}`}
+                  aria-hidden="true"
+                />
+                <span>刷新</span>
+              </button>
             </div>
           </div>
           <p className="mcp-step-note">
