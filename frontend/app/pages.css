@@ -4192,12 +4192,18 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 .stats-subtitle {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 20px;
+  gap: 4px 8px;
   margin-top: 6px;
   color: var(--muted);
   font-size: 13px;
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
+}
+
+.stats-scan-time {
+  margin-inline-start: auto;
+  font-size: 12px;
+  white-space: nowrap;
 }
 
 .stats-period-toolbar {
@@ -4719,3 +4725,78 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
     grid-template-columns: 1fr;
   }
 }
+
+/* Calling history */
+.stats-period-toolbar {
+  justify-content: space-between;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+
+.stats-period-range-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.stats-period-range {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.stats-range-bar { margin-bottom: 4px; }
+
+.stats-day-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  min-height: 20px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stats-day-detail span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.stats-day-detail i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.stats-chart { padding-top: 24px; }
+.stats-bar-track { height: 190px; }
+
+.stats-bar-col[aria-pressed="true"] .stats-bar-stack {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.stats-legend-caption {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.stats-legend { margin-top: 12px; }
+.stats-detail-chips { display: grid; gap: 0; }
+
+.stats-detail-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+  font-size: 12px;
+}
+
+.stats-detail-item span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.stats-detail-item span:last-child { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stats-distribution { border-top: 1px solid var(--line); }
+.stats-distribution > summary { padding: 16px 0; color: var(--text); font-weight: 600; cursor: pointer; }
+.stats-distribution > .stats-panel-head { margin-top: 4px; }

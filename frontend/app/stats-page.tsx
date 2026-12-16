@@ -184,16 +184,6 @@ function formatRelativeTime(unix: number) {
   return new Date(unix * 1000).toLocaleDateString("zh-CN");
 }
 
-function formatScannedTime(unix: number) {
-  if (!unix) return "尚未扫描";
-  return new Date(unix * 1000).toLocaleString("zh-CN", {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 export default function StatsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { state: workspaceState } = useOutletContext<WorkspaceContext>();
@@ -416,9 +406,6 @@ export default function StatsPage() {
 
   const visibleRanking = rankQuery.trim() || showAllRows ? filteredRanking : filteredRanking.slice(0, 10);
   const totalCallsCount = stats?.totalCalls ?? 0;
-  const activeDaysCount = daily.filter((d) => (d.totalCalls ?? 0) > 0).length;
-  const avgDailyCalls = activeDaysCount > 0 ? Math.round(totalCallsCount / Number(days)) : 0;
-  const topSkill = ranking[0];
   const clientBreakdown = useMemo(() => aggregateBreakdown(ranking, "byClient", totalCallsCount), [ranking, totalCallsCount]);
   const projectBreakdown = useMemo(() => aggregateBreakdown(ranking, "byProject", totalCallsCount), [ranking, totalCallsCount]);
   const comparisonStatus = previousResult?.key !== queryKey ? "正在加载上一区间…" : "上一区间数据加载失败";
@@ -493,8 +480,8 @@ export default function StatsPage() {
           </div>
         </div>
         <div className="stats-subtitle">
-          <span>基于本地 AI 会话日志</span>
-          <span>{stats?.lastScannedAt ? `最近扫描：${formatScannedTime(stats.lastScannedAt)}` : "尚未扫描"}</span>
+          <span>数据来自本地 AI 会话日志</span>
+          {stats && <span className="stats-scan-time">{stats.lastScannedAt ? `扫描于 ${new Date(stats.lastScannedAt * 1000).toLocaleString("zh-CN")}` : "尚未扫描"}</span>}
         </div>
       </header>
 
@@ -502,26 +489,6 @@ export default function StatsPage() {
       {!loadError && !operation.error && stats?.lastScanError && <p className="inline-alert" role="alert">上次扫描异常：{stats.lastScanError}</p>}
       <OperationFeedback {...operation} />
 
-      {(statsResult?.data.enabled || statsResult?.data.totalCalls) ? (
-        <div className="stats-period-toolbar" aria-label="统计时间范围">
-          <SegmentedControl
-            value={days}
-            label="时间范围"
-            items={[{ value: "7", label: "7 天" }, { value: "30", label: "30 天" }]}
-            onChange={(value) => changePeriod(value === "30" ? "30" : "7", 0)}
-          />
-          <div className="stats-period-navigation">
-            <button type="button" className="secondary stats-nav-btn" aria-label="上一时间段" onClick={() => changePeriod(days, offset + 1)}>
-              <ChevronLeft size={15} strokeWidth={1.7} aria-hidden="true" />
-            </button>
-            <button type="button" className="secondary stats-nav-btn" aria-label="下一时间段" disabled={offset === 0} onClick={() => changePeriod(days, Math.max(0, offset - 1))}>
-              <ChevronRight size={15} strokeWidth={1.7} aria-hidden="true" />
-            </button>
-            {offset > 0 && <button type="button" className="text-button" onClick={() => changePeriod(days, 0)}>回到最近</button>}
-          </div>
-          <span className="stats-period-range" aria-live="polite">{stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : loadError ? "时间段加载失败" : "正在加载时间段…"}</span>
-        </div>
-      ) : null}
 
       {loading && !stats ? (
         <div className="section-panel">
@@ -542,36 +509,21 @@ export default function StatsPage() {
         </section>
       ) : (
         <div className="stats-sections">
-          {previous && <p className="stats-comparison-range">对比区间：{previous.rangeStart} – {previous.rangeEnd}</p>}
-          <section className="stats-summary-grid" aria-label="调用概览">
-            <div className="stats-summary-card">
-              <span className="stats-summary-label">区间总调用</span>
-              <strong className="stats-summary-value">{totalCallsCount}</strong>
-              <span className="stats-summary-sub" title={comparisonTitle}>{previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus}</span>
-            </div>
-            <div className="stats-summary-card">
-              <span className="stats-summary-label">日均调用</span>
-              <strong className="stats-summary-value">{avgDailyCalls}</strong>
-              <span className="stats-summary-sub">{days} 天内活跃 {activeDaysCount} 天</span>
-            </div>
-            <div className="stats-summary-card">
-              <span className="stats-summary-label">活跃 Skill</span>
-              <strong className="stats-summary-value">{ranking.length}</strong>
-              <span className="stats-summary-sub" title={comparisonTitle}>{previous ? formatComparison(ranking.length, previous.ranking?.length ?? 0) : comparisonStatus}</span>
-            </div>
-            <div className="stats-summary-card">
-              <span className="stats-summary-label">最高频 Skill</span>
-              <strong className="stats-summary-value stats-summary-name" title={topSkill?.skillName}>{topSkill ? topSkill.skillName : "—"}</strong>
-              <span className="stats-summary-sub">{topSkill ? `${topSkill.calls} 次 (${formatPercent(topSkill.percentage ?? 0)})` : "暂无数据"}</span>
-            </div>
-          </section>
-
           <section className="section-panel stats-history-panel" aria-labelledby="usage-history-heading">
             <div className="stats-panel-head">
               <div>
                 <h2 id="usage-history-heading">调用历史记录</h2>
-                <p className="stats-panel-desc">悬停或选择日期查看当天各分组的调用分布。</p>
+                <p className="stats-panel-desc">查看所选时间范围内的 Skill 调用，选择日期可查看当天分布。</p>
               </div>
+            </div>
+
+            <div className="stats-period-toolbar" aria-label="统计时间范围">
+              <SegmentedControl
+                value={days}
+                label="时间范围"
+                items={[{ value: "7", label: "7 天" }, { value: "30", label: "30 天" }]}
+                onChange={(value) => changePeriod(value === "30" ? "30" : "7", 0)}
+              />
               <div className="stats-controls">
                 <StatsSelect
                   label="分组维度"
@@ -585,13 +537,34 @@ export default function StatsPage() {
                 />
               </div>
             </div>
+            <div className="stats-period-range-row">
+              <span className="stats-period-range" aria-live="polite">{stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : "正在加载时间段…"}</span>
+              <div className="stats-period-navigation">
+                <button type="button" className="secondary stats-nav-btn" aria-label="上一时间段" onClick={() => changePeriod(days, offset + 1)}>
+                  <ChevronLeft size={15} strokeWidth={1.7} aria-hidden="true" />
+                </button>
+                <button type="button" className="secondary stats-nav-btn" aria-label="下一时间段" disabled={offset === 0} onClick={() => changePeriod(days, Math.max(0, offset - 1))}>
+                  <ChevronRight size={15} strokeWidth={1.7} aria-hidden="true" />
+                </button>
+                {offset > 0 && <button type="button" className="text-button" onClick={() => changePeriod(days, 0)}>回到最近</button>}
+              </div>
+            </div>
 
             <div className="stats-range-bar">
               <div className="stats-range-label">
-                <span className="stats-selected-date">{selectedDay?.dayKey ?? (stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : "—")} <span>· {selectedTotal} 次调用</span></span>
+                <span className="stats-selected-date">{selectedDay ? `${selectedDay.dayKey} · ${selectedTotal} 次调用` : `区间总调用 ${totalCallsCount} 次`}</span>
+                {!selectedDay && <span className="stats-summary-sub" title={comparisonTitle}>{previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus}</span>}
               </div>
               {committedDay && <button type="button" className="text-button" onClick={() => { setSelectedDayKey(""); setHoveredDayKey(""); chartRef.current?.focus(); }}>返回区间</button>}
             </div>
+
+            {selectedDay && (
+              <div className="stats-day-detail" role="status">
+                {(selectedDay.segments ?? []).length > 0
+                  ? selectedDay.segments.map((segment) => <span key={segment.key}><i style={{ backgroundColor: colorMap.get(segment.key) ?? "var(--accent)" }} aria-hidden="true" />{segment.label} {segment.calls} 次</span>)
+                  : <span>当天没有调用记录</span>}
+              </div>
+            )}
 
             <div ref={chartRef} className="stats-chart" role="group" aria-label="按日期查看 Skill 调用趋势" tabIndex={-1}>
               <div className="stats-chart-bars" data-compact={days === "30" ? "true" : undefined} data-has-active={selectedDay ? "true" : undefined}>
@@ -647,6 +620,8 @@ export default function StatsPage() {
             </div>
 
             {legend.length > 0 ? (
+              <>
+              <p className="stats-legend-caption">{selectedDay ? "当天调用分布" : "区间调用分布"} · 占比按对应时间内的总调用计算</p>
               <div className="stats-legend">
                 {legend.map((item) => (
                   <div key={item.key} className="stats-legend-item">
@@ -658,6 +633,7 @@ export default function StatsPage() {
                   </div>
                 ))}
               </div>
+              </>
             ) : (
               <p className="stats-empty-note">当前时间段内暂无调用记录。</p>
             )}
@@ -749,7 +725,7 @@ export default function StatsPage() {
                                       <span className="stats-detail-title">按平台分布</span>
                                       <div className="stats-detail-chips">
                                         {(item.byClient ?? []).map((c) => (
-                                          <span key={c.key} className="stats-detail-chip">{c.label}：{c.calls} 次 ({formatPercent(c.percentage)})</span>
+                                          <div key={c.key} className="stats-detail-item"><span>{c.label}</span><span>{c.calls} 次 · {formatPercent(c.percentage)}</span></div>
                                         ))}
                                       </div>
                                     </div>
@@ -757,7 +733,7 @@ export default function StatsPage() {
                                       <span className="stats-detail-title">按工作区分布</span>
                                       <div className="stats-detail-chips">
                                         {(item.byProject ?? []).map((p) => (
-                                          <span key={p.key} className="stats-detail-chip">{p.label}：{p.calls} 次 ({formatPercent(p.percentage)})</span>
+                                          <div key={p.key} className="stats-detail-item"><span>{p.label}</span><span>{p.calls} 次 · {formatPercent(p.percentage)}</span></div>
                                         ))}
                                       </div>
                                     </div>
@@ -781,10 +757,11 @@ export default function StatsPage() {
               </>
             )}
           </section>
-          <section className="stats-distribution" aria-labelledby="usage-distribution-heading">
+          <details className="stats-distribution" aria-labelledby="usage-distribution-heading">
+            <summary id="usage-distribution-heading">查看平台与工作区分布</summary>
             <div className="stats-panel-head">
               <div>
-                <h2 id="usage-distribution-heading">区间调用分布</h2>
+                <h2>区间调用分布</h2>
                 <p className="stats-panel-desc">所选时间范围内各平台和工作区的调用占比。</p>
               </div>
             </div>
@@ -818,7 +795,7 @@ export default function StatsPage() {
                 {showAllDistributions ? "收起分布" : "显示全部分布"}
               </button>
             )}
-          </section>
+          </details>
         </div>
       )}
     </main>
