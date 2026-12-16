@@ -144,10 +144,6 @@ export default function AppLayout() {
             <span className="desktop-nav-icon" aria-hidden="true"><BookOpen size={18} strokeWidth={1.7} /></span>
             <span className="desktop-nav-label">技能库</span>
           </Link>
-          <NavLink className="desktop-nav-link" to="/mcp" title="MCP 服务">
-            <span className="desktop-nav-icon" aria-hidden="true"><Plug size={18} strokeWidth={1.7} /></span>
-            <span className="desktop-nav-label">MCP 服务</span>
-          </NavLink>
           <div className="workspace-nav">
             <div className="workspace-nav-heading">
               <NavLink className="desktop-nav-link" to="/discover" title="发现" onClick={() => setDiscoverOpen(true)}>
@@ -331,6 +327,10 @@ export default function AppLayout() {
               </div>
             </div>
           </div>
+          <NavLink className="desktop-nav-link" to="/mcp" title="MCP 服务">
+            <span className="desktop-nav-icon" aria-hidden="true"><Plug size={18} strokeWidth={1.7} /></span>
+            <span className="desktop-nav-label">MCP 服务</span>
+          </NavLink>
         </nav>
         <nav className="desktop-sidebar-bottom" aria-label="应用设置">
           <ThemeToggle />
