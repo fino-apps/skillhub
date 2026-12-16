@@ -109,3 +109,7 @@ After opening the app, browse the 490 curated skills in **Library** and add them
 ## Technology
 
 skillhub is built with [Fino](https://fino-apps.github.io/), which generates Go services, frontend application scaffolding, and deployment configuration from `proto/` contracts.
+
+## License
+
+The `skillhub` source code is licensed under the [Apache License 2.0](LICENSE). The 490 built-in curated skills (as well as skills imported from community sources or GitHub) remain subject to the copyrights and licenses of their respective original authors.

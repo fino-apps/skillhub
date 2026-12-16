@@ -109,3 +109,7 @@
 ## 技术
 
 skillhub 基于 [Fino](https://fino-apps.github.io/) 构建，通过 `proto/` 契约自动生成 Go 服务端、前端应用骨架与部署配置。
+
+## 开源协议
+
+`skillhub` 本体源码采用 [Apache License 2.0](LICENSE) 开源。内置的 490 个精选技能（以及用户从社区或 GitHub 导入的技能）版权与开源协议归各自原作者所有。
