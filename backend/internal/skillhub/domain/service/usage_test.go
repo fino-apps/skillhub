@@ -141,7 +141,7 @@ func TestUsageSnapshots(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	for _, query := range []string{
 		`CREATE TABLE session_v2 (id TEXT, directory TEXT)`,
 		`CREATE TABLE session_message (session_id TEXT, type TEXT, time_created INTEGER, time_updated INTEGER, data TEXT)`,

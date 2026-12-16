@@ -48,7 +48,7 @@ func (s *Library) StartUpdateCheck(ctx context.Context, skillID string) error {
 	s.updateChecksMu.Unlock()
 
 	go func() {
-		err := s.CheckUpdates(context.Background(), skillID)
+		err := s.CheckUpdates(context.WithoutCancel(ctx), skillID)
 		task := updateTask{}
 		if err != nil {
 			if errors.Is(err, context.DeadlineExceeded) {

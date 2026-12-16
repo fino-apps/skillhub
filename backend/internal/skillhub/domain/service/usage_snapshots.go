@@ -75,7 +75,7 @@ func (s *UsageService) scanGeminiSessions(ctx context.Context, cutoff time.Time,
 			return nil
 		}
 
-		data, err := os.ReadFile(path)
+		data, err := os.ReadFile(path) // #nosec G122 G304 -- path is scanned under the local user's Gemini CLI tmp directory.
 		if err != nil {
 			return err
 		}
@@ -188,11 +188,11 @@ func (s *UsageService) scanAntigravitySessions(ctx context.Context, cutoff time.
 }
 
 func scanAntigravityTranscript(path, sessionID string, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) error {
-	file, err := os.Open(path)
+	file, err := os.Open(path) // #nosec G304 -- path is discovered under the local user's Antigravity directory.
 	if err != nil {
 		return err
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	scanner := bufio.NewScanner(file)
 	scanner.Buffer(make([]byte, 4096), 32*1024*1024)
@@ -302,11 +302,11 @@ func (s *UsageService) scanCursorSessions(ctx context.Context, cutoff time.Time,
 }
 
 func scanCursorTranscript(path string, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) error {
-	file, err := os.Open(path)
+	file, err := os.Open(path) // #nosec G304 -- path is discovered under the local user's Cursor directory.
 	if err != nil {
 		return err
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	sessionID := strings.TrimSuffix(filepath.Base(path), ".jsonl")
 	var promptTime int64
@@ -386,7 +386,7 @@ func (s *UsageService) scanJunieSessions(ctx context.Context, cutoff time.Time, 
 			continue
 		}
 		path := filepath.Join(root, dir.Name(), "events.jsonl")
-		info, err := os.Stat(path)
+		info, err := os.Stat(path) // #nosec G703 -- path is scoped to the local user's Junie sessions directory.
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
@@ -405,11 +405,11 @@ func (s *UsageService) scanJunieSessions(ctx context.Context, cutoff time.Time, 
 }
 
 func scanJunieTranscript(path, sessionID string, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) error {
-	file, err := os.Open(path)
+	file, err := os.Open(path) // #nosec G304 G703 -- path is discovered under the local user's Junie sessions directory.
 	if err != nil {
 		return err
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	seen := make(map[string]bool)
 	scanner := bufio.NewScanner(file)
@@ -463,7 +463,7 @@ func (s *UsageService) scanOpenCodeSessions(ctx context.Context, cutoff time.Tim
 		dataHome = filepath.Join(s.homeDir, ".local", "share")
 	}
 	path := filepath.Join(dataHome, "opencode", "opencode.db")
-	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) { // #nosec G703 -- path is scoped to XDG_DATA_HOME/opencode or the user's home directory.
 		return 0, nil
 	} else if err != nil {
 		return 0, err
@@ -474,7 +474,7 @@ func (s *UsageService) scanOpenCodeSessions(ctx context.Context, cutoff time.Tim
 	if err != nil {
 		return 0, err
 	}
-	defer db.Close()
+	defer func() { _ = db.Close() }()
 	var hasV2 bool
 	if err := db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'session_v2')`).Scan(&hasV2); err != nil {
 		return 0, err
@@ -490,16 +490,16 @@ func (s *UsageService) scanOpenCodeSessions(ctx context.Context, cutoff time.Tim
 		var sessionID, project, kind, data string
 		var created int64
 		if err := rows.Scan(&sessionID, &project, &created, &kind, &data); err != nil {
-			rows.Close()
+			_ = rows.Close()
 			return 0, err
 		}
 		collectOpenCodeMessage(kind, data, sessionID, project, created, cutoff, resolver, events)
 	}
 	if err := rows.Err(); err != nil {
-		rows.Close()
+		_ = rows.Close()
 		return 0, err
 	}
-	rows.Close()
+	_ = rows.Close()
 
 	var hasParts bool
 	if err := db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'session_part')`).Scan(&hasParts); err != nil {
@@ -512,7 +512,7 @@ func (s *UsageService) scanOpenCodeSessions(ctx context.Context, cutoff time.Tim
 	if err != nil {
 		return 0, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var sessionID, project, data string
 		var created int64

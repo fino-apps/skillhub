@@ -164,11 +164,11 @@ func scanLogFile(
 	activeProject string,
 	resolver *skillResolver,
 ) ([]repo.UsageEventRecord, int64, string, string, error) {
-	file, err := os.Open(path)
+	file, err := os.Open(path) // #nosec G304 -- path is discovered under the local user's configured agent log directory.
 	if err != nil {
 		return nil, offset, sessionID, activeProject, err
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 
 	if offset > 0 {
 		if _, err := file.Seek(offset, io.SeekStart); err != nil {
