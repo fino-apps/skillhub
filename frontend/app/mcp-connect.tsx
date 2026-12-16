@@ -1,4 +1,4 @@
-import { Check, ChevronRight, RefreshCw } from "lucide-react";
+import { Check, ChevronRight, Pencil, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMcpAccess, getSkillhubMcp, setMcpAccess, setSkillhubMcp, testSkillhubMcp } from "@/generated/api-client";
@@ -261,6 +261,8 @@ export default function McpConnect({
   const [refreshingStatus, setRefreshingStatus] = useState(false);
   const [writeEnabled, setWriteEnabled] = useState<boolean | null>(null);
   const [showSnippet, setShowSnippet] = useState(false);
+  const [showDirectory, setShowDirectory] = useState(false);
+  const [directoryDraft, setDirectoryDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const checkController = useRef<AbortController | null>(null);
 
@@ -276,10 +278,13 @@ export default function McpConnect({
 
   const profile = clientProfiles.find((item) => item.id === client) ?? clientProfiles[0];
   const clientName = profile.id === "other" ? "其他客户端" : profile.label;
+  const defaultDirectory = profile.supportsCheck ? profile.defaultPath.slice(0, -(profile.fileName.length + 1)) : "";
   const customDirectory = directories[client] ?? "";
   const checkedDirectory = checkedDirectories[client];
   const rawStatus = clientStatuses[client];
-  const directoryInvalid = profile.supportsCheck && !!customDirectory.trim() && !customDirectory.trim().startsWith("/");
+  const trimmedDraft = directoryDraft.trim();
+  const draftInvalid = showDirectory && profile.supportsCheck && !!trimmedDraft && trimmedDraft !== defaultDirectory && !trimmedDraft.startsWith("/");
+  const directoryInvalid = draftInvalid || (profile.supportsCheck && !!customDirectory.trim() && !customDirectory.trim().startsWith("/"));
   const configCurrent = profile.supportsCheck && checkedDirectory !== undefined && customDirectory.trim() === checkedDirectory && !configCheckError && !directoryInvalid;
   const configMatched = configCurrent && rawStatus === "match";
   const configFilePath = profile.supportsCheck
@@ -368,6 +373,7 @@ export default function McpConnect({
 
   function selectClient(next: ClientId) {
     setClient(next);
+    setShowDirectory(false);
     setConfigCheckError("");
     const nextProfile = clientProfiles.find((item) => item.id === next);
     if (nextProfile?.supportsCheck && checkedDirectories[next] === undefined) {
@@ -723,27 +729,93 @@ export default function McpConnect({
           {!profile.supportsCheck && (
             <p className="mcp-step-note">适用于支持 Streamable HTTP 的客户端（如 Copilot、OpenCode 等）；可展开下方配置查看地址与令牌，并按目标客户端格式手动加入配置。</p>
           )}
-          {profile.supportsCheck && (directoryInvalid || configCheckError || (configCurrent && (rawStatus === "invalid" || rawStatus === "unreadable" || rawStatus === "mismatch"))) && (
+          {profile.supportsCheck && (configCheckError || (configCurrent && (rawStatus === "invalid" || rawStatus === "unreadable"))) && (
             <p className="mcp-step-note">
-              {directoryInvalid ? "请先在右侧「连接信息」中修正配置目录路径。"
-                : configCheckError ? configCheckError
-                  : rawStatus === "invalid" ? <>配置文件 <code>{configFilePath}</code> 格式无效，请检查后重试。</>
-                    : rawStatus === "unreadable" ? <>无法读取 <code>{configFilePath}</code>，请检查文件路径和权限。</>
-                      : <>配置与当前服务不一致，请复制下方配置更新同名条目。</>}
+              {configCheckError ? configCheckError
+                : rawStatus === "invalid" ? <>配置文件 <code>{configFilePath}</code> 格式无效，请检查后重试。</>
+                  : <>无法读取 <code>{configFilePath}</code>，请检查文件路径和权限。</>}
             </p>
           )}
           <div className="mcp-snippet-card">
             <div className="mcp-snippet-header">
-              <button
-                type="button"
-                className="mcp-snippet-trigger"
-                aria-expanded={showSnippet}
-                disabled={!mcpConnection?.token}
-                onClick={() => setShowSnippet((open) => !open)}
-              >
-                <ChevronRight size={14} strokeWidth={1.8} className={`mcp-snippet-chevron${showSnippet ? " is-open" : ""}`} aria-hidden="true" />
-                {profile.supportsCheck ? <code>{configFilePath}</code> : <span>通用配置（Streamable HTTP）</span>}
-              </button>
+              {profile.supportsCheck && (showDirectory || directoryInvalid) ? (
+                <div className={`mcp-directory-inline${directoryInvalid ? " is-invalid" : ""}`}>
+                  <ChevronRight size={14} strokeWidth={1.8} className={`mcp-snippet-chevron${showSnippet ? " is-open" : ""}`} aria-hidden="true" />
+                  <input
+                    type="text"
+                    value={directoryDraft}
+                    placeholder={profile.dirPlaceholder}
+                    disabled={busy}
+                    autoFocus
+                    aria-label="目录绝对路径"
+                    aria-invalid={directoryInvalid}
+                    aria-describedby={directoryInvalid ? "mcp-directory-error" : undefined}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      const trimmed = value.trim();
+                      setDirectoryDraft(value);
+                      setConfigCheckError("");
+                      if (!trimmed || trimmed === defaultDirectory) {
+                        setDirectories((current) => ({ ...current, [client]: "" }));
+                      } else if (trimmed.startsWith("/")) {
+                        setDirectories((current) => ({ ...current, [client]: trimmed }));
+                      }
+                    }}
+                    onBlur={() => {
+                      if (!directoryInvalid) setShowDirectory(false);
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") {
+                        setDirectoryDraft(customDirectory || defaultDirectory);
+                        setShowDirectory(false);
+                        return;
+                      }
+                      if (event.key === "Enter" && !directoryInvalid) {
+                        setShowDirectory(false);
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="mcp-directory-icon-btn"
+                    aria-label="完成"
+                    title="完成"
+                    disabled={directoryInvalid}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => setShowDirectory(false)}
+                  >
+                    <Check size={14} strokeWidth={1.8} aria-hidden="true" />
+                  </button>
+                </div>
+              ) : (
+                <div className="mcp-snippet-path">
+                  <button
+                    type="button"
+                    className="mcp-snippet-trigger"
+                    aria-expanded={showSnippet}
+                    disabled={!mcpConnection?.token}
+                    onClick={() => setShowSnippet((open) => !open)}
+                  >
+                    <ChevronRight size={14} strokeWidth={1.8} className={`mcp-snippet-chevron${showSnippet ? " is-open" : ""}`} aria-hidden="true" />
+                    {profile.supportsCheck ? <code>{configFilePath}</code> : <span>通用配置（Streamable HTTP）</span>}
+                  </button>
+                  {profile.supportsCheck && (
+                    <button
+                      type="button"
+                      className="mcp-directory-icon-btn"
+                      aria-expanded={false}
+                      aria-label="更改配置目录"
+                      title="更改配置目录"
+                      onClick={() => {
+                        setDirectoryDraft(customDirectory || defaultDirectory);
+                        setShowDirectory(true);
+                      }}
+                    >
+                      <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              )}
               <div className="mcp-snippet-actions">
                 {cliCommand && (
                   <CopyButton
@@ -764,6 +836,9 @@ export default function McpConnect({
                 )}
               </div>
             </div>
+            {profile.supportsCheck && directoryInvalid && (
+              <p id="mcp-directory-error" role="alert" className="error-text mcp-directory-error">请填写绝对路径。</p>
+            )}
             {showSnippet && mcpConnection?.token && (
               <pre className="copy-command mcp-snippet-code" tabIndex={0}><code>{configSnippet}</code></pre>
             )}
@@ -852,35 +927,6 @@ export default function McpConnect({
               </ul>
             )}
           </dd>
-          {profile.supportsCheck && (
-            <>
-              <dt>配置文件</dt>
-              <dd>
-                <code>{configFilePath}</code>
-                <div><CopyButton value={configFilePath} label="复制路径" /></div>
-                <details className="mcp-directory">
-                  <summary>使用自定义配置目录</summary>
-                  <label>
-                    目录绝对路径
-                    <input
-                      type="text"
-                      value={customDirectory}
-                      placeholder={profile.dirPlaceholder}
-                      disabled={busy}
-                      aria-invalid={directoryInvalid}
-                      aria-describedby={directoryInvalid ? "mcp-directory-error" : undefined}
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        setDirectories((current) => ({ ...current, [client]: value }));
-                        setConfigCheckError("");
-                      }}
-                    />
-                    {directoryInvalid && <span id="mcp-directory-error" role="alert" className="error-text">请填写绝对路径。</span>}
-                  </label>
-                </details>
-              </dd>
-            </>
-          )}
         </dl>
       </aside>
     </div>
