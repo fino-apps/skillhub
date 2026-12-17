@@ -104,7 +104,8 @@ func Scan(dir string) ([]Candidate, error) {
 
 			parts := strings.Split(filepath.ToSlash(rel), "/")
 			if strings.HasPrefix(entry.Name(), ".") && entry.Name() != ".claude" && entry.Name() != ".agents" &&
-				entry.Name() != ".github" && entry.Name() != ".codex" {
+				entry.Name() != ".github" && entry.Name() != ".codex" &&
+				entry.Name() != ".curated" && entry.Name() != ".experimental" && entry.Name() != ".system" {
 				return filepath.SkipDir
 			}
 

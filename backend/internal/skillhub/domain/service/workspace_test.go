@@ -55,6 +55,23 @@ func TestScanFindsConventionalHiddenSkillDirectories(t *testing.T) {
 	}
 }
 
+func TestScanFindsOpenAIStyleSkillCollections(t *testing.T) {
+	dir := t.TempDir()
+	for _, path := range []string{"skills/.curated/a", "skills/.experimental/b", "skills/.system/c", "skills/.hidden/ignored"} {
+		path = filepath.Join(dir, path)
+		if err := os.MkdirAll(path, 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(path, "SKILL.md"), []byte("---\nname: example\n---\n"), 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	items, err := Scan(dir)
+	if err != nil || len(items) != 3 {
+		t.Fatalf("Scan() = %#v, %v, want three collection skill directories", items, err)
+	}
+}
+
 func TestScanWorkspaceFollowsSkillLinks(t *testing.T) {
 	dir, target := t.TempDir(), t.TempDir()
 	if err := os.WriteFile(filepath.Join(target, "SKILL.md"), []byte("---\nname: linked\ndescription: Linked\n---\n"), 0600); err != nil {
