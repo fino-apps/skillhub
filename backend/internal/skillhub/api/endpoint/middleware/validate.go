@@ -136,6 +136,8 @@ func validateRequest(request interface{}) error {
 		return validateCommitWorkspaceImportRequest(request)
 	case *pb.GetWorkspaceLinkRequest:
 		return validateGetWorkspaceLinkRequest(request)
+	case *pb.ListWorkspaceStatusesRequest:
+		return validateListWorkspaceStatusesRequest(request)
 	case *pb.SetWorkspaceLinkRequest:
 		return validateSetWorkspaceLinkRequest(request)
 	case *pb.DeleteWorkspaceLinkRequest:
@@ -598,6 +600,14 @@ func validateCommitWorkspaceImportRequest(req *pb.CommitWorkspaceImportRequest) 
 func validateGetWorkspaceLinkRequest(req *pb.GetWorkspaceLinkRequest) error {
 	if err := requestValidator.Var(req.GetDirectory(), "required,max=2048"); err != nil {
 		return newRequestValidationError("directory", err)
+	}
+
+	return nil
+}
+
+func validateListWorkspaceStatusesRequest(req *pb.ListWorkspaceStatusesRequest) error {
+	if err := requestValidator.Var(req.GetDirectories(), "required,min=1,max=200"); err != nil {
+		return newRequestValidationError("directories", err)
 	}
 
 	return nil

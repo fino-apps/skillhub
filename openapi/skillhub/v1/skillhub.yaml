@@ -1499,6 +1499,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.ManageWorkspaceSkillResponse'
+  /skillhub/v1/workspaces/statuses:
+    post:
+      operationId: ListWorkspaceStatuses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.ListWorkspaceStatusesRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ListWorkspaceStatusesResponse'
   /skillhub/v1/workspaces/trash:
     get:
       operationId: ListWorkspaceTrash
@@ -2788,6 +2804,26 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.VersionView'
+    skillhub.v1.ListWorkspaceStatusesRequest:
+      title: skillhub.v1.ListWorkspaceStatusesRequest
+      type: object
+      properties:
+        directories:
+          type: array
+          items:
+            type: string
+          minItems: 1
+          maxItems: 200
+      required:
+        - directories
+    skillhub.v1.ListWorkspaceStatusesResponse:
+      title: skillhub.v1.ListWorkspaceStatusesResponse
+      type: object
+      properties:
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.WorkspaceSkillStatus'
     skillhub.v1.ListWorkspaceTrashRequest:
       title: skillhub.v1.ListWorkspaceTrashRequest
       type: object
@@ -4033,6 +4069,37 @@ components:
         snapshotAvailable:
           type: boolean
         source:
+          type: string
+    skillhub.v1.WorkspaceSkillStatus:
+      title: skillhub.v1.WorkspaceSkillStatus
+      type: object
+      properties:
+        directory:
+          type: string
+        error:
+          type: string
+        githubUpdate:
+          $ref: '#/components/schemas/skillhub.v1.GitHubUpdateView'
+        libraryMatch:
+          description: 未关联时在技能库中的只读匹配状态：exact / name / ""。
+          type: string
+        librarySkillId:
+          type: string
+        librarySkillName:
+          type: string
+        linked:
+          type: boolean
+        problem:
+          type: string
+        skillId:
+          type: string
+        skillName:
+          type: string
+        state:
+          type: string
+        targetVersionId:
+          type: string
+        workspaceDigest:
           type: string
     skillhub.v1.WorkspaceTrashItem:
       title: skillhub.v1.WorkspaceTrashItem

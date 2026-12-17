@@ -231,6 +231,10 @@ service SkillhubService {
     option (google.api.http) = {get: "/skillhub/v1/workspaces/link"};
   }
 
+  rpc ListWorkspaceStatuses(ListWorkspaceStatusesRequest) returns (ListWorkspaceStatusesResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/workspaces/statuses" body: "*"};
+  }
+
   rpc SetWorkspaceLink(SetWorkspaceLinkRequest) returns (GetWorkspaceLinkResponse) {
     option (google.api.http) = {put: "/skillhub/v1/workspaces/link" body: "*"};
   }
@@ -634,6 +638,32 @@ message GetWorkspaceLinkResponse {
   string target_digest = 7;
   string state = 8;
   string problem = 9;
+}
+
+message ListWorkspaceStatusesRequest {
+  repeated string directories = 1 [(fino.validate) = {required: true min: 1 max: 200}];
+}
+
+message WorkspaceSkillStatus {
+  string directory = 1;
+  bool linked = 2;
+  string skill_id = 3;
+  string skill_name = 4;
+  string workspace_digest = 5;
+  string target_version_id = 6;
+  string state = 7;
+  string problem = 8;
+  // 未关联时在技能库中的只读匹配状态：exact / name / ""。
+  string library_match = 9;
+  string library_skill_id = 10;
+  string library_skill_name = 11;
+  // 已关联 GitHub 来源技能的更新状态（若存在）。
+  GitHubUpdateView github_update = 12;
+  string error = 13;
+}
+
+message ListWorkspaceStatusesResponse {
+  repeated WorkspaceSkillStatus statuses = 1;
 }
 message SetWorkspaceLinkRequest {
   string directory = 1 [(fino.validate) = {required: true max: 2048}];

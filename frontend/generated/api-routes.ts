@@ -812,6 +812,19 @@ export const apiRoutes = {
       directory: "",
     },
   },
+  listWorkspaceStatuses: {
+    service: "SkillhubService",
+    rpc: "ListWorkspaceStatuses",
+    binding: "ListWorkspaceStatuses",
+    method: "POST",
+    path: "/skillhub/v1/workspaces/statuses",
+    pathParams: [],
+    queryParams: [],
+    body: "*",
+    defaultPayload: {
+      directories: [],
+    },
+  },
   setWorkspaceLink: {
     service: "SkillhubService",
     rpc: "SetWorkspaceLink",

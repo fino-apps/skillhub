@@ -1599,6 +1599,31 @@ GET /skillhub/v1/workspaces/link
 | `problem` | `string` |  | 否 |  |  |
 
 
+## List Workspace Statuses
+
+### 请求路径
+
+```http
+POST /skillhub/v1/workspaces/statuses
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `directories` | `Array<string>` |  | 是 |  | 最小长度为 1；最大长度为 200 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `statuses` | `Array<skillhub.v1.WorkspaceSkillStatus>` |  | 否 |  |  |
+
+
 ## Set Workspace Link
 
 ### 请求路径
@@ -2871,6 +2896,24 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `matchingVersionId` | `string` |  | 否 |  |  |
 | `snapshotAvailable` | `boolean` |  | 否 |  |  |
 | `defaultVersionId` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.WorkspaceSkillStatus`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `directory` | `string` |  | 否 |  |  |
+| `linked` | `boolean` |  | 否 |  |  |
+| `skillId` | `string` |  | 否 |  |  |
+| `skillName` | `string` |  | 否 |  |  |
+| `workspaceDigest` | `string` |  | 否 |  |  |
+| `targetVersionId` | `string` |  | 否 |  |  |
+| `state` | `string` |  | 否 |  |  |
+| `problem` | `string` |  | 否 |  |  |
+| `libraryMatch` | `string` |  | 否 |  | 未关联时在技能库中的只读匹配状态：exact / name / ""。 |
+| `librarySkillId` | `string` |  | 否 |  |  |
+| `librarySkillName` | `string` |  | 否 |  |  |
+| `githubUpdate` | `skillhub.v1.GitHubUpdateView` |  | 否 |  | 已关联 GitHub 来源技能的更新状态（若存在）。 |
+| `error` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.UserWorkspace`
 

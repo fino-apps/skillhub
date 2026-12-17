@@ -380,6 +380,12 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCGetWorkspaceLinkResponse,
 			serverOptions...,
 		),
+		listWorkspaceStatuses: grpctransport.NewServer(
+			endpoints.ListWorkspaceStatusesEndpoint,
+			DecodeGRPCListWorkspaceStatusesRequest,
+			EncodeGRPCListWorkspaceStatusesResponse,
+			serverOptions...,
+		),
 		setWorkspaceLink: grpctransport.NewServer(
 			endpoints.SetWorkspaceLinkEndpoint,
 			DecodeGRPCSetWorkspaceLinkRequest,
@@ -622,6 +628,7 @@ type grpcServer struct {
 	previewWorkspaceImport           grpctransport.Handler
 	commitWorkspaceImport            grpctransport.Handler
 	getWorkspaceLink                 grpctransport.Handler
+	listWorkspaceStatuses            grpctransport.Handler
 	setWorkspaceLink                 grpctransport.Handler
 	deleteWorkspaceLink              grpctransport.Handler
 	saveWorkspaceVersion             grpctransport.Handler
@@ -1094,6 +1101,14 @@ func (s *grpcServer) GetWorkspaceLink(ctx context.Context, req *pb.GetWorkspaceL
 		return nil, err
 	}
 	return rep.(*pb.GetWorkspaceLinkResponse), nil
+}
+
+func (s *grpcServer) ListWorkspaceStatuses(ctx context.Context, req *pb.ListWorkspaceStatusesRequest) (*pb.ListWorkspaceStatusesResponse, error) {
+	_, rep, err := s.listWorkspaceStatuses.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ListWorkspaceStatusesResponse), nil
 }
 
 func (s *grpcServer) SetWorkspaceLink(ctx context.Context, req *pb.SetWorkspaceLinkRequest) (*pb.GetWorkspaceLinkResponse, error) {
@@ -1723,6 +1738,13 @@ func DecodeGRPCGetWorkspaceLinkRequest(_ context.Context, grpcReq interface{}) (
 	return req, nil
 }
 
+// DecodeGRPCListWorkspaceStatusesRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ListWorkspaceStatuses request to a user-domain ListWorkspaceStatuses request. Primarily useful in a server.
+func DecodeGRPCListWorkspaceStatusesRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ListWorkspaceStatusesRequest)
+	return req, nil
+}
+
 // DecodeGRPCSetWorkspaceLinkRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC SetWorkspaceLink request to a user-domain SetWorkspaceLink request. Primarily useful in a server.
 func DecodeGRPCSetWorkspaceLinkRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -2317,6 +2339,13 @@ func EncodeGRPCCommitWorkspaceImportResponse(_ context.Context, response interfa
 // user-domain GetWorkspaceLink response to a gRPC GetWorkspaceLink reply. Primarily useful in a server.
 func EncodeGRPCGetWorkspaceLinkResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.GetWorkspaceLinkResponse)
+	return resp, nil
+}
+
+// EncodeGRPCListWorkspaceStatusesResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ListWorkspaceStatuses response to a gRPC ListWorkspaceStatuses reply. Primarily useful in a server.
+func EncodeGRPCListWorkspaceStatusesResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ListWorkspaceStatusesResponse)
 	return resp, nil
 }
 

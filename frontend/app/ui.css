@@ -591,6 +591,21 @@
   overflow-wrap: anywhere;
 }
 
+.entry-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.entry-headline .badge {
+  border: 1px solid color-mix(in srgb, currentColor 18%, var(--line));
+}
+
+.entry-headline .badge.is-ok {
+  background: color-mix(in srgb, var(--ok) 10%, var(--surface));
+}
+
 .entry-title:hover {
   color: var(--accent-strong);
   text-decoration: underline;

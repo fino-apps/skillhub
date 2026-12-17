@@ -1182,6 +1182,26 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "ListWorkspaceStatuses",
+			BindingName: "ListWorkspaceStatuses",
+			Method:      "POST",
+			Path:        "/skillhub/v1/workspaces/statuses",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ListWorkspaceStatusesEndpoint,
+					DecodeHTTPListWorkspaceStatusesRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "SetWorkspaceLink",
 			BindingName: "SetWorkspaceLink",
 			Method:      "PUT",
@@ -3411,6 +3431,35 @@ func DecodeHTTPGetWorkspaceLinkRequest(_ context.Context, r *http.Request) (inte
 	if err != nil && !core.IsNotFoundError(err) {
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the directory query parameter")
 	}
+
+	return &req, nil
+}
+
+// DecodeHTTPListWorkspaceStatusesRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded listworkspacestatuses request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPListWorkspaceStatusesRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ListWorkspaceStatusesRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
 
 	return &req, nil
 }

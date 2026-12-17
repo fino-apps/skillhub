@@ -436,13 +436,6 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   box-shadow: var(--shadow-md, 0 8px 20px rgba(0, 0, 0, 0.16));
 }
 
-.entry-headline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-}
-
 .table-empty-cell {
   color: var(--muted);
   opacity: 0.65;
@@ -542,11 +535,15 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   color: var(--accent-strong);
 }
 
+.data-entry a.entry-update-badge.is-ok {
+  color: var(--ok);
+}
+
 .data-entry a.entry-update-badge.is-danger {
   color: var(--danger);
 }
 
-.data-entry a.entry-update-badge:not(.is-accent):not(.is-danger) {
+.data-entry a.entry-update-badge:not(.is-accent):not(.is-danger):not(.is-ok) {
   color: var(--muted);
 }
 

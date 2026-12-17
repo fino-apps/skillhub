@@ -2264,3 +2264,55 @@ func (s skillhubServer) BindGitHubSource(ctx context.Context, in *pb.BindGitHubS
 		Skill: s.skillView(details),
 	}, nil
 }
+
+// ListWorkspaceStatuses implements Interface. fino:req-fields 1=Directories
+// ListWorkspaceStatuses implements Interface. fino:req-fields 1=Directories
+func (s skillhubServer) ListWorkspaceStatuses(ctx context.Context, in *pb.ListWorkspaceStatusesRequest) (*pb.ListWorkspaceStatusesResponse, error) {
+	logs.Ctx(ctx).Debugw("ListWorkspaceStatuses")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid list_workspace_statuses request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	statuses, err := s.library.ListWorkspaceStatuses(ctx, in.GetDirectories())
+	if err != nil {
+		return nil, rpcError(ctx, "ListWorkspaceStatuses", err)
+	}
+
+	updateCache := make(map[string]*pb.GitHubUpdateView)
+	items := make([]*pb.WorkspaceSkillStatus, 0, len(statuses))
+	for _, status := range statuses {
+		item := &pb.WorkspaceSkillStatus{
+			Directory:        status.Directory,
+			Linked:           status.Linked,
+			SkillId:          status.SkillID,
+			SkillName:        status.SkillName,
+			WorkspaceDigest:  status.WorkspaceDigest,
+			TargetVersionId:  status.TargetVersionID,
+			State:            status.State,
+			Problem:          status.Problem,
+			LibraryMatch:     status.LibraryMatch,
+			LibrarySkillId:   status.LibrarySkillID,
+			LibrarySkillName: status.LibrarySkillName,
+			Error:            status.Error,
+		}
+		if status.Linked && status.SkillID != "" {
+			cached, ok := updateCache[status.SkillID]
+			if !ok {
+				updateView, updateErr := s.gitHubUpdateResponse(ctx, status.SkillID)
+				if updateErr == nil {
+					cached = updateView.GetUpdate()
+				} else if !errcode.IsPlatformNotFound(updateErr) && !errcode.IsPlatformBadRequest(updateErr) {
+					return nil, updateErr
+				}
+				updateCache[status.SkillID] = cached
+			}
+			item.GithubUpdate = cached
+		}
+		items = append(items, item)
+	}
+
+	return &pb.ListWorkspaceStatusesResponse{
+		Statuses: items,
+	}, nil
+}

@@ -429,6 +429,10 @@ export function getWorkspaceLink<TResponse = unknown>(payload: ApiRequest = {}, 
   return requestApi<TResponse>(apiRoutes.getWorkspaceLink, payload, options);
 }
 
+export function listWorkspaceStatuses<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.listWorkspaceStatuses, payload, options);
+}
+
 export function setWorkspaceLink<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.setWorkspaceLink, payload, options);
 }

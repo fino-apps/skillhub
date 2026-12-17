@@ -89,6 +89,7 @@ type Endpoints struct {
 	PreviewWorkspaceImportEndpoint           endpoint.Endpoint
 	CommitWorkspaceImportEndpoint            endpoint.Endpoint
 	GetWorkspaceLinkEndpoint                 endpoint.Endpoint
+	ListWorkspaceStatusesEndpoint            endpoint.Endpoint
 	SetWorkspaceLinkEndpoint                 endpoint.Endpoint
 	DeleteWorkspaceLinkEndpoint              endpoint.Endpoint
 	SaveWorkspaceVersionEndpoint             endpoint.Endpoint
@@ -179,6 +180,7 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		PreviewWorkspaceImportEndpoint:           MakePreviewWorkspaceImportEndpoint(service),
 		CommitWorkspaceImportEndpoint:            MakeCommitWorkspaceImportEndpoint(service),
 		GetWorkspaceLinkEndpoint:                 MakeGetWorkspaceLinkEndpoint(service),
+		ListWorkspaceStatusesEndpoint:            MakeListWorkspaceStatusesEndpoint(service),
 		SetWorkspaceLinkEndpoint:                 MakeSetWorkspaceLinkEndpoint(service),
 		DeleteWorkspaceLinkEndpoint:              MakeDeleteWorkspaceLinkEndpoint(service),
 		SaveWorkspaceVersionEndpoint:             MakeSaveWorkspaceVersionEndpoint(service),
@@ -1149,6 +1151,23 @@ func MakeGetWorkspaceLinkEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint 
 	}
 }
 
+func MakeListWorkspaceStatusesEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ListWorkspaceStatuses")
+		}
+		req, ok := request.(*pb.ListWorkspaceStatusesRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ListWorkspaceStatuses request type %T", request)
+		}
+		v, err := s.ListWorkspaceStatuses(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
 func MakeSetWorkspaceLinkEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
 		if s == nil {
@@ -1719,6 +1738,7 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.PreviewWorkspaceImportEndpoint = middleware(e.PreviewWorkspaceImportEndpoint)
 	e.CommitWorkspaceImportEndpoint = middleware(e.CommitWorkspaceImportEndpoint)
 	e.GetWorkspaceLinkEndpoint = middleware(e.GetWorkspaceLinkEndpoint)
+	e.ListWorkspaceStatusesEndpoint = middleware(e.ListWorkspaceStatusesEndpoint)
 	e.SetWorkspaceLinkEndpoint = middleware(e.SetWorkspaceLinkEndpoint)
 	e.DeleteWorkspaceLinkEndpoint = middleware(e.DeleteWorkspaceLinkEndpoint)
 	e.SaveWorkspaceVersionEndpoint = middleware(e.SaveWorkspaceVersionEndpoint)
@@ -1814,6 +1834,7 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.PreviewWorkspaceImportEndpoint = middleware("PreviewWorkspaceImport", e.PreviewWorkspaceImportEndpoint)
 	e.CommitWorkspaceImportEndpoint = middleware("CommitWorkspaceImport", e.CommitWorkspaceImportEndpoint)
 	e.GetWorkspaceLinkEndpoint = middleware("GetWorkspaceLink", e.GetWorkspaceLinkEndpoint)
+	e.ListWorkspaceStatusesEndpoint = middleware("ListWorkspaceStatuses", e.ListWorkspaceStatusesEndpoint)
 	e.SetWorkspaceLinkEndpoint = middleware("SetWorkspaceLink", e.SetWorkspaceLinkEndpoint)
 	e.DeleteWorkspaceLinkEndpoint = middleware("DeleteWorkspaceLink", e.DeleteWorkspaceLinkEndpoint)
 	e.SaveWorkspaceVersionEndpoint = middleware("SaveWorkspaceVersion", e.SaveWorkspaceVersionEndpoint)

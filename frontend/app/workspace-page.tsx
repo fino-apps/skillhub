@@ -2,7 +2,7 @@ import { BarChart3, FolderPlus, RefreshCw, SlidersHorizontal, Sparkles } from "l
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
-import { getSkillhubMcp, listProjectRecommendations, listUserWorkspaces, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
+import { getSkillhubMcp, listProjectRecommendations, listUserWorkspaces, listWorkspaceStatuses, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
 import { cachedFetch } from "./request-cache";
 import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
 import { Loading } from "./loading";
@@ -729,17 +729,62 @@ function SkillList({
   const [statusFilter, setStatusFilter] = useState<"all" | "changed" | "unlinked">("all");
   const [statuses, setStatuses] = useState<Record<string, WorkspaceLinkStatus | null>>({});
 
-  const reportStatus = useCallback((path: string, status: WorkspaceLinkStatus | null) => {
-    setStatuses((previous) => (previous[path] === status ? previous : { ...previous, [path]: status }));
-  }, []);
+  useEffect(() => {
+    setStatuses({});
+  }, [root]);
+
+  useEffect(() => {
+    const valid = skills.filter((skill) => !skill.problem);
+    if (!root || valid.length === 0) {
+      setStatuses({});
+      return;
+    }
+
+    const controller = new AbortController();
+
+    const directoryToPath = new Map<string, string>();
+    const directories: string[] = [];
+    for (const skill of valid) {
+      const path = skill.path || ".";
+      const dir = localCandidate(root, path);
+      if (!directoryToPath.has(dir)) {
+        directoryToPath.set(dir, path);
+        directories.push(dir);
+      }
+    }
+
+    async function load() {
+      const next: Record<string, WorkspaceLinkStatus | null> = {};
+      for (let i = 0; i < directories.length; i += 200) {
+        if (controller.signal.aborted) return;
+        const batch = directories.slice(i, i + 200);
+        const res = await listWorkspaceStatuses<{ statuses?: WorkspaceLinkStatus[] }>({ directories: batch }, { signal: controller.signal });
+        for (const item of res.statuses ?? []) {
+          const path = item.directory ? directoryToPath.get(item.directory) : undefined;
+          if (path) next[path] = item;
+        }
+      }
+      if (!controller.signal.aborted) setStatuses(next);
+    }
+
+    void load().catch((err) => {
+      if (controller.signal.aborted) return;
+      const msg = message(err);
+      const failed: Record<string, WorkspaceLinkStatus | null> = {};
+      for (const path of directoryToPath.values()) failed[path] = { error: msg };
+      setStatuses(failed);
+    });
+
+    return () => controller.abort();
+  }, [root, skills, revision]);
 
   const changedCount = skills.filter((skill) => {
     const status = statuses[skill.path || "."];
-    return !skill.problem && status?.linked && status.state && status.state !== "equal";
+    return !skill.problem && !status?.error && status?.linked && status.state && status.state !== "equal";
   }).length;
   const unlinkedCount = skills.filter((skill) => {
     const status = statuses[skill.path || "."];
-    return !skill.problem && status && !status.linked;
+    return !skill.problem && status && !status.error && !status.linked;
   }).length;
 
   const matches = skills.filter((skill) => {
@@ -747,11 +792,11 @@ function SkillList({
     if (queryText.trim() && !`${skill.name} ${skill.description || ""}`.toLowerCase().includes(queryText.trim().toLowerCase())) return false;
     if (statusFilter === "changed") {
       const status = statuses[path];
-      return !skill.problem && Boolean(status?.linked && status.state && status.state !== "equal");
+      return !skill.problem && !status?.error && Boolean(status?.linked && status.state && status.state !== "equal");
     }
     if (statusFilter === "unlinked") {
       const status = statuses[path];
-      return !skill.problem && Boolean(status && !status.linked);
+      return !skill.problem && Boolean(status && !status.error && !status.linked);
     }
     return true;
   });
@@ -868,41 +913,74 @@ function SkillList({
                   </tr>
                 );
               }
+              const linkStatus = statuses[path] ?? null;
+              const update = linkStatus?.githubUpdate;
+              const linkedLabel = linkStatus?.skillName && linkStatus.skillName !== skill.name ? `已关联 · ${linkStatus.skillName}` : "已关联";
+              const matchPrefix = linkStatus?.libraryMatch === "exact" ? "库中已有" : "库中同名";
+              const matchLabel = linkStatus?.librarySkillName && linkStatus.librarySkillName !== skill.name ? `${matchPrefix} · ${linkStatus.librarySkillName}` : matchPrefix;
               return (
-                <WorkspaceSkillActions key={path} root={root} path={path} name={skill.name} workspaceId={workspaceId} revision={revision} onRemoved={onRemoved} onStatus={reportStatus} onCollect={() => setCollecting([localCandidate(root, path)])}>
-                  {(update, actions) => (
-                    <tr className="data-entry" data-selected={selected.includes(path) || undefined}>
-                      <td>
-                        <input
-                          type="checkbox"
-                          aria-label={`选择 ${skill.name}`}
-                          title={selected.length >= 100 && !selected.includes(path) ? "每次最多选择 100 项" : undefined}
-                          checked={selected.includes(path)}
-                          disabled={selected.length >= 100 && !selected.includes(path)}
-                          onChange={(event) => {
-                            const checked = event.target.checked;
-                            setSelected((previous) => checked ? [...previous, path] : previous.filter((item) => item !== path));
-                          }}
-                        />
-                      </td>
-                      <td>
+                <tr className="data-entry" key={path} data-selected={selected.includes(path) || undefined}>
+                  <td>
+                    <input
+                      type="checkbox"
+                      aria-label={`选择 ${skill.name}`}
+                      title={selected.length >= 100 && !selected.includes(path) ? "每次最多选择 100 项" : undefined}
+                      checked={selected.includes(path)}
+                      disabled={selected.length >= 100 && !selected.includes(path)}
+                      onChange={(event) => {
+                        const checked = event.target.checked;
+                        setSelected((previous) => checked ? [...previous, path] : previous.filter((item) => item !== path));
+                      }}
+                    />
+                  </td>
+                  <td>
+                    <div className="entry-headline">
+                      <Link
+                        className="entry-title"
+                        to={`/workspace/skill?${query}`}
+                        onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.scroll = window.scrollY; }}
+                      >
+                        {skill.name}
+                      </Link>
+                      {linkStatus?.linked && linkStatus.skillId && (
                         <Link
-                          className="entry-title"
-                          to={`/workspace/skill?${query}`}
-                          onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.scroll = window.scrollY; }}
+                          className="badge is-ok entry-update-badge"
+                          to={`/skills/${linkStatus.skillId}`}
+                          title={`查看已关联的技能库条目：${linkStatus.skillName || skill.name}`}
                         >
-                          {skill.name}
+                          {linkedLabel}
                         </Link>
-                        {update?.state === "available" && !update.checkError && !update.saveError && (
-                          <span className="badge is-accent entry-update-badge">有更新</span>
-                        )}
-                        {skill.description && <span className="entry-summary" title={skill.description}>{skill.description}</span>}
-                      </td>
-                      <td><code>{path}</code></td>
-                      <td className="row-actions-cell">{actions}</td>
-                    </tr>
-                  )}
-                </WorkspaceSkillActions>
+                      )}
+                      {linkStatus && !linkStatus.error && !linkStatus.linked && linkStatus.libraryMatch && linkStatus.librarySkillId && (
+                        <Link
+                          className="badge entry-update-badge"
+                          to={`/skills/${linkStatus.librarySkillId}`}
+                          title={`技能库中已有${linkStatus.libraryMatch === "exact" ? "相同内容" : "同名"}条目：${linkStatus.librarySkillName || skill.name}`}
+                        >
+                          {matchLabel}
+                        </Link>
+                      )}
+                      {update?.state === "available" && !update.checkError && !update.saveError && linkStatus?.skillId && (
+                        <Link className="badge is-accent entry-update-badge" to={`/skills/${linkStatus.skillId}?githubUpdate=1`}>
+                          有更新
+                        </Link>
+                      )}
+                    </div>
+                    {skill.description && <span className="entry-summary" title={skill.description}>{skill.description}</span>}
+                  </td>
+                  <td><code>{path}</code></td>
+                  <td className="row-actions-cell">
+                    <WorkspaceSkillActions
+                      root={root}
+                      path={path}
+                      name={skill.name}
+                      workspaceId={workspaceId}
+                      status={linkStatus}
+                      onRemoved={onRemoved}
+                      onCollect={() => setCollecting([localCandidate(root, path)])}
+                    />
+                  </td>
+                </tr>
               );
             })}
           </tbody>
