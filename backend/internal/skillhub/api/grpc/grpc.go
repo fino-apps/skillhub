@@ -158,6 +158,18 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCTestSkillhubMcpResponse,
 			serverOptions...,
 		),
+		previewSkillhubMcpConfig: grpctransport.NewServer(
+			endpoints.PreviewSkillhubMcpConfigEndpoint,
+			DecodeGRPCPreviewSkillhubMcpConfigRequest,
+			EncodeGRPCPreviewSkillhubMcpConfigResponse,
+			serverOptions...,
+		),
+		applySkillhubMcpConfig: grpctransport.NewServer(
+			endpoints.ApplySkillhubMcpConfigEndpoint,
+			DecodeGRPCApplySkillhubMcpConfigRequest,
+			EncodeGRPCApplySkillhubMcpConfigResponse,
+			serverOptions...,
+		),
 		scanMcpClients: grpctransport.NewServer(
 			endpoints.ScanMcpClientsEndpoint,
 			DecodeGRPCScanMcpClientsRequest,
@@ -591,6 +603,8 @@ type grpcServer struct {
 	getSkillhubMcp                   grpctransport.Handler
 	setSkillhubMcp                   grpctransport.Handler
 	testSkillhubMcp                  grpctransport.Handler
+	previewSkillhubMcpConfig         grpctransport.Handler
+	applySkillhubMcpConfig           grpctransport.Handler
 	scanMcpClients                   grpctransport.Handler
 	importMcpCandidate               grpctransport.Handler
 	testMcpServer                    grpctransport.Handler
@@ -805,6 +819,22 @@ func (s *grpcServer) TestSkillhubMcp(ctx context.Context, req *pb.TestSkillhubMc
 		return nil, err
 	}
 	return rep.(*pb.TestMcpServerResponse), nil
+}
+
+func (s *grpcServer) PreviewSkillhubMcpConfig(ctx context.Context, req *pb.PreviewSkillhubMcpConfigRequest) (*pb.PreviewSkillhubMcpConfigResponse, error) {
+	_, rep, err := s.previewSkillhubMcpConfig.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.PreviewSkillhubMcpConfigResponse), nil
+}
+
+func (s *grpcServer) ApplySkillhubMcpConfig(ctx context.Context, req *pb.ApplySkillhubMcpConfigRequest) (*pb.ApplySkillhubMcpConfigResponse, error) {
+	_, rep, err := s.applySkillhubMcpConfig.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ApplySkillhubMcpConfigResponse), nil
 }
 
 func (s *grpcServer) ScanMcpClients(ctx context.Context, req *pb.ScanMcpClientsRequest) (*pb.ScanMcpClientsResponse, error) {
@@ -1479,6 +1509,20 @@ func DecodeGRPCTestSkillhubMcpRequest(_ context.Context, grpcReq interface{}) (i
 	return req, nil
 }
 
+// DecodeGRPCPreviewSkillhubMcpConfigRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC PreviewSkillhubMcpConfig request to a user-domain PreviewSkillhubMcpConfig request. Primarily useful in a server.
+func DecodeGRPCPreviewSkillhubMcpConfigRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.PreviewSkillhubMcpConfigRequest)
+	return req, nil
+}
+
+// DecodeGRPCApplySkillhubMcpConfigRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ApplySkillhubMcpConfig request to a user-domain ApplySkillhubMcpConfig request. Primarily useful in a server.
+func DecodeGRPCApplySkillhubMcpConfigRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ApplySkillhubMcpConfigRequest)
+	return req, nil
+}
+
 // DecodeGRPCScanMcpClientsRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC ScanMcpClients request to a user-domain ScanMcpClients request. Primarily useful in a server.
 func DecodeGRPCScanMcpClientsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -2080,6 +2124,20 @@ func EncodeGRPCSetSkillhubMcpResponse(_ context.Context, response interface{}) (
 // user-domain TestSkillhubMcp response to a gRPC TestSkillhubMcp reply. Primarily useful in a server.
 func EncodeGRPCTestSkillhubMcpResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.TestMcpServerResponse)
+	return resp, nil
+}
+
+// EncodeGRPCPreviewSkillhubMcpConfigResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain PreviewSkillhubMcpConfig response to a gRPC PreviewSkillhubMcpConfig reply. Primarily useful in a server.
+func EncodeGRPCPreviewSkillhubMcpConfigResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.PreviewSkillhubMcpConfigResponse)
+	return resp, nil
+}
+
+// EncodeGRPCApplySkillhubMcpConfigResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ApplySkillhubMcpConfig response to a gRPC ApplySkillhubMcpConfig reply. Primarily useful in a server.
+func EncodeGRPCApplySkillhubMcpConfigResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ApplySkillhubMcpConfigResponse)
 	return resp, nil
 }
 

@@ -442,6 +442,46 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "PreviewSkillhubMcpConfig",
+			BindingName: "PreviewSkillhubMcpConfig",
+			Method:      "POST",
+			Path:        "/skillhub/v1/mcp-connection:preview-config",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.PreviewSkillhubMcpConfigEndpoint,
+					DecodeHTTPPreviewSkillhubMcpConfigRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "ApplySkillhubMcpConfig",
+			BindingName: "ApplySkillhubMcpConfig",
+			Method:      "POST",
+			Path:        "/skillhub/v1/mcp-connection:apply-config",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ApplySkillhubMcpConfigEndpoint,
+					DecodeHTTPApplySkillhubMcpConfigRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "ScanMcpClients",
 			BindingName: "ScanMcpClients",
 			Method:      "POST",
@@ -2405,6 +2445,64 @@ func DecodeHTTPTestSkillhubMcpRequest(_ context.Context, r *http.Request) (inter
 
 	queryParams := core.NewUrlQueryFrom(r.URL.Query())
 	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPPreviewSkillhubMcpConfigRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded previewskillhubmcpconfig request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPPreviewSkillhubMcpConfigRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.PreviewSkillhubMcpConfigRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPApplySkillhubMcpConfigRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded applyskillhubmcpconfig request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPApplySkillhubMcpConfigRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ApplySkillhubMcpConfigRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
 	return &req, nil
 }
 

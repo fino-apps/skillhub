@@ -313,6 +313,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.GetSkillhubMcpResponse'
+  /skillhub/v1/mcp-connection:apply-config:
+    post:
+      operationId: ApplySkillhubMcpConfig
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.ApplySkillhubMcpConfigRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ApplySkillhubMcpConfigResponse'
+  /skillhub/v1/mcp-connection:preview-config:
+    post:
+      operationId: PreviewSkillhubMcpConfig
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.PreviewSkillhubMcpConfigRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.PreviewSkillhubMcpConfigResponse'
   /skillhub/v1/mcp-connection:test:
     post:
       operationId: TestSkillhubMcp
@@ -1578,6 +1610,26 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.McpSyncResultView'
+    skillhub.v1.ApplySkillhubMcpConfigRequest:
+      title: skillhub.v1.ApplySkillhubMcpConfigRequest
+      type: object
+      properties:
+        client:
+          type: string
+        configDirectory:
+          type: string
+    skillhub.v1.ApplySkillhubMcpConfigResponse:
+      title: skillhub.v1.ApplySkillhubMcpConfigResponse
+      type: object
+      properties:
+        backupPath:
+          type: string
+        client:
+          type: string
+        configStatus:
+          type: string
+        path:
+          type: string
     skillhub.v1.ApplyWorkspaceVersionRequest:
       title: skillhub.v1.ApplyWorkspaceVersionRequest
       type: object
@@ -3181,6 +3233,30 @@ components:
       required:
         - skillId
         - targetSkillId
+    skillhub.v1.PreviewSkillhubMcpConfigRequest:
+      title: skillhub.v1.PreviewSkillhubMcpConfigRequest
+      type: object
+      properties:
+        client:
+          type: string
+        configDirectory:
+          type: string
+    skillhub.v1.PreviewSkillhubMcpConfigResponse:
+      title: skillhub.v1.PreviewSkillhubMcpConfigResponse
+      type: object
+      properties:
+        backupPath:
+          type: string
+        client:
+          type: string
+        currentContent:
+          type: string
+        nextContent:
+          type: string
+        path:
+          type: string
+        status:
+          type: string
     skillhub.v1.PreviewWorkspaceImportRequest:
       title: skillhub.v1.PreviewWorkspaceImportRequest
       type: object

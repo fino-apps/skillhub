@@ -68,4 +68,26 @@ func TestRenderJSONCreatesRemoteEntry(t *testing.T) {
 	if err != nil || len(candidates) != 1 || candidates[0].Input.URL != input.URL || len(candidates[0].Unsupported) != 0 {
 		t.Fatalf("roundtrip: %#v %v", candidates, err)
 	}
+	if !strings.Contains(string(data), "\n  \"mcpServers\": {\n") {
+		t.Fatalf("expected indented JSON, got: %s", data)
+	}
+}
+
+func TestRenderJSONAppendsFormattedMcpServers(t *testing.T) {
+	original := []byte("{\n  \"numStartups\": 1,\n  \"machineID\": \"abc\"\n}\n")
+	token := "Bearer secret"
+	input := service.McpInput{
+		Name:      "skillhub",
+		Transport: "http",
+		URL:       "http://127.0.0.1:31201/mcp",
+		Headers:   []service.McpVariable{{Name: "Authorization", Value: &token}},
+	}
+	updated, err := RenderJSON("claude", original, "skillhub", &input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expected := "{\n  \"numStartups\": 1,\n  \"machineID\": \"abc\",\n  \"mcpServers\": {\n    \"skillhub\": {\n      \"headers\": {\n        \"Authorization\": \"Bearer secret\"\n      },\n      \"type\": \"http\",\n      \"url\": \"http://127.0.0.1:31201/mcp\"\n    }\n  }\n}\n"
+	if string(updated) != expected {
+		t.Fatalf("unexpected formatted output:\n%s\nwant:\n%s", updated, expected)
+	}
 }

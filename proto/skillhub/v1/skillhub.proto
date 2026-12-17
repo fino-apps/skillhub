@@ -83,6 +83,14 @@ service SkillhubService {
     option (google.api.http) = {post: "/skillhub/v1/mcp-connection:test" body: "*"};
   }
 
+  rpc PreviewSkillhubMcpConfig(PreviewSkillhubMcpConfigRequest) returns (PreviewSkillhubMcpConfigResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/mcp-connection:preview-config" body: "*"};
+  }
+
+  rpc ApplySkillhubMcpConfig(ApplySkillhubMcpConfigRequest) returns (ApplySkillhubMcpConfigResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/mcp-connection:apply-config" body: "*"};
+  }
+
   rpc ScanMcpClients(ScanMcpClientsRequest) returns (ScanMcpClientsResponse) {
     option (google.api.http) = {post: "/skillhub/v1/mcp-clients:scan" body: "*"};
   }
@@ -1193,6 +1201,28 @@ message GetSkillhubMcpResponse {
 }
 message SetSkillhubMcpRequest { bool enabled = 1; int32 port = 2; bool rotate_token = 3; }
 message TestSkillhubMcpRequest {}
+message PreviewSkillhubMcpConfigRequest {
+  string client = 1;
+  string config_directory = 2;
+}
+message PreviewSkillhubMcpConfigResponse {
+  string client = 1;
+  string path = 2;
+  string status = 3;
+  string current_content = 4;
+  string next_content = 5;
+  string backup_path = 6;
+}
+message ApplySkillhubMcpConfigRequest {
+  string client = 1;
+  string config_directory = 2;
+}
+message ApplySkillhubMcpConfigResponse {
+  string client = 1;
+  string path = 2;
+  string config_status = 3;
+  string backup_path = 4;
+}
 
 message PreviewMcpSyncRequest {
   string server_id = 1;

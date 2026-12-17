@@ -27,10 +27,11 @@ type scannedCandidate struct {
 }
 
 type Scanner struct {
-	home    string
-	sources []Source
-	mu      sync.Mutex
-	tokens  map[string]scannedCandidate
+	home      string
+	backupDir string
+	sources   []Source
+	mu        sync.Mutex
+	tokens    map[string]scannedCandidate
 }
 
 func NewScanner(home string) *Scanner {
@@ -39,6 +40,14 @@ func NewScanner(home string) *Scanner {
 		sources: Sources(home),
 		tokens:  make(map[string]scannedCandidate),
 	}
+}
+
+// SetBackupDir sets the directory used for backups when writing client configs.
+func (s *Scanner) SetBackupDir(dir string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	s.backupDir = dir
 }
 
 // CheckSkillhub compares the requested client's skillhub entry without exposing or modifying credentials.

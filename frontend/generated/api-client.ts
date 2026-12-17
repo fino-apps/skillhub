@@ -281,6 +281,14 @@ export function testSkillhubMcp<TResponse = unknown>(payload: ApiRequest = {}, o
   return requestApi<TResponse>(apiRoutes.testSkillhubMcp, payload, options);
 }
 
+export function previewSkillhubMcpConfig<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.previewSkillhubMcpConfig, payload, options);
+}
+
+export function applySkillhubMcpConfig<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.applySkillhubMcpConfig, payload, options);
+}
+
 export function scanMcpClients<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.scanMcpClients, payload, options);
 }

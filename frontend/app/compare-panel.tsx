@@ -308,8 +308,15 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
   );
 }
 
-export function CompareResults({ files }: { files: Change[] }) {
-  const [selectedPath, setSelectedPath] = useState(files[0]?.path ?? "");
+export function TextDiffViewer({
+  label,
+  oldValue,
+  newValue,
+}: {
+  label: string;
+  oldValue: string;
+  newValue: string;
+}) {
   const [dark, setDark] = useState(document.documentElement.dataset.theme === "dark");
   const [showFullFile, setShowFullFile] = useState(false);
   const [wrapLines, setWrapLines] = useState(false);
@@ -319,10 +326,6 @@ export function CompareResults({ files }: { files: Change[] }) {
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-palette"] });
     return () => observer.disconnect();
   }, []);
-
-  if (!files.length) return <p className="empty-state">内容一致。</p>;
-  const selected = files.find((file) => file.path === selectedPath) ?? files[0];
-  const hasTextDiff = !selected.binary && (selected.leftText !== undefined || selected.rightText !== undefined || !selected.detail);
 
   const themeVars = {
     diffViewerBackground: "var(--surface)",
@@ -334,6 +337,34 @@ export function CompareResults({ files }: { files: Change[] }) {
     codeFoldGutterBackground: "var(--surface-muted)",
     codeFoldContentColor: "var(--muted)",
   };
+
+  return (
+    <div className="compare-content" tabIndex={0} role="region" aria-label={label}>
+      <div className="compare-content-toolbar">
+        <button type="button" className="text-button" aria-pressed={showFullFile} onClick={() => setShowFullFile((value) => !value)}>显示完整文件</button>
+        <button type="button" className="text-button" aria-pressed={wrapLines} onClick={() => setWrapLines((value) => !value)}>自动换行</button>
+      </div>
+      <ReactDiffViewer
+        oldValue={oldValue}
+        newValue={newValue}
+        splitView={false}
+        showDiffOnly={!showFullFile}
+        useDarkTheme={dark}
+        styles={{
+          variables: { light: themeVars, dark: themeVars },
+          ...(wrapLines ? { diffContainer: { minWidth: 0, pre: { width: "100%" } } } : {}),
+        }}
+      />
+    </div>
+  );
+}
+
+export function CompareResults({ files }: { files: Change[] }) {
+  const [selectedPath, setSelectedPath] = useState(files[0]?.path ?? "");
+
+  if (!files.length) return <p className="empty-state">内容一致。</p>;
+  const selected = files.find((file) => file.path === selectedPath) ?? files[0];
+  const hasTextDiff = !selected.binary && (selected.leftText !== undefined || selected.rightText !== undefined || !selected.detail);
 
   return (
     <div className="compare-results">
@@ -351,29 +382,19 @@ export function CompareResults({ files }: { files: Change[] }) {
           </button>
         ))}
       </div>
-      <div className="compare-content" key={selected.path} tabIndex={0} role="region" aria-label={`${selected.path} 的差异`}>
-        {hasTextDiff && (
-          <div className="compare-content-toolbar">
-            <button type="button" className="text-button" aria-pressed={showFullFile} onClick={() => setShowFullFile((value) => !value)}>显示完整文件</button>
-            <button type="button" className="text-button" aria-pressed={wrapLines} onClick={() => setWrapLines((value) => !value)}>自动换行</button>
-          </div>
-        )}
-        {selected.detail && <p>{selected.detail}</p>}
-        {selected.binary && <p>二进制文件已变化。</p>}
-        {hasTextDiff && (
-          <ReactDiffViewer
-            oldValue={selected.leftText ?? ""}
-            newValue={selected.rightText ?? ""}
-            splitView={false}
-            showDiffOnly={!showFullFile}
-            useDarkTheme={dark}
-            styles={{
-              variables: { light: themeVars, dark: themeVars },
-              ...(wrapLines ? { diffContainer: { minWidth: 0, pre: { width: "100%" } } } : {}),
-            }}
-          />
-        )}
-      </div>
+      {hasTextDiff ? (
+        <TextDiffViewer
+          key={selected.path}
+          label={`${selected.path} 的差异`}
+          oldValue={selected.leftText ?? ""}
+          newValue={selected.rightText ?? ""}
+        />
+      ) : (
+        <div className="compare-content" key={selected.path} tabIndex={0} role="region" aria-label={`${selected.path} 的差异`}>
+          {selected.detail && <p>{selected.detail}</p>}
+          {selected.binary && <p>二进制文件已变化。</p>}
+        </div>
+      )}
     </div>
   );
 }

@@ -532,6 +532,66 @@ POST /skillhub/v1/mcp-connection:test
 | `status` | `string` |  | 否 |  |  |
 
 
+## Preview Skillhub Mcp Config
+
+### 请求路径
+
+```http
+POST /skillhub/v1/mcp-connection:preview-config
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `client` | `string` |  | 否 |  |  |
+| `configDirectory` | `string` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `client` | `string` |  | 否 |  |  |
+| `path` | `string` |  | 否 |  |  |
+| `status` | `string` |  | 否 |  |  |
+| `currentContent` | `string` |  | 否 |  |  |
+| `nextContent` | `string` |  | 否 |  |  |
+| `backupPath` | `string` |  | 否 |  |  |
+
+
+## Apply Skillhub Mcp Config
+
+### 请求路径
+
+```http
+POST /skillhub/v1/mcp-connection:apply-config
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `client` | `string` |  | 否 |  |  |
+| `configDirectory` | `string` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `client` | `string` |  | 否 |  |  |
+| `path` | `string` |  | 否 |  |  |
+| `configStatus` | `string` |  | 否 |  |  |
+| `backupPath` | `string` |  | 否 |  |  |
+
+
 ## Scan Mcp Clients
 
 ### 请求路径

@@ -52,6 +52,8 @@ type Endpoints struct {
 	GetSkillhubMcpEndpoint                   endpoint.Endpoint
 	SetSkillhubMcpEndpoint                   endpoint.Endpoint
 	TestSkillhubMcpEndpoint                  endpoint.Endpoint
+	PreviewSkillhubMcpConfigEndpoint         endpoint.Endpoint
+	ApplySkillhubMcpConfigEndpoint           endpoint.Endpoint
 	ScanMcpClientsEndpoint                   endpoint.Endpoint
 	ImportMcpCandidateEndpoint               endpoint.Endpoint
 	TestMcpServerEndpoint                    endpoint.Endpoint
@@ -143,6 +145,8 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		GetSkillhubMcpEndpoint:                   MakeGetSkillhubMcpEndpoint(service),
 		SetSkillhubMcpEndpoint:                   MakeSetSkillhubMcpEndpoint(service),
 		TestSkillhubMcpEndpoint:                  MakeTestSkillhubMcpEndpoint(service),
+		PreviewSkillhubMcpConfigEndpoint:         MakePreviewSkillhubMcpConfigEndpoint(service),
+		ApplySkillhubMcpConfigEndpoint:           MakeApplySkillhubMcpConfigEndpoint(service),
 		ScanMcpClientsEndpoint:                   MakeScanMcpClientsEndpoint(service),
 		ImportMcpCandidateEndpoint:               MakeImportMcpCandidateEndpoint(service),
 		TestMcpServerEndpoint:                    MakeTestMcpServerEndpoint(service),
@@ -515,6 +519,40 @@ func MakeTestSkillhubMcpEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 			return nil, fmt.Errorf("unexpected TestSkillhubMcp request type %T", request)
 		}
 		v, err := s.TestSkillhubMcp(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakePreviewSkillhubMcpConfigEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint PreviewSkillhubMcpConfig")
+		}
+		req, ok := request.(*pb.PreviewSkillhubMcpConfigRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected PreviewSkillhubMcpConfig request type %T", request)
+		}
+		v, err := s.PreviewSkillhubMcpConfig(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeApplySkillhubMcpConfigEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ApplySkillhubMcpConfig")
+		}
+		req, ok := request.(*pb.ApplySkillhubMcpConfigRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ApplySkillhubMcpConfig request type %T", request)
+		}
+		v, err := s.ApplySkillhubMcpConfig(ctx, req)
 		if err != nil {
 			return nil, err
 		}
@@ -1701,6 +1739,8 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.GetSkillhubMcpEndpoint = middleware(e.GetSkillhubMcpEndpoint)
 	e.SetSkillhubMcpEndpoint = middleware(e.SetSkillhubMcpEndpoint)
 	e.TestSkillhubMcpEndpoint = middleware(e.TestSkillhubMcpEndpoint)
+	e.PreviewSkillhubMcpConfigEndpoint = middleware(e.PreviewSkillhubMcpConfigEndpoint)
+	e.ApplySkillhubMcpConfigEndpoint = middleware(e.ApplySkillhubMcpConfigEndpoint)
 	e.ScanMcpClientsEndpoint = middleware(e.ScanMcpClientsEndpoint)
 	e.ImportMcpCandidateEndpoint = middleware(e.ImportMcpCandidateEndpoint)
 	e.TestMcpServerEndpoint = middleware(e.TestMcpServerEndpoint)
@@ -1797,6 +1837,8 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.GetSkillhubMcpEndpoint = middleware("GetSkillhubMcp", e.GetSkillhubMcpEndpoint)
 	e.SetSkillhubMcpEndpoint = middleware("SetSkillhubMcp", e.SetSkillhubMcpEndpoint)
 	e.TestSkillhubMcpEndpoint = middleware("TestSkillhubMcp", e.TestSkillhubMcpEndpoint)
+	e.PreviewSkillhubMcpConfigEndpoint = middleware("PreviewSkillhubMcpConfig", e.PreviewSkillhubMcpConfigEndpoint)
+	e.ApplySkillhubMcpConfigEndpoint = middleware("ApplySkillhubMcpConfig", e.ApplySkillhubMcpConfigEndpoint)
 	e.ScanMcpClientsEndpoint = middleware("ScanMcpClients", e.ScanMcpClientsEndpoint)
 	e.ImportMcpCandidateEndpoint = middleware("ImportMcpCandidate", e.ImportMcpCandidateEndpoint)
 	e.TestMcpServerEndpoint = middleware("TestMcpServer", e.TestMcpServerEndpoint)

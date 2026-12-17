@@ -2316,3 +2316,55 @@ func (s skillhubServer) ListWorkspaceStatuses(ctx context.Context, in *pb.ListWo
 		Statuses: items,
 	}, nil
 }
+
+// PreviewSkillhubMcpConfig implements Interface. fino:req-fields 1=Client,2=ConfigDirectory
+func (s skillhubServer) PreviewSkillhubMcpConfig(ctx context.Context, in *pb.PreviewSkillhubMcpConfigRequest) (*pb.PreviewSkillhubMcpConfigResponse, error) {
+	logs.Ctx(ctx).Debugw("PreviewSkillhubMcpConfig")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid preview_skillhub_mcp_config request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcpRuntime == nil || s.mcpConfig == nil {
+		return nil, rpcError(ctx, "PreviewSkillhubMcpConfig", service.ErrInvalid)
+	}
+
+	status := s.mcpRuntime.Status()
+	mcpURL := "http://127.0.0.1:" + strconv.Itoa(status.Port) + "/mcp"
+	preview := s.mcpConfig.PreviewSkillhub(in.GetClient(), in.GetConfigDirectory(), mcpURL, status.Token)
+	return &pb.PreviewSkillhubMcpConfigResponse{
+		Client:         preview.Client,
+		Path:           preview.Path,
+		Status:         preview.Status,
+		CurrentContent: preview.CurrentContent,
+		NextContent:    preview.NextContent,
+		BackupPath:     preview.BackupPath,
+	}, nil
+}
+
+// ApplySkillhubMcpConfig implements Interface. fino:req-fields 1=Client,2=ConfigDirectory
+func (s skillhubServer) ApplySkillhubMcpConfig(ctx context.Context, in *pb.ApplySkillhubMcpConfigRequest) (*pb.ApplySkillhubMcpConfigResponse, error) {
+	logs.Ctx(ctx).Debugw("ApplySkillhubMcpConfig")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid apply_skillhub_mcp_config request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.mcpRuntime == nil || s.mcpConfig == nil {
+		return nil, rpcError(ctx, "ApplySkillhubMcpConfig", service.ErrInvalid)
+	}
+
+	status := s.mcpRuntime.Status()
+	mcpURL := "http://127.0.0.1:" + strconv.Itoa(status.Port) + "/mcp"
+	result, err := s.mcpConfig.ApplySkillhub(in.GetClient(), in.GetConfigDirectory(), mcpURL, status.Token)
+	if err != nil {
+		return nil, rpcError(ctx, "ApplySkillhubMcpConfig", err)
+	}
+
+	return &pb.ApplySkillhubMcpConfigResponse{
+		Client:       result.Client,
+		Path:         result.Path,
+		ConfigStatus: result.ConfigStatus,
+		BackupPath:   result.BackupPath,
+	}, nil
+}

@@ -64,7 +64,9 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		McpServerDao:   dao.NewMcpServerDaoImpl(deps.DB),
 		PageTokenCodec: deps.Pagination,
 	})
+	mcpBackupDir := filepath.Join(filepath.Dir(paths.snapshots), "mcp-backups")
 	scanner := mcpconfig.NewScanner(home)
+	scanner.SetBackupDir(mcpBackupDir)
 	mcp := service.NewMcpManager(
 		infrarepo.WithMcpServerLifecycle(store, deps.DB),
 		mcpclient.Tester{
@@ -73,14 +75,12 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		},
 		scanner,
 	)
-	// Automatic writes remain opt-in until the documented macOS client
-	// compatibility and recovery checks are complete.
-	if os.Getenv("SKILLHUB_MCP_SYNC_EXPERIMENTAL") == "1" {
+	if os.Getenv("SKILLHUB_MCP_SYNC_EXPERIMENTAL") != "0" {
 		mcp.SetSynchronizer(&mcpconfig.Planner{
 			Writer: &mcpconfig.Writer{
 				Journal:      infrarepo.NewMcpSyncJournal(deps.DB),
 				VerifyServer: true,
-				BackupDir:    filepath.Join(filepath.Dir(paths.snapshots), "mcp-backups"),
+				BackupDir:    mcpBackupDir,
 			},
 			Sources: mcpconfig.Sources(home),
 		})

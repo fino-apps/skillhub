@@ -16,7 +16,9 @@
 目前推荐使用 **macOS 桌面版** 或 **本地源码运行**：
 
 - **macOS 桌面版**：支持 macOS 13 及以上系统的 Apple Silicon 和 Intel Mac。前往 [Release 页面](https://github.com/fino-apps/skillhub/releases) 下载 DMG 安装包（拖入「应用程序」或从挂载镜像双击启动即可自动安装），或参照 [桌面版构建文档](deploy/desktop/README.md) 自行构建。
-  > 当前构建尚未配置 Apple Developer ID 签名和公证。
+  > **首次打开提示**：当前构建尚未配置 Apple Developer ID 签名与公证，若被系统拦截，可任选以下方式放行：
+  > - **图形化**：前往「系统设置 → 隐私与安全性」点击 **“仍要打开”**
+  > - **命令行**：拖入「应用程序」后执行 `xattr -cr /Applications/skillhub.app`（清除下载隔离属性）
 - **本地源码运行**：参照下方 [本地开发](#本地开发) 启动前后端服务。
 - **Docker Compose**：当前服务端仅支持本机回环监听，[现有 Compose 配置](deploy/compose/README.md) 尚未完成适配，暂不建议直接用于常规启动。
 

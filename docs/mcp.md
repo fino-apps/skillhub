@@ -15,7 +15,7 @@
 
 ## 2. 多客户端接入与令牌管理
 
-1. 在「MCP 服务」页面选择目标客户端：**Codex、Claude Code、Gemini CLI、Antigravity、Cursor** 或其他支持 Streamable HTTP 的客户端，复制生成的配置片段（Claude Code 还支持复制一键 CLI 添加命令；配置含访问令牌，请妥善保管）。
+1. 在「MCP 服务」页面选择目标客户端：**Codex、Claude Code、Gemini CLI、Antigravity、Cursor** 或其他支持 Streamable HTTP 的客户端，可直接点击 **「一键写入配置」**（写入前可预览变更差异并自动备份原文件），也可手动复制生成的配置片段（Claude Code 还支持复制一键 CLI 添加命令；配置含访问令牌，请妥善保管）。
 2. 将配置合并写入对应客户端的配置文件（若已有同名条目请更新），默认路径分别为：
    - Codex：`~/.codex/config.toml`
    - Claude Code：`~/.claude.json`
@@ -37,7 +37,7 @@
 
 - **配置管理**：支持保存、编辑和删除本地命令或远程 HTTP MCP 服务定义，并可扫描导入 Codex、Claude Code 和 Cursor 的用户级配置（无法完整表达的配置会标记为不支持）。
 - **连接测试**：可主动测试连接并查看工具列表。测试本地服务会实际启动所选命令；测试结果仅代表本机连通性，不代表其他 Agent 已连接。
+- **配置同步与恢复**：支持将外部 MCP 服务配置预览同步至 Codex、Claude Code 和 Cursor（含冲突检测与同步前备份），并可在同步历史中一键恢复同步前配置。
 - **安全与备份限制**：
   - 环境变量和请求头的值可能以明文形式存储在本机数据库中，界面仅显示已保存的变量名。
   - 当前技能库备份不包含外部 MCP 服务配置或凭据。
-  - 配置同步到其他 Agent 仍在开发中。

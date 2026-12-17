@@ -16,7 +16,9 @@
 The recommended ways to run skillhub right now are the **macOS desktop app** or **running from source**:
 
 - **macOS desktop**: Supports macOS 13 or later on Apple Silicon and Intel Macs. Download the DMG installer from the [Releases page](https://github.com/fino-apps/skillhub/releases) (drag to Applications or double-click from the mounted image to install), or follow the [desktop build instructions](deploy/desktop/README.md).
-  > Current builds are not configured for Apple Developer ID signing or notarization.
+  > **First-launch note**: Current builds are not signed or notarized with an Apple Developer ID. If blocked by macOS Gatekeeper, allow it via either option:
+  > - **GUI**: Open **System Settings → Privacy & Security** and click **Open Anyway**
+  > - **Terminal**: After dragging to Applications, run `xattr -cr /Applications/skillhub.app` (clears `com.apple.quarantine`)
 - **Run from source**: Follow [Local development](#local-development) below to start the backend and frontend.
 - **Docker Compose**: The server currently only supports loopback listeners, and the [existing Compose configuration](deploy/compose/README.md) has not been adapted yet, so it is not recommended for regular startup.
 

@@ -1,9 +1,10 @@
 import { Check, ChevronRight, Pencil, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { getMcpAccess, getSkillhubMcp, setMcpAccess, setSkillhubMcp, testSkillhubMcp } from "@/generated/api-client";
+import { applySkillhubMcpConfig, getMcpAccess, getSkillhubMcp, previewSkillhubMcpConfig, setMcpAccess, setSkillhubMcp, testSkillhubMcp } from "@/generated/api-client";
 import { message } from "./library-api";
-import { CopyButton, Failure, type ConfirmOptions } from "./skill-ui";
+import { TextDiffViewer } from "./compare-panel";
+import { CopyButton, Dialog, Failure, type ConfirmOptions } from "./skill-ui";
 
 export type ConnectedClient = {
   name: string;
@@ -263,6 +264,16 @@ export default function McpConnect({
   const [showSnippet, setShowSnippet] = useState(false);
   const [showDirectory, setShowDirectory] = useState(false);
   const [directoryDraft, setDirectoryDraft] = useState("");
+  const [configPreview, setConfigPreview] = useState<{
+    client: ClientId;
+    label: string;
+    directory: string;
+    path: string;
+    status: string;
+    currentContent: string;
+    nextContent: string;
+    backupPath?: string;
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const checkController = useRef<AbortController | null>(null);
 
@@ -439,7 +450,7 @@ export default function McpConnect({
       setCheckedDirectories({});
       setClientStatuses({});
       setConfigCheckError("");
-      onNotice("已轮换访问令牌，请重新复制客户端配置。");
+      onNotice("已轮换访问令牌，请点击“一键写入配置”或重新复制客户端配置。");
     } catch (err) {
       onError(message(err));
     } finally {
@@ -495,6 +506,84 @@ export default function McpConnect({
       onError(`刷新连接状态失败：${message(err)}`);
     } finally {
       setRefreshingStatus(false);
+    }
+  }
+
+  async function previewClientConfigWrite() {
+    if (busy || !profile.supportsCheck || directoryInvalid || !mcpConnection?.token) return;
+    setBusy(true);
+    onError("");
+    onNotice("");
+    const directory = customDirectory;
+    try {
+      const result = await previewSkillhubMcpConfig<{
+        client?: string;
+        path?: string;
+        status?: string;
+        currentContent?: string;
+        nextContent?: string;
+        backupPath?: string;
+      }>({ client, configDirectory: directory });
+      const status = result.status ?? "unavailable";
+      if (status === "unchanged") {
+        setCheckedDirectories((current) => ({ ...current, [client]: directory }));
+        setClientStatuses((current) => ({ ...current, [client]: "match" }));
+        onNotice(`${profile.label} 配置已与当前服务一致，无需写入。`);
+        return;
+      }
+      if (status !== "create" && status !== "update") {
+        const reason = status === "invalid"
+          ? `配置文件 ${result.path ?? configFilePath} 格式无效，请修复或手动合并。`
+          : status === "unsupported"
+            ? `配置文件 ${result.path ?? configFilePath} 包含暂不支持自动改写的布局或注释，请复制下方配置手动合并。`
+            : `无法读取或写入 ${result.path ?? configFilePath}，请检查路径与文件权限。`;
+        onError(reason);
+        return;
+      }
+      setConfigPreview({
+        client,
+        label: profile.label,
+        directory,
+        path: result.path ?? configFilePath,
+        status,
+        currentContent: result.currentContent ?? "",
+        nextContent: result.nextContent ?? "",
+        backupPath: result.backupPath,
+      });
+    } catch (err) {
+      onError(`预览写入配置失败：${message(err)}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function applyClientConfigWrite() {
+    if (busy || !configPreview) return;
+    setBusy(true);
+    onError("");
+    onNotice("");
+    try {
+      const result = await applySkillhubMcpConfig<{
+        path?: string;
+        configStatus?: string;
+        backupPath?: string;
+      }>({
+        client: configPreview.client,
+        configDirectory: configPreview.directory,
+      });
+      setCheckedDirectories((current) => ({ ...current, [configPreview.client]: configPreview.directory }));
+      setClientStatuses((current) => ({ ...current, [configPreview.client]: result.configStatus ?? "match" }));
+      setConfigCheckError("");
+      setConfigPreview(null);
+      onNotice(
+        result.backupPath
+          ? `已写入 ${configPreview.label} 配置（原配置已备份至 ${result.backupPath}）。`
+          : `已写入 ${configPreview.label} 配置。`,
+      );
+    } catch (err) {
+      onError(`写入配置失败：${message(err)}`);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -824,6 +913,16 @@ export default function McpConnect({
                 </div>
               )}
               <div className="mcp-snippet-actions">
+                {profile.supportsCheck && mcpConnection && (
+                  <button
+                    type="button"
+                    className={mcpConnection.running && !configMatched ? undefined : "secondary"}
+                    disabled={busy || refreshingConfig || directoryInvalid || !mcpConnection.token}
+                    onClick={() => void previewClientConfigWrite()}
+                  >
+                    {configMatched ? "重新写入配置" : "一键写入配置"}
+                  </button>
+                )}
                 {cliCommand && (
                   <CopyButton
                     value={cliCommand}
@@ -836,7 +935,7 @@ export default function McpConnect({
                   <CopyButton
                     value={configSnippet}
                     label="复制配置"
-                    variant={mcpConnection.running && !configMatched ? "primary" : "secondary"}
+                    variant={mcpConnection.running && !configMatched && !profile.supportsCheck ? "primary" : "secondary"}
                     withIcon
                     disabled={!mcpConnection.token}
                   />
@@ -936,6 +1035,38 @@ export default function McpConnect({
           </dd>
         </dl>
       </aside>
+
+      {configPreview && (
+        <Dialog
+          workflow
+          title={configPreview.status === "create" ? `创建 ${configPreview.label} 配置文件` : `写入 ${configPreview.label} 配置`}
+          onClose={() => { if (!busy) setConfigPreview(null); }}
+          disableClose={busy}
+        >
+          <div className="dialog-summary">
+            <div className="dialog-summary-meta">
+              <strong>目标文件</strong>
+              <code>{configPreview.path}</code>
+            </div>
+            {configPreview.backupPath && (
+              <div className="dialog-summary-meta">
+                <strong>自动备份</strong>
+                <code>{configPreview.backupPath}</code>
+              </div>
+            )}
+          </div>
+          <p className="hint">删除：原文件 · 新增：写入后配置</p>
+          <TextDiffViewer
+            label={`${configPreview.path} 的变更差异`}
+            oldValue={configPreview.currentContent}
+            newValue={configPreview.nextContent}
+          />
+          <div className="dialog-actions">
+            <button type="button" className="secondary" disabled={busy} onClick={() => setConfigPreview(null)}>取消</button>
+            <button type="button" disabled={busy} onClick={() => void applyClientConfigWrite()}>确认写入</button>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

@@ -122,6 +122,17 @@ jobs:
           name: Release ${{ github.ref_name }}
           generate_release_notes: true
           fail_on_unmatched_files: true
+          body: |
+            ### macOS 首次打开指引
+
+            当前构建尚未配置 Apple Developer ID 签名与公证，将 `skillhub.app` 拖入「应用程序」后若被系统拦截，可任选以下方式放行：
+
+            - **图形化**：前往「系统设置 → 隐私与安全性」点击 **“仍要打开”**
+            - **命令行**：在终端执行：
+              ```sh
+              xattr -cr /Applications/skillhub.app
+              ```
+              （用于清除下载隔离属性 `com.apple.quarantine`）
           files: |
             dist/skillhub-${{ github.ref_name }}-darwin-amd64.dmg
             dist/skillhub-${{ github.ref_name }}-darwin-amd64.dmg.sha256
