@@ -55,3 +55,49 @@ func TestFindGitHubSkill(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, id)
 }
+
+func TestBindGitHubSource(t *testing.T) {
+	ctx := context.Background()
+	library := testSQLiteLibrary(t)
+
+	localDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(localDir, "SKILL.md"), []byte("---\nname: local-skill\ndescription: Local\n---\n"), 0600))
+	localVersion, created, err := library.saveDirectory(ctx, localDir, "", Source{Kind: "folder"}, VersionInput{})
+	require.NoError(t, err)
+	require.True(t, created)
+
+	otherDir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(otherDir, "SKILL.md"), []byte("---\nname: other-skill\ndescription: Other\n---\n"), 0600))
+	otherVersion, _, err := library.saveDirectory(ctx, otherDir, "", Source{
+		Kind:       "github",
+		Repository: "https://github.com/example/taken",
+		Path:       "skills/taken",
+	}, VersionInput{})
+	require.NoError(t, err)
+	require.NotEmpty(t, otherVersion.SkillId)
+
+	_, err = library.BindGitHubSource(ctx, localVersion.SkillId, "https://github.com/example/taken", "skills/taken", "main")
+	require.ErrorIs(t, err, ErrConflict)
+
+	_, err = library.BindGitHubSource(ctx, localVersion.SkillId, "https://example.com/not-github/repo", "", "")
+	require.ErrorIs(t, err, ErrInvalid)
+
+	_, err = library.BindGitHubSource(ctx, localVersion.SkillId, "https://github.com/example/skills", "../bad", "")
+	require.ErrorIs(t, err, ErrInvalid)
+
+	details, err := library.BindGitHubSource(ctx, localVersion.SkillId, "https://github.com/Example/Skills.git", "/skills/local-skill/", "main")
+	require.NoError(t, err)
+	require.Equal(t, "github", details.Skill.ImportKind)
+	require.Equal(t, "https://github.com/example/skills", details.Skill.RepositoryUrl)
+	require.Equal(t, "skills/local-skill", details.Skill.RepositoryPath)
+	require.Equal(t, "https://github.com/example/skills", details.Skill.UpstreamUrl)
+
+	foundID, err := library.FindGitHubSkill(ctx, "https://github.com/example/skills", "skills/local-skill")
+	require.NoError(t, err)
+	require.Equal(t, localVersion.SkillId, foundID)
+
+	status, err := library.UpdateStatus(ctx, localVersion.SkillId)
+	require.NoError(t, err)
+	require.Equal(t, "follow", status.Entry.Policy)
+	require.Equal(t, "main", status.Entry.SourceRef)
+}

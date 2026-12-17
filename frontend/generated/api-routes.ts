@@ -625,6 +625,24 @@ export const apiRoutes = {
       },
     },
   },
+  bindGitHubSource: {
+    service: "SkillhubService",
+    rpc: "BindGitHubSource",
+    binding: "BindGitHubSource",
+    method: "PUT",
+    path: "/skillhub/v1/skills/{skill_id}/github-source",
+    pathParams: ["skill_id"],
+    queryParams: [],
+    body: "source",
+    defaultPayload: {
+      skillId: "",
+      source: {
+        repositoryUrl: "",
+        skillPath: "",
+        ref: "",
+      },
+    },
+  },
   deleteSkill: {
     service: "SkillhubService",
     rpc: "DeleteSkill",

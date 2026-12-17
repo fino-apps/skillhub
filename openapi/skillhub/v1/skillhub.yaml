@@ -764,6 +764,30 @@ paths:
       responses:
         "200":
           description: OK
+  /skillhub/v1/skills/{skill_id}/github-source:
+    put:
+      operationId: BindGitHubSource
+      parameters:
+        - name: skill_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            maxLength: 36
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.GitHubSource'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetSkillResponse'
   /skillhub/v1/skills/{skill_id}/github-update:
     get:
       operationId: GetGitHubUpdate
@@ -1614,6 +1638,19 @@ components:
           maxItems: 100
       required:
         - changes
+    skillhub.v1.BindGitHubSourceRequest:
+      title: skillhub.v1.BindGitHubSourceRequest
+      type: object
+      properties:
+        skillId:
+          type: string
+          format: uuid
+          maxLength: 36
+        source:
+          $ref: '#/components/schemas/skillhub.v1.GitHubSource'
+      required:
+        - skillId
+        - source
     skillhub.v1.CancelProjectRecommendationRequest:
       title: skillhub.v1.CancelProjectRecommendationRequest
       type: object

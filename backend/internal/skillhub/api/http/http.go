@@ -942,6 +942,26 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "BindGitHubSource",
+			BindingName: "BindGitHubSource",
+			Method:      "PUT",
+			Path:        "/skillhub/v1/skills/{skill_id}/github-source",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.BindGitHubSourceEndpoint,
+					DecodeHTTPBindGitHubSourceRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "DeleteSkill",
 			BindingName: "DeleteSkill",
 			Method:      "DELETE",
@@ -3037,6 +3057,42 @@ func DecodeHTTPUpdateSkillRequest(_ context.Context, r *http.Request) (interface
 		req.Skill = &pb.UpdateSkillInput{}
 
 		if err = protojson.Unmarshal(buf, req.Skill); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.SkillId, "skill_id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the skill_id path parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPBindGitHubSourceRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded bindgithubsource request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPBindGitHubSourceRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.BindGitHubSourceRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		req.Source = &pb.GitHubSource{}
+
+		if err = protojson.Unmarshal(buf, req.Source); err != nil {
 			return nil, nhttp.WrapError(err,
 				http.StatusBadRequest,
 				"cannot parse request body as JSON",

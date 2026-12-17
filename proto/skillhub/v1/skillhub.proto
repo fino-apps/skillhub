@@ -183,6 +183,10 @@ service SkillhubService {
     option (google.api.http) = {put: "/skillhub/v1/skills/{skill_id}/metadata" body: "skill"};
   }
 
+  rpc BindGitHubSource(BindGitHubSourceRequest) returns (GetSkillResponse) {
+    option (google.api.http) = {put: "/skillhub/v1/skills/{skill_id}/github-source" body: "source"};
+  }
+
   rpc DeleteSkill(DeleteSkillRequest) returns (fino.core.Null) {
     option (google.api.http) = {delete: "/skillhub/v1/skills/{skill_id}"};
   }
@@ -430,6 +434,11 @@ message UpdateSkillInput {
 
 message UpdateSkillResponse {
   SkillView skill = 1;
+}
+
+message BindGitHubSourceRequest {
+  string skill_id = 1 [(fino.validate) = {required: true max: 36 uuid: true}];
+  GitHubSource source = 2 [(fino.validate) = {required: true}];
 }
 
 message DeleteSkillRequest {

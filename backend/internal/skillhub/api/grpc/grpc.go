@@ -308,6 +308,12 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCUpdateSkillResponse,
 			serverOptions...,
 		),
+		bindGitHubSource: grpctransport.NewServer(
+			endpoints.BindGitHubSourceEndpoint,
+			DecodeGRPCBindGitHubSourceRequest,
+			EncodeGRPCBindGitHubSourceResponse,
+			serverOptions...,
+		),
 		deleteSkill: grpctransport.NewServer(
 			endpoints.DeleteSkillEndpoint,
 			DecodeGRPCDeleteSkillRequest,
@@ -604,6 +610,7 @@ type grpcServer struct {
 	listSkills                       grpctransport.Handler
 	getSkill                         grpctransport.Handler
 	updateSkill                      grpctransport.Handler
+	bindGitHubSource                 grpctransport.Handler
 	deleteSkill                      grpctransport.Handler
 	batchDeleteSkills                grpctransport.Handler
 	listVersions                     grpctransport.Handler
@@ -991,6 +998,14 @@ func (s *grpcServer) UpdateSkill(ctx context.Context, req *pb.UpdateSkillRequest
 		return nil, err
 	}
 	return rep.(*pb.UpdateSkillResponse), nil
+}
+
+func (s *grpcServer) BindGitHubSource(ctx context.Context, req *pb.BindGitHubSourceRequest) (*pb.GetSkillResponse, error) {
+	_, rep, err := s.bindGitHubSource.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetSkillResponse), nil
 }
 
 func (s *grpcServer) DeleteSkill(ctx context.Context, req *pb.DeleteSkillRequest) (*core.Null, error) {
@@ -1624,6 +1639,13 @@ func DecodeGRPCUpdateSkillRequest(_ context.Context, grpcReq interface{}) (inter
 	return req, nil
 }
 
+// DecodeGRPCBindGitHubSourceRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC BindGitHubSource request to a user-domain BindGitHubSource request. Primarily useful in a server.
+func DecodeGRPCBindGitHubSourceRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.BindGitHubSourceRequest)
+	return req, nil
+}
+
 // DecodeGRPCDeleteSkillRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC DeleteSkill request to a user-domain DeleteSkill request. Primarily useful in a server.
 func DecodeGRPCDeleteSkillRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -2211,6 +2233,13 @@ func EncodeGRPCGetSkillResponse(_ context.Context, response interface{}) (interf
 // user-domain UpdateSkill response to a gRPC UpdateSkill reply. Primarily useful in a server.
 func EncodeGRPCUpdateSkillResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.UpdateSkillResponse)
+	return resp, nil
+}
+
+// EncodeGRPCBindGitHubSourceResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain BindGitHubSource response to a gRPC BindGitHubSource reply. Primarily useful in a server.
+func EncodeGRPCBindGitHubSourceResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetSkillResponse)
 	return resp, nil
 }
 

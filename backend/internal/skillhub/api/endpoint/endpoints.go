@@ -77,6 +77,7 @@ type Endpoints struct {
 	ListSkillsEndpoint                       endpoint.Endpoint
 	GetSkillEndpoint                         endpoint.Endpoint
 	UpdateSkillEndpoint                      endpoint.Endpoint
+	BindGitHubSourceEndpoint                 endpoint.Endpoint
 	DeleteSkillEndpoint                      endpoint.Endpoint
 	BatchDeleteSkillsEndpoint                endpoint.Endpoint
 	ListVersionsEndpoint                     endpoint.Endpoint
@@ -166,6 +167,7 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		ListSkillsEndpoint:                       MakeListSkillsEndpoint(service),
 		GetSkillEndpoint:                         MakeGetSkillEndpoint(service),
 		UpdateSkillEndpoint:                      MakeUpdateSkillEndpoint(service),
+		BindGitHubSourceEndpoint:                 MakeBindGitHubSourceEndpoint(service),
 		DeleteSkillEndpoint:                      MakeDeleteSkillEndpoint(service),
 		BatchDeleteSkillsEndpoint:                MakeBatchDeleteSkillsEndpoint(service),
 		ListVersionsEndpoint:                     MakeListVersionsEndpoint(service),
@@ -943,6 +945,23 @@ func MakeUpdateSkillEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 	}
 }
 
+func MakeBindGitHubSourceEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint BindGitHubSource")
+		}
+		req, ok := request.(*pb.BindGitHubSourceRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected BindGitHubSource request type %T", request)
+		}
+		v, err := s.BindGitHubSource(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
 func MakeDeleteSkillEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
 		if s == nil {
@@ -1688,6 +1707,7 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.ListSkillsEndpoint = middleware(e.ListSkillsEndpoint)
 	e.GetSkillEndpoint = middleware(e.GetSkillEndpoint)
 	e.UpdateSkillEndpoint = middleware(e.UpdateSkillEndpoint)
+	e.BindGitHubSourceEndpoint = middleware(e.BindGitHubSourceEndpoint)
 	e.DeleteSkillEndpoint = middleware(e.DeleteSkillEndpoint)
 	e.BatchDeleteSkillsEndpoint = middleware(e.BatchDeleteSkillsEndpoint)
 	e.ListVersionsEndpoint = middleware(e.ListVersionsEndpoint)
@@ -1782,6 +1802,7 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.ListSkillsEndpoint = middleware("ListSkills", e.ListSkillsEndpoint)
 	e.GetSkillEndpoint = middleware("GetSkill", e.GetSkillEndpoint)
 	e.UpdateSkillEndpoint = middleware("UpdateSkill", e.UpdateSkillEndpoint)
+	e.BindGitHubSourceEndpoint = middleware("BindGitHubSource", e.BindGitHubSourceEndpoint)
 	e.DeleteSkillEndpoint = middleware("DeleteSkill", e.DeleteSkillEndpoint)
 	e.BatchDeleteSkillsEndpoint = middleware("BatchDeleteSkills", e.BatchDeleteSkillsEndpoint)
 	e.ListVersionsEndpoint = middleware("ListVersions", e.ListVersionsEndpoint)

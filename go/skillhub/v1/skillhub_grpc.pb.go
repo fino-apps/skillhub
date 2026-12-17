@@ -63,6 +63,7 @@ const (
 	SkillhubService_ListSkills_FullMethodName                       = "/skillhub.v1.SkillhubService/ListSkills"
 	SkillhubService_GetSkill_FullMethodName                         = "/skillhub.v1.SkillhubService/GetSkill"
 	SkillhubService_UpdateSkill_FullMethodName                      = "/skillhub.v1.SkillhubService/UpdateSkill"
+	SkillhubService_BindGitHubSource_FullMethodName                 = "/skillhub.v1.SkillhubService/BindGitHubSource"
 	SkillhubService_DeleteSkill_FullMethodName                      = "/skillhub.v1.SkillhubService/DeleteSkill"
 	SkillhubService_BatchDeleteSkills_FullMethodName                = "/skillhub.v1.SkillhubService/BatchDeleteSkills"
 	SkillhubService_ListVersions_FullMethodName                     = "/skillhub.v1.SkillhubService/ListVersions"
@@ -153,6 +154,7 @@ type SkillhubServiceClient interface {
 	ListSkills(ctx context.Context, in *ListSkillsRequest, opts ...grpc.CallOption) (*ListSkillsResponse, error)
 	GetSkill(ctx context.Context, in *GetSkillRequest, opts ...grpc.CallOption) (*GetSkillResponse, error)
 	UpdateSkill(ctx context.Context, in *UpdateSkillRequest, opts ...grpc.CallOption) (*UpdateSkillResponse, error)
+	BindGitHubSource(ctx context.Context, in *BindGitHubSourceRequest, opts ...grpc.CallOption) (*GetSkillResponse, error)
 	DeleteSkill(ctx context.Context, in *DeleteSkillRequest, opts ...grpc.CallOption) (*core.Null, error)
 	BatchDeleteSkills(ctx context.Context, in *BatchDeleteSkillsRequest, opts ...grpc.CallOption) (*core.Null, error)
 	ListVersions(ctx context.Context, in *ListVersionsRequest, opts ...grpc.CallOption) (*ListVersionsResponse, error)
@@ -591,6 +593,15 @@ func (c *skillhubServiceClient) UpdateSkill(ctx context.Context, in *UpdateSkill
 	return out, nil
 }
 
+func (c *skillhubServiceClient) BindGitHubSource(ctx context.Context, in *BindGitHubSourceRequest, opts ...grpc.CallOption) (*GetSkillResponse, error) {
+	out := new(GetSkillResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_BindGitHubSource_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *skillhubServiceClient) DeleteSkill(ctx context.Context, in *DeleteSkillRequest, opts ...grpc.CallOption) (*core.Null, error) {
 	out := new(core.Null)
 	err := c.cc.Invoke(ctx, SkillhubService_DeleteSkill_FullMethodName, in, out, opts...)
@@ -1007,6 +1018,7 @@ type SkillhubServiceServer interface {
 	ListSkills(context.Context, *ListSkillsRequest) (*ListSkillsResponse, error)
 	GetSkill(context.Context, *GetSkillRequest) (*GetSkillResponse, error)
 	UpdateSkill(context.Context, *UpdateSkillRequest) (*UpdateSkillResponse, error)
+	BindGitHubSource(context.Context, *BindGitHubSourceRequest) (*GetSkillResponse, error)
 	DeleteSkill(context.Context, *DeleteSkillRequest) (*core.Null, error)
 	BatchDeleteSkills(context.Context, *BatchDeleteSkillsRequest) (*core.Null, error)
 	ListVersions(context.Context, *ListVersionsRequest) (*ListVersionsResponse, error)
@@ -1183,6 +1195,9 @@ func (UnimplementedSkillhubServiceServer) GetSkill(context.Context, *GetSkillReq
 }
 func (UnimplementedSkillhubServiceServer) UpdateSkill(context.Context, *UpdateSkillRequest) (*UpdateSkillResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateSkill not implemented")
+}
+func (UnimplementedSkillhubServiceServer) BindGitHubSource(context.Context, *BindGitHubSourceRequest) (*GetSkillResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method BindGitHubSource not implemented")
 }
 func (UnimplementedSkillhubServiceServer) DeleteSkill(context.Context, *DeleteSkillRequest) (*core.Null, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteSkill not implemented")
@@ -2090,6 +2105,24 @@ func _SkillhubService_UpdateSkill_Handler(srv interface{}, ctx context.Context, 
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SkillhubServiceServer).UpdateSkill(ctx, req.(*UpdateSkillRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_BindGitHubSource_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BindGitHubSourceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).BindGitHubSource(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_BindGitHubSource_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).BindGitHubSource(ctx, req.(*BindGitHubSourceRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -3010,6 +3043,10 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateSkill",
 			Handler:    _SkillhubService_UpdateSkill_Handler,
+		},
+		{
+			MethodName: "BindGitHubSource",
+			Handler:    _SkillhubService_BindGitHubSource_Handler,
 		},
 		{
 			MethodName: "DeleteSkill",

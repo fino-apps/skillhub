@@ -5,6 +5,7 @@ import { deleteSkill, deleteVersion, getSkill, listFacets, repairVersion, setDef
 import { cachedFetch } from "./request-cache";
 import { formatDocumentTitle } from "./app-layout";
 import ComparePanel, { VersionCompare } from "./compare-panel";
+import GitHubSourceBind from "./github-source-bind";
 import { GitHubUpdateAction, type GitHubUpdate } from "./github-update";
 import { fetchAllVersions, isWebURL, libraryNavigation, message, sourceLabel, sourceNames, sourceURL, type Facets, type Skill } from "./library-api";
 import { Loading } from "./loading";
@@ -21,7 +22,7 @@ import { WorkspaceInstall } from "./workspace-install";
 const VersionPanel = lazy(() => import("./version-panel"));
 
 type Panel =
-  | { kind: "metadata" | "compare" | "merge" | "workspace" }
+  | { kind: "metadata" | "compare" | "merge" | "workspace" | "bind-github" }
   | { kind: "export" | "version-compare"; version: SkillVersion }
   | { kind: "update-saved"; version: SkillVersion; madeDefault: boolean }
   | { kind: "update"; source: "github" | "folder"; candidate?: GitHubUpdate };
@@ -294,6 +295,9 @@ function Detail({ skillId }: { skillId: string }) {
               </button>
               {view && !view.available && <button type="button" className="secondary" disabled={busy} onClick={() => repair(view)}>补齐版本</button>}
               <Menu label="Skill 更多操作">
+                <button type="button" disabled={busy} onClick={() => setPanel({ kind: "bind-github" })}>
+                  {skill.repositoryUrl ? "更换 GitHub 来源" : "关联 GitHub 来源"}
+                </button>
                 <button type="button" disabled={busy} onClick={() => setPanel({ kind: "merge" })}>合并到其他 Skill</button>
                 <hr />
                 <button type="button" className="danger-text" disabled={busy} onClick={() => void removeSkill(skill.name)}>删除 Skill</button>
@@ -442,6 +446,19 @@ function Detail({ skillId }: { skillId: string }) {
           {panel?.kind === "metadata" && (
             <Dialog title="编辑整理信息" compact disableClose={panelBusy} onClose={closePanel}>
               <SkillMetadata skill={skill} categories={categories} existingTags={availableTags} onBusyChange={setPanelBusy} onCancel={closePanel} onSaved={saved} />
+            </Dialog>
+          )}
+          {panel?.kind === "bind-github" && (
+            <Dialog title={skill.repositoryUrl ? "更换 GitHub 来源" : "关联 GitHub 来源"} compact disableClose={panelBusy} onClose={closePanel}>
+              <GitHubSourceBind
+                skill={skill}
+                onBusyChange={setPanelBusy}
+                onCancel={closePanel}
+                onSaved={() => {
+                  saved();
+                  operation.setNotice("已关联 GitHub 来源。");
+                }}
+              />
             </Dialog>
           )}
           {panel?.kind === "merge" && (

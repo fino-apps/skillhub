@@ -2233,3 +2233,34 @@ func (s skillhubServer) SetSkillUsageExclusion(ctx context.Context, in *pb.SetSk
 	}
 	return usageSettingsToProto(view), nil
 }
+
+// BindGitHubSource implements Interface. fino:req-fields 1=SkillId,2=Source
+func (s skillhubServer) BindGitHubSource(ctx context.Context, in *pb.BindGitHubSourceRequest) (*pb.GetSkillResponse, error) {
+	logs.Ctx(ctx).Debugw("BindGitHubSource")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid bind_git_hub_source request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	source := in.GetSource()
+	if source == nil {
+		return nil, rpcError(ctx, "BindGitHubSource", service.ErrInvalid)
+	}
+
+	details, err := s.library.BindGitHubSource(
+		ctx,
+		in.GetSkillId(),
+		source.GetRepositoryUrl(),
+		source.GetSkillPath(),
+		source.GetRef(),
+	)
+	if err != nil {
+		return nil, rpcError(ctx, "BindGitHubSource", err)
+	}
+
+	logs.Ctx(ctx).Infow("BindGitHubSource succeeded", "skill_id", in.GetSkillId())
+
+	return &pb.GetSkillResponse{
+		Skill: s.skillView(details),
+	}, nil
+}

@@ -1,0 +1,280 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { bindGitHubSource, previewImport, searchDiscovery } from "@/generated/api-client";
+import type { DiscoverySkill } from "./discovery-batch";
+import { message, type Candidate, type Skill } from "./library-api";
+import { Loading } from "./loading";
+import { Failure } from "./skill-ui";
+
+function parseGitHubInput(raw: string, overrideRef: string, overridePath: string) {
+  const trimmed = raw.trim();
+  if (!trimmed) throw new Error("请输入 GitHub 仓库地址或 owner/repo");
+  const normalized = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(trimmed) ? `https://github.com/${trimmed}` : trimmed;
+  let url: URL;
+  try {
+    url = new URL(normalized);
+  } catch {
+    throw new Error("请输入有效的 GitHub 仓库链接或 owner/repo");
+  }
+  const [owner, repo, route, ...rest] = url.pathname.split("/").filter(Boolean);
+  if (url.protocol !== "https:" || url.hostname.toLowerCase() !== "github.com" || !owner || !repo || (route && route !== "tree")) {
+    throw new Error("请输入有效的 GitHub 仓库或目录链接");
+  }
+  return {
+    repositoryUrl: `https://github.com/${owner}/${repo.replace(/\.git$/i, "")}`,
+    ref: overrideRef.trim() || (route === "tree" ? decodeURIComponent(rest[0] || "") : ""),
+    skillPath: overridePath.trim() || (route === "tree" ? rest.slice(1).map(decodeURIComponent).join("/") : ""),
+  };
+}
+
+export default function GitHubSourceBind({
+  skill,
+  onBusyChange,
+  onCancel,
+  onSaved,
+}: {
+  skill: Skill;
+  onBusyChange: (busy: boolean) => void;
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const [link, setLink] = useState(skill.repositoryUrl || "");
+  const [ref, setRef] = useState("");
+  const [skillPath, setSkillPath] = useState(skill.repositoryPath || "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  const [discoveryOpen, setDiscoveryOpen] = useState(false);
+  const [discoveryQuery, setDiscoveryQuery] = useState(skill.name);
+  const [discoveryBusy, setDiscoveryBusy] = useState(false);
+  const [discoveryResults, setDiscoveryResults] = useState<DiscoverySkill[] | null>(null);
+  const [discoveryError, setDiscoveryError] = useState("");
+
+  const [scanning, setScanning] = useState(false);
+  const [candidates, setCandidates] = useState<Candidate[] | null>(null);
+
+  useEffect(() => {
+    onBusyChange(busy || scanning);
+    return () => onBusyChange(false);
+  }, [busy, scanning, onBusyChange]);
+
+  async function runDiscoverySearch(queryText: string) {
+    const query = queryText.trim();
+    if (!query) return;
+    setDiscoveryBusy(true);
+    setDiscoveryError("");
+    try {
+      const res = await searchDiscovery<{ skills?: DiscoverySkill[] }>({ query });
+      const items = (res.skills ?? []).slice().sort((a, b) => {
+        const aExact = a.name.toLowerCase() === skill.name.toLowerCase() ? 1 : 0;
+        const bExact = b.name.toLowerCase() === skill.name.toLowerCase() ? 1 : 0;
+        if (aExact !== bExact) return bExact - aExact;
+        return Number(b.installs ?? 0) - Number(a.installs ?? 0);
+      });
+      setDiscoveryResults(items);
+    } catch (err) {
+      setDiscoveryError(message(err));
+    } finally {
+      setDiscoveryBusy(false);
+    }
+  }
+
+  async function scanRepo() {
+    setError("");
+    setCandidates(null);
+    let source: { repositoryUrl: string; ref: string; skillPath: string };
+    try {
+      source = parseGitHubInput(link, ref, "");
+    } catch (err) {
+      setError(message(err));
+      return;
+    }
+
+    setScanning(true);
+    try {
+      const res = await previewImport<{ skills?: Candidate[] }>({
+        source,
+        scanCollection: true,
+        scanNested: true,
+      });
+      const valid = (res.skills ?? []).filter((item) => !item.problem);
+      setCandidates(valid);
+      const exact = valid.find((item) => item.name.toLowerCase() === skill.name.toLowerCase());
+      if (exact) setSkillPath(exact.path ?? "");
+      else if (valid.length === 1) setSkillPath(valid[0].path ?? "");
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setScanning(false);
+    }
+  }
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    let source: { repositoryUrl: string; ref: string; skillPath: string };
+    try {
+      source = parseGitHubInput(link, ref, skillPath);
+    } catch (err) {
+      setError(message(err));
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await bindGitHubSource({ skillId: skill.id, source });
+      onSaved();
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const controlsDisabled = busy || scanning;
+
+  return (
+    <form className="form-stack" onSubmit={(event) => void submit(event)}>
+      <div className="dialog-summary">
+        <p className="hint">
+          关联后，此 Skill 将作为 GitHub 来源参与更新检查与版本追踪；已有本地版本与贡献项目会保留。
+        </p>
+      </div>
+
+      <label className="field-stack">
+        <span className="field-label">GitHub 仓库或目录</span>
+        <div className="inline-input-action">
+          <input
+            type="text"
+            placeholder="owner/repo 或 https://github.com/owner/repo"
+            value={link}
+            disabled={controlsDisabled}
+            onChange={(event) => setLink(event.target.value)}
+          />
+          <button type="button" className="secondary" disabled={controlsDisabled || !link.trim()} onClick={() => void scanRepo()}>
+            {scanning ? <Loading>扫描中…</Loading> : "扫描目录"}
+          </button>
+        </div>
+      </label>
+
+      <div className="bind-discovery-box">
+        <button
+          type="button"
+          className="text-button"
+          disabled={controlsDisabled}
+          onClick={() => {
+            const next = !discoveryOpen;
+            setDiscoveryOpen(next);
+            if (next && discoveryResults === null && !discoveryBusy) {
+              void runDiscoverySearch(discoveryQuery);
+            }
+          }}
+        >
+          {discoveryOpen ? "收起发现搜索" : "不确定仓库？从发现搜索同名 Skill"}
+        </button>
+
+        {discoveryOpen && (
+          <div className="bind-discovery-panel">
+            <div className="inline-input-action">
+              <input
+                type="search"
+                aria-label="搜索发现目录"
+                placeholder="输入 Skill 名称搜索…"
+                value={discoveryQuery}
+                disabled={controlsDisabled || discoveryBusy}
+                onChange={(event) => setDiscoveryQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    void runDiscoverySearch(discoveryQuery);
+                  }
+                }}
+              />
+              <button type="button" className="secondary" disabled={controlsDisabled || discoveryBusy || !discoveryQuery.trim()} onClick={() => void runDiscoverySearch(discoveryQuery)}>
+                {discoveryBusy ? <Loading>搜索中…</Loading> : "搜索"}
+              </button>
+            </div>
+            {discoveryError && <p className="error-text" role="alert">{discoveryError}</p>}
+            {discoveryResults && discoveryResults.length === 0 && <p className="hint">未找到匹配的发现条目。</p>}
+            {discoveryResults && discoveryResults.length > 0 && (
+              <ul className="bind-discovery-list">
+                {discoveryResults.slice(0, 8).map((item) => (
+                  <li key={`${item.source}:${item.id}`}>
+                    <button
+                      type="button"
+                      className="bind-discovery-option"
+                      disabled={controlsDisabled}
+                      onClick={() => {
+                        setLink(`https://github.com/${item.source}`);
+                        setCandidates(null);
+                      }}
+                    >
+                      <span className="bind-discovery-name">
+                        <strong>{item.name}</strong>
+                        <small>{item.source}</small>
+                      </span>
+                      {Number(item.installs ?? 0) > 0 && <span className="badge">{item.installs} 安装</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+
+      {candidates && (
+        <div className="field-stack">
+          <span className="field-label">选择仓库内目录（共 {candidates.length} 个可用）</span>
+          {candidates.length === 0 ? (
+            <p className="hint">未在仓库中扫描到有效 Skill，可直接填写下方目录路径。</p>
+          ) : (
+            <select
+              value={skillPath}
+              disabled={controlsDisabled}
+              onChange={(event) => setSkillPath(event.target.value)}
+            >
+              <option value="">仓库根目录</option>
+              {candidates.map((candidate) => (
+                <option key={candidate.path || "."} value={candidate.path ?? ""}>
+                  {candidate.name} · {candidate.path || "仓库根目录"}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+
+      <div className="bind-source-fields">
+        <label className="field-stack">
+          <span className="field-label">仓库内目录（可选，留空表示根目录）</span>
+          <input
+            type="text"
+            placeholder="例如 skills/my-skill"
+            value={skillPath}
+            disabled={controlsDisabled}
+            onChange={(event) => setSkillPath(event.target.value)}
+          />
+        </label>
+        <label className="field-stack">
+          <span className="field-label">分支或 Tag（可选）</span>
+          <input
+            type="text"
+            placeholder="默认仓库主分支"
+            value={ref}
+            disabled={controlsDisabled}
+            onChange={(event) => setRef(event.target.value)}
+          />
+        </label>
+      </div>
+
+      <Failure error={error} />
+
+      <div className="dialog-actions">
+        <button type="button" className="secondary" disabled={controlsDisabled} onClick={onCancel}>取消</button>
+        <button type="submit" disabled={controlsDisabled || !link.trim()}>
+          {busy ? <Loading>关联中…</Loading> : "确认关联"}
+        </button>
+      </div>
+    </form>
+  );
+}
