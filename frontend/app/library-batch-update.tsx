@@ -94,14 +94,16 @@ export function LibraryBatchUpdateDialog({
       <div className="form-stack">
         {!results ? (
           <>
-            <p className="hint">
-              从 GitHub 拉取所选 Skill 的上游最新内容并保存为新版本。
-            </p>
-            {skippedCount > 0 && (
+            <div className="dialog-summary">
               <p className="hint">
-                已自动跳过 {skippedCount} 项暂无更新或非 GitHub 来源的 Skill。
+                从 GitHub 拉取所选 Skill 的上游最新内容并保存为新版本。
               </p>
-            )}
+              {skippedCount > 0 && (
+                <p className="hint">
+                  已自动跳过 {skippedCount} 项暂无更新或非 GitHub 来源的 Skill。
+                </p>
+              )}
+            </div>
             <label className="checkbox-row">
               <input
                 type="checkbox"

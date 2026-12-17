@@ -41,7 +41,11 @@ export function Dialog({
     const dialog = ref.current;
     const trigger = document.activeElement;
     if (!dialog?.open) dialog?.showModal();
-    if (focusDialog) dialog?.querySelector<HTMLElement>(".dialog-header h2")?.focus();
+    const closeButton = dialog?.querySelector<HTMLElement>(".dialog-close");
+    const activeInDialog = !!(dialog && document.activeElement && dialog.contains(document.activeElement));
+    if (focusDialog || ((!activeInDialog || document.activeElement === closeButton) && !dialog?.querySelector("[autofocus]"))) {
+      dialog?.querySelector<HTMLElement>(".dialog-header h2")?.focus();
+    }
     return () => {
       if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };
@@ -70,7 +74,7 @@ export function Dialog({
       aria-labelledby={titleId}
     >
       <div className="dialog-header">
-        <h2 id={titleId} tabIndex={focusDialog ? -1 : undefined}>{title}</h2>
+        <h2 id={titleId} tabIndex={-1}>{title}</h2>
         <button className="dialog-close" type="button" disabled={disableClose} onClick={() => ref.current?.close()} aria-label="关闭">
           <X size={17} strokeWidth={1.7} aria-hidden="true" />
         </button>

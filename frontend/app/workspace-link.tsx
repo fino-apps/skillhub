@@ -237,8 +237,16 @@ export default function WorkspaceLink({
         <Dialog title="保存到技能库" compact onClose={() => { setDialog(null); setError(""); }} disableClose={busy}>
           <div className="form-stack">
             {error && <p className="inline-alert" role="alert">{error}。请关闭后刷新状态，再重试。</p>}
-            <p>将工作区当前内容保存为「{status?.skillName}」的版本。相同内容会复用已有版本。</p>
-            {project && <p className="hint">贡献项目：{project.name} · <code>{project.path}</code></p>}
+            <div className="dialog-summary">
+              <p>将工作区当前内容保存为「{status?.skillName}」的版本。相同内容会复用已有版本。</p>
+              {project && (
+                <p className="dialog-summary-meta">
+                  <span>贡献项目</span>
+                  <strong>{project.name}</strong>
+                  <code>{project.path}</code>
+                </p>
+              )}
+            </div>
             <label className="checkbox-row">
               <input type="checkbox" checked={makeDefault} onChange={(event) => setMakeDefault(event.target.checked)} />
               <span>同时将新版本设为默认版本</span>

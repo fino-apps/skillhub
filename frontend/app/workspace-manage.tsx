@@ -173,21 +173,31 @@ export function WorkspaceBatchUpdate({
       <div className="form-stack">
         {!results ? (
           <>
-            <p className="hint">
-              将所选工作区目录更新为对应技能库的默认版本。覆盖前的原内容会自动备份到后端快照目录的 <code>workspace-recovery</code> 中。
-            </p>
+            <div className="dialog-summary">
+              <p className="hint">
+                将所选工作区目录更新为对应技能库的默认版本。覆盖前的原内容会自动备份到后端快照目录的 <code>workspace-recovery</code> 中。
+              </p>
+            </div>
             {hasLocalEdits && (
               <p className="compare-notice" role="alert">
                 部分条目包含工作区本地改动，更新后会以技能库默认版本覆盖；如需保留本地改动，请先单独「查看差异」并保存到技能库。
               </p>
             )}
             <ul className="candidate-list">
-              {items.map((item) => (
-                <li key={item.path}>
-                  <strong>{item.name}</strong>
-                  <small>{item.path} · {statusLabels[item.state || ""] || "待更新"}</small>
-                </li>
-              ))}
+              {items.map((item) => {
+                const isEdited = item.state === "workspace_changed" || item.state === "both_changed";
+                return (
+                  <li key={item.path} className="batch-update-item">
+                    <div className="batch-update-info">
+                      <strong>{item.name}</strong>
+                      <small>{item.path}</small>
+                    </div>
+                    <span className={isEdited ? "badge is-accent" : "badge"}>
+                      {statusLabels[item.state || ""] || "待更新"}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
             {running && <p role="status"><Loading>正在更新 {doneCount} / {items.length}…</Loading></p>}
             <div className="dialog-actions">
@@ -262,10 +272,12 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
   return (
     <Dialog title="工作区回收站" compact disableClose={busy} onClose={onClose}>
       <div className="form-stack">
-        <p className="hint">
-          回收站占用磁盘空间；项目中的回收站文件可能被 Git 跟踪。可将 <code>.skillhub-trash/</code> 加入项目的 .gitignore。{" "}
-          <CopyButton value=".skillhub-trash/" label="复制忽略规则" />
-        </p>
+        <div className="dialog-summary">
+          <p className="hint">
+            回收站占用磁盘空间；项目中的回收站文件可能被 Git 跟踪。可将 <code>.skillhub-trash/</code> 加入项目的 .gitignore。{" "}
+            <CopyButton value=".skillhub-trash/" label="复制忽略规则" />
+          </p>
+        </div>
         <OperationFeedback error={error} notice={notice} dismiss={() => { setError(""); setNotice(""); }} />
         {loading ? (
           <p role="status"><Loading>正在读取回收站…</Loading></p>
@@ -275,8 +287,13 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
           <div className="workspace-trash-list">
             {items.map((item) => (
               <div className="workspace-trash-item" key={item.path}>
-                <div>
-                  <strong>{item.name}</strong>
+                <div className="workspace-trash-info">
+                  <div className="workspace-trash-heading">
+                    <strong>{item.name}</strong>
+                    <span className={item.state === "ready" ? "badge" : "badge is-danger"}>
+                      {item.state === "ready" ? "可恢复" : item.state === "purging" ? "清理未完成" : "原目录缺失"}
+                    </span>
+                  </div>
                   <p className="hint">原目录：<code>{item.originalPath}</code></p>
                   <p className="hint">删除时间：{new Date(item.deletedAt).toLocaleString("zh-CN")}</p>
                   {item.state === "purging" && <p className="error-text">清理未完成，原目录可能不完整。可重试清理或使用删除前快照手动恢复。</p>}

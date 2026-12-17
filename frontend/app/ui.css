@@ -948,6 +948,37 @@
   overflow-wrap: anywhere;
 }
 
+.dialog-header h2:focus {
+  outline: none;
+}
+
+.dialog-summary {
+  display: grid;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-muted);
+}
+
+.dialog-summary-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dialog-summary-meta strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+.dialog-summary-meta code {
+  overflow-wrap: anywhere;
+}
+
 .dialog-close {
   display: grid;
   flex: none;
