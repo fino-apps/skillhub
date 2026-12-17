@@ -3,7 +3,7 @@ import { bindGitHubSource, previewImport, searchDiscovery } from "@/generated/ap
 import type { DiscoverySkill } from "./discovery-batch";
 import { message, type Candidate, type Skill } from "./library-api";
 import { Loading } from "./loading";
-import { Failure } from "./skill-ui";
+import { Failure, SearchInput } from "./skill-ui";
 
 function parseGitHubInput(raw: string, overrideRef: string, overridePath: string) {
   const trimmed = raw.trim();
@@ -174,20 +174,21 @@ export default function GitHubSourceBind({
 
         {discoveryOpen && (
           <div className="bind-discovery-panel">
-            <div className="inline-input-action">
-              <input
-                type="search"
-                aria-label="搜索发现目录"
+            <div
+              className="inline-input-action"
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  void runDiscoverySearch(discoveryQuery);
+                }
+              }}
+            >
+              <SearchInput
+                label="搜索发现目录"
                 placeholder="输入 Skill 名称搜索…"
                 value={discoveryQuery}
-                disabled={controlsDisabled || discoveryBusy}
-                onChange={(event) => setDiscoveryQuery(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    void runDiscoverySearch(discoveryQuery);
-                  }
-                }}
+                className="bind-discovery-search"
+                onChange={setDiscoveryQuery}
               />
               <button type="button" className="secondary" disabled={controlsDisabled || discoveryBusy || !discoveryQuery.trim()} onClick={() => void runDiscoverySearch(discoveryQuery)}>
                 {discoveryBusy ? <Loading>搜索中…</Loading> : "搜索"}

@@ -1660,6 +1660,8 @@ button.text-button.discover-reimport-action:is(:hover, :focus-visible) {
 
 .workspace-import-action select {
   width: 100%;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .workspace-import-secondary-action {
@@ -5139,6 +5141,22 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--surface-muted);
+}
+
+.bind-discovery-search {
+  flex: 1;
+  max-width: none;
+  height: 34px;
+}
+
+.bind-discovery-search input[type="search"] {
+  font-size: 13px;
+}
+
+.bind-discovery-panel .inline-input-action > button {
+  height: 34px;
+  min-height: 34px;
+  font-size: 13px;
 }
 
 .bind-discovery-list {

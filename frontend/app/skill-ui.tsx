@@ -2,7 +2,7 @@ import { Check, Copy, Ellipsis, Search, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { exportVersionToDirectory } from "@/generated/api-client";
-import { archiveURL, backendDirectoryLabel, canPickDirectory, message } from "./library-api";
+import { archiveURL, backendDirectoryLabel, canPickDirectory, message, sourceLabel, type Skill } from "./library-api";
 import { Loading } from "./loading";
 
 export function Dialog({
@@ -553,6 +553,106 @@ export function OperationFeedback({
         <button type="button" className="dialog-close" aria-label="关闭操作提示" onClick={dismiss}>
           <X size={16} strokeWidth={1.7} aria-hidden="true" />
         </button>
+      )}
+    </div>
+  );
+}
+
+export function SkillTargetPicker({
+  label = "选择技能库条目",
+  skills,
+  selectedId,
+  disabled = false,
+  error = "",
+  onSelect,
+}: {
+  label?: string;
+  skills: Skill[] | null;
+  selectedId: string;
+  disabled?: boolean;
+  error?: string;
+  onSelect: (skillId: string) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const needle = query.trim().toLowerCase();
+  const selected = skills?.find((item) => item.id === selectedId);
+  const filtered = (skills ?? []).filter((item) => {
+    if (!needle) return true;
+    return [item.name, item.id, item.category, item.upstreamName, sourceLabel(item)]
+      .filter(Boolean)
+      .some((field) => field!.toLowerCase().includes(needle));
+  });
+  if (needle) {
+    const rank = (item: Skill) => {
+      const lower = item.name.toLowerCase();
+      if (lower === needle) return 0;
+      if (lower.startsWith(needle)) return 1;
+      if (lower.includes(needle)) return 2;
+      return 3;
+    };
+    filtered.sort((a, b) => rank(a) - rank(b));
+  }
+
+  return (
+    <div className="skill-picker">
+      <div className="skill-picker-header">
+        <span className="skill-picker-title">
+          {label}
+          {skills && (
+            <span className="skill-picker-count">
+              {needle ? `${filtered.length} / ${skills.length}` : `${skills.length} 项`}
+            </span>
+          )}
+        </span>
+        {selected && (
+          <span className="skill-picker-selected">
+            <span className="badge is-accent">已选：{selected.name}</span>
+            <button type="button" className="text-button" disabled={disabled} onClick={() => onSelect("")}>清除</button>
+          </span>
+        )}
+      </div>
+      {!skills && !error && <p role="status"><Loading>正在加载技能库…</Loading></p>}
+      {error && <span className="error-text" role="alert">{error}，请重试。</span>}
+      {skills && (
+        <>
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder="按名称、分类、来源或 ID 搜索…"
+            label={`搜索${label}`}
+            className="skill-picker-search"
+          />
+          {filtered.length > 0 ? (
+            <div className="skill-picker-list" role="listbox" aria-label={`${label}列表`}>
+              {filtered.map((item) => {
+                const active = item.id === selectedId;
+                const source = sourceLabel(item);
+                const meta = [item.category, source && source !== "本机目录" ? source : item.upstreamName || source].filter(Boolean).join(" · ");
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="option"
+                    aria-selected={active}
+                    className="skill-picker-item"
+                    disabled={disabled}
+                    onClick={() => onSelect(active ? "" : item.id)}
+                  >
+                    <span className="skill-picker-item-main">
+                      <strong>{item.name}</strong>
+                      {meta && <small>{meta}</small>}
+                    </span>
+                    <span className="skill-picker-check" aria-hidden="true">
+                      {active && <Check size={15} strokeWidth={2} />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="hint skill-picker-empty">未找到匹配的技能库条目</p>
+          )}
+        </>
       )}
     </div>
   );

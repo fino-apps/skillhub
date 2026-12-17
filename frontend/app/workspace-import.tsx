@@ -5,7 +5,7 @@ import { isDesktop } from "@/lib/config";
 import { CompareResults, CompareSnapshot, type Change } from "./compare-panel";
 import { fetchAllSkills, libraryNavigation, message, type Skill } from "./library-api";
 import { Loading } from "./loading";
-import { Dialog } from "./skill-ui";
+import { Dialog, SkillTargetPicker } from "./skill-ui";
 
 type Candidate = { skillId: string; name: string; source?: string; sameSource?: boolean; sameName?: boolean; matchingVersionId?: string; snapshotAvailable?: boolean; defaultVersionId?: string };
 type Preview = { name: string; digest: string; revision: string; candidates?: Candidate[] };
@@ -85,7 +85,7 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
       if (row.done || row.error || !row.preview || !row.choice || row.choice === "other:") continue;
       if (row.choice === "skip") {
         completed.push(row.directory);
-        setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, done: "已跳过" } : item));
+        setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, done: "暂不处理" } : item));
         continue;
       }
       const [action, targetSkillId = ""] = row.choice.split(":");
@@ -106,7 +106,7 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
   }
 
   const pending = rows.filter((row) => !row.done);
-  const canCommit = pending.some((row) => row.preview && !row.error && row.choice && row.choice !== "other:");
+  const canCommit = pending.some((row) => row.preview && !row.error && row.choice && row.choice !== "skip" && row.choice !== "other:");
   const linkedCount = rows.filter((row) => row.linked).length;
   const doneCount = rows.filter((row) => !!row.done).length;
   const errorCount = rows.filter((row) => !!row.error).length;
@@ -208,7 +208,7 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
                         }}
                       >
                         <option value="" disabled>请选择处理方式</option>
-                        <option value="skip">跳过</option>
+                        {directories.length > 1 && <option value="skip">暂不处理</option>}
                         <option value="other">关联其他技能库条目…</option>
                         {row.preview.candidates?.map((item) => <option key={`link:${item.skillId}`} value={`link:${item.skillId}`}>关联已有 Skill · {item.name}</option>)}
                         {!row.preview.candidates?.some((item) => item.sameSource) && <option value="new">独立收录</option>}
@@ -229,22 +229,14 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
                 )}
                 {row.preview && !row.done && (
                   <>
-                    {row.choice.startsWith("other:") && !allSkills && !skillsError && (
-                      <p role="status"><Loading>正在加载技能库…</Loading></p>
-                    )}
                     {row.choice.startsWith("other:") && (
-                      <label className="workspace-import-action workspace-import-secondary-action">
-                        <span>选择技能库条目</span>
-                        <select
-                          value={row.choice.slice(6)}
-                          disabled={busy || !allSkills}
-                          onChange={(event) => setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, choice: `other:${event.target.value}` } : item))}
-                        >
-                          <option value="">{skillsError ? "加载失败" : allSkills ? "请选择" : "正在加载…"}</option>
-                          {allSkills?.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.id.slice(0, 8)}</option>)}
-                        </select>
-                        {skillsError && <span className="error-text" role="alert">{skillsError}，请重新选择“关联其他技能库条目”。</span>}
-                      </label>
+                      <SkillTargetPicker
+                        skills={allSkills}
+                        selectedId={row.choice.slice(6)}
+                        disabled={busy}
+                        error={skillsError}
+                        onSelect={(skillId) => setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, choice: `other:${skillId}` } : item))}
+                      />
                     )}
                     {!!row.preview.candidates?.length && (
                       <div className="workspace-import-candidates">

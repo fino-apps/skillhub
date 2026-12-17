@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { mergeSkill, previewSkillMerge } from "@/generated/api-client";
-import { fetchAllSkills, message, sourceLabel, type Skill } from "./library-api";
+import { fetchAllSkills, message, type Skill } from "./library-api";
 import { Loading } from "./loading";
-import { Failure, useSkillOperation } from "./skill-ui";
+import { Failure, SkillTargetPicker, useSkillOperation } from "./skill-ui";
 import { shortVersion } from "./skill-version";
 
 type VersionMergeChange = {
@@ -105,9 +105,7 @@ export default function SkillMerge({
   const sameName = targets.filter(matchesName);
   const otherTargets = targets.filter((target) => !matchesName(target));
   const target = targets.find(({ id }) => id === targetId);
-  const options = (skills: Skill[]) => skills.map((item) => (
-    <option key={item.id} value={item.id}>{item.name} · {item.repositoryUrl || item.localPath || sourceLabel(item)} · {item.id.slice(-8)}</option>
-  ));
+  const orderedTargets = [...sameName, ...otherTargets];
 
   if (pending) return <p role="status"><Loading>正在读取技能库…</Loading></p>;
   if (loadError) {
@@ -151,23 +149,17 @@ export default function SkillMerge({
         }
       }}
     >
-      <label>
-        保留的主条目
-        <select
-          value={targetId}
-          required
-          disabled={busy}
-          onChange={(event) => {
-            setTargetId(event.target.value);
-            setSummary(undefined);
-            operation.dismiss();
-          }}
-        >
-          <option value="">选择要保留的 Skill</option>
-          {sameName.length > 0 && <optgroup label="同名 Skill">{options(sameName)}</optgroup>}
-          {otherTargets.length > 0 && <optgroup label="其他 Skill">{options(otherTargets)}</optgroup>}
-        </select>
-      </label>
+      <SkillTargetPicker
+        label="保留的主条目"
+        skills={orderedTargets}
+        selectedId={targetId}
+        disabled={busy}
+        onSelect={(id) => {
+          setTargetId(id);
+          setSummary(undefined);
+          operation.dismiss();
+        }}
+      />
       {summary && target && (
         <section className="merge-preview">
           <p role="status">{mergeSummaryText(summary)}</p>
