@@ -115,7 +115,7 @@ export function useGitHubUpdates(ids: string[]) {
 export function GitHubUpdateBadge({ skillId, library, update }: { skillId: string; library: string; update?: GitHubUpdate }) {
   if (!update || (update.state !== "available" && update.state !== "saved" && !update.checkError && !update.saveError)) return null;
   const failed = !!(update.checkError || update.saveError);
-  const label = update.checkError ? "查看检查失败原因" : update.saveError ? "查看保存失败原因" : update.state === "available" ? "查看更新" : "上游已保存";
+  const label = update.checkError ? "查看检查失败原因" : update.saveError ? "查看保存失败原因" : update.state === "available" ? "查看更新" : "新版待切换";
   const status = failed ? "error" : update.state === "available" ? "available" : "saved";
   const destination = failed ? "&githubUpdate=1" : update.state === "available" ? "&update=1" : update.state === "saved" && update.matchingVersionId ? `&version=${encodeURIComponent(update.matchingVersionId)}` : "";
 
@@ -123,7 +123,7 @@ export function GitHubUpdateBadge({ skillId, library, update }: { skillId: strin
     <Link
       className={`update-badge is-${status}`}
       to={`/skills/${encodeURIComponent(skillId)}?tab=versions${destination}`}
-      aria-label={status === "saved" ? "上游版本已保存，查看版本" : undefined}
+      aria-label={status === "saved" ? "新版待切换，查看版本" : undefined}
       state={{ library, updateCommit: update.commitSha, updateRef: update.sourceRef }}
     >
       {status === "saved" && <span aria-hidden="true">✓ </span>}
@@ -141,7 +141,7 @@ export function WorkspaceGitHubUpdate({ skillId, revision }: { skillId: string; 
       to={`/skills/${encodeURIComponent(skillId)}?tab=versions&update=1`}
       state={{ updateCommit: update.commitSha, updateRef: update.sourceRef }}
     >
-      上游有更新
+      有远程更新
     </Link>
   );
 }
@@ -252,15 +252,15 @@ export function GitHubUpdateAction({
     unchecked: "尚未检查",
     current: "与默认版本一致",
     available: "发现新版本",
-    saved: "上游版本已保存",
-    unknown: "无法比较版本",
+    saved: "新版本已保存，待切换默认版本",
+    unknown: "缺少版本摘要，无法比对",
   };
 
   return (
     <>
-      <button type="button" className="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>GitHub 更新</button>
+      <button type="button" className="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>远程更新</button>
       {open && (
-        <Dialog title="GitHub 更新" workflow disableClose={busy === "save"} onClose={close}>
+        <Dialog title="远程更新" workflow disableClose={busy === "save"} onClose={close}>
           <div className="form-stack">
             <dl className="github-update-summary">
               <div>
@@ -296,7 +296,7 @@ export function GitHubUpdateAction({
                 <label className="setting-row">
                   <span>更新方式</span>
                   <select value={draft.policy} disabled={controlsBusy} onChange={(event) => setDraft({ ...draft, policy: event.target.value })}>
-                    <option value="follow">跟随全局</option>
+                    <option value="follow">跟随全局设置</option>
                     <option value="off">暂停自动检查</option>
                     <option value="notify">自动检查并提示</option>
                     <option value="save">自动保存新版本</option>
@@ -306,7 +306,7 @@ export function GitHubUpdateAction({
                   跟踪分支、标签或 commit
                   <input value={draft.ref} maxLength={200} disabled={controlsBusy} placeholder="仓库默认分支" onChange={(event) => setDraft({ ...draft, ref: event.target.value })} />
                 </label>
-                {changed && <p className="hint">保存设置后再检查，检查将使用已保存的分支。</p>}
+                {changed && <p className="hint">保存设置后再检查，将按已保存的目标进行检查。</p>}
                 <div className="dialog-actions github-update-actions">
                   <button type="button" className="secondary" disabled={controlsBusy || changed} onClick={() => void check()}>
                     <span aria-live="polite">{checking ? <Loading>检查中…</Loading> : "立即检查"}</span>

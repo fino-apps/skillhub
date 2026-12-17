@@ -96,7 +96,7 @@ export function LibraryBatchUpdateDialog({
           <>
             <div className="dialog-summary">
               <p className="hint">
-                从 GitHub 拉取所选 Skill 的上游最新内容并保存为新版本。
+                从远程仓库拉取所选 Skill 的最新内容并保存为新版本。
               </p>
               {skippedCount > 0 && (
                 <p className="hint">

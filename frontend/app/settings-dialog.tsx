@@ -19,7 +19,7 @@ type Subview = "menu" | "appearance" | "updates" | "proxy" | "usage" | "backup";
 const titles: Record<Subview, string> = {
   menu: "设置",
   appearance: "外观",
-  updates: "GitHub 更新",
+  updates: "远程更新",
   proxy: "网络代理",
   usage: "调用统计",
   backup: "应用与备份",
@@ -243,7 +243,7 @@ export default function SettingsDialog({ githubCheck, initialSubview = "menu", o
             </button>
             <button type="button" autoFocus={returned === "updates"} onClick={() => setSubview("updates")}>
               <RefreshCw className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />
-              GitHub 更新
+              远程更新
               <ChevronRight className="settings-menu-chevron" size={16} strokeWidth={1.7} aria-hidden="true" />
             </button>
             <button type="button" autoFocus={returned === "proxy"} onClick={() => setSubview("proxy")}>

@@ -64,7 +64,7 @@
 
 ### 备份、恢复与外观设置
 - **备份与恢复**：支持导出和恢复技能库或应用备份，方便跨设备迁移；恢复前可预览变更，并选择合并、独立导入或跳过已有条目。
-- **外观与偏好**：支持浅色 / 深色模式及 20+ 款配色主题（含 VS Code Plus、GitHub、Tokyo Night、Catppuccin、Dracula、GoLand 等），并可在设置中配置 GitHub 更新策略与网络代理。
+- **外观与偏好**：支持浅色 / 深色模式及 20+ 款配色主题（含 VS Code Plus、GitHub、Tokyo Night、Catppuccin、Dracula、GoLand 等），并可在设置中配置远程更新策略与网络代理。
 
 ### MCP 服务集成
 - **内置 MCP 服务**：首次运行时默认启用，可在 **「MCP 服务」** 中调整开关、本机端口、测试服务连接并复制客户端配置（skillhub 关闭后服务停止）。

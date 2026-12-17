@@ -68,7 +68,7 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
 
   return (
     <div className="form-stack">
-      <p className="hint">检查结果见技能库「有更新」。自动保存不改变默认版本。</p>
+      <p className="hint">仅检查已关联 GitHub 仓库的技能。检查结果见技能库「有更新」，自动保存不改变默认版本。</p>
       {loading && <p role="status"><Loading>读取中…</Loading></p>}
       <OperationFeedback error={error || check.error} floating dismiss={() => { setError(""); check.dismissError(); }} />
       {settings && (

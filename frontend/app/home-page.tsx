@@ -44,7 +44,7 @@ function SkillUpdateBadge({ skillId, library, update }: { skillId: string; libra
   const failed = !!(update.checkError || update.saveError);
   if (!failed && update.state !== "available" && update.state !== "saved") return null;
 
-  const label = update.checkError ? "检查失败" : update.saveError ? "保存失败" : update.state === "available" ? "有更新" : "上游已保存";
+  const label = update.checkError ? "检查失败" : update.saveError ? "保存失败" : update.state === "available" ? "有更新" : "新版待切换";
   const badgeClass = failed ? "badge is-danger entry-update-badge" : update.state === "available" ? "badge is-accent entry-update-badge" : "badge entry-update-badge";
   const destination = failed
     ? "&githubUpdate=1"
@@ -53,7 +53,7 @@ function SkillUpdateBadge({ skillId, library, update }: { skillId: string; libra
       : update.matchingVersionId
         ? `&version=${encodeURIComponent(update.matchingVersionId)}`
         : "";
-  const title = update.checkError || update.saveError || (update.state === "available" ? "查看上游新版本" : "查看已保存的上游版本");
+  const title = update.checkError || update.saveError || (update.state === "available" ? "查看远程新版本" : "查看已保存的新版本");
 
   return (
     <Link

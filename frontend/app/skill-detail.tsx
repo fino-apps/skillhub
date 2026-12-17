@@ -481,7 +481,7 @@ function Detail({ skillId }: { skillId: string }) {
             <WorkspaceInstall skillId={skillId} skillName={skill.name} versionId={skill.defaultVersion.id} onClose={closePanel} onAdded={(name) => { closePanel(); operation.setNotice(`已添加到「${name}」。`); }} />
           )}
           {panel?.kind === "update" && (
-            <Dialog title={panel.candidate ? "查看 GitHub 更新" : "导入版本"} workflow disableClose={panelBusy} onClose={closePanel}>
+            <Dialog title={panel.candidate ? "查看远程更新" : "导入版本"} workflow disableClose={panelBusy} onClose={closePanel}>
               <VersionImport
                 skill={skill}
                 source={panel.source}
