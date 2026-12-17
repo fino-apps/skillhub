@@ -1,14 +1,14 @@
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { batchUpdateSkillMetadata, updateSkill } from "@/generated/api-client";
 import { isWebURL, message, sourceLabel, tagsFrom, type Skill } from "./library-api";
-import { applyTagSuggestion, CURATED_TAG_GROUPS, matchTagSuggestions, mergeCategorySuggestions, trailingTagQuery } from "./library-filter";
+import { applyTagSuggestion, CURATED_TAG_GROUPS, matchTagSuggestions, mergeCategorySuggestions, toggleTagText, trailingTagQuery } from "./library-filter";
 import { Loading } from "./loading";
 import { Failure } from "./skill-ui";
 
 const ALL_TAB = "全部";
 const OTHER_TAB = "其他已有";
 
-function CategorySuggestions({
+export function CategorySuggestions({
   categories,
   value,
   disabled,
@@ -55,7 +55,7 @@ function CategorySuggestions({
   );
 }
 
-function TagSuggestions({
+export function TagSuggestions({
   tags,
   selected,
   query = "",
@@ -68,7 +68,7 @@ function TagSuggestions({
   query?: string;
   preferredCategory?: string;
   disabled?: boolean;
-  onToggle: (tag: string) => void;
+  onToggle: (tag: string, replaceTrailing?: boolean) => void;
 }) {
   const curatedAll = useMemo(() => {
     const seen = new Set<string>();
@@ -139,7 +139,7 @@ function TagSuggestions({
                   className="tag-picker-pill"
                   disabled={disabled}
                   aria-pressed={active.has(tag)}
-                  onClick={() => onToggle(tag)}
+                  onClick={() => onToggle(tag, true)}
                 >
                   {tag}
                 </button>
@@ -246,7 +246,7 @@ export default function SkillMetadata({
           query={trailingTagQuery(tagsText)}
           preferredCategory={categoryText.trim()}
           disabled={busy}
-          onToggle={(tag) => setTagsText((current) => applyTagSuggestion(current, tag))}
+          onToggle={(tag, replaceTrailing) => setTagsText((current) => (replaceTrailing ? applyTagSuggestion(current, tag) : toggleTagText(current, tag)))}
         />
         <label>备注<textarea className="metadata-notes" name="notes" defaultValue={skill.notes} rows={1} maxLength={4096} /></label>
       </fieldset>
@@ -286,7 +286,6 @@ export function BatchMetadata({
   const [categoryName, setCategoryName] = useState("");
   const [addText, setAddText] = useState("");
   const [removeText, setRemoveText] = useState("");
-  const removeSuggestionsId = useId();
   const addErrorId = useId();
   const removeErrorId = useId();
 
@@ -303,10 +302,8 @@ export function BatchMetadata({
   const removeError = tagLimitError(removeTags) || (conflicts.length ? `同一标签不能同时添加和移除：${conflicts.join("、")}` : "");
   const hasChanges = category !== undefined || addTags.length > 0 || removeTags.length > 0;
   const canSave = skills.length > 0 && hasChanges && (categoryMode !== "set" || !!category) && !addError && !removeError;
-  const removePrefix = removeText.slice(0, Math.max(removeText.lastIndexOf(","), removeText.lastIndexOf("，")) + 1);
-  const alreadyRemoved = new Set(tagsFrom(removePrefix));
   const existingTags = [...new Set(skills.flatMap((skill) => skill.tags ?? []))]
-    .filter((tag) => !alreadyRemoved.has(tag) && !/[,，\n]/.test(tag))
+    .filter((tag) => !/[,，\n]/.test(tag))
     .sort((a, b) => a.localeCompare(b));
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -358,7 +355,7 @@ export function BatchMetadata({
           query={trailingTagQuery(addText)}
           preferredCategory={categoryMode === "set" ? categoryName.trim() : ""}
           disabled={busy}
-          onToggle={(tag) => setAddText((current) => applyTagSuggestion(current, tag))}
+          onToggle={(tag, replaceTrailing) => setAddText((current) => (replaceTrailing ? applyTagSuggestion(current, tag) : toggleTagText(current, tag)))}
         />
         {addError && <p id={addErrorId} className="error-text" role="alert">{addError}</p>}
         <label>
@@ -366,15 +363,29 @@ export function BatchMetadata({
           <input
             value={removeText}
             onChange={(event) => setRemoveText(event.target.value)}
-            placeholder="选择或输入标签，用逗号分隔"
-            list={removeSuggestionsId}
+            placeholder="输入标签或点选下方已有标签（逗号分隔，可多选）"
             aria-invalid={!!removeError}
             aria-describedby={removeError ? removeErrorId : undefined}
           />
         </label>
-        <datalist id={removeSuggestionsId}>
-          {existingTags.map((tag) => <option key={tag} value={removePrefix ? `${removePrefix} ${tag}` : tag} />)}
-        </datalist>
+        {existingTags.length > 0 && (
+          <div className="tag-picker-panel">
+            <div className="tag-picker" role="group" aria-label="已选 Skill 的已有标签">
+              {existingTags.map((tag) => (
+                <button
+                  key={tag}
+                  type="button"
+                  className="tag-picker-pill"
+                  disabled={busy}
+                  aria-pressed={removeTags.includes(tag)}
+                  onClick={() => setRemoveText((current) => applyTagSuggestion(current, tag))}
+                >
+                  {tag}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {removeError && <p id={removeErrorId} className="error-text" role="alert">{removeError}</p>}
       </fieldset>
       <Failure error={error} />

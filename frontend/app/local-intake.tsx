@@ -2,7 +2,9 @@ import { FileArchive, FolderPlus } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { commitUpload } from "@/generated/api-client";
 import { fetchAllSkills, fetchAllVersions, isWebURL, message, sourceLabel, sourceNames, stageZip, tagsFrom, type Candidate, type ImportResult, type Skill } from "./library-api";
+import { applyTagSuggestion, toggleTagText, trailingTagQuery } from "./library-filter";
 import { Loading } from "./loading";
+import { CategorySuggestions, TagSuggestions } from "./skill-metadata";
 import { Failure } from "./skill-ui";
 import { shortVersion, versionLabel } from "./skill-version";
 
@@ -147,26 +149,28 @@ export function ImportMetadataFields({
   initiallyOpen?: boolean;
 }) {
   const hintId = useId();
-  const categoriesId = useId();
-  const tagsId = useId();
+  const detailsRef = useRef<HTMLDetailsElement>(null);
   const [summary, setSummary] = useState("");
   const [open, setOpen] = useState(initiallyOpen);
-  const [tagPrefix, setTagPrefix] = useState("");
-  const enteredTags = new Set(tagsFrom(tagPrefix));
-  const suggestedTags = existingTags.filter((tag) => !enteredTags.has(tag) && !/[,，\n]/.test(tag));
+  const [categoryText, setCategoryText] = useState("");
+  const [tagsText, setTagsText] = useState("");
+
+  function refreshSummary(nextCategory = categoryText, nextTags = tagsText) {
+    const form = detailsRef.current?.closest("form");
+    const values = form ? importMetadataValues(form) : { purpose: "", upstreamName: "", upstreamUrl: "", notes: "" };
+    const category = nextCategory.trim();
+    const tags = tagsFrom(nextTags);
+    const classification = [category, tags.length ? `${tags.length} 个标签` : ""].filter(Boolean).join(" · ");
+    setSummary(classification || (values.purpose || values.upstreamName || values.upstreamUrl || values.notes ? "已填写" : ""));
+  }
 
   return (
     <details
+      ref={detailsRef}
       className="disclosure file-import-metadata"
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
-      onChange={(event) => {
-        const form = event.currentTarget.closest("form");
-        if (!form) return;
-        const { category, tags, purpose, upstreamName, upstreamUrl, notes } = importMetadataValues(form);
-        const classification = [category, tags.length ? `${tags.length} 个标签` : ""].filter(Boolean).join(" · ");
-        setSummary(classification || (purpose || upstreamName || upstreamUrl || notes ? "已填写" : ""));
-      }}
+      onChange={() => refreshSummary()}
     >
       <summary>整理信息{summary ? <span title={summary}>{summary}</span> : "（选填）"}</summary>
       <fieldset className="field-group" disabled={disabled} aria-describedby={hintId}>
@@ -175,18 +179,39 @@ export function ImportMetadataFields({
         <label>短用途<input name="purpose" maxLength={240} /></label>
         <label>来源名称<input name="upstreamName" maxLength={120} placeholder={defaultSource} defaultValue={initialSource} /></label>
         <label>来源链接<input name="upstreamUrl" type="url" maxLength={2048} defaultValue={defaultUrl} /></label>
-        <label>分类<input name="category" maxLength={128} list={categoriesId} /></label>
-        <datalist id={categoriesId}>{categories.map((name) => <option key={name} value={name} />)}</datalist>
+        <label>分类<input name="category" value={categoryText} onChange={(event) => setCategoryText(event.target.value)} placeholder="选择下方分类，或输入新分类" maxLength={128} /></label>
+        <CategorySuggestions
+          categories={categories}
+          value={categoryText}
+          disabled={disabled}
+          onSelect={(next) => {
+            setCategoryText(next);
+            refreshSummary(next, tagsText);
+          }}
+        />
         <label>
           标签
           <input
             name="tags"
-            list={tagsId}
-            placeholder="选择或输入标签，用逗号分隔"
-            onChange={(event) => setTagPrefix(event.target.value.match(/^.*[,，]\s*/)?.[0] ?? "")}
+            value={tagsText}
+            onChange={(event) => setTagsText(event.target.value)}
+            placeholder="输入关键词匹配，或按下方分类点选标签（逗号分隔）"
           />
         </label>
-        <datalist id={tagsId}>{suggestedTags.map((tag) => <option key={tag} value={tagPrefix + tag} />)}</datalist>
+        <TagSuggestions
+          tags={existingTags}
+          selected={tagsFrom(tagsText)}
+          query={trailingTagQuery(tagsText)}
+          preferredCategory={categoryText.trim()}
+          disabled={disabled}
+          onToggle={(tag, replaceTrailing) => {
+            setTagsText((current) => {
+              const next = replaceTrailing ? applyTagSuggestion(current, tag) : toggleTagText(current, tag);
+              refreshSummary(categoryText, next);
+              return next;
+            });
+          }}
+        />
         <label>备注<textarea name="notes" rows={3} maxLength={4096} /></label>
       </fieldset>
     </details>
