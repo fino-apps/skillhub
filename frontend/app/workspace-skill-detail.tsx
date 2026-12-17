@@ -98,8 +98,8 @@ export default function WorkspaceSkillDetail() {
         <dd><code>{directory}</code></dd>
         {skill?.files && (
           <>
-            <dt className={skill.files.length > 1 ? "skill-fact-file-count" : undefined}>文件</dt>
-            <dd className={skill.files.length > 1 ? "skill-fact-file-count" : undefined}>{skill.files.length} 个</dd>
+            <dt className={skill.files.length > 0 ? "skill-fact-file-count" : undefined}>文件</dt>
+            <dd className={skill.files.length > 0 ? "skill-fact-file-count" : undefined}>{skill.files.length} 个</dd>
           </>
         )}
       </dl>

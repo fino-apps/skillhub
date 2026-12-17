@@ -209,6 +209,7 @@ export default function SkillContent({
     ? (path === "SKILL.md" ? markdownBody(preview.text ?? "") : preview.text ?? "")
     : "";
   const headings = useMemo(() => (markdownSource ? extractHeadings(markdownSource) : []), [markdownSource]);
+  const showFiles = files.length > 0;
   const showToc = headings.length >= 3;
   const headingSlug = createSlugger();
   const largeFileMessage = workspaceDirectory
@@ -219,10 +220,10 @@ export default function SkillContent({
   const selectFile = (file: string) => { setFilesOpen(false); setTocMobileOpen(false); open(file); };
 
   return (
-    <div className={`reading-layout${files.length > 1 || showToc || sidebar ? " has-sidebar" : ""}`}>
-      {(files.length > 1 || showToc) && (
+    <div className={`reading-layout${showFiles || showToc || sidebar ? " has-sidebar" : ""}`}>
+      {(showFiles || showToc) && (
         <div className="skill-mobile-drawers">
-          {files.length > 1 && (
+          {showFiles && (
             <details className="skill-file-mobile" open={filesOpen} onToggle={(event) => setFilesOpen(event.currentTarget.open)}>
               <summary><Files className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 文件 <span className="hint">{files.length}</span></summary>
               <FileTree tree={tree} selected={path} onSelect={selectFile} />
@@ -297,9 +298,9 @@ export default function SkillContent({
           </div>
         )}
       </section>
-      {(files.length > 1 || showToc || sidebar) && (
+      {(showFiles || showToc || sidebar) && (
         <aside className="reading-sidebar">
-          {files.length > 1 && (
+          {showFiles && (
             <nav className="skill-file-sidebar" aria-label="文件目录">
               <h2 className="skill-file-list-heading">文件 <span className="hint">{files.length}</span></h2>
               <FileTree tree={tree} selected={path} onSelect={selectFile} />
