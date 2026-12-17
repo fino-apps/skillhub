@@ -184,7 +184,7 @@ export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
 
           <div className="dialog-actions github-update-actions">
             <button type="button" className="secondary" disabled={!!busy} onClick={() => void testConnection()}>
-              {busy === "test" ? <Loading>测试中…</Loading> : "测试连接"}
+              {busy === "test" ? <Loading>测试中…</Loading> : "GitHub 测试"}
             </button>
             <button type="submit" disabled={!!busy || !changed}>
               <span aria-live="polite">{busy === "save" ? <Loading>保存中…</Loading> : saved ? "已保存" : "保存设置"}</span>
