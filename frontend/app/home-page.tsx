@@ -4,6 +4,7 @@ import { Link, useNavigate, useOutletContext, useSearchParams } from "react-rout
 import { batchDeleteSkills, deleteSkill, listFacets, listSkills, repairVersion } from "@/generated/api-client";
 import { cachedFetch } from "./request-cache";
 import GitHubIntake from "./github-intake";
+import SkillWizard from "./skill-wizard";
 import { useGitHubUpdates, type GitHubUpdate } from "./github-update";
 import { libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
 import { buildLibraryFilter, LIBRARY_PAGE_SIZE, readFilterSelection, setFilterSelection, toggleFilterValue } from "./library-filter";
@@ -30,7 +31,8 @@ type Panel =
   | { kind: "metadata"; skill: Skill }
   | { kind: "batch"; skills: Skill[] }
   | { kind: "batch-update"; items: UpdatableSkillItem[]; skippedCount: number }
-  | { kind: "file"; zip?: boolean };
+  | { kind: "file"; zip?: boolean }
+  | { kind: "create" };
 
 function hasAvailableUpdate(update?: GitHubUpdate) {
   return !!update && !update.checkError && !update.saveError && update.state === "available" && !!update.commitSha;
@@ -248,6 +250,7 @@ export default function HomePage() {
   const lastCheckedIndex = useRef<number | null>(null);
   const [results, setResults] = useState<{ scope: string; skills: Skill[]; total: number; token: string } | null>(initial.current);
   const [selected, setSelected] = useState<string[]>([]);
+  const [dismissedDuplicateHint, setDismissedDuplicateHint] = useState(false);
   const [expandedTags, setExpandedTags] = useState<Record<string, boolean>>({});
   const [importUnderFilter, setImportUnderFilter] = useState(false);
   const [facets, setFacets] = useState<Facets>({});
@@ -264,6 +267,17 @@ export default function HomePage() {
   const current = results?.scope === scope ? results : null;
   const display = current ?? results;
   const skills = display?.skills ?? [];
+  const duplicateGroups = (() => {
+    const byName = new Map<string, Skill[]>();
+    for (const item of skills) {
+      const key = item.name.trim().toLocaleLowerCase();
+      if (!key) continue;
+      const group = byName.get(key);
+      if (group) group.push(item);
+      else byName.set(key, [item]);
+    }
+    return Array.from(byName.values()).filter((group) => group.length > 1);
+  })();
   const githubUpdates = useGitHubUpdates(skills.filter((skill) => !!skill.repositoryUrl).map((skill) => skill.id));
   const token = current?.token ?? "";
   const error = failure?.scope === scope ? failure : null;
@@ -532,7 +546,8 @@ export default function HomePage() {
         }
         actions={
           <div className="action-row library-import-actions">
-            <button type="button" onClick={() => setPanel({ kind: "file" })}>导入文件</button>
+            <button type="button" onClick={() => setPanel({ kind: "create" })}>新建技能</button>
+            <button type="button" className="secondary" onClick={() => setPanel({ kind: "file" })}>导入文件</button>
             <button type="button" className="secondary" onClick={() => setPanel({ kind: "github" })}>导入 GitHub</button>
             <button
               type="button"
@@ -592,6 +607,15 @@ export default function HomePage() {
                 })}
             floating
           />
+        )}
+        {!scope && !dismissedDuplicateHint && duplicateGroups.length > 0 && selected.length === 0 && (
+          <div className="action-row selection-bar" role="status">
+            <span>
+              健康度提示：发现 {duplicateGroups.length} 组同名技能（如「{duplicateGroups[0][0].name}」），建议对比并合并冗余条目。
+            </span>
+            <Link className="text-button" to={`/skills/${duplicateGroups[0][0].id}`}>查看并合并</Link>
+            <button type="button" className="text-button" onClick={() => setDismissedDuplicateHint(true)}>忽略</button>
+          </div>
         )}
         {selected.length > 0 && (
           <div className="action-row selection-bar" role="group" aria-label="批量操作">
@@ -921,6 +945,11 @@ export default function HomePage() {
         <p className="list-end-note">已显示全部 {current.total} 项</p>
       )}
 
+      {panel?.kind === "create" && (
+        <Dialog title="新建自定义技能" workflow disableClose={panelBusy} onClose={closePanel}>
+          <SkillWizard categories={facets.categories ?? []} existingTags={facets.tags ?? []} onBusyChange={setPanelBusy} onComplete={imported} />
+        </Dialog>
+      )}
       {panel?.kind === "file" && (
         <Dialog title="导入文件" compact disableClose={panelBusy} onClose={closePanel}>
           <UploadIntake directory categories={facets.categories ?? []} existingTags={facets.tags ?? []} onBusyChange={setPanelBusy} onComplete={imported} />

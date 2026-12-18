@@ -2,7 +2,7 @@ import { BarChart3, FolderPlus, RefreshCw, SlidersHorizontal, Sparkles } from "l
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
-import { getSkillhubMcp, listProjectRecommendations, listUserWorkspaces, listWorkspaceStatuses, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
+import { getSkillhubMcp, getSkillUsageStats, listProjectRecommendations, listUserWorkspaces, listWorkspaceStatuses, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
 import { cachedFetch } from "./request-cache";
 import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
 import { Loading } from "./loading";
@@ -725,13 +725,48 @@ function SkillList({
   const [selected, setSelected] = useState<string[]>([]);
   const [collecting, setCollecting] = useState<string[] | null>(null);
   const [updating, setUpdating] = useState<string[] | null>(null);
+  const [removingBatch, setRemovingBatch] = useState<string[] | null>(null);
+  const [removingBusy, setRemovingBusy] = useState(false);
+  const [removeError, setRemoveError] = useState("");
   const [queryText, setQueryText] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "changed" | "unlinked">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "changed" | "unlinked" | "updatable">("all");
+  const [staleOnly, setStaleOnly] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, WorkspaceLinkStatus | null>>({});
+  const [usageEnabled, setUsageEnabled] = useState(false);
+  const [usedSkillKeys, setUsedSkillKeys] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     setStatuses({});
   }, [root]);
+
+  useEffect(() => {
+    const statsPath = workspace.scope === "project" ? workspaceProjectRoot(root) : root;
+    if (!statsPath) {
+      setUsageEnabled(false);
+      setUsedSkillKeys(new Set());
+      return;
+    }
+    const controller = new AbortController();
+    void getSkillUsageStats<{ enabled?: boolean; ranking?: { skillId?: string; skillName?: string }[] }>(
+      { days: 30, workspacePath: statsPath },
+      { signal: controller.signal },
+    ).then((res) => {
+      if (controller.signal.aborted) return;
+      setUsageEnabled(!!res.enabled);
+      const keys = new Set<string>();
+      for (const item of res.ranking ?? []) {
+        if (item.skillId) keys.add(item.skillId);
+        if (item.skillName) keys.add(item.skillName.trim().toLocaleLowerCase());
+      }
+      setUsedSkillKeys(keys);
+    }).catch(() => {
+      if (!controller.signal.aborted) {
+        setUsageEnabled(false);
+        setUsedSkillKeys(new Set());
+      }
+    });
+    return () => controller.abort();
+  }, [root, workspace.scope, revision]);
 
   useEffect(() => {
     const valid = skills.filter((skill) => !skill.problem);
@@ -778,6 +813,19 @@ function SkillList({
     return () => controller.abort();
   }, [root, skills, revision]);
 
+  const isStaleSkill = (skill: Candidate) => {
+    if (!usageEnabled || skill.problem) return false;
+    const status = statuses[skill.path || "."];
+    if (status?.skillId && usedSkillKeys.has(status.skillId)) return false;
+    return !usedSkillKeys.has(skill.name.trim().toLocaleLowerCase());
+  };
+
+  const hasGitHubUpdate = (skill: Candidate) => {
+    const status = statuses[skill.path || "."];
+    const update = status?.githubUpdate;
+    return !skill.problem && Boolean(update?.state === "available" && !update.checkError && !update.saveError && status?.skillId);
+  };
+
   const changedCount = skills.filter((skill) => {
     const status = statuses[skill.path || "."];
     return !skill.problem && !status?.error && status?.linked && status.state && status.state !== "equal";
@@ -786,10 +834,13 @@ function SkillList({
     const status = statuses[skill.path || "."];
     return !skill.problem && status && !status.error && !status.linked;
   }).length;
+  const githubUpdateCount = skills.filter(hasGitHubUpdate).length;
+  const staleCount = usageEnabled ? skills.filter(isStaleSkill).length : 0;
 
   const matches = skills.filter((skill) => {
     const path = skill.path || ".";
     if (queryText.trim() && !`${skill.name} ${skill.description || ""}`.toLowerCase().includes(queryText.trim().toLowerCase())) return false;
+    if (staleOnly && !isStaleSkill(skill)) return false;
     if (statusFilter === "changed") {
       const status = statuses[path];
       return !skill.problem && !status?.error && Boolean(status?.linked && status.state && status.state !== "equal");
@@ -798,6 +849,9 @@ function SkillList({
       const status = statuses[path];
       return !skill.problem && Boolean(status && !status.error && !status.linked);
     }
+    if (statusFilter === "updatable") {
+      return hasGitHubUpdate(skill);
+    }
     return true;
   });
 
@@ -805,11 +859,12 @@ function SkillList({
     const status = statuses[path];
     return Boolean(status?.linked && status.skillId && status.targetVersionId && status.workspaceDigest && status.state && status.state !== "equal");
   });
+  const removableSelected = selected.filter((path) => path !== "." && Boolean(statuses[path]?.workspaceDigest));
   const eligible = matches.filter((skill) => !skill.problem).map((skill) => skill.path || ".");
   const hiddenCount = selected.filter((path) => !matches.some((skill) => (skill.path || ".") === path)).length;
   const allVisibleSelected = eligible.length > 0 && eligible.every((path) => selected.includes(path));
   const visibleSelected = eligible.filter((path) => selected.includes(path)).length;
-  const hasFilters = Boolean(queryText.trim() || statusFilter !== "all");
+  const hasFilters = Boolean(queryText.trim() || statusFilter !== "all" || staleOnly);
 
   const selectVisible = (checked: boolean) => setSelected((previous) =>
     checked ? [...previous, ...eligible.filter((path) => !previous.includes(path)).slice(0, 100 - previous.length)]
@@ -843,18 +898,29 @@ function SkillList({
             <SearchInput label="搜索工作区 Skill" placeholder="搜索名称或用途…" value={queryText} onChange={setQueryText} shortcut />
             <label className="filter-facet workspace-status-filter" data-active={statusFilter !== "all" || undefined}>
               <span className="filter-facet-text" aria-hidden="true">
-                {statusFilter === "changed" ? `有差异（${changedCount}）` : statusFilter === "unlinked" ? `未收录（${unlinkedCount}）` : "全部状态"}
+                {statusFilter === "changed" ? `有差异（${changedCount}）` : statusFilter === "unlinked" ? `未收录（${unlinkedCount}）` : statusFilter === "updatable" ? `有更新（${githubUpdateCount}）` : "全部同步状态"}
               </span>
-              <select aria-label="按同步状态筛选" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as "all" | "changed" | "unlinked")}>
-                <option value="all">全部状态</option>
+              <select aria-label="按同步状态筛选" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as "all" | "changed" | "unlinked" | "updatable")}>
+                <option value="all">全部同步状态</option>
                 <option value="changed">有差异（{changedCount}）</option>
                 <option value="unlinked">未收录（{unlinkedCount}）</option>
+                <option value="updatable">有更新（{githubUpdateCount}）</option>
               </select>
             </label>
+            {usageEnabled && (
+              <button
+                type="button"
+                className="secondary library-filter-toggle"
+                aria-pressed={staleOnly}
+                onClick={() => setStaleOnly((value) => !value)}
+              >
+                近 30 天未调用（{staleCount}）
+              </button>
+            )}
           </>
         )}
         <span className="result-count" role="status">{hasFilters ? "匹配" : "共"} {matches.length} 项</span>
-        {hasFilters && <button type="button" className="text-button" onClick={() => { setQueryText(""); setStatusFilter("all"); }}>清除筛选</button>}
+        {hasFilters && <button type="button" className="text-button" onClick={() => { setQueryText(""); setStatusFilter("all"); setStaleOnly(false); }}>清除筛选</button>}
         {matches.length > 0 && <label className="workspace-mobile-select-all">{selectAll} 选择当前结果</label>}
         {scannedAt && <span className="workspace-scan-time">扫描于 {scannedAt.toLocaleString("zh-CN")}</span>}
       </div>
@@ -875,6 +941,11 @@ function SkillList({
               <button type="button" className="secondary" onClick={() => setCollecting(selected.map((path) => localCandidate(root, path)))}>
                 保存所选到技能库
               </button>
+              {removableSelected.length > 0 && (
+                <button type="button" className="danger" onClick={() => { setRemoveError(""); setRemovingBatch(removableSelected); }}>
+                  移出工作区（{removableSelected.length}）
+                </button>
+              )}
               <button type="button" className="text-button" onClick={() => setSelected([])}>清除选择</button>
             </div>
           )}
@@ -1021,6 +1092,54 @@ function SkillList({
             if (completed.length) onChanged();
           }}
         />
+      )}
+
+      {removingBatch && (
+        <Dialog title={`移出所选 ${removingBatch.length} 项 Skill？`} compact disableClose={removingBusy} onClose={() => setRemovingBatch(null)}>
+          <div className="confirm-body">
+            <p className="confirm-message">将从当前工作区移除，可在回收站恢复；技能库中的版本不受影响。</p>
+            <Failure error={removeError ? `移出失败：${removeError}` : ""} />
+            <div className="dialog-actions">
+              <button type="button" className="secondary" disabled={removingBusy} onClick={() => setRemovingBatch(null)}>取消</button>
+              <button
+                type="button"
+                className="danger"
+                disabled={removingBusy}
+                onClick={() => void (async () => {
+                  setRemovingBusy(true);
+                  setRemoveError("");
+                  const removedPaths: string[] = [];
+                  let lastRecovery = "";
+                  let lastError = "";
+                  for (const path of removingBatch) {
+                    const digest = statuses[path]?.workspaceDigest;
+                    if (!digest) continue;
+                    try {
+                      const res = await manageWorkspaceSkill<{ directory: string }>({ action: "delete", directory: root, path, expectedDigest: digest });
+                      removedPaths.push(path);
+                      lastRecovery = res.directory;
+                    } catch (err) {
+                      lastError = message(err);
+                    }
+                  }
+                  setRemovingBusy(false);
+                  if (removedPaths.length > 0) {
+                    setSelected((previous) => previous.filter((path) => !removedPaths.includes(path)));
+                    onRemoved(lastRecovery, `${removedPaths.length} 项 Skill`);
+                  }
+                  if (lastError) {
+                    setRemoveError(lastError);
+                    setRemovingBatch((prev) => prev ? prev.filter((path) => !removedPaths.includes(path)) : null);
+                  } else {
+                    setRemovingBatch(null);
+                  }
+                })()}
+              >
+                {removingBusy ? <Loading>移出中…</Loading> : "确认移出"}
+              </button>
+            </div>
+          </div>
+        </Dialog>
       )}
     </>
   );

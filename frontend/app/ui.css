@@ -936,7 +936,8 @@
 }
 
 .app-dialog-workflow:has(.compare-results),
-.app-dialog-workflow:has(.compare-content) {
+.app-dialog-workflow:has(.compare-content),
+.app-dialog-workflow:has(.wizard-grid) {
   width: min(1120px, calc(100% - 32px));
   max-height: min(92dvh, 1000px);
 }
@@ -1373,6 +1374,20 @@
   margin-top: 16px;
   border-top: 1px solid var(--line);
   padding-top: 16px;
+}
+
+.wizard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+
+@media (max-width: 820px) {
+  .wizard-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .compare-files {

@@ -64,6 +64,11 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		McpServerDao:   dao.NewMcpServerDaoImpl(deps.DB),
 		PageTokenCodec: deps.Pagination,
 	})
+	if key, keyErr := infrarepo.LoadOrCreateMcpKey(filepath.Dir(paths.snapshots)); keyErr == nil {
+		if mcpCipher, cipherErr := infrarepo.NewMcpCredentialCipher(key); cipherErr == nil {
+			store = infrarepo.WithMcpCredentialEncryption(store, mcpCipher)
+		}
+	}
 	mcpBackupDir := filepath.Join(filepath.Dir(paths.snapshots), "mcp-backups")
 	scanner := mcpconfig.NewScanner(home)
 	scanner.SetBackupDir(mcpBackupDir)

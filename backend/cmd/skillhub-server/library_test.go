@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
@@ -100,7 +101,8 @@ func TestMcpServerPersistence(t *testing.T) {
 	require.Equal(t, "test", updated.Server.Name)
 	var saved string
 	require.NoError(t, provider.NewSession(context.Background()).Raw("SELECT env_json FROM mcp_server WHERE id = ?", created.Server.Id).Scan(&saved).Error)
-	require.Contains(t, saved, secret)
+	require.True(t, strings.HasPrefix(saved, "enc:v1:"))
+	require.NotContains(t, saved, secret)
 	listed, err := server.ListMcpServers(context.Background(), &pb.ListMcpServersRequest{})
 	require.NoError(t, err)
 	require.Len(t, listed.Servers, 1)
