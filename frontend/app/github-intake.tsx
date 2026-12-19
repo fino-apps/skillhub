@@ -3,23 +3,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { findGitHubSkill, importSkill, previewImport } from "@/generated/api-client";
 import { matchDiscoveryCandidates } from "./discovery-candidates";
+import { parseGitHubLocation, type GitHubLocation } from "./github-url";
 import { message, type Candidate, type ImportResult } from "./library-api";
 import { Loading } from "./loading";
 import { CandidatePicker, ImportFeedback, ImportMetadataFields, readImportMetadata } from "./local-intake";
 import { Failure } from "./skill-ui";
-
-function githubLocation(link: string, overrideRef: string, overridePath: string) {
-  const url = new URL(link);
-  const [owner, repository, route, ...rest] = url.pathname.split("/").filter(Boolean);
-  if (url.protocol !== "https:" || url.hostname !== "github.com" || !owner || !repository || (route && route !== "tree")) {
-    throw new Error("请输入 GitHub 仓库或目录链接");
-  }
-  return {
-    repositoryUrl: `https://github.com/${owner}/${repository}`,
-    ref: overrideRef || (route === "tree" ? decodeURIComponent(rest[0] || "") : ""),
-    skillPath: overridePath || (route === "tree" ? rest.slice(1).map(decodeURIComponent).join("/") : ""),
-  };
-}
 
 type Preview = {
   resolvedCommitSha: string;
@@ -41,7 +29,7 @@ export default function GitHubIntake({
   initialLink?: string;
   initialSkillId?: string;
 }) {
-  const [preview, setPreview] = useState<{ link: string; source: ReturnType<typeof githubLocation>; result: Preview; skillId?: string; matchCount?: number } | null>(null);
+  const [preview, setPreview] = useState<{ link: string; source: GitHubLocation; result: Preview; skillId?: string; matchCount?: number } | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -75,7 +63,7 @@ export default function GitHubIntake({
     setBusy(true);
     setError("");
     try {
-      const source = githubLocation(link, ref, path);
+      const source = parseGitHubLocation(link, ref, path);
       const result = await previewImport<Preview>({ source, scanNested: !!skillId }, { signal });
       if (signal?.aborted) return;
       const matches = skillId ? matchDiscoveryCandidates(result.skills ?? [], skillId) : [];

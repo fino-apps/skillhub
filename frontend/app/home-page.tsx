@@ -5,6 +5,7 @@ import { batchDeleteSkills, deleteSkill, listFacets, listSkills, repairVersion }
 import { cachedFetch } from "./request-cache";
 import GitHubIntake from "./github-intake";
 import SkillWizard from "./skill-wizard";
+import TeamSubscriptions from "./team-subscriptions";
 import { useGitHubUpdates, type GitHubUpdate } from "./github-update";
 import { libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
 import { buildLibraryFilter, LIBRARY_PAGE_SIZE, readFilterSelection, setFilterSelection, toggleFilterValue } from "./library-filter";
@@ -22,7 +23,7 @@ const MAX_BATCH_SELECT = 100;
 const MAX_VISIBLE_TAGS = 3;
 
 type Panel =
-  | { kind: "github" }
+  | { kind: "github"; tab?: "single" | "subscriptions"; initialLink?: string }
   | { kind: "backup" }
   | { kind: "default-library" }
   | { kind: "export"; skillId: string; versionId: string }
@@ -973,7 +974,37 @@ export default function HomePage() {
       )}
       {panel?.kind === "github" && (
         <Dialog title="导入 GitHub" compact disableClose={panelBusy} onClose={closePanel}>
-          <GitHubIntake categories={facets.categories ?? []} existingTags={facets.tags ?? []} onBusyChange={setPanelBusy} onComplete={imported} />
+          <div className="mcp-client-picker" role="tablist" aria-label="GitHub 导入方式">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={(panel.tab ?? "single") === "single"}
+              className={(panel.tab ?? "single") === "single" ? "is-active" : undefined}
+              onClick={() => setPanel({ ...panel, tab: "single" })}
+            >
+              按链接导入
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={panel.tab === "subscriptions"}
+              className={panel.tab === "subscriptions" ? "is-active" : undefined}
+              onClick={() => setPanel({ kind: "github", tab: "subscriptions" })}
+            >
+              团队订阅
+            </button>
+          </div>
+          {panel.tab === "subscriptions" ? (
+            <TeamSubscriptions onSelectForImport={(url) => setPanel({ kind: "github", tab: "single", initialLink: url })} />
+          ) : (
+            <GitHubIntake
+              categories={facets.categories ?? []}
+              existingTags={facets.tags ?? []}
+              initialLink={panel.initialLink}
+              onBusyChange={setPanelBusy}
+              onComplete={imported}
+            />
+          )}
         </Dialog>
       )}
       {panel?.kind === "backup" && (

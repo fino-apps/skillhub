@@ -2,6 +2,12 @@
 
 > 当前服务仅支持本机回环地址监听，现有 Compose 配置尚未适配，暂不可用于部署。
 
+## 适用范围与跨平台边界
+
+- **macOS 桌面版（当前推荐）**：支持 macOS 13+（Apple Silicon / Intel），完整提供本机目录扫描、原生文件夹选择器、工作区同步与回收站、本地调用统计、内置 MCP 与 Keychain 凭据加密。
+- **Docker Compose（边界说明）**：即便后续完成网络监听与鉴权适配，容器环境也**不支持**宿主机 Agent 目录扫描（如 `~/.codex`、`~/.claude`）、原生文件选择器与本机 MCP 进程管理；仅适合作为浏览器端技能库归档、预览与 ZIP 导入/导出入口。
+- **Windows / Linux 桌面版**：待 macOS 主流程稳定后，按需评估并推进对应平台的 `MyGo` 构建与用户级 Agent 路径预设适配。
+
 `compose.yaml` 运行 skillhub 后端和前端。`compose.infra.yaml` 提供可复用的日志、指标和链路观测服务，两者通过 Docker 网络 `infra` 连接。
 
 命令默认在项目根目录执行。集群部署见 [Helm 文档](../helm/README.md)。

@@ -11,11 +11,11 @@
 | **1A. 内置 MCP 客户端一键合并配置** | **通过** | **P0** | ✅ 已完成 (`768b362`) | 复用现有只读校验路径解析，增加 `PreviewSkillhubMcpConfig` / `ApplySkillhubMcpConfig`、宽屏 diff 弹窗（`TextDiffViewer`）、自动备份与原子写入；JSON 写入保持多行缩进，Codex TOML 保留原有注释与配置表。 |
 | **1B. 结构化 Skill 创作向导** | **通过（限缩范围）** | **P1** | ✅ 已完成 (`fc12fb3`) | 定位为“轻量表单生成 `SKILL.md` 并复用现有 `stageZip` / `commitUpload` 接口”（`skill-wizard.tsx`），内置 5 类职场模板与双栏 `.wizard-grid` 实时预览。 |
 | **2A. macOS 签名与放行指引** | **通过（先放行指引）** | **P0** | ✅ 指引已完成 (`768b362`) | 暂未接入 Apple Developer ID 签名与公证；已在 `README.md`、`README.en.md` 与 `release.yml` 补充图形化“仍要打开”与命令行 `xattr -cr /Applications/skillhub.app` 放行指引。 |
-| **2B. Win/Linux 桌面端与 Docker 适配** | **部分通过（拆分）** | **P1 / P2** | ⏳ 待推进 | 深度依赖本机目录扫描与 Git 稀疏检出，多端桌面构建维护成本高。建议 **P1 先明确/修复 Docker 或本机 Web 启动边界**，Win/Linux 桌面端作为 **P2** 按需推进。 |
+| **2B. Win/Linux 桌面端与 Docker 适配** | **部分通过（拆分）** | **P1 / P2** | ✅ 边界已梳理 | 已在 `deploy/compose/README.md` 明确 macOS / Docker / Win & Linux 的适用边界与限制；Win/Linux 桌面端待 macOS 主流程稳定后按需推进。 |
 | **3A. 外部 MCP 同步闭环** | **通过** | **P0** | ✅ 已完成 (`768b362`) | `library.go` 默认启用 `mcp.SetSynchronizer`（共用 `mcp-backups` 目录），`docs/mcp.md` 已移除“仍在开发中”状态说明。 |
 | **3B. 外部 MCP 凭据安全与加密备份** | **通过（分步实施）** | **P1** | ✅ 本地加密已完成 (`fc12fb3`) | 已通过 `WithMcpCredentialEncryption` 对 `env_json` / `headers_json` 使用 AES-256-GCM（`enc:v1:`）落盘加密，macOS 优先 Keychain 保管主密钥并支持 `0600` 本地文件回退，兼容历史明文读取。 |
 | **4. 技能健康度与清理洞察** | **通过** | **P1** | ✅ 已完成 (`fc12fb3`) | 技能库保留同名技能合并提示；「近 30 天未调用」已按实际资产模型迁至**工作区**，并拆分为「全部同步状态（含`有更新`）」下拉 +「近 30 天未调用」独立开关，补齐工作区批量「移出工作区」闭环（去除列表行内重复徽章降噪）。 |
-| **5. 轻量级团队只读订阅** | **有条件通过（调整方案）** | **P2** | ⏳ 待推进 | **不建议**引入中心化团队后端与账号权限体系（会破坏本地优先架构）。**调整为**：基于现有 `BindGitHubSource` 与 `CheckGitHubUpdates`，支持导入“团队清单/仓库集合”并一键拉取更新。 |
+| **5. 轻量级团队只读订阅** | **有条件通过（调整方案）** | **P2** | ✅ 已完成 | 不引入中心化团队后端；已在「导入 GitHub → 团队订阅」中落地（`team-subscriptions.tsx`），基于本地 `localStorage` 保存订阅源并复用 `previewImport` 检查 commit 变更与一键跳转预览导入。 |
 
 ---
 
