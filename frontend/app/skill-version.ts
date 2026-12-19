@@ -36,3 +36,12 @@ export function versionLabel(version: SkillVersion) {
     })
     : "未记录日期";
 }
+
+export function versionTitle(version: SkillVersion, versions: SkillVersion[]) {
+  const date = versionLabel(version);
+  const second = Math.floor(Date.parse(version.createTime ?? "") / 1000);
+  const ambiguous = !Number.isFinite(second) || versions.some((other) =>
+    other.id !== version.id && !!other.createTime && Math.floor(Date.parse(other.createTime) / 1000) === second,
+  );
+  return ambiguous ? `${date} · ${versionDigest(version) ? shortVersion(version, versions) : version.id}` : date;
+}

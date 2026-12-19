@@ -6,7 +6,7 @@ import { applyTagSuggestion, toggleTagText, trailingTagQuery } from "./library-f
 import { Loading } from "./loading";
 import { CategorySuggestions, TagSuggestions } from "./skill-metadata";
 import { Failure } from "./skill-ui";
-import { shortVersion, versionLabel } from "./skill-version";
+import { versionLabel } from "./skill-version";
 
 const importLimit = 100;
 
@@ -42,8 +42,8 @@ export function CandidatePicker({
 
   return (
     <fieldset className="candidate-picker">
-      <legend className="sr-only">选择要收录的技能</legend>
-      {!single && (
+      <legend className="sr-only">确认要保存的技能</legend>
+      {!single && items.length > 1 && (
         <label className="checkbox-row candidate-selection">
           <input
             ref={selectAllRef}
@@ -175,8 +175,8 @@ export function ImportMetadataFields({
       <summary>整理信息{summary ? <span title={summary}>{summary}</span> : "（选填）"}</summary>
       <fieldset className="field-group" disabled={disabled} aria-describedby={hintId}>
         <legend className="sr-only">整理信息</legend>
-        <span className="hint" id={hintId}>应用到本批新收录的 Skill</span>
-        <label>短用途<input name="purpose" maxLength={240} /></label>
+        <span className="hint" id={hintId}>以下信息会应用到本次新保存的技能。</span>
+        <label>一句话用途<input name="purpose" placeholder="例如：把会议笔记整理成待办清单" maxLength={240} /></label>
         <label>来源名称<input name="upstreamName" maxLength={120} placeholder={defaultSource} defaultValue={initialSource} /></label>
         <label>来源链接<input name="upstreamUrl" type="url" maxLength={2048} defaultValue={defaultUrl} /></label>
         <label>分类<input name="category" value={categoryText} onChange={(event) => setCategoryText(event.target.value)} placeholder="选择下方分类，或输入新分类" maxLength={128} /></label>
@@ -195,7 +195,7 @@ export function ImportMetadataFields({
             name="tags"
             value={tagsText}
             onChange={(event) => setTagsText(event.target.value)}
-            placeholder="输入关键词匹配，或按下方分类点选标签（逗号分隔）"
+            placeholder="输入或选择标签，多个标签用逗号分隔"
           />
         </label>
         <TagSuggestions
@@ -275,25 +275,42 @@ async function archiveDirectory(files: FileList) {
   return new File([archive], `${root}.zip`, { type: "application/zip" });
 }
 
+export function DefaultVersionOption({ checked, onChange, disabled }: {
+  checked: boolean;
+  onChange: (value: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="field-stack">
+      <label className="checkbox-row">
+        <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+        <span>同时将新版本设为默认版本</span>
+      </label>
+      <p className="hint">设为默认后，之后的安装和导出会使用新版本。已安装的文件保持不变。</p>
+    </div>
+  );
+}
+
 export function UploadIntake({
   skillId,
-  directory: initialDirectory = false,
+  defaultMissing = false,
   categories = [],
   existingTags = [],
   onComplete,
   onBusyChange,
 }: {
   skillId?: string;
-  directory?: boolean;
+  defaultMissing?: boolean;
   categories?: string[];
   existingTags?: string[];
-  onComplete: (result: ImportResult, pending?: boolean) => void;
+  onComplete: (result: ImportResult, pending: boolean, madeDefault: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
   const zipInput = useRef<HTMLInputElement>(null);
-  const [directory, setDirectory] = useState(initialDirectory);
+  const [directory, setDirectory] = useState(true);
   const [sourceName, setSourceName] = useState("");
+  const [choosing, setChoosing] = useState(true);
   const [uploadId, setUploadId] = useState("");
   const [items, setItems] = useState<Candidate[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
@@ -303,7 +320,7 @@ export function UploadIntake({
   const [existingSkills, setExistingSkills] = useState<Skill[]>([]);
   const [targets, setTargets] = useState<Record<string, string>>({});
   const [digests, setDigests] = useState<Record<string, string[]>>({});
-  const [makeDefault, setMakeDefault] = useState(true);
+  const [makeDefault, setMakeDefault] = useState(defaultMissing);
 
   async function read(input: HTMLInputElement, isDirectory: boolean) {
     const files = input.files;
@@ -331,11 +348,12 @@ export function UploadIntake({
       const existingDigests = Object.fromEntries(versions);
       const checkedCandidates = skillId
         ? candidates.map((item) => item.contentDigest && existingDigests[skillId]?.includes(item.contentDigest)
-          ? { ...item, problem: "版本一致，内容已存在，无法重复导入。" }
+          ? { ...item, problem: "已有相同内容，无需重复导入。" }
           : item)
         : candidates;
       setDigests(existingDigests);
       setExistingSkills(skills);
+      setChoosing(!checkedCandidates.length);
       setUploadId(reply.uploadId);
       setItems(checkedCandidates);
       setSelected(checkedCandidates.filter((item) => !item.problem).slice(0, skillId ? 1 : importLimit).map((item) => item.path ?? ""));
@@ -389,7 +407,7 @@ export function UploadIntake({
         existingCount: (result?.existingCount ?? 0) + (reply.existingCount ?? 0),
       };
       setResult(total);
-      onComplete(total, remaining.length > 0);
+      onComplete(total, remaining.length > 0, !!skillId && makeDefault);
     } catch (err) {
       setError(message(err));
     } finally {
@@ -401,22 +419,25 @@ export function UploadIntake({
   return (
     <div className="form-stack">
       <div className="field-stack">
-        <span className="field-label">来源文件</span>
-        <div className="field-card">
-          <div className="field-card-heading">
-            {directory ? <FolderPlus size={19} strokeWidth={1.7} aria-hidden="true" /> : <FileArchive size={19} strokeWidth={1.7} aria-hidden="true" />}
-            <span>{directory ? "本机文件夹" : "ZIP 文件"}</span>
-            <button type="button" className="secondary" disabled={busy} onClick={() => (directory ? fileInput : zipInput).current?.click()}>
-              {sourceName ? "更换" : directory ? "添加文件夹" : "选择 ZIP 文件"}
-            </button>
-            {initialDirectory && (
-              <button type="button" className="secondary" disabled={busy} onClick={() => (directory ? zipInput : fileInput).current?.click()}>
-                {directory ? "导入 ZIP 文件" : "导入本机文件夹"}
-              </button>
-            )}
+        {sourceName && !choosing && (
+          <div className="file-import-source">
+            <span title={sourceName}>{sourceName}</span>
+            <button type="button" className="text-button" disabled={busy} onClick={() => setChoosing(true)}>更换文件</button>
           </div>
-          <div className="field-card-value" title={sourceName || undefined}>
-            {sourceName || (directory ? "选择包含 SKILL.md 的文件夹" : "选择包含 Skill 的 ZIP 文件")}
+        )}
+        <div hidden={!choosing}>
+          <div className="field-card">
+            <div className="field-card-heading">
+              <button type="button" className="secondary icon-button" disabled={busy} onClick={() => fileInput.current?.click()}>
+                <FolderPlus size={16} strokeWidth={1.7} aria-hidden="true" /> 选择文件夹
+              </button>
+              <button type="button" className="secondary icon-button" disabled={busy} onClick={() => zipInput.current?.click()}>
+                <FileArchive size={16} strokeWidth={1.7} aria-hidden="true" /> 选择 ZIP 文件
+              </button>
+            </div>
+            <div className="field-card-value" title={sourceName || undefined}>
+              {sourceName || "请选择包含 SKILL.md 的文件夹或压缩包，预览后再保存。"}
+            </div>
           </div>
           <input
             type="file"
@@ -442,13 +463,13 @@ export function UploadIntake({
       <Failure error={error} />
       <ImportFeedback result={result} />
       {busy && !uploadId && <p role="status"><Loading>正在读取{directory ? "目录" : "ZIP 文件"}…</Loading></p>}
-      {uploadId && items.length === 0 && !result && <p className="hint" role="status">未找到 Skill，请检查目录或 ZIP 中是否包含 SKILL.md。</p>}
+      {uploadId && items.length === 0 && !result && <p className="hint" role="status">没有找到技能。请检查文件夹或压缩包中是否有 SKILL.md，再重新选择。</p>}
       {items.length > 0 && (
         <form key={uploadId} className="form-stack intake-preview" onSubmit={commit}>
           <div className="intake-results-heading">
-            <h3>{skillId ? "选择要导入的版本内容" : "选择要收录的技能"}</h3>
+            <h3>{skillId ? "选择要导入的版本内容" : "确认要保存的技能"}</h3>
           </div>
-          {directory && <p className="hint">文件夹导入时会在提交后核对文件内容，已有相同内容不会重复创建版本。</p>}
+          {directory && !skillId && <p className="hint">保存时会核对文件，相同内容不会重复创建版本。</p>}
           <CandidatePicker
             items={items}
             selected={selected}
@@ -461,10 +482,10 @@ export function UploadIntake({
               const path = item.path ?? "";
               return (
                 <fieldset className="import-matches" disabled={busy}>
-                  <legend>发现同名 Skill，选择导入方式</legend>
+                  <legend>技能库里已有同名技能，如何保存？</legend>
                   <label className="radio-row">
                     <input type="radio" name={`target-${path}`} checked={!targets[path]} onChange={() => setTargets((current) => ({ ...current, [path]: "" }))} />
-                    <span>作为新 Skill 导入</span>
+                    <span>单独保存为新技能</span>
                   </label>
                   {matches.map((skill) => (
                     <label className="radio-row" key={skill.id}>
@@ -476,9 +497,9 @@ export function UploadIntake({
                         onChange={() => setTargets((current) => ({ ...current, [path]: skill.id }))}
                       />
                       <span>
-                        作为新版本导入{" "}
+                        存为已有技能的新版本，保留原默认版本{" "}
                         {item.contentDigest && digests[skill.id]?.includes(item.contentDigest) && (
-                          <span className="import-match-notice">版本一致，内容已存在，无法重复导入。</span>
+                          <span className="import-match-notice">已有相同内容，无需重复导入。</span>
                         )}
                         <small>
                           来源：{sourceLabel(skill) === "未标注" ? sourceNames[skill.importKind ?? ""] || "未标注" : sourceLabel(skill)}
@@ -486,11 +507,10 @@ export function UploadIntake({
                         </small>
                         {skill.defaultVersion && (
                           <small>
-                            当前版本：{skill.defaultVersion.contentDigest ? "内容摘要 " : ""}
-                            {shortVersion(skill.defaultVersion)} · {versionLabel(skill.defaultVersion)}
+                            默认版本保存于 {versionLabel(skill.defaultVersion)}
                           </small>
                         )}
-                        {skill.description && <small>{skill.description}</small>}
+                        {skill.description && skill.description !== item.description && <small>{skill.description}</small>}
                       </span>
                     </label>
                   ))}
@@ -507,15 +527,10 @@ export function UploadIntake({
               disabled={busy}
             />
           )}
-          {skillId && (
-            <label className="checkbox-row">
-              <input type="checkbox" checked={makeDefault} disabled={busy} onChange={(event) => setMakeDefault(event.target.checked)} />
-              <span>同时将新版本设为默认版本</span>
-            </label>
-          )}
+          {skillId && <DefaultVersionOption checked={makeDefault} onChange={setMakeDefault} disabled={busy} />}
           <div className="dialog-actions">
             <button type="submit" disabled={busy || !selected.length}>
-              {busy ? (skillId ? <Loading>导入中…</Loading> : <Loading>收录中…</Loading>) : skillId ? "导入版本" : `收录 ${selected.length} 项`}
+              {busy ? (skillId ? <Loading>导入中…</Loading> : <Loading>保存中…</Loading>) : skillId ? "保存新版本" : `保存 ${selected.length} 项`}
             </button>
           </div>
         </form>

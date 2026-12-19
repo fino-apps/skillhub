@@ -141,7 +141,7 @@ export function WorkspaceGitHubUpdate({ skillId, revision }: { skillId: string; 
       to={`/skills/${encodeURIComponent(skillId)}?tab=versions&update=1`}
       state={{ updateCommit: update.commitSha, updateRef: update.sourceRef }}
     >
-      有远程更新
+      来源有更新
     </Link>
   );
 }
@@ -253,14 +253,14 @@ export function GitHubUpdateAction({
     current: "与默认版本一致",
     available: "发现新版本",
     saved: "新版本已保存，待切换默认版本",
-    unknown: "缺少版本摘要，无法比对",
+    unknown: "版本信息不完整，暂时无法对比",
   };
 
   return (
     <>
-      <button type="button" className="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>远程更新</button>
+      <button type="button" className="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>来源更新</button>
       {open && (
-        <Dialog title="远程更新" workflow disableClose={busy === "save"} onClose={close}>
+        <Dialog title="来源更新" workflow disableClose={busy === "save"} onClose={close}>
           <div className="form-stack">
             <dl className="github-update-summary">
               <div>
@@ -302,16 +302,19 @@ export function GitHubUpdateAction({
                     <option value="save">自动保存新版本</option>
                   </select>
                 </label>
-                <label>
-                  跟踪分支、标签或 commit
-                  <input value={draft.ref} maxLength={200} disabled={controlsBusy} placeholder="仓库默认分支" onChange={(event) => setDraft({ ...draft, ref: event.target.value })} />
-                </label>
-                {changed && <p className="hint">保存设置后再检查，将按已保存的目标进行检查。</p>}
+                <details className="disclosure">
+                  <summary>指定跟踪版本{draft.ref ? "（已指定）" : "（选填）"}</summary>
+                  <label>
+                    分支、标签或提交编号
+                    <input value={draft.ref} maxLength={200} disabled={controlsBusy} placeholder="仓库默认分支" onChange={(event) => setDraft({ ...draft, ref: event.target.value })} />
+                  </label>
+                </details>
+                {changed && <p className="hint">请先保存设置，再检查更新。</p>}
                 <div className="dialog-actions github-update-actions">
-                  <button type="button" className="secondary" disabled={controlsBusy || changed} onClick={() => void check()}>
+                  <button type="button" className={changed ? "secondary" : undefined} disabled={controlsBusy || changed} onClick={() => void check()}>
                     <span aria-live="polite">{checking ? <Loading>检查中…</Loading> : "立即检查"}</span>
                   </button>
-                  <button type="submit" disabled={controlsBusy || !changed}>
+                  <button type="submit" className={changed ? undefined : "secondary"} disabled={controlsBusy || !changed}>
                     <span aria-live="polite">{busy === "save" ? <Loading>保存中…</Loading> : saved ? "已保存" : "保存设置"}</span>
                   </button>
                 </div>

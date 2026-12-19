@@ -1390,6 +1390,33 @@
   }
 }
 
+.compare-summary {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+}
+
+.compare-reader {
+  min-width: 0;
+}
+
+.compare-summary + .compare-reader {
+  grid-column: 1 / -1;
+}
+
+.compare-reader > .hint {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.compare-summary span,
+.compare-files button > span:first-child {
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
 .compare-files {
   max-height: 420px;
   overflow: auto;

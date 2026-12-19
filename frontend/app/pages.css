@@ -709,9 +709,17 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
 .update-badge.is-error:is(:hover, :focus-visible) { color: var(--danger); }
 
 .intake-preview {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.intake-preview.form-stack {
+  gap: 8px;
+}
+
+.file-import-source > details {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .intake-preview code {
@@ -719,9 +727,11 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
 }
 
 .intake-results-heading {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
 }
 
 .intake-results-heading h3 {
@@ -901,11 +911,6 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.file-import-source > .version-source-commit {
-  overflow: visible;
-  white-space: normal;
 }
 
 .file-import-source > button {
@@ -2389,7 +2394,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   display: none;
 }
 
-.skill-toc-sidebar[open] > .skill-toc-summary .skill-file-chevron {
+:is(.skill-file-sidebar, .skill-toc-sidebar)[open] > .skill-toc-summary .skill-file-chevron {
   transform: rotate(90deg);
 }
 
@@ -2436,16 +2441,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   border-radius: 999px;
   box-shadow: var(--shadow-overlay);
   font-size: 12px;
-}
-
-.skill-file-list-heading {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0 0 10px;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
 }
 
 .skill-file-mobile {
@@ -2612,6 +2607,31 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.skill-history-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.skill-history .version-list > li {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.skill-history .version-row-actions {
+  grid-column: 2;
+  grid-row: 1;
+  justify-content: flex-end;
+}
+
+.skill-history .version-title time {
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 .version-table {

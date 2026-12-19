@@ -15,7 +15,7 @@ import { BatchUpdateCount, LibraryBatchUpdateDialog, type BatchUpdateProgress, t
 import { UploadIntake } from "./local-intake";
 import { mergeSummaryText } from "./skill-merge";
 import SkillMetadata, { BatchMetadata } from "./skill-metadata";
-import { Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, useConfirm, useSkillOperation } from "./skill-ui";
+import { Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, SegmentedControl, useConfirm, useSkillOperation } from "./skill-ui";
 import { commonTasks, skillGuide, taskKeyword } from "./skill-guide";
 import { WorkspaceInstall, type WorkspaceInstallItem } from "./workspace-install";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
@@ -24,7 +24,7 @@ const MAX_BATCH_SELECT = 100;
 const MAX_VISIBLE_TAGS = 2;
 
 type Panel =
-  | { kind: "github"; tab?: "single" | "subscriptions"; initialLink?: string }
+  | { kind: "import"; source: "file" | "github" | "subscriptions"; initialLink?: string }
   | { kind: "default-library" }
   | { kind: "export"; skillId: string; versionId: string }
   | { kind: "workspace"; skill: Skill }
@@ -32,7 +32,6 @@ type Panel =
   | { kind: "metadata"; skill: Skill }
   | { kind: "batch"; skills: Skill[] }
   | { kind: "batch-update"; items: UpdatableSkillItem[]; skippedCount: number }
-  | { kind: "file"; zip?: boolean }
   | { kind: "create" };
 
 function hasAvailableUpdate(update?: GitHubUpdate) {
@@ -570,8 +569,8 @@ export default function HomePage() {
           <div className="action-row library-import-actions">
             <Popover className="popover-menu library-add" label="添加技能" summary={<>添加技能 <ChevronDown size={14} /></>} closeOnSelect>
               <div className="menu-items">
-                <button type="button" onClick={() => setPanel({ kind: "file" })}>导入文件</button>
-                <button type="button" onClick={() => setPanel({ kind: "github" })}>从 GitHub 添加</button>
+                <button type="button" onClick={() => setPanel({ kind: "import", source: "file" })}>从文件夹或 ZIP 导入</button>
+                <button type="button" onClick={() => setPanel({ kind: "import", source: "github" })}>从 GitHub 链接导入</button>
                 <button type="button" onClick={() => setPanel({ kind: "create" })}>新建技能</button>
               </div>
             </Popover>
@@ -968,11 +967,6 @@ export default function HomePage() {
           <SkillWizard categories={facets.categories ?? []} existingTags={facets.tags ?? []} onBusyChange={setPanelBusy} onComplete={imported} />
         </Dialog>
       )}
-      {panel?.kind === "file" && (
-        <Dialog title="导入文件" compact disableClose={panelBusy} onClose={closePanel}>
-          <UploadIntake directory categories={facets.categories ?? []} existingTags={facets.tags ?? []} onBusyChange={setPanelBusy} onComplete={imported} />
-        </Dialog>
-      )}
       {panel?.kind === "export" && (
         <ExportVersionDialog skillId={panel.skillId} versionId={panel.versionId} operation={operation} onClose={closePanel} />
       )}
@@ -982,39 +976,37 @@ export default function HomePage() {
       {panel?.kind === "batch-workspace" && (
         <WorkspaceInstall items={panel.items} onClose={closePanel} />
       )}
-      {panel?.kind === "github" && (
-        <Dialog title="导入 GitHub" compact disableClose={panelBusy} onClose={closePanel}>
-          <div className="mcp-client-picker" role="tablist" aria-label="GitHub 导入方式">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={(panel.tab ?? "single") === "single"}
-              className={(panel.tab ?? "single") === "single" ? "is-active" : undefined}
-              onClick={() => setPanel({ ...panel, tab: "single" })}
-            >
-              按链接导入
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={panel.tab === "subscriptions"}
-              className={panel.tab === "subscriptions" ? "is-active" : undefined}
-              onClick={() => setPanel({ kind: "github", tab: "subscriptions" })}
-            >
-              团队订阅
-            </button>
-          </div>
-          {panel.tab === "subscriptions" ? (
-            <TeamSubscriptions onSelectForImport={(url) => setPanel({ kind: "github", tab: "single", initialLink: url })} />
-          ) : (
-            <GitHubIntake
-              categories={facets.categories ?? []}
-              existingTags={facets.tags ?? []}
-              initialLink={panel.initialLink}
-              onBusyChange={setPanelBusy}
-              onComplete={imported}
+      {panel?.kind === "import" && (
+        <Dialog title="导入技能" compact disableClose={panelBusy} onClose={closePanel}>
+          <div className="form-stack">
+            <SegmentedControl
+              label="导入来源"
+              value={panel.source}
+              disabled={panelBusy}
+              items={[
+                { value: "file", label: "本机文件" },
+                { value: "github", label: "GitHub 链接" },
+                { value: "subscriptions", label: "团队订阅" },
+              ]}
+              onChange={(source) => setPanel({ ...panel, source })}
             />
-          )}
+            <div hidden={panel.source !== "file"}>
+              <UploadIntake categories={facets.categories ?? []} existingTags={facets.tags ?? []} onBusyChange={setPanelBusy} onComplete={imported} />
+            </div>
+            <div hidden={panel.source !== "github"}>
+              <GitHubIntake
+                key={panel.initialLink}
+                categories={facets.categories ?? []}
+                existingTags={facets.tags ?? []}
+                initialLink={panel.initialLink}
+                onBusyChange={setPanelBusy}
+                onComplete={imported}
+              />
+            </div>
+            {panel.source === "subscriptions" && (
+              <TeamSubscriptions onSelectForImport={(url) => setPanel({ kind: "import", source: "github", initialLink: url })} />
+            )}
+          </div>
         </Dialog>
       )}
       {panel?.kind === "default-library" && (

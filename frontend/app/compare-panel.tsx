@@ -4,7 +4,7 @@ import { compareSkills, scanProject } from "@/generated/api-client";
 import { backendDirectoryLabel, canPickDirectory, fetchAllSkills, fetchAllVersions, localCandidate, pickDirectory, type Candidate, type Skill } from "./library-api";
 import { Loading } from "./loading";
 import { Failure } from "./skill-ui";
-import { shortVersion, versionDigest, versionLabel, type SkillVersion } from "./skill-version";
+import { shortVersion, versionDigest, versionTitle, type SkillVersion } from "./skill-version";
 
 type Source = { skillId: string; versionId: string; path: string };
 export type Change = { path: string; kind: string; binary?: boolean; leftText?: string; rightText?: string; detail?: string };
@@ -60,17 +60,20 @@ export function VersionCompare({
   return (
     <div className="form-stack">
       <div className="compare-sources">
-        <CompareSnapshot label="默认版本" digest={versionDigest(defaultVersion)} versions={versions} />
+        <div className="field-stack">
+          <span className="field-label">默认版本</span>
+          <div className="compare-source-readonly" title={versionDigest(defaultVersion)}>{versionTitle(defaultVersion, versions)}</div>
+        </div>
         <label className="field-stack">
-          <span className="field-label">技能库版本</span>
+          <span className="field-label">对比版本</span>
           <select value={selected} onChange={(event) => setSelected(event.target.value)}>
             {versions.filter((version) => version.available && version.id !== defaultVersion.id).map((version) => (
-              <option key={version.id} value={version.id}>{shortVersion(version, versions)} · {versionLabel(version)}</option>
+              <option key={version.id} value={version.id} title={versionDigest(version)}>{versionTitle(version, versions)}{version.notes && ` · ${version.notes.slice(0, 40)}`}</option>
             ))}
           </select>
         </label>
       </div>
-      <p className="hint">删除：默认版本 · 新增：技能库版本</p>
+      <p className="hint">以默认版本为准，查看所选版本增加、修改或删除的内容。</p>
       {error ? (
         <p className="inline-alert" role="alert">
           {error}
@@ -102,7 +105,7 @@ function LocalSource({ path, onChange }: { path: string; onChange: (path: string
       const skills = result.skills ?? [];
       setFound(skills);
       setBase(projectPath);
-      if (!skills.length) setFeedback("这个目录下没有找到 Skill。");
+      if (!skills.length) setFeedback("这个目录下没有找到技能。");
     } catch {
       setFeedback("无法扫描，请检查目录路径。");
     } finally {
@@ -128,7 +131,7 @@ function LocalSource({ path, onChange }: { path: string; onChange: (path: string
       </div>
       {found.length > 0 && (
         <label>
-          选择 Skill
+          选择技能
           <select defaultValue="" onChange={(event) => {
             const relative = event.target.value;
             if (relative) onChange(localCandidate(base, relative));
@@ -163,10 +166,10 @@ function VersionSelect({
       版本
       <select value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="" disabled={!skill.defaultVersion?.available}>
-          {skill.defaultVersion?.available ? `${shortVersion(skill.defaultVersion, versions)} · 默认版本` : "默认版本不可用"}
+          {skill.defaultVersion?.available ? `默认版本 · ${versionTitle(skill.defaultVersion, versions)}` : "默认版本不可用"}
         </option>
         {versions.filter((version) => version.available && version.id !== skill.defaultVersion?.id).map((version) => (
-          <option key={version.id} value={version.id}>{shortVersion(version, versions)} · {versionLabel(version)}</option>
+          <option key={version.id} value={version.id} title={versionDigest(version)}>{versionTitle(version, versions)}{version.notes && ` · ${version.notes.slice(0, 40)}`}</option>
         ))}
       </select>
     </label>
@@ -181,7 +184,7 @@ function OtherSkillVersion({ skill, value, onChange }: { skill: Skill; value: st
     const controller = new AbortController();
     void fetchAllVersions(skill.id, controller.signal).then(
       (items) => { if (!controller.signal.aborted) setVersions(items); },
-      () => { if (!controller.signal.aborted) setError("版本加载失败，请重新选择 Skill。"); },
+      () => { if (!controller.signal.aborted) setError("版本加载失败，请重新选择技能。"); },
     );
     return () => controller.abort();
   }, [skill.id]);
@@ -203,7 +206,11 @@ function location(source: Source) {
 export default function ComparePanel({ skill, versions, candidate }: { skill: Skill; versions: SkillVersion[]; candidate?: string }) {
   const defaultId = skill.defaultVersion?.id;
   const [left, setLeft] = useState(() => skill.defaultVersion?.available ? "" : versions.find((version) => version.available)?.id ?? "");
-  const [right, setRight] = useState<Source>({ skillId: skill.id, versionId: candidate && candidate !== defaultId ? candidate : left, path: "" });
+  const [right, setRight] = useState<Source>(() => {
+    const baseId = left || defaultId;
+    const alternative = versions.find((item) => item.available && item.id !== baseId);
+    return { skillId: skill.id, versionId: candidate && candidate !== baseId ? candidate : alternative?.id ?? left, path: "" };
+  });
   const [skills, setSkills] = useState<Skill[]>([]);
   const [loadingSkills, setLoadingSkills] = useState(true);
   const [skillsError, setSkillsError] = useState("");
@@ -215,7 +222,7 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
     const controller = new AbortController();
     void fetchAllSkills(controller.signal).then(
       (items) => { if (!controller.signal.aborted) setSkills(items.filter((item) => item.id !== skill.id)); },
-      () => { if (!controller.signal.aborted) setSkillsError("其他 Skill 加载失败，请重新打开比对。"); },
+      () => { if (!controller.signal.aborted) setSkillsError("其他技能加载失败，请重新打开对比。"); },
     ).finally(() => { if (!controller.signal.aborted) setLoadingSkills(false); });
     return () => controller.abort();
   }, [skill.id]);
@@ -242,7 +249,7 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
       const result = await compareSkills<{ files?: Change[] }>({ left: location({ skillId: skill.id, versionId: left, path: "" }), right: location(right) });
       setChanges(result.files ?? []);
     } catch (reason) {
-      setError(reason instanceof Error && reason.message !== "bad request" ? reason.message : "无法比对，请检查目录及文件大小。");
+      setError(reason instanceof Error && reason.message !== "bad request" ? reason.message : "无法对比，请检查目录及文件大小。");
     } finally {
       setBusy(false);
     }
@@ -257,7 +264,7 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
             <div className="compare-source-body">
               <div className="field-stack">
                 <span className="field-label">来源</span>
-                <div className="compare-source-readonly" title={skill.name}>当前 Skill · {skill.name}</div>
+                <div className="compare-source-readonly" title={skill.name}>当前技能 · {skill.name}</div>
               </div>
               <VersionSelect skill={skill} versions={versions} value={left} onChange={(value) => {
                 setLeft(value);
@@ -275,16 +282,16 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
                   const id = event.target.value;
                   changeTarget({ ...right, skillId: id, versionId: id === skill.id && !skill.defaultVersion?.available ? left : "" });
                 }}>
-                  <option value={skill.id}>当前 Skill 的版本</option>
+                  <option value={skill.id}>当前技能的版本</option>
                   <option value="">{backendDirectoryLabel}</option>
                   {skills.length > 0 && (
-                    <optgroup label="其他 Skill">
+                    <optgroup label="其他技能">
                       {skills.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
                     </optgroup>
                   )}
                 </select>
               </label>
-              {loadingSkills && <p className="hint" role="status"><Loading>正在加载其他 Skill…</Loading></p>}
+              {loadingSkills && <p className="hint" role="status"><Loading>正在加载其他技能…</Loading></p>}
               <Failure error={skillsError} />
               {target === skill && <VersionSelect skill={skill} versions={versions} value={right.versionId} onChange={(versionId) => changeTarget({ ...right, versionId })} />}
               {target && target !== skill && <OtherSkillVersion key={target.id} skill={target} value={right.versionId} onChange={(versionId) => changeTarget({ ...right, versionId })} />}
@@ -294,13 +301,13 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
           </fieldset>
         </div>
         <div className="dialog-actions">
-          <button type="submit" disabled={busy || !canSubmit}>{busy ? <Loading>比对中…</Loading> : "开始比对"}</button>
+          <button type="submit" disabled={busy || !canSubmit}>{busy ? <Loading>对比中…</Loading> : "开始对比"}</button>
         </div>
       </form>
       <Failure error={error} />
       {changes && (
         <>
-          <p className="hint">删除：基准版本 · 新增：对比对象</p>
+          <p className="hint">以基准版本为准，查看对比对象增加、修改或删除的内容。</p>
           <CompareResults files={changes} />
         </>
       )}
@@ -319,7 +326,7 @@ export function TextDiffViewer({
 }) {
   const [dark, setDark] = useState(document.documentElement.dataset.theme === "dark");
   const [showFullFile, setShowFullFile] = useState(false);
-  const [wrapLines, setWrapLines] = useState(false);
+  const [wrapLines, setWrapLines] = useState(true);
 
   useEffect(() => {
     const observer = new MutationObserver(() => setDark(document.documentElement.dataset.theme === "dark"));
@@ -341,7 +348,7 @@ export function TextDiffViewer({
   return (
     <div className="compare-content" tabIndex={0} role="region" aria-label={label}>
       <div className="compare-content-toolbar">
-        <button type="button" className="text-button" aria-pressed={showFullFile} onClick={() => setShowFullFile((value) => !value)}>显示完整文件</button>
+        <button type="button" className="text-button" aria-pressed={showFullFile} onClick={() => setShowFullFile((value) => !value)}>{showFullFile ? "只看变化" : "显示完整文件"}</button>
         <button type="button" className="text-button" aria-pressed={wrapLines} onClick={() => setWrapLines((value) => !value)}>自动换行</button>
       </div>
       <ReactDiffViewer
@@ -359,42 +366,60 @@ export function TextDiffViewer({
   );
 }
 
+function changeLabel(kind: string) {
+  if (kind.endsWith("ADDED")) return "新增";
+  if (kind.endsWith("DELETED")) return "删除";
+  return "修改";
+}
+
 export function CompareResults({ files }: { files: Change[] }) {
-  const [selectedPath, setSelectedPath] = useState(files[0]?.path ?? "");
+  const [selectedPath, setSelectedPath] = useState("");
 
   if (!files.length) return <p className="empty-state">内容一致。</p>;
-  const selected = files.find((file) => file.path === selectedPath) ?? files[0];
+  const selected = files.find((file) => file.path === selectedPath) ?? files.find((file) => file.path === "SKILL.md") ?? files[0];
+  const counts = { 新增: 0, 修改: 0, 删除: 0 };
+  for (const file of files) counts[changeLabel(file.kind)]++;
+  const summary = Object.entries(counts).filter(([, count]) => count).map(([label, count]) => `${label} ${count}`).join(" · ");
   const hasTextDiff = !selected.binary && (selected.leftText !== undefined || selected.rightText !== undefined || !selected.detail);
 
   return (
     <div className="compare-results">
-      <div className="compare-files">
-        {files.map((file) => (
-          <button
-            type="button"
-            key={file.path}
-            className={selected.path === file.path ? "is-selected" : ""}
-            aria-pressed={selected.path === file.path}
-            onClick={() => setSelectedPath(file.path)}
-          >
-            <span>{file.kind.endsWith("ADDED") ? "+" : file.kind.endsWith("DELETED") ? "−" : "~"}</span>
-            {file.path}
-          </button>
-        ))}
+      <div className="compare-summary" role="status">
+        <strong>{files.length} 个文件有变化</strong>
+        <span>{summary}</span>
       </div>
-      {hasTextDiff ? (
-        <TextDiffViewer
-          key={selected.path}
-          label={`${selected.path} 的差异`}
-          oldValue={selected.leftText ?? ""}
-          newValue={selected.rightText ?? ""}
-        />
-      ) : (
-        <div className="compare-content" key={selected.path} tabIndex={0} role="region" aria-label={`${selected.path} 的差异`}>
-          {selected.detail && <p>{selected.detail}</p>}
-          {selected.binary && <p>二进制文件已变化。</p>}
+      {files.length > 1 && (
+        <div className="compare-files" role="group" aria-label="有变化的文件">
+          {files.map((file) => (
+            <button
+              type="button"
+              key={file.path}
+              className={selected.path === file.path ? "is-selected" : ""}
+              aria-pressed={selected.path === file.path}
+              onClick={() => setSelectedPath(file.path)}
+            >
+              <span>{changeLabel(file.kind)}</span>
+              <span title={file.path}>{file.path === "SKILL.md" ? "使用说明" : file.path}</span>
+            </button>
+          ))}
         </div>
       )}
+      <div className="compare-reader">
+        <p className="hint" title={selected.path}>{selected.path === "SKILL.md" ? "使用说明" : selected.path}</p>
+        {hasTextDiff ? (
+          <TextDiffViewer
+            key={selected.path}
+            label={`${selected.path} 的差异`}
+            oldValue={selected.leftText ?? ""}
+            newValue={selected.rightText ?? ""}
+          />
+        ) : (
+          <div className="compare-content" key={selected.path} tabIndex={0} role="region" aria-label={`${selected.path} 的差异`}>
+            {selected.detail && <p>{selected.detail}</p>}
+            {selected.binary && <p>该文件无法按文字对比，请导出后查看。</p>}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

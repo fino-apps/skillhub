@@ -238,7 +238,7 @@ export default function SkillContent({
         </div>
       )}
       <section className="skill-content" ref={reader} tabIndex={-1} aria-label="文件预览">
-        {!available ? <p className="empty-state">此版本的快照待补齐。</p> : (
+        {!available ? <p className="empty-state">这个版本的文件不完整，暂时无法预览。</p> : (
           <div className="skill-file-reader">
             <div className="skill-content-tools">
               {history.length > 0 && (
@@ -246,7 +246,7 @@ export default function SkillContent({
                   <ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回
                 </button>
               )}
-              <h2 className="skill-file-title" ref={previewHeading} tabIndex={-1}><code>{path}</code></h2>
+              <h2 className="skill-file-title" ref={previewHeading} tabIndex={-1}>{path === "SKILL.md" ? <span title={path}>使用说明</span> : <code>{path}</code>}</h2>
               {contents.description && contents.description.trim() !== description.trim() && (
                 <details className="disclosure"><summary>原始描述</summary><p>{contents.description}</p></details>
               )}
@@ -256,6 +256,7 @@ export default function SkillContent({
                   variant="secondary"
                   withIcon
                   className="skill-content-copy"
+                  label="复制原文"
                   errorMessage="复制失败，请手动选择"
                 />
               )}
@@ -301,10 +302,13 @@ export default function SkillContent({
       {(showFiles || showToc || sidebar) && (
         <aside className="reading-sidebar">
           {showFiles && (
-            <nav className="skill-file-sidebar" aria-label="文件目录">
-              <h2 className="skill-file-list-heading">文件 <span className="hint">{files.length}</span></h2>
-              <FileTree tree={tree} selected={path} onSelect={selectFile} />
-            </nav>
+            <details className="skill-file-sidebar">
+              <summary className="skill-toc-summary">
+                <ChevronRight className="skill-file-chevron" size={14} strokeWidth={1.7} aria-hidden="true" />
+                技能文件 <span className="hint">{files.length}</span>
+              </summary>
+              <nav aria-label="文件目录"><FileTree tree={tree} selected={path} onSelect={selectFile} /></nav>
+            </details>
           )}
           {showToc && (
             <details className="skill-toc-sidebar">

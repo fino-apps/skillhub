@@ -1,4 +1,3 @@
-import { GitBranch } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { findGitHubSkill, importSkill, previewImport } from "@/generated/api-client";
@@ -157,34 +156,25 @@ export default function GitHubIntake({
       {initialSkillId && (
         <p className="hint">来自 {preview?.source.repositoryUrl ?? initialLink}。请确认信任此来源后再添加。</p>
       )}
-      <details className="disclosure" open={!initialSkillId || undefined}>
-        <summary>来源与扫描选项</summary>
+      <details className="disclosure" open={!initialSkillId && !preview}>
+        <summary>{preview ? "更换来源或调整扫描选项" : initialSkillId ? "来源与扫描选项" : "从 GitHub 导入"}</summary>
         <form className="form-stack" onSubmit={inspect} onChange={() => { setPreview(null); setFeedback(null); }}>
           <fieldset className="field-group" disabled={busy}>
-            <div className="field-stack">
-              <span className="field-label">来源仓库</span>
-              <div className="field-card">
-                <div className="field-card-heading">
-                  <GitBranch size={19} strokeWidth={1.7} aria-hidden="true" />
-                  <span>GitHub 仓库</span>
-                </div>
-                <label>
-                  仓库或 Skill 目录链接
-                  <input name="link" type="url" defaultValue={initialLink} placeholder="https://github.com/owner/repo" required />
-                </label>
-              </div>
-            </div>
+            <label>
+              仓库或技能文件夹链接
+              <input name="link" type="url" defaultValue={initialLink} placeholder="https://github.com/owner/repo" required />
+            </label>
             <details className="disclosure">
               <summary>指定版本或仓库路径（选填）</summary>
               <div className="field-group">
-                <label>分支、标签或 commit<input name="ref" maxLength={200} /></label>
+                <label>分支、标签或提交编号<input name="ref" maxLength={200} /></label>
                 <label>仓库内路径<input name="path" placeholder="skills/example" maxLength={1024} /></label>
               </div>
             </details>
           </fieldset>
           <div className="dialog-actions">
             <button className={preview ? "secondary" : undefined} type="submit" disabled={busy}>
-              {busy && !preview ? <Loading>扫描中…</Loading> : "扫描技能"}
+              {busy && !preview ? <Loading>扫描中…</Loading> : "预览技能"}
             </button>
           </div>
         </form>
@@ -193,7 +183,8 @@ export default function GitHubIntake({
       <Failure error={error} />
       <ImportFeedback result={feedback} />
       {preview && (
-        <div className="intake-preview">
+        <div className="intake-preview form-stack">
+          {!initialSkillId && <p className="hint">来自 {preview.source.repositoryUrl.replace("https://github.com/", "")}，请确认信任此来源后再保存。</p>}
           <div className="intake-results-heading">
             <h3>{preview.result.skills?.length ? "确认要保存的技能" : "扫描结果"}</h3>
             <details className="disclosure"><summary>来源版本</summary><code className="git-commit">{preview.result.resolvedCommitSha}</code></details>
@@ -202,7 +193,7 @@ export default function GitHubIntake({
             <form className="form-stack" onSubmit={save}>
               {preview.skillId && (preview.matchCount ?? 0) > 1 && (
                 <p className="hint" role="status">
-                  找到多个与 {preview.skillId} 匹配的技能，请确认要收录的技能。
+                  找到多个与 {preview.skillId} 匹配的技能，请确认要保存的技能。
                 </p>
               )}
               <CandidatePicker
@@ -222,7 +213,7 @@ export default function GitHubIntake({
               {preview.skillId && lookup.state === "loading" && <p role="status"><Loading>正在检查技能库…</Loading></p>}
               {preview.skillId && lookup.state === "error" && (
                 <p role="alert" className="error-text">
-                  无法检查是否已收录。{" "}
+                  无法检查是否已保存。{" "}
                   <button type="button" className="text-button" onClick={() => setLookupRetry((value) => value + 1)}>重试</button>
                 </p>
               )}
@@ -257,7 +248,7 @@ export default function GitHubIntake({
               )}
             </form>
           ) : (
-            <p className="hint" role="status">没有找到 Skill，请检查仓库或指定路径是否包含 SKILL.md。</p>
+            <p className="hint" role="status">没有找到技能。请检查链接指向的文件夹中是否有 SKILL.md。</p>
           )}
         </div>
       )}

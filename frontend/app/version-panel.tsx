@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { compareSkills, createVersion, previewImport } from "@/generated/api-client";
 import { CompareResults, CompareSnapshot, type Change } from "./compare-panel";
 import { backendDirectoryLabel, canPickDirectory, message, pickDirectory, type Skill } from "./library-api";
+import { DefaultVersionOption } from "./local-intake";
 import { Loading } from "./loading";
 import { Failure } from "./skill-ui";
 import { versionDigest, type SkillVersion } from "./skill-version";
@@ -32,7 +33,7 @@ export default function VersionPanel({
   const [candidate, setCandidate] = useState(initialCommit || "");
   const [path, setPath] = useState(skill.localPath || "");
   const [notes, setNotes] = useState("");
-  const [makeDefault, setDefault] = useState(true);
+  const [makeDefault, setDefault] = useState(!skill.defaultVersion?.available);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -129,10 +130,12 @@ export default function VersionPanel({
                     <span>GitHub 仓库</span>
                   </div>
                   <div className="version-import-repository">{skill.repositoryUrl}{skill.repositoryPath ? ` / ${skill.repositoryPath}` : ""}</div>
-                  <label>
-                    分支、标签或 commit
-                    <input value={ref} maxLength={200} placeholder="仓库默认分支" onChange={(event) => { setRef(event.target.value); setCandidate(""); setPreview(null); }} />
-                  </label>
+                  <details className="disclosure">
+                    <summary>指定分支或版本（选填）</summary>
+                    <label>分支、标签或提交编号
+                      <input value={ref} maxLength={200} placeholder="仓库默认分支" onChange={(event) => { setRef(event.target.value); setCandidate(""); setPreview(null); }} />
+                    </label>
+                  </details>
                 </div>
               </div>
             ) : (
@@ -157,7 +160,7 @@ export default function VersionPanel({
               </div>
             )}
           </fieldset>
-          {candidate && <p className="hint">将预览检查到的 Git Commit：<code className="git-commit">{candidate}</code></p>}
+          {candidate && <details className="disclosure"><summary>待预览的提交编号</summary><code className="git-commit">{candidate}</code></details>}
           <div className="dialog-actions">
             <button type="submit" disabled={!!busy}>
               {busy === "preview" ? <Loading>读取中…</Loading> : autoPreview && error ? "重试加载" : "预览差异"}
@@ -169,26 +172,30 @@ export default function VersionPanel({
       {preview && (
         <>
           <div className="file-import-source">
-            <span className={from === "github" ? "version-source-commit" : undefined} title={source}>
-              {from === "folder" ? source : <code className="git-commit">{source}</code>}
-            </span>
+            <details className="disclosure">
+              <summary>{from === "folder" ? "文件夹路径" : "来源版本"}</summary>
+              <code className="git-commit">{source}</code>
+            </details>
             <button type="button" className="text-button" disabled={!!busy} onClick={() => { setPreview(null); setError(""); }}>
               {from === "folder" ? "更换目录" : "更换版本来源"}
             </button>
           </div>
           {preview.changes && (
             <>
-              <div className="compare-sources">
-                <CompareSnapshot label="技能库默认版本" digest={skill.defaultVersion && versionDigest(skill.defaultVersion)} />
-                <CompareSnapshot label={from === "folder" ? backendDirectoryLabel : "GitHub 版本"} digest={preview.digest} />
-              </div>
-              <p className="hint">删除：技能库默认版本 · 新增：{from === "folder" ? backendDirectoryLabel : "GitHub 版本"}</p>
+              <details className="disclosure">
+                <summary>查看内容摘要</summary>
+                <div className="compare-sources">
+                  <CompareSnapshot label="技能库默认版本" digest={skill.defaultVersion && versionDigest(skill.defaultVersion)} />
+                  <CompareSnapshot label={from === "folder" ? backendDirectoryLabel : "GitHub 版本"} digest={preview.digest} />
+                </div>
+              </details>
+              <p className="hint">以下是新版本相对于默认版本的变化。</p>
               <CompareResults files={preview.changes} />
             </>
           )}
           {preview.commit && preview.commit === skill.defaultVersion?.commitSha && (
             <>
-              <p role="status">当前默认版本已是此 commit，无需更新。</p>
+              <p role="status">已是当前默认版本，无需更新。</p>
               {onClose && <div className="dialog-actions"><button type="button" className="secondary" onClick={onClose}>完成</button></div>}
             </>
           )}
@@ -197,11 +204,7 @@ export default function VersionPanel({
             <>
               <fieldset className="field-group" disabled={!!busy}>
                 <label>版本备注<input value={notes} maxLength={4096} onChange={(event) => setNotes(event.target.value)} /></label>
-                <label className="checkbox-row">
-                  <input type="checkbox" checked={makeDefault} onChange={(event) => setDefault(event.target.checked)} />
-                  <span>同时将新版本设为默认版本</span>
-                </label>
-                <p className="hint">勾选后，新版本将用于默认的安装和导出；否则仅保存到版本列表。</p>
+                <DefaultVersionOption checked={makeDefault} onChange={setDefault} />
               </fieldset>
               <div className="dialog-actions">
                 <button type="button" disabled={!!busy} onClick={save}>{busy === "save" ? <Loading>保存中…</Loading> : "保存新版本"}</button>
