@@ -6,7 +6,7 @@ import ts from "typescript";
 const source = ts.transpileModule(await readFile(new URL("../app/skill-guide.ts", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const { taskKeyword, skillGuide, usageExample, commonTasks } = await import(
+const { taskKeyword, skillGuide, usageExample, commonTasks, matchesTask } = await import(
   `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
 );
 
@@ -25,4 +25,23 @@ test("skills from other sources keep their names and never inherit curated instr
   assert.equal(skillGuide({ name: "pptx", repositoryUrl: "https://github.com/other/skills" }), undefined);
   assert.equal(skillGuide({ name: "constructor" }), undefined);
   assert.ok(usageExample("local-skill").includes("local-skill"));
+});
+
+test("workspace search accepts the same office tasks without losing literal search", () => {
+  const skill = { name: "internal-comms", description: "Internal communications" };
+  for (const query of ["周报", " 写周报 ", "写工作汇报", "INTERNAL", "communications"]) {
+    assert.equal(matchesTask(skill, query), true);
+  }
+  assert.equal(matchesTask({ name: "custom", purpose: "周报" }, "周报"), true);
+  assert.equal(matchesTask(skill, "处理表格"), false);
+});
+
+test("Codex examples use the installed skill name and keep guidance source-specific", () => {
+  const name = "internal-comms";
+  const guide = skillGuide({ name, repositoryUrl: "https://github.com/anthropics/skills" });
+  assert.match(usageExample(name, guide, "codex"), /^\$internal-comms .*周报/);
+  assert.match(guide.inputHint, /工作记录/);
+  assert.match(usageExample(name, guide, "claude"), /^请使用「internal-comms」技能/);
+  assert.doesNotMatch(usageExample(name, undefined, "codex"), /周报/);
+  assert.doesNotMatch(usageExample("custom name", undefined, "codex"), /^\$/);
 });

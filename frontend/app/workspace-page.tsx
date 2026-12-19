@@ -4,7 +4,8 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { getSkillhubMcp, getSkillUsageSettings, getSkillUsageStats, listProjectRecommendations, listUserWorkspaces, listWorkspaceStatuses, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
 import { cachedFetch } from "./request-cache";
-import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
+import { canPickDirectory, fetchAllSkills, localCandidate, message, pickDirectory, type Candidate, type Skill } from "./library-api";
+import { hasTaskGuide, matchesTask, skillGuide } from "./skill-guide";
 import { Loading } from "./loading";
 import { formatRecommendationPrompt, normalizeProjectPath, workspaceProjectRoot } from "./recommendation-prompt";
 import { RecommendationGuide } from "./recommendation-guide";
@@ -735,6 +736,7 @@ function SkillList({
   const [queryText, setQueryText] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "changed" | "unlinked" | "updatable">("all");
   const [staleOnly, setStaleOnly] = useState(false);
+  const [library, setLibrary] = useState<Map<string, Skill>>(new Map());
   const [statuses, setStatuses] = useState<Record<string, WorkspaceLinkStatus | null>>({});
   const [usage, setUsage] = useState<{ hint: string; times: Map<string, number> }>();
   const [usageRevision, setUsageRevision] = useState(0);
@@ -814,7 +816,12 @@ function SkillList({
         }
       }
       for (const path of directoryToPath.values()) next[path] ??= { error: "未获取到关联信息，请重新扫描。" };
-      if (!controller.signal.aborted) setStatuses(next);
+      if (controller.signal.aborted) return;
+      setStatuses(next);
+
+      if (!valid.some((skill) => hasTaskGuide(skill.name) && next[skill.path || "."]?.state === "equal")) return;
+      const items = await fetchAllSkills(controller.signal).catch(() => []);
+      if (!controller.signal.aborted) setLibrary(new Map(items.filter(skillGuide).map((item) => [item.id, item])));
     }
 
     void load().catch((err) => {
@@ -827,6 +834,13 @@ function SkillList({
 
     return () => controller.abort();
   }, [root, skills, revision]);
+
+  function linkedSkill(skill: Candidate) {
+    const status = statuses[skill.path || "."];
+    if (!status?.linked || !status.skillId || status.state !== "equal") return;
+    const entry = library.get(status.skillId);
+    return entry?.name === skill.name ? entry : undefined;
+  }
 
   function lastUsed(skill: Candidate) {
     const id = statuses[skill.path || "."]?.skillId;
@@ -857,7 +871,7 @@ function SkillList({
 
   const matches = skills.filter((skill) => {
     const path = skill.path || ".";
-    if (queryText.trim() && !`${skill.name} ${skill.description || ""}`.toLowerCase().includes(queryText.trim().toLowerCase())) return false;
+    if (queryText && !matchesTask({ ...skill, purpose: linkedSkill(skill)?.purpose }, queryText)) return false;
     if (staleOnly && !isStaleSkill(skill)) return false;
     if (statusFilter === "changed") {
       const status = statuses[path];
@@ -1001,6 +1015,9 @@ function SkillList({
                 );
               }
               const linkStatus = statuses[path] ?? null;
+              const linked = linkedSkill(skill);
+              const guide = linked && skillGuide(linked);
+              const purpose = linked?.purpose || skill.description;
               const last = lastUsed(skill);
               const update = linkStatus?.githubUpdate;
               const difference = linkStatus?.state && linkStatus.state !== "equal" ? statusLabels[linkStatus.state] : "";
@@ -1028,8 +1045,9 @@ function SkillList({
                         to={`/workspace/skill?${query}`}
                         onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.scroll = window.scrollY; }}
                       >
-                        {skill.name}
+                        {guide?.title ?? skill.name}
                       </Link>
+                      {guide && <span className="skill-original-name">{skill.name}</span>}
                       {linkStatus?.linked && linkStatus.skillId && (
                         <Link
                           className={`badge entry-update-badge ${difference ? "is-accent" : "is-ok"}`}
@@ -1054,7 +1072,7 @@ function SkillList({
                         </Link>
                       )}
                     </div>
-                    {skill.description && <span className="entry-summary" title={skill.description}>{skill.description}</span>}
+                    {purpose && <span className="entry-summary" title={skill.description}>{purpose}</span>}
                     {path !== "." && path !== skill.name && <span className="hint" title={path}>{path}</span>}
                   </td>
                   <td className="workspace-usage">

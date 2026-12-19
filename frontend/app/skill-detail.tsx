@@ -328,7 +328,7 @@ function Detail({ skillId }: { skillId: string }) {
           )}
           {!versionsTab && !historical && view?.available && (
             <div className="skill-example">
-              <span>{example}</span>
+              <div>{example}{guide?.inputHint && <p className="hint">{guide.inputHint}</p>}</div>
               <CopyButton value={example} label="复制示例" withIcon />
             </div>
           )}

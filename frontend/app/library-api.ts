@@ -1,4 +1,4 @@
-import { listSkills, listVersions, selectLocalDirectory, uploadZip } from "@/generated/api-client";
+import { listSkills, listVersions, listWorkspaceStatuses, manageWorkspaceSkill, selectLocalDirectory, uploadZip } from "@/generated/api-client";
 import { cachedFetch, invalidateCache } from "./request-cache";
 import { apiRoutes } from "@/generated/api-routes";
 import { config } from "@/lib/config";
@@ -73,6 +73,25 @@ export const backendDirectoryLabel = canPickDirectory ? "本机目录" : "后端
 export async function pickDirectory() {
   const result = await selectLocalDirectory<{ path?: string }>();
   return result.path ?? "";
+}
+
+export async function installWorkspaceSkill(directory: string, item: { skillId: string; skillName: string; versionId: string }) {
+  const { skillId, skillName, versionId } = item;
+  try {
+    await manageWorkspaceSkill({ action: "install", directory, skillId, versionId });
+    return "added";
+  } catch (error) {
+    if (!message(error).includes("目标目录已存在")) throw error;
+    // 同名目录可能来自其他来源，只有关联、版本和文件内容全部一致才算已安装。
+    if (skillName && !/[\\/]/.test(skillName) && !/^\.{1,2}$/.test(skillName)) {
+      const result = await listWorkspaceStatuses<{ statuses?: { linked?: boolean; skillId?: string; targetVersionId?: string; state?: string }[] }>({
+        directories: [localCandidate(directory, skillName)],
+      }).catch(() => undefined);
+      const current = result?.statuses?.[0];
+      if (current?.linked && current.skillId === skillId && current.targetVersionId === versionId && current.state === "equal") return "existing";
+    }
+    throw new Error(`这个位置已有「${skillName}」同名文件夹，未覆盖原文件。请到「已安装」核对内容，或选择其他位置。`);
+  }
 }
 
 export function localCandidate(root: string, relative?: string) {

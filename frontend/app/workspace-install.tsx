@@ -1,9 +1,9 @@
 import { LibraryBig } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useOutletContext } from "react-router-dom";
-import { listUserWorkspaces, manageWorkspaceSkill } from "@/generated/api-client";
+import { listUserWorkspaces } from "@/generated/api-client";
 import { skillGuide, usageExample } from "./skill-guide";
-import { message, sourceLabel, type Skill } from "./library-api";
+import { installWorkspaceSkill, message, sourceLabel, type Skill } from "./library-api";
 import { Loading } from "./loading";
 import { CopyButton, Dialog, Failure } from "./skill-ui";
 import { ProjectIcon } from "./workspace-icons";
@@ -23,7 +23,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
 }) {
   const { state, setState } = useOutletContext<WorkspaceContext>();
   const [selected, setSelected] = useState(state.selected);
-  const [done, setDone] = useState(false);
+  const [existingCount, setExistingCount] = useState<number | null>(null);
   const [sharedPath, setSharedPath] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -60,17 +60,13 @@ export function WorkspaceInstall({ skill, items, onClose }: {
     setError("");
     setProgress("");
     let installed = 0;
+    let existing = 0;
     try {
       for (const item of installItems) {
         if (installItems.length > 1) {
           setProgress(`正在添加 ${installed + 1} / ${installItems.length}…`);
         }
-        await manageWorkspaceSkill({
-          action: "install",
-          directory: path,
-          skillId: item.skillId,
-          versionId: item.versionId,
-        });
+        if (await installWorkspaceSkill(path, item) === "existing") existing += 1;
         installed += 1;
       }
       setState((previous) => ({
@@ -78,10 +74,10 @@ export function WorkspaceInstall({ skill, items, onClose }: {
         items: previous.items.some((item) => item.id === target.id) ? previous.items : [...previous.items, target],
         selected: target.id,
       }));
-      setDone(true);
+      setExistingCount(existing);
     } catch (err) {
       const detail = message(err);
-      setError(installed > 0 ? `已添加 ${installed} / ${installItems.length} 项，后续失败：${detail}` : detail);
+      setError(installed > 0 ? `已完成 ${installed} / ${installItems.length} 项。${detail}` : detail);
     } finally {
       setBusy(false);
       setProgress("");
@@ -91,13 +87,18 @@ export function WorkspaceInstall({ skill, items, onClose }: {
   const first = installItems[0];
   const isBatch = installItems.length > 1;
   const title = isBatch ? `${installItems.length} 个技能` : guide?.title ?? first?.skillName;
-  if (done && first && target) {
-    const example = usageExample(first.skillName, guide);
+  if (existingCount !== null && first && target) {
+    const alreadyInstalled = existingCount === installItems.length;
+    const assistant = target.scope === "user" ? findUserPreset(target)?.id : undefined;
+    const example = usageExample(first.skillName, guide, assistant);
+    const destination = target.scope === "project" ? "在助手中打开这个项目，" : shared ? "在支持共享技能的助手中" : `在 ${target.name} 中`;
+    const summary = alreadyInstalled ? "可直接使用，无需重复添加。" : existingCount ? `已就绪，其中 ${existingCount} 项无需重复添加。` : "已安装。";
     return (
-      <Dialog title={`已添加到「${target.name}」`} compact onClose={onClose}>
+      <Dialog title={alreadyInstalled ? `「${target.name}」已安装相同版本` : `已添加到「${target.name}」`} compact onClose={onClose}>
         <div className="form-stack">
-          <p role="status">{title}已安装。{target.scope === "project" ? "在助手中打开这个项目，" : shared ? "在支持共享技能的助手中" : "在对应的助手中"}新建对话，试试{isBatch ? "第一个技能" : "下面的示例"}。</p>
+          <p role="status">{title}{summary}{destination}新建对话，试试{isBatch ? "第一个技能" : "下面的示例"}。</p>
           <div className="field-card">{example}</div>
+          {guide?.inputHint && <p className="hint">{guide.inputHint}</p>}
           <div className="dialog-actions">
             <Link to="/workspace" onClick={onClose}>查看已安装技能</Link>
             <button type="button" className="secondary" onClick={onClose}>完成</button>
@@ -114,7 +115,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
         {items.map((item) => {
           const preset = item.scope === "user" && !item.icon ? findUserPreset(item) : undefined;
           return (
-            <button key={item.id} type="button" title={item.name} disabled={busy} aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>
+            <button key={item.id} type="button" title={item.name} disabled={busy} aria-pressed={selected === item.id} onClick={() => { setSelected(item.id); setError(""); }}>
               {preset ? (
                 <img className={"monochrome" in preset ? "workspace-brand-monochrome" : undefined} src={preset.icon} alt="" />
               ) : item.id === "user-agents" && !item.icon ? (

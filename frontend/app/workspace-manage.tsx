@@ -2,7 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { applyWorkspaceVersion, listWorkspaceTrash, manageWorkspaceSkill } from "@/generated/api-client";
 import { type GitHubUpdate } from "./github-update";
-import { fetchAllSkills, localCandidate, message, type Skill } from "./library-api";
+import { fetchAllSkills, installWorkspaceSkill, localCandidate, message, type Skill } from "./library-api";
+import { matchesTask, skillGuide } from "./skill-guide";
 import { Loading } from "./loading";
 import { ConfirmDialog, CopyButton, Dialog, Failure, LoadError, Menu, PageState, OperationFeedback, SearchInput, SegmentedControl } from "./skill-ui";
 
@@ -378,7 +379,7 @@ export function WorkspaceAdd({
         for (const id of chosen) {
           const skill = skills.find((item) => item.id === id);
           if (!skill?.defaultVersion?.id || !skill.defaultVersion.available) throw new Error("所选技能的默认版本不可用，请重新选择。");
-          await manageWorkspaceSkill({ action: "install", directory: root, skillId: id, versionId: skill.defaultVersion.id });
+          await installWorkspaceSkill(root, { skillId: id, skillName: skill.name, versionId: skill.defaultVersion.id });
           setChosen((previous) => previous.filter((item) => item !== id));
           onChanged();
         }
@@ -395,7 +396,7 @@ export function WorkspaceAdd({
   const availableIds = new Set(skills.filter((skill) => skill.defaultVersion?.id && skill.defaultVersion.available).map((skill) => skill.id));
   const validChosen = chosen.filter((id) => availableIds.has(id));
   const selectionReady = !loading && !loadError && chosen.length > 0 && validChosen.length === chosen.length;
-  const matches = skills.filter((skill) => `${skill.name} ${skill.purpose || ""} ${skill.description || ""}`.toLowerCase().includes(query.trim().toLowerCase()));
+  const matches = skills.filter((skill) => matchesTask(skill, query));
 
   return (
     <Dialog title="添加技能" className="workspace-add-dialog" onClose={onClose} disableClose={busy}>
@@ -436,6 +437,7 @@ export function WorkspaceAdd({
               ) : (
                 <div className="workspace-add-list">
                   {matches.map((skill) => {
+                    const guide = skillGuide(skill);
                     const purpose = availableIds.has(skill.id) ? skill.purpose || skill.description : "默认版本不可用，请在技能库中检查版本。";
                     return (
                       <label key={skill.id}>
@@ -446,7 +448,7 @@ export function WorkspaceAdd({
                           onChange={(event) => setChosen((previous) => event.target.checked ? [...previous, skill.id] : previous.filter((id) => id !== skill.id))}
                         />
                         <span>
-                          <strong>{skill.name}</strong>
+                          <strong>{guide ? `${guide.title} · ${skill.name}` : skill.name}</strong>
                           <small title={purpose}>{purpose}</small>
                         </span>
                       </label>

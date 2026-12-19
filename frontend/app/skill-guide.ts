@@ -1,4 +1,4 @@
-type Guide = { repository: string; title: string; task: string; aliases?: string[] };
+type Guide = { repository: string; title: string; task: string; inputHint?: string; aliases?: string[] };
 
 const office = "anthropics/skills";
 const lark = "larksuite/cli";
@@ -9,7 +9,13 @@ const guides: Record<string, Guide> = {
   xlsx: { repository: office, title: "处理 Excel", task: "按部门汇总这份费用表，计算各项支出占比，生成一份新的 Excel 文件。", aliases: ["处理表格", "数据汇总"] },
   pdf: { repository: office, title: "整理 PDF", task: "从这份 PDF 中提取表格，保留列名，并标出无法识别的内容。", aliases: ["合并PDF", "提取PDF表格"] },
   docx: { repository: office, title: "编辑 Word", task: "统一这份 Word 文档的标题层级、段落间距和页码，保留原文。" },
-  "internal-comms": { repository: office, title: "写工作汇报", task: "根据我的工作记录写一份周报，分为本周进展、待解决问题和下周计划。", aliases: ["周报", "写周报", "工作总结", "工作汇报", "内部通知"] },
+  "internal-comms": {
+    repository: office,
+    title: "写工作汇报",
+    task: "请按团队周报模板用中文整理本周进展、下周计划和待解决问题。只根据我提供的记录撰写。",
+    inputHint: "发送前，在示例后补上团队名称、日期和工作记录。",
+    aliases: ["周报", "写周报", "工作总结", "工作汇报", "内部通知"],
+  },
   "doc-coauthoring": { repository: office, title: "协作撰写方案", task: "和我一起撰写项目方案，先确认读者和目标，再列出大纲。" },
   "lark-workflow-meeting-summary": { repository: lark, title: "整理飞书会议纪要", task: "汇总本周飞书会议纪要，列出决定、负责人和截止日期。", aliases: ["整理会议纪要"] },
   "lark-workflow-standup-report": { repository: lark, title: "生成飞书日报", task: "汇总今天的工作进度，整理成明早站会可以使用的简报。" },
@@ -38,12 +44,15 @@ const guides: Record<string, Guide> = {
 };
 
 export function skillGuide({ name, repositoryUrl }: { name: string; repositoryUrl?: string }) {
+  if (!hasTaskGuide(name)) return;
   const guide = guides[name];
-  if (Object.hasOwn(guides, name) && repositoryUrl === `https://github.com/${guide.repository}`) return guide;
+  if (repositoryUrl === `https://github.com/${guide.repository}`) return guide;
 }
 
-export function usageExample(name: string, guide?: Guide) {
-  return `请使用「${name}」技能，${guide?.task ?? "先告诉我它能做什么，以及需要我提供哪些材料。"}`;
+export function usageExample(name: string, guide?: Guide, assistant?: string) {
+  const task = guide?.task ?? "先告诉我它能做什么，以及需要我提供哪些材料。";
+  if (assistant === "codex" && /^[a-z0-9-]+$/.test(name)) return `$${name} ${task}`;
+  return `请使用「${name}」技能，${task.replace(/^请/, "")}`;
 }
 
 export const commonTasks = [guides.pptx, guides.xlsx, guides.pdf, guides["internal-comms"], guides["lark-workflow-meeting-summary"]];
@@ -58,4 +67,14 @@ const taskNames = new Map(Object.entries(guides).flatMap(([name, guide]) =>
 
 export function taskKeyword(query: string) {
   return taskNames.get(normalize(query)) ?? query;
+}
+
+export function hasTaskGuide(name: string) {
+  return Object.hasOwn(guides, name);
+}
+
+export function matchesTask(skill: { name: string; description?: string; purpose?: string }, query: string) {
+  const text = query.trim().toLowerCase();
+  return !text || skill.name.toLowerCase() === taskKeyword(text) ||
+    [skill.name, skill.purpose, skill.description].some((value) => value?.toLowerCase().includes(text));
 }

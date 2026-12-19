@@ -8,10 +8,10 @@ import {
   buildInstalledDiscoveryIndex,
   discoveryInstalledMatch,
   statusCounts,
-  type InstalledDiscoveryIndex,
 } from "./discovery-batch-state";
 import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import GitHubIntake from "./github-intake";
+import { skillGuide, taskKeyword } from "./skill-guide";
 import { WorkspaceInstall } from "./workspace-install";
 import { fetchAllSkills, invalidateLibraryCache, type Skill, libraryNavigation, type Facets } from "./library-api";
 import { Loading } from "./loading";
@@ -26,11 +26,11 @@ const examples = [
   ["做演示文稿", "pptx"],
   ["处理表格", "xlsx"],
   ["整理 PDF", "pdf"],
+  ["写周报", "周报"],
   ["写营销文案", "copywriting"],
 ] as const;
 
 const PAGE_STEP = 100;
-const EMPTY_INSTALLED: InstalledDiscoveryIndex = { repos: new Set(), skills: new Map() };
 
 export default function DiscoverPage() {
   const { libraryRevision } = useOutletContext<{ libraryRevision: number }>();
@@ -44,7 +44,12 @@ export default function DiscoverPage() {
   const searching = Boolean(activeQuery);
 
   const [facets, setFacets] = useState<Facets>({});
-  const [installedIndex, setInstalledIndex] = useState<InstalledDiscoveryIndex>(EMPTY_INSTALLED);
+  const [library, setLibrary] = useState<Skill[]>([]);
+  const installedIndex = useMemo(() => buildInstalledDiscoveryIndex(library), [library]);
+  const keyword = taskKeyword(activeQuery.toLowerCase());
+  const localMatch = searching && !hideInstalled && keyword !== activeQuery.toLowerCase()
+    ? library.find((skill) => skill.name === keyword && skill.defaultVersion?.available && skillGuide(skill))
+    : undefined;
   const [formKey, setFormKey] = useState(0);
   const operation = useSkillOperation(0);
   const [install, setInstall] = useState<Skill | null>(null);
@@ -122,7 +127,7 @@ export default function DiscoverPage() {
     );
     void fetchAllSkills(controller.signal).then(
       (skills) => {
-        if (!controller.signal.aborted) setInstalledIndex(buildInstalledDiscoveryIndex(skills));
+        if (!controller.signal.aborted) setLibrary(skills);
       },
       () => {},
     );
@@ -362,6 +367,14 @@ export default function DiscoverPage() {
         </div>
       </div>
 
+      {localMatch && (
+        <div className="discover-examples">
+          <span>技能库已有</span>
+          <Link to={`/skills/${encodeURIComponent(localMatch.id)}`}>{skillGuide(localMatch)?.title}</Link>
+          <button type="button" className="text-button" onClick={() => setInstall(localMatch)}>添加到助手</button>
+        </div>
+      )}
+
       {!searching && (
         <div className="discover-examples" role="group" aria-label="按任务搜索">
           <span>按任务搜索</span>
@@ -433,6 +446,7 @@ export default function DiscoverPage() {
               {visibleResults.map(({ skill, rank, installed }, index) => {
                 const url = `https://www.skills.sh/${skill.source.includes("/") ? "" : "site/"}${skill.id.split("/").map(encodeURIComponent).join("/")}`;
                 const sourceURL = isGitHubSource(skill.source) ? `https://github.com/${skill.source}` : "";
+                const guide = skillGuide({ name: skill.name, repositoryUrl: sourceURL });
                 const openSource = () => selectSource(sourceURL, skill.id.slice(skill.source.length + 1));
                 return (
                   <tr className="data-entry" key={skill.id} data-selected={selected.has(skill.id) || undefined}>
@@ -455,8 +469,9 @@ export default function DiscoverPage() {
                     <td>
                       <div className="entry-headline">
                         <a className="entry-title" href={url} target="_blank" rel="noreferrer">
-                          {skill.name} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
+                          {guide?.title ?? skill.name} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
                         </a>
+                        {guide && <span className="skill-original-name">{skill.name}</span>}
                         {installed?.kind === "skill" && (
                           <Link
                             className="badge is-ok discover-installed-link"
@@ -535,7 +550,7 @@ export default function DiscoverPage() {
             <button type="button" className="text-button" onClick={toggleHideInstalled}>显示全部</button>
           </PageState>
         ) : (
-          <PageState kind="search" title={searching ? "没有找到匹配的技能" : "这个榜单暂时没有技能"}
+          <PageState kind="search" title={searching ? "没有找到匹配的社区技能" : "这个榜单暂时没有技能"}
             description={searching ? "试试英文关键词，例如 pptx、pdf 或 copywriting。" : "可以换个榜单，或按任务搜索。"}>
             {searching && <button type="button" className="secondary" onClick={() => updateQuery("")}>返回榜单</button>}
           </PageState>
