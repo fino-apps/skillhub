@@ -14,7 +14,7 @@ import SkillContent from "./skill-content";
 import SkillDescription from "./skill-description";
 import SkillMerge, { mergeSummaryText } from "./skill-merge";
 import SkillMetadata from "./skill-metadata";
-import { CopyButton, Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, OverlayStack, SegmentedControl, Tabs, useConfirm, useSkillOperation } from "./skill-ui";
+import { CopyButton, Dialog, ExportVersionDialog, LoadError, Menu, OperationFeedback, OverlayStack, SegmentedControl, Tabs, useConfirm, useSkillOperation } from "./skill-ui";
 import { shortVersion, versionDigest, versionLabel, versionTitle, type SkillVersion } from "./skill-version";
 import { useDetailTabScroll } from "./use-detail-tab-scroll";
 import { skillGuide, usageExample } from "./skill-guide";
@@ -279,12 +279,7 @@ function Detail({ skillId }: { skillId: string }) {
       <Link className="detail-back" to={back}>
         <ArrowLeft size={14} strokeWidth={1.7} aria-hidden="true" /> 技能库
       </Link>
-      {error && (
-        <div className="inline-alert">
-          <Failure error={error} />
-          <button type="button" className="secondary" onClick={reload}>重试</button>
-        </div>
-      )}
+      {error && <LoadError title="无法读取技能" error={error} retry={reload} stale={!!skill} />}
       {!skill && !error && <p role="status" className="empty-state"><Loading>读取中…</Loading></p>}
       {skill && (
         <>

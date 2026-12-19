@@ -34,7 +34,7 @@ import {
 } from "./recommendation-prompt";
 import { RecommendationGuide } from "./recommendation-guide";
 import { useRecommendationPrompt } from "./use-recommendation-runner";
-import { CopyButton, Dialog, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, Tabs, useConfirm } from "./skill-ui";
+import { LoadError, CopyButton, Dialog, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, Tabs, useConfirm } from "./skill-ui";
 import type { WorkspaceContext } from "./workspace-state";
 
 type RecommendationSummary = {
@@ -170,6 +170,9 @@ export default function RecommendationsPage() {
   const [summaries, setSummaries] = useState<RecommendationSummary[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [detail, setDetail] = useState<RecommendationDetail | null>(null);
+  const [listError, setListError] = useState("");
+  const [detailError, setDetailError] = useState("");
+  const detailRequest = useRef(0);
   const [loadingList, setLoadingList] = useState(true);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [refreshCount, setRefreshCount] = useState(0);
@@ -238,6 +241,7 @@ export default function RecommendationsPage() {
       setMcpSupported(Boolean(mcpRes.supported));
       setMcpRunning(Boolean(mcpRes.running));
       const rows = listRes.recommendations ?? [];
+      setListError("");
       setSummaries(rows);
       setSelectedId((current) => {
         if (requestedId && rows.some((row) => row.id === requestedId)) return requestedId;
@@ -249,28 +253,33 @@ export default function RecommendationsPage() {
         return rows[0]?.id ?? "";
       });
     } catch (err) {
-      if (!silent) setError(message(err));
+      if (!silent) setListError(message(err));
     } finally {
       if (!silent) setLoadingList(false);
     }
   }, [requestedId, requestedProject]);
 
   const loadDetail = useCallback(async (id: string, silent = false) => {
+    const request = ++detailRequest.current;
     if (!id) {
+      setLoadingDetail(false);
+      setDetailError("");
       setDetail(null);
       return;
     }
     if (!silent) setLoadingDetail(true);
     try {
       const response = await getProjectRecommendation<{ recommendation?: RecommendationDetail }>({ recommendationId: id });
+      if (request !== detailRequest.current) return;
+      setDetailError(response.recommendation ? "" : "项目推荐可能已被移除，请刷新项目列表。");
       setDetail(response.recommendation ?? null);
     } catch (err) {
-      if (!silent) {
-        setError(message(err));
+      if (request === detailRequest.current && !silent) {
+        setDetailError(message(err));
         setDetail(null);
       }
     } finally {
-      if (!silent) setLoadingDetail(false);
+      if (request === detailRequest.current) setLoadingDetail(false);
     }
   }, []);
 
@@ -1274,7 +1283,8 @@ export default function RecommendationsPage() {
         )}
       </OverlayStack>
 
-      {summaries.length === 0 ? (
+      {listError && <LoadError title="无法读取项目推荐" error={listError} retry={() => void loadList()} stale={!!summaries.length} />}
+      {summaries.length === 0 ? !listError && (
         <section className="section-panel recommendation-empty">
           <div className="recommendation-empty-head">
             <Sparkles size={18} strokeWidth={1.7} aria-hidden="true" />
@@ -1291,6 +1301,9 @@ export default function RecommendationsPage() {
             <p role="status" className="empty-state"><Loading>正在加载推荐方案…</Loading></p>
           )}
 
+          {!loadingDetail && detailError && (
+            <LoadError title="无法读取推荐详情" error={detailError} retry={() => void loadDetail(selectedId)} />
+          )}
           {!loadingDetail && detail && (
             <section aria-label="推荐详情">
               <div className="recommendation-overview">

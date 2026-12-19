@@ -3,19 +3,19 @@
 /* ===== Settings & Appearance ===== */
 .app-dialog.settings-dialog {
   position: fixed;
-  inset: auto auto 16px 216px;
+  inset: auto auto 16px calc(var(--sidebar-size, 208px) + 8px);
   margin: 0;
-  width: min(260px, calc(100% - 224px));
+  width: min(260px, calc(100% - var(--sidebar-size, 208px) - 16px));
   max-height: calc(100dvh - 32px);
 }
 
 .app-dialog.settings-dialog-subview {
-  width: min(400px, calc(100% - 224px));
+  width: min(400px, calc(100% - var(--sidebar-size, 208px) - 16px));
 }
 
 .app-dialog.settings-dialog-backup,
 .app-dialog.settings-dialog-appearance {
-  width: min(520px, calc(100% - 224px));
+  width: min(520px, calc(100% - var(--sidebar-size, 208px) - 16px));
 }
 
 .app-dialog.settings-dialog::backdrop {
@@ -298,26 +298,6 @@ html[data-theme="dark"] .appearance-badge-vscode-plus { background: #1e1e1e; col
 html:not([data-theme="dark"]) .appearance-badge-xcode { background: #f5f5f7; color: #007aff; }
 html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #409cff; }
 
-@media (max-width: 720px) {
-  .app-dialog.settings-dialog {
-    left: 68px;
-    max-width: calc(100% - 76px);
-  }
-
-  .app-dialog.settings-dialog-menu {
-    width: min(260px, calc(100% - 76px));
-  }
-
-  .app-dialog.settings-dialog-subview {
-    width: min(400px, calc(100% - 76px));
-  }
-
-  .app-dialog.settings-dialog-appearance,
-  .app-dialog.settings-dialog-backup {
-    width: min(520px, calc(100% - 76px));
-  }
-}
-
 /* ===== Library & Intake ===== */
 .library-filters .result-count {
   display: inline-flex;
@@ -445,6 +425,10 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   border-radius: 16px;
 }
 
+.library-filters[hidden] {
+  display: none;
+}
+
 .library-filters[data-advanced="false"] > .search-field {
   max-inline-size: 480px;
 }
@@ -454,13 +438,17 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   grid-template-columns: minmax(0, 1fr);
 }
 
-@container app-content (min-width: 481px) and (max-width: 920px) {
-  .library-filters[data-advanced="false"] {
+@container app-content (max-width: 920px) {
+  .library-filters[data-advanced="false"]:not([hidden]) {
     display: flex;
   }
 
+  .library-filters[data-advanced="false"] .result-count { min-width: 0; }
+
   .library-filters[data-advanced="false"] .filter-bar-status {
     min-width: 0;
+    gap: 6px;
+    flex-wrap: wrap;
   }
 }
 
@@ -1394,6 +1382,7 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
 }
 
 /* ===== Workspace ===== */
+.workspace-recovery > svg,
 .workspace-mobile-switch {
   display: none;
 }
@@ -1409,7 +1398,7 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
 
   .workspace-mobile-switch label {
     display: grid;
-    flex: 1 1 180px;
+    flex: 1 1 120px;
     gap: 6px;
     min-width: 0;
     font-size: 13px;
@@ -1911,6 +1900,29 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
 }
 
 @container app-content (max-width: 648px) {
+  .workspace-recovery {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    padding: 0;
+  }
+
+  .workspace-recovery > svg {
+    display: block;
+  }
+
+  .workspace-recovery > span {
+    display: none;
+  }
+
+  .workspace-layout {
+    margin-top: 12px;
+  }
+
+  .workspace-results {
+    margin-top: 12px;
+  }
+
   .workspace-mobile-select-all {
     display: inline-flex;
     align-items: center;
@@ -4428,6 +4440,20 @@ details.usage-status-card {
   overflow: hidden;
 }
 
+@container detail-shell (max-width: 520px) {
+  .stats-header .page-toolbar {
+    position: relative;
+  }
+
+  .stats-header .workspace-switcher {
+    position: static;
+  }
+
+  .filter-popover.workspace-switcher > .popover-panel {
+    max-width: 100%;
+  }
+}
+
 .workspace-switcher-search {
   flex: none;
   padding: 6px;
@@ -4641,7 +4667,7 @@ details.usage-status-card {
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  margin: 0 0 20px;
+  margin: 0;
 }
 
 .stats-period-navigation {
@@ -5162,15 +5188,15 @@ details.usage-status-card {
   justify-content: space-between;
   padding-top: 16px;
   border-top: 1px solid var(--line);
-  margin-bottom: 20px;
+  margin: 0;
 }
 
 .stats-period-range-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .stats-period-range {

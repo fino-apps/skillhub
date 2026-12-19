@@ -15,7 +15,7 @@ import { BatchUpdateCount, LibraryBatchUpdateDialog, type BatchUpdateProgress, t
 import { UploadIntake } from "./local-intake";
 import { mergeSummaryText } from "./skill-merge";
 import SkillMetadata, { BatchMetadata } from "./skill-metadata";
-import { Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, SegmentedControl, useConfirm, useSkillOperation } from "./skill-ui";
+import { PageState, Dialog, ExportVersionDialog, LoadError, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, SegmentedControl, useConfirm, useSkillOperation } from "./skill-ui";
 import { commonTasks, skillGuide, taskKeyword } from "./skill-guide";
 import { WorkspaceInstall, type WorkspaceInstallItem } from "./workspace-install";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
@@ -124,6 +124,7 @@ function LibraryFilter({
 }
 
 function LibraryToolbar({
+  hideFilters,
   params,
   advanced,
   onAdvanced,
@@ -132,6 +133,7 @@ function LibraryToolbar({
   status,
   actions,
 }: {
+  hideFilters: boolean;
   params: URLSearchParams;
   advanced: boolean;
   onAdvanced: () => void;
@@ -202,7 +204,7 @@ function LibraryToolbar({
         <h1 id="skill-library-heading" className="page-heading" tabIndex={-1}>技能库</h1>
         {actions}
       </div>
-      {welcome && !params.size && (
+      {welcome && !hideFilters && !params.size && (
         <div className="library-intro">
           <div className="library-intro-heading">
             <p>为 AI 助手添加技能，在对话中处理表格、文档和工作汇报。</p>
@@ -218,8 +220,8 @@ function LibraryToolbar({
           </div>
         </div>
       )}
-      <div className="filter-bar library-filters" data-advanced={advanced}>
-        <SearchInput name="q" label="搜索技能" placeholder="搜索技能或工作任务…" value={query} onChange={(value) => set("q", value)} shortcut />
+      <div hidden={hideFilters} className="filter-bar library-filters" data-advanced={advanced}>
+        <SearchInput name="q" label="搜索技能" placeholder="搜索技能或任务" value={query} onChange={(value) => set("q", value)} shortcut />
         <div className="filter-facets" role="group" aria-label="筛选技能">
           {advanced && <LibraryFilter name="来源" options={sourceOptions} selected={sources} onChange={(values) => setSelection("sourceKey", values, sourceOptions)} />}
           <LibraryFilter name="分类" options={categoryOptions} selected={categories} onChange={(values) => setSelection("category", values, categoryOptions)} />
@@ -546,6 +548,7 @@ export default function HomePage() {
   return (
     <main className="page-shell">
       <LibraryToolbar
+        hideFilters={!scope && (showEmpty || (!!error && !skills.length))}
         params={params}
         advanced={advanced}
         onAdvanced={() => setAdvanced(!advanced)}
@@ -695,26 +698,22 @@ export default function HomePage() {
       )}
 
       {error && !error.pageToken && (
-        <div className="inline-alert">
-          <Failure error={error.message} />
-          <button type="button" className="secondary" onClick={() => void load("")}>重试</button>
-        </div>
+        <LoadError title="无法读取技能库" error={error.message} retry={() => void load("")} stale={!!skills.length} />
       )}
 
-      {showEmpty && (
-        <div className="empty-state">
-          <strong>{scope ? "没有匹配的技能" : "技能库还是空的"}</strong>
-          <p>{scope ? "试试调整搜索条件或清除筛选。" : "可直接导入内置默认技能库，或通过右上角导入本机文件与 GitHub 仓库。"}</p>
-          {params.get("q")?.trim() && <p><Link to={`/discover?q=${encodeURIComponent(params.get("q")!.trim())}`}>到社区搜索「{params.get("q")}」</Link></p>}
-          {scope ? (
-            <button type="button" className="text-button" onClick={() => updateFilters(new URLSearchParams())}>清除筛选</button>
-          ) : (
-            <div className="action-row empty-actions">
-              <button type="button" onClick={() => setPanel({ kind: "default-library" })}>导入内置默认技能库</button>
-            </div>
+      {showEmpty && (scope ? (
+        <PageState kind="search" title="没有匹配的技能" description="换个关键词，或清除筛选查看全部技能。">
+          <button type="button" className="secondary" onClick={() => updateFilters(new URLSearchParams())}>清除筛选</button>
+          {(params.get("q")?.trim().length ?? 0) >= 2 && (
+            <Link to={`/discover?q=${encodeURIComponent(params.get("q")!.trim())}`}>到社区搜索</Link>
           )}
-        </div>
-      )}
+        </PageState>
+      ) : (
+        <PageState title="技能库还是空的" description="从内置技能开始，或导入已有的技能文件。">
+          <button type="button" onClick={() => setPanel({ kind: "default-library" })}>导入内置技能库</button>
+          <button type="button" className="text-button" onClick={() => setPanel({ kind: "import", source: "file" })}>导入文件</button>
+        </PageState>
+      ))}
 
       {skills.length > 0 && !showEmpty && (
         <table className="data-table library-table" data-advanced={advanced} aria-busy={loading} data-refreshing={refreshing || undefined}>

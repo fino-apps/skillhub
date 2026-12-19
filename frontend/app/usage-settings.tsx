@@ -221,7 +221,7 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
             ))}
           </div>
         ) : <p className="usage-settings-hint">暂无排除的目录。</p>}
-        <OperationFeedback {...operation} floating />
+        <OperationFeedback {...operation} />
       </div>
     );
   }
@@ -297,7 +297,7 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
         </div>
       </details>
 
-      <OperationFeedback {...operation} floating />
+      <OperationFeedback {...operation} />
       {confirmDialog}
     </div>
   );

@@ -15,7 +15,7 @@ import GitHubIntake from "./github-intake";
 import { WorkspaceInstall } from "./workspace-install";
 import { fetchAllSkills, invalidateLibraryCache, type Skill, libraryNavigation, type Facets } from "./library-api";
 import { Loading } from "./loading";
-import { Dialog, Menu, OperationFeedback, OverlayStack, SearchInput, useSkillOperation } from "./skill-ui";
+import { PageState, Dialog, Menu, OperationFeedback, OverlayStack, SearchInput, useSkillOperation } from "./skill-ui";
 
 const RECOMMENDED_REPOS = [
   { name: "Vercel Agent Skills", repo: "vercel-labs/agent-skills", url: "https://github.com/vercel-labs/agent-skills" },
@@ -393,11 +393,10 @@ export default function DiscoverPage() {
       )}
 
       {hasError && (
-        <div className="empty-state" role="alert">
-          <strong>暂时无法加载技能</strong>
-          <p>请检查网络后重试，或前往 <a href="https://skills.sh/" target="_blank" rel="noreferrer">skills.sh</a> 浏览。</p>
+        <PageState kind="error" title="暂时无法加载社区技能" description="请检查网络连接，或到 skills.sh 查看。">
           <button type="button" className="secondary" onClick={() => setRetry((value) => value + 1)}>重新加载</button>
-        </div>
+          <a href="https://skills.sh/" target="_blank" rel="noreferrer">打开 skills.sh</a>
+        </PageState>
       )}
 
       {showTable && (
@@ -529,22 +528,18 @@ export default function DiscoverPage() {
         </>
       )}
 
-      {!loading && !hasError && hasCurrentData && filteredResults.length === 0 && (
-        <div className="empty-state" role="status">
-          {hideInstalled && results.length > 0 ? (
-            <>
-              <strong>这些技能都已保存</strong>
-              <p>本列表中的 {results.length} 个技能已在本地技能库中。</p>
-              <button type="button" className="text-button" onClick={toggleHideInstalled}>显示全部</button>
-            </>
-          ) : (
-            <>
-              <strong>没有找到匹配的技能</strong>
-              <p>试试英文关键词，例如 pptx、pdf 或 copywriting。</p>
-              {searching && <button type="button" className="text-button" onClick={() => updateQuery("")}>返回榜单</button>}
-            </>
-          )}
-        </div>
+      {!loading && hasCurrentData && filteredResults.length === 0 && (
+        hideInstalled && results.length > 0 ? (
+          <PageState title="这些技能都已保存" description="可以在技能库中查看说明或添加到助手。">
+            <Link to="/">查看技能库</Link>
+            <button type="button" className="text-button" onClick={toggleHideInstalled}>显示全部</button>
+          </PageState>
+        ) : (
+          <PageState kind="search" title={searching ? "没有找到匹配的技能" : "这个榜单暂时没有技能"}
+            description={searching ? "试试英文关键词，例如 pptx、pdf 或 copywriting。" : "可以换个榜单，或按任务搜索。"}>
+            {searching && <button type="button" className="secondary" onClick={() => updateQuery("")}>返回榜单</button>}
+          </PageState>
+        )
       )}
 
       {install && <WorkspaceInstall skill={install} onClose={() => setInstall(null)} />}

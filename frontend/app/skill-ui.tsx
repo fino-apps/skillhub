@@ -1,4 +1,4 @@
-import { Check, Copy, Ellipsis, Search, X } from "lucide-react";
+import { Check, CircleAlert, CircleCheck, Copy, Ellipsis, Inbox, Search, SearchX, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { exportVersionToDirectory } from "@/generated/api-client";
@@ -475,12 +475,49 @@ export function SegmentedControl<T extends string>({
   );
 }
 
+export function PageState({ title, description, kind = "empty", children }: {
+  title: string;
+  description: ReactNode;
+  kind?: "empty" | "search" | "error";
+  children?: ReactNode;
+}) {
+  const Icon = kind === "error" ? CircleAlert : kind === "search" ? SearchX : Inbox;
+  return (
+    <div className="page-state" data-kind={kind}>
+      <Icon size={24} strokeWidth={1.6} aria-hidden="true" />
+      <div role={kind === "error" ? "alert" : "status"}>
+        <strong>{title}</strong>
+        <div className="page-state-description">{description}</div>
+      </div>
+      {children && <div className="action-row">{children}</div>}
+    </div>
+  );
+}
+
+export function LoadError({ title, error, retry, stale = false }: {
+  title: string;
+  error: string;
+  retry: () => void;
+  stale?: boolean;
+}) {
+  const button = <button type="button" className="secondary" onClick={retry}>重试</button>;
+  if (stale) {
+    return (
+      <div className="inline-alert" role="alert">
+        <span>刷新失败，仍显示上次的内容。{error}</span>
+        {button}
+      </div>
+    );
+  }
+  return <PageState kind="error" title={title} description={error}>{button}</PageState>;
+}
+
 export function Failure({ error }: { error: string }) {
   return error ? <p role="alert" className="error-text">{error}</p> : null;
 }
 
 export function OverlayStack({ children }: { children: ReactNode }) {
-  return createPortal(<div className="overlay-stack">{children}</div>, document.body);
+  return createPortal(<div className="overlay-stack">{children}</div>, document.querySelector(".desktop-app") ?? document.body);
 }
 
 export function useSkillOperation(autoDismissMs = 4000) {
@@ -538,10 +575,12 @@ export function OperationFeedback({
   floating?: boolean;
   dismiss: () => void;
 }) {
-  const visible = Boolean(error || notice || savedPath);
+  if (!error && !notice && !savedPath) return null;
+  const Icon = error ? CircleAlert : CircleCheck;
 
   return (
-    <div className={floating ? "operation-feedback operation-feedback-floating" : "operation-feedback"} hidden={!visible}>
+    <div className={floating ? "operation-feedback operation-feedback-floating" : "operation-feedback"} data-error={!!error || undefined}>
+      <Icon className="feedback-icon" size={17} strokeWidth={1.8} aria-hidden="true" />
       <div className="operation-feedback-content">
         <Failure error={error} />
         {notice && <p role="status">{notice}</p>}
@@ -549,11 +588,9 @@ export function OperationFeedback({
         {action}
       </div>
       {savedPath && <CopyButton value={savedPath} label="复制路径" errorMessage="无法复制，请选择路径后手动复制" />}
-      {floating && (
-        <button type="button" className="dialog-close" aria-label="关闭操作提示" onClick={dismiss}>
-          <X size={16} strokeWidth={1.7} aria-hidden="true" />
-        </button>
-      )}
+      <button type="button" className="dialog-close" aria-label="关闭操作提示" onClick={dismiss}>
+        <X size={16} strokeWidth={1.7} aria-hidden="true" />
+      </button>
     </div>
   );
 }

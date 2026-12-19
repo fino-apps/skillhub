@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { getSkillhubMcp } from "@/generated/api-client";
 import { message } from "./library-api";
 import { Loading } from "./loading";
 import McpConnect, { type McpConnection } from "./mcp-connect";
 import McpServers from "./mcp-servers";
-import { Failure, OperationFeedback, OverlayStack, Tabs, useConfirm } from "./skill-ui";
+import { PageState, LoadError, OperationFeedback, OverlayStack, Tabs, useConfirm } from "./skill-ui";
 
 export default function McpPage() {
   const [params, setParams] = useSearchParams();
   const [mcpSupport, setMcpSupport] = useState<boolean | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [capabilityError, setCapabilityError] = useState("");
   const [initialConnection, setInitialConnection] = useState<McpConnection | null>(null);
   const [syncAvailable, setSyncAvailable] = useState(false);
@@ -27,6 +28,7 @@ export default function McpPage() {
 
   useEffect(() => {
     const controller = new AbortController();
+    setCapabilityError("");
     void getSkillhubMcp<Partial<McpConnection> & { supported?: boolean; syncAvailable?: boolean }>({}, { signal: controller.signal }).then((result) => {
       if (controller.signal.aborted) return;
       setMcpSupport(!!result.supported);
@@ -46,7 +48,7 @@ export default function McpPage() {
       if (!controller.signal.aborted) setCapabilityError(message(err));
     });
     return () => controller.abort();
-  }, []);
+  }, [attempt]);
 
   function setView(next: "skillhub" | "servers") {
     const updated = new URLSearchParams(params);
@@ -64,13 +66,16 @@ export default function McpPage() {
     </div>
   );
 
-  if (capabilityError) return <main className="page-shell mcp-page">{pageHeading}<Failure error={`无法读取 MCP 能力：${capabilityError}`} /></main>;
-  if (mcpSupport === null) return <main className="page-shell mcp-page">{pageHeading}<p role="status" className="empty-state"><Loading>正在读取 MCP 能力…</Loading></p></main>;
+  if (capabilityError) return <main className="page-shell mcp-page">{pageHeading}<LoadError title="无法读取连接设置" error={capabilityError} retry={() => setAttempt((value) => value + 1)} /></main>;
+  if (mcpSupport === null) return <main className="page-shell mcp-page">{pageHeading}<p role="status" className="empty-state"><Loading>正在读取连接设置…</Loading></p></main>;
   if (!mcpSupport) {
     return (
       <main className="page-shell mcp-page">
         {pageHeading}
-        <div className="empty-state"><strong>MCP 管理暂不可用</strong><p>当前服务未绑定本机回环地址，远程部署的 MCP 接入尚未支持。</p></div>
+        <PageState title="请在本机连接 AI 助手" description="当前环境不支持远程连接。请打开本机的 skillhub 进行设置，或从技能库直接添加技能。">
+          <Link to="/">前往技能库</Link>
+          <details className="disclosure"><summary>连接要求</summary>管理 MCP 服务需要将服务绑定到本机回环地址。</details>
+        </PageState>
       </main>
     );
   }

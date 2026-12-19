@@ -53,8 +53,9 @@ export function sourceLabel(skill: Skill) {
 export function message(error: unknown) {
   if (!(error instanceof Error)) return "操作失败，请重试";
   const text = error.message.trim();
-  if (/^HTTP 50[234]\b/i.test(text) || (error instanceof TypeError && /fetch|network/i.test(text))) {
-    return "无法连接后端服务，请确认服务已启动后重试";
+  if (error.name === "TimeoutError" || /^HTTP (408|504)\b/.test(text)) return "请求超时，请先刷新确认最新状态。";
+  if (/^HTTP 50[23]\b/i.test(text) || (error instanceof TypeError && /fetch|network/i.test(text))) {
+    return "暂时无法连接 skillhub，请确认应用正在运行后重试。";
   }
   return text || "操作失败，请重试";
 }

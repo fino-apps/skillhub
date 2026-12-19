@@ -12,7 +12,7 @@ function lazyPage(load: () => Promise<PageModule>) {
 function RouteLoading() {
   return (
     <main className="route-fallback" aria-busy="true">
-      <p className="route-fallback-eyebrow">SKILLHUB</p>
+      <p className="route-fallback-eyebrow">skillhub</p>
       <h1>正在加载页面</h1>
       <p role="status"><Loading>请稍候…</Loading></p>
     </main>

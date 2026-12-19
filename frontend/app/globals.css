@@ -898,10 +898,7 @@ a {
   color: inherit;
 }
 
-button,
-input,
-select,
-textarea {
+:where(button, input, select, textarea) {
   font: inherit;
 }
 
@@ -917,13 +914,14 @@ summary:focus-visible {
 
 /* Global button hierarchy (zero-specificity base so component & generated styles override cleanly) */
 :where(button) {
+  font-size: 14px;
   min-height: 36px;
   padding: 0 14px;
   border: 1px solid var(--primary-button-bg, var(--accent));
   border-radius: 6px;
   background: var(--primary-button-bg, var(--accent));
   color: var(--primary-button-text, var(--on-accent));
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -1141,7 +1139,8 @@ button.secondary.danger-text:hover:where(:not(:disabled)) {
 /* Application shell & sidebar */
 .desktop-app {
   display: grid;
-  grid-template-columns: min(var(--sidebar-width, 208px), calc(100vw - 320px)) minmax(0, 1fr);
+  --sidebar-size: min(var(--sidebar-width, 208px), calc(100vw - 320px));
+  grid-template-columns: var(--sidebar-size) minmax(0, 1fr);
   min-height: 100vh;
 }
 
@@ -1456,7 +1455,7 @@ html[data-theme="dark"] .workspace-brand-monochrome { filter: invert(1); }
   }
 
   .desktop-app {
-    grid-template-columns: 60px minmax(0, 1fr);
+    --sidebar-size: 60px;
   }
 
   .desktop-sidebar {

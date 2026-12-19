@@ -7,7 +7,7 @@ import { localCandidate, message } from "./library-api";
 import { Loading } from "./loading";
 import SkillContent from "./skill-content";
 import SkillDescription from "./skill-description";
-import { Failure, Tabs } from "./skill-ui";
+import { LoadError, Tabs } from "./skill-ui";
 import { useDetailTabScroll } from "./use-detail-tab-scroll";
 import WorkspaceImport from "./workspace-import";
 import WorkspaceLink from "./workspace-link";
@@ -111,12 +111,7 @@ export default function WorkspaceSkillDetail() {
       <Link className="detail-back" to="/workspace">
         <ArrowLeft size={14} strokeWidth={1.7} aria-hidden="true" /> {workspace?.name || "工作区"}
       </Link>
-      {error && (
-        <div className="inline-alert">
-          <Failure error={error} />
-          <button type="button" className="secondary" onClick={() => setRetry((value) => value + 1)}>重试</button>
-        </div>
-      )}
+      {error && <LoadError title="无法读取已安装的技能" error={error} retry={() => setRetry((value) => value + 1)} stale={!!skill} />}
       {!skill && !error && <p role="status" className="empty-state"><Loading>读取中…</Loading></p>}
       {skill && (
         <>
