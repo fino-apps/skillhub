@@ -13,6 +13,7 @@
   width: min(400px, calc(100% - 224px));
 }
 
+.app-dialog.settings-dialog-backup,
 .app-dialog.settings-dialog-appearance {
   width: min(520px, calc(100% - 224px));
 }
@@ -315,6 +316,10 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
 
   .app-dialog.settings-dialog-subview {
     width: min(400px, calc(100% - 76px));
+  }
+
+  .app-dialog.settings-dialog-backup {
+    width: min(520px, calc(100% - 76px));
   }
 }
 
@@ -1415,6 +1420,11 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   overflow-wrap: anywhere;
 }
 
+.workspace-usage {
+  font-size: 13px;
+  color: var(--muted);
+}
+
 .workspace-results {
   margin-top: 20px;
   border-top: 1px solid var(--line);
@@ -1928,7 +1938,7 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   }
 
   .workspace-skill-table td:nth-child(3)::before {
-    content: "目录：";
+    content: "最近使用：";
   }
 
   .workspace-skill-table td:nth-child(4) {
@@ -4205,6 +4215,25 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   --stats-series-5: #ec4899;
 }
 
+.stats-page .usage-settings-panel {
+  max-width: 720px;
+  margin: 20px auto;
+  padding: 24px;
+}
+
+.stats-page .usage-settings-panel h2 {
+  font-size: 18px;
+}
+
+details.usage-status-card {
+  display: block;
+}
+
+.usage-status-card summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+
 .usage-settings-panel .usage-client-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
@@ -4601,7 +4630,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 .stats-summary-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
@@ -5070,6 +5099,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   }
 
   .stats-summary-card:nth-child(3) {
+    grid-column: 1 / -1;
     border-left: 0;
   }
 

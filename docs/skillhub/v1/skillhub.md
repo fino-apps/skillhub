@@ -1815,6 +1815,65 @@ POST /skillhub/v1/workspaces/link:apply
 | `problem` | `string` |  | 否 |  |  |
 
 
+## List Workspace Updates
+
+### 请求路径
+
+```http
+GET /skillhub/v1/workspaces/updates
+```
+
+### 请求参数
+
+#### Query 参数
+
+| 参数名 | 参数类型 | 格式类型 | 是否必须 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `directory` | `string` |  | 是 |  | 最大长度为 2048 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `items` | `Array<skillhub.v1.WorkspaceUpdateItem>` |  | 否 |  |  |
+
+
+## Restore Workspace Update
+
+### 请求路径
+
+```http
+POST /skillhub/v1/workspaces/updates:restore
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `directory` | `string` |  | 是 |  | 最大长度为 2048 |
+| `id` | `string` |  | 是 |  | UUID |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `linked` | `boolean` |  | 否 |  |  |
+| `skillId` | `string` |  | 否 |  |  |
+| `skillName` | `string` |  | 否 |  |  |
+| `baseDigest` | `string` |  | 否 |  |  |
+| `workspaceDigest` | `string` |  | 否 |  |  |
+| `targetVersionId` | `string` |  | 否 |  |  |
+| `targetDigest` | `string` |  | 否 |  |  |
+| `state` | `string` |  | 否 |  |  |
+| `problem` | `string` |  | 否 |  |  |
+
+
 ## List User Workspaces
 
 ### 请求路径
@@ -2974,6 +3033,15 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `librarySkillName` | `string` |  | 否 |  |  |
 | `githubUpdate` | `skillhub.v1.GitHubUpdateView` |  | 否 |  | 已关联 GitHub 来源技能的更新状态（若存在）。 |
 | `error` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.WorkspaceUpdateItem`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  |  |
+| `directory` | `string` |  | 否 |  |  |
+| `updatedAt` | `string` |  | 否 |  |  |
+| `restored` | `boolean` |  | 否 |  |  |
 
 ### `skillhub.v1.UserWorkspace`
 

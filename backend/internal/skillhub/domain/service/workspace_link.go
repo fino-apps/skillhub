@@ -287,6 +287,11 @@ func (s *Library) ApplyWorkspaceVersion(ctx context.Context, path, skillID, vers
 		return WorkspaceLinkStatus{}, invalid(errors.New("目标版本快照不可用"))
 	}
 
+	return s.replaceLinkedVersion(ctx, link, data, expected, row.ContentDigest, row.ContentDigest, false)
+}
+
+func (s *Library) replaceLinkedVersion(ctx context.Context, link repo.WorkspaceLink, data []byte, expected, targetDigest, baseDigest string, restoring bool) (WorkspaceLinkStatus, error) {
+	dir := link.Directory
 	temp, err := os.MkdirTemp(filepath.Dir(dir), ".skillhub-stage-")
 	if err != nil {
 		return WorkspaceLinkStatus{}, err
@@ -325,13 +330,8 @@ func (s *Library) ApplyWorkspaceVersion(ctx context.Context, path, skillID, vers
 		return WorkspaceLinkStatus{}, err
 	}
 
-	recovery := filepath.Join(s.snapshots, "workspace-recovery")
-	if err = os.MkdirAll(recovery, 0700); err != nil {
-		return WorkspaceLinkStatus{}, err
-	}
-
-	backup := filepath.Join(recovery, uuid.NewString()+".zip")
-	if err = os.WriteFile(backup, oldData, 0600); err != nil {
+	backup, err := s.recordWorkspaceUpdate(link, oldData, digest, targetDigest, restoring)
+	if err != nil {
 		return WorkspaceLinkStatus{}, err
 	}
 
@@ -339,11 +339,11 @@ func (s *Library) ApplyWorkspaceVersion(ctx context.Context, path, skillID, vers
 		return WorkspaceLinkStatus{}, fmt.Errorf("更新未完成，原文件快照保存在 %s：%w", backup, err)
 	}
 
-	link.BaseDigest = row.ContentDigest
+	link.BaseDigest = baseDigest
 	if err = s.store.PutWorkspaceLink(ctx, link); err != nil {
 		return WorkspaceLinkStatus{}, fmt.Errorf("文件已更新，原文件快照保存在 %s；关联状态未保存：%w", backup, err)
 	}
-	return s.WorkspaceLink(ctx, path)
+	return s.WorkspaceLink(ctx, dir)
 }
 
 func replaceWorkspaceFiles(dir, stage string, old, target []string) error {

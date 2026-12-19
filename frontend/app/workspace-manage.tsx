@@ -21,7 +21,14 @@ export type WorkspaceLinkStatus = {
   error?: string;
 };
 
-const statusLabels: Record<string, string> = { workspace_changed: "工作区有改动", target_changed: "与默认版本不同", both_changed: "两边均有改动", no_base: "待比较", unavailable: "状态不可用" };
+export const statusLabels: Record<string, string> = {
+  equal: "与技能库一致",
+  workspace_changed: "本地有修改",
+  target_changed: "技能库版本不同",
+  both_changed: "本地和技能库都有修改",
+  no_base: "需要核对",
+  unavailable: "暂时无法比较",
+};
 
 export function WorkspaceSkillActions({
   root,
@@ -76,22 +83,19 @@ export function WorkspaceSkillActions({
         )}
         <Menu label={`${name} 更多操作`}>
           <button className="danger-text" type="button" disabled={busy || !status?.workspaceDigest || path === "."} onClick={() => { setActionError(""); setConfirmDelete(true); }}>
-            删除
+            移出工作区
           </button>
         </Menu>
       </div>
-      {!displayError && status?.linked && status.state !== "equal" && (
-        <div className="row-substatus workspace-row-status">{statusLabels[status.state || ""] || "待查看"}</div>
-      )}
       {confirmDelete && (
-        <Dialog title={`删除「${name}」？`} compact disableClose={busy} onClose={() => setConfirmDelete(false)}>
+        <Dialog title={`从工作区移出「${name}」？`} compact disableClose={busy} onClose={() => setConfirmDelete(false)}>
           <div className="confirm-body">
             <p className="confirm-message">将从当前工作区移除，可在回收站恢复；技能库中的版本不受影响。</p>
             <p className="hint"><code>{localCandidate(root, path)}</code></p>
-            <Failure error={actionError ? `删除失败：${actionError}` : ""} />
+            <Failure error={actionError ? `移出失败：${actionError}` : ""} />
             <div className="dialog-actions">
               <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>取消</button>
-              <button type="button" className="danger" disabled={busy} onClick={() => void remove()}>{busy ? <Loading>删除中…</Loading> : "删除"}</button>
+              <button type="button" className="danger" disabled={busy} onClick={() => void remove()}>{busy ? <Loading>移出中…</Loading> : "确认移出"}</button>
             </div>
           </div>
         </Dialog>
@@ -122,14 +126,16 @@ export function WorkspaceBatchUpdate({
   const [running, setRunning] = useState(false);
   const [doneCount, setDoneCount] = useState(0);
   const [results, setResults] = useState<{ path: string; name: string; ok: boolean; error?: string }[] | null>(null);
-  const hasLocalEdits = items.some((item) => item.state === "workspace_changed" || item.state === "both_changed");
+  const [included, setIncluded] = useState(() => items.filter((item) => item.state === "target_changed").map((item) => item.path));
+  const targets = items.filter((item) => included.includes(item.path));
+  const needsReview = items.filter((item) => item.state !== "target_changed");
 
   async function applyAll() {
-    if (running) return;
+    if (running || !targets.length) return;
     setRunning(true);
     setDoneCount(0);
     const outcome: { path: string; name: string; ok: boolean; error?: string }[] = [];
-    for (const item of items) {
+    for (const item of targets) {
       try {
         await applyWorkspaceVersion({
           directory: item.directory,
@@ -153,25 +159,27 @@ export function WorkspaceBatchUpdate({
   const failed = results?.filter((entry) => !entry.ok) ?? [];
 
   return (
-    <Dialog title={`批量更新 ${items.length} 项 Skill`} compact disableClose={running} onClose={onClose}>
+    <Dialog title={`批量更新技能`} compact disableClose={running} onClose={onClose}>
       <div className="form-stack">
         {!results ? (
           <>
             <div className="dialog-summary">
               <p className="hint">
-                将所选工作区目录更新为对应技能库的默认版本。覆盖前的原内容会自动备份到后端快照目录的 <code>workspace-recovery</code> 中。
+                使用技能库默认版本替换勾选的技能。原文件会自动备份，可在「更新记录」中恢复。
               </p>
             </div>
-            {hasLocalEdits && (
+            {needsReview.length > 0 && (
               <p className="compare-notice" role="alert">
-                部分条目包含工作区本地改动，更新后会以技能库默认版本覆盖；如需保留本地改动，请先单独「查看差异」并保存到技能库。
+                {needsReview.length} 个技能有本地修改或需要核对，默认跳过。手动勾选会覆盖本地文件。
               </p>
             )}
             <ul className="candidate-list">
               {items.map((item) => {
-                const isEdited = item.state === "workspace_changed" || item.state === "both_changed";
+                const isEdited = item.state !== "target_changed";
                 return (
                   <li key={item.path} className="batch-update-item">
+                    <input type="checkbox" aria-label={`更新 ${item.name}`} disabled={running} checked={included.includes(item.path)}
+                      onChange={(event) => setIncluded(event.target.checked ? [...included, item.path] : included.filter((path) => path !== item.path))} />
                     <div className="batch-update-info">
                       <strong>{item.name}</strong>
                       <small>{item.path}</small>
@@ -183,11 +191,11 @@ export function WorkspaceBatchUpdate({
                 );
               })}
             </ul>
-            {running && <p role="status"><Loading>正在更新 {doneCount} / {items.length}…</Loading></p>}
+            {running && <p role="status"><Loading>正在更新 {doneCount} / {targets.length}…</Loading></p>}
             <div className="dialog-actions">
               <button type="button" className="secondary" disabled={running} onClick={onClose}>取消</button>
-              <button type="button" disabled={running} onClick={() => void applyAll()}>
-                {running ? <Loading>更新中…</Loading> : `更新 ${items.length} 项到默认版本`}
+              <button type="button" disabled={running || !targets.length} onClick={() => void applyAll()}>
+                {running ? <Loading>更新中…</Loading> : `更新 ${targets.length} 个技能`}
               </button>
             </div>
           </>
@@ -256,12 +264,13 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
   return (
     <Dialog title="工作区回收站" compact disableClose={busy} onClose={onClose}>
       <div className="form-stack">
-        <div className="dialog-summary">
+        <details className="disclosure">
+          <summary>磁盘占用与 Git 设置</summary>
           <p className="hint">
             回收站占用磁盘空间；项目中的回收站文件可能被 Git 跟踪。可将 <code>.skillhub-trash/</code> 加入项目的 .gitignore。{" "}
             <CopyButton value=".skillhub-trash/" label="复制忽略规则" />
           </p>
-        </div>
+        </details>
         <OperationFeedback error={error} notice={notice} dismiss={() => { setError(""); setNotice(""); }} />
         {loading ? (
           <p role="status"><Loading>正在读取回收站…</Loading></p>
@@ -278,8 +287,8 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
                       {item.state === "ready" ? "可恢复" : item.state === "purging" ? "清理未完成" : "原目录缺失"}
                     </span>
                   </div>
-                  <p className="hint">原目录：<code>{item.originalPath}</code></p>
-                  <p className="hint">删除时间：{new Date(item.deletedAt).toLocaleString("zh-CN")}</p>
+                  <details className="disclosure"><summary>原位置</summary><code>{item.originalPath}</code></details>
+                  <p className="hint">移出时间：{new Date(item.deletedAt).toLocaleString("zh-CN")}</p>
                   {item.state === "purging" && <p className="error-text">清理未完成，原目录可能不完整。可重试清理或使用删除前快照手动恢复。</p>}
                   {item.state === "missing" && <p className="error-text">原目录不在回收站，请检查工作区；确认后可清理记录。</p>}
                   {item.state !== "ready" && (item.snapshotPath ? (
@@ -308,7 +317,7 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
             <p>清理「{purging.name}」的回收站记录和删除前快照？清理后将无法从回收站恢复；技能库中的版本仍然保留。</p>
             <div className="dialog-actions">
               <button type="button" className="secondary" disabled={busy} onClick={() => setPurging(null)}>取消</button>
-              <button type="button" className="danger" disabled={busy} onClick={() => void act(purging, "purge")}>确认清理</button>
+              <button type="button" className="danger" disabled={busy} onClick={() => void act(purging, "purge")}>{purging.state === "ready" ? "永久删除" : "确认清理"}</button>
             </div>
           </div>
         )}

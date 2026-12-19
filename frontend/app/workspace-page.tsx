@@ -2,7 +2,7 @@ import { BarChart3, FolderPlus, RefreshCw, SlidersHorizontal, Sparkles } from "l
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
-import { getSkillhubMcp, getSkillUsageStats, listProjectRecommendations, listUserWorkspaces, listWorkspaceStatuses, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
+import { getSkillhubMcp, getSkillUsageSettings, getSkillUsageStats, listProjectRecommendations, listUserWorkspaces, listWorkspaceStatuses, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
 import { cachedFetch } from "./request-cache";
 import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
 import { Loading } from "./loading";
@@ -11,7 +11,9 @@ import { useRecommendationPromptTemplate } from "./use-recommendation-runner";
 import { CopyButton, Dialog, Failure, Menu, OperationFeedback, OverlayStack, SearchInput, useConfirm } from "./skill-ui";
 import { ProjectIcon, projectIconColors, projectIcons } from "./workspace-icons";
 import WorkspaceImport from "./workspace-import";
-import { WorkspaceAdd, WorkspaceBatchUpdate, WorkspaceSkillActions, WorkspaceTrash, type WorkspaceLinkStatus } from "./workspace-manage";
+import type { UsageSettingsData } from "./usage-settings";
+import { WorkspaceUpdates } from "./workspace-updates";
+import { WorkspaceAdd, WorkspaceBatchUpdate, WorkspaceSkillActions, WorkspaceTrash, statusLabels, type WorkspaceLinkStatus } from "./workspace-manage";
 import { findUserPreset, userPresets } from "./workspace-presets";
 import { defaults, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
 
@@ -170,6 +172,7 @@ export default function WorkspacePage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [editing, setEditing] = useState<Workspace | null>(null);
   const [adding, setAdding] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
   const [undo, setUndo] = useState<{ path: string; name: string } | null>(null);
   const [undoBusy, setUndoBusy] = useState(false);
@@ -468,7 +471,7 @@ export default function WorkspacePage() {
 
   const emptyHint = selected.scope === "project" && selectedProjectRoot && !projectRecommendation ? (
     <div className="action-row">
-      {mcpSupported && !mcpRunning && <Link to="/mcp">启用 MCP</Link>}
+      {mcpSupported && !mcpRunning && <Link to="/mcp">连接 AI 助手</Link>}
       {promptText && <CopyButton value={promptText} label="复制 AI 推荐指令" variant="primary" withIcon />}
     </div>
   ) : null;
@@ -479,30 +482,31 @@ export default function WorkspacePage() {
   return (
     <main className="page-shell">
       <div className="page-toolbar">
-        <h1 className="page-heading">工作区 / {selected.scope === "user" ? "用户级" : "项目"} / {selected.name}</h1>
+        <h1 className="page-heading">已安装 / {selected.name}</h1>
       </div>
       {storageError && <p className="inline-alert" role="alert">无法保存工作区记录，请检查浏览器存储权限。</p>}
       <div className="workspace-mobile-switch">
         <label>
           工作区
           <select value={state.selected} onChange={(event) => setState((previous) => ({ ...previous, selected: event.target.value }))}>
-            <optgroup label="用户级">{state.items.filter((item) => item.scope === "user").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
+            <optgroup label="我的助手">{state.items.filter((item) => item.scope === "user").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
             <optgroup label="项目">{state.items.filter((item) => item.scope === "project").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
           </select>
         </label>
-        <button type="button" className="secondary" onClick={() => { setFeedback(""); setEditing({ id: crypto.randomUUID(), name: "", scope: "user", path: "" }); }}>添加用户级</button>
+        <button type="button" className="secondary" onClick={() => { setFeedback(""); setEditing({ id: crypto.randomUUID(), name: "", scope: "user", path: "" }); }}>添加助手</button>
         <button type="button" className="secondary" onClick={() => { setFeedback(""); setEditing({ id: crypto.randomUUID(), name: "", scope: "project", path: "" }); }}>添加项目</button>
       </div>
 
       <div className="workspace-layout">
         <section aria-label="工作区详情">
           <div className="workspace-detail-heading">
-            <p className="workspace-target">
-              目标目录：
-              {selectedPath ? <code>{selectedPath}</code> : defaultWorkspace ? (userError ? "无法获取目录" : <Loading>正在获取目录…</Loading>) : "尚未设置，请点击设置目录"}
-            </p>
+            <div className="workspace-target">
+              {selectedPath ? (
+                <details className="disclosure"><summary>{selected.scope === "project" ? "项目安装位置" : "安装位置"}</summary><code>{selectedPath}</code></details>
+              ) : defaultWorkspace ? (userError ? "无法获取目录" : <Loading>正在获取目录…</Loading>) : "请先设置安装位置"}
+            </div>
             <div className="action-row">
-              <button type="button" disabled={!selectedPath} onClick={() => { setInitialSkillId(""); setAdding(true); }}>添加 Skill</button>
+              <button type="button" disabled={!selectedPath} onClick={() => { setInitialSkillId(""); setAdding(true); }}>添加技能</button>
               {(() => {
                 const scanning = busy || (defaultWorkspace && userLoading);
                 const scanLabel = scanning ? "扫描中…" : defaultWorkspace || result ? "重新扫描" : "扫描";
@@ -564,33 +568,30 @@ export default function WorkspacePage() {
                   <button
                     type="button"
                     className="secondary toolbar-icon-button"
-                    aria-label="调用统计"
-                    title="调用统计"
+                    aria-label="使用情况"
+                    title="使用情况"
                     onClick={() => navigate(`/stats?${params.toString()}`)}
                   >
                     <BarChart3 size={15} strokeWidth={1.7} aria-hidden="true" />
                   </button>
                 );
               })()}
-              <Menu label="更多">
-                <button type="button" disabled={!selectedPath} onClick={() => setTrashOpen(true)}>回收站</button>
-                {!builtIn && (
-                  <>
+              <button type="button" className="secondary" disabled={!selectedPath || !!defaultResult?.missing} onClick={() => setHistoryOpen(true)}>更新记录</button>
+              <button type="button" className="secondary" disabled={!selectedPath || !!defaultResult?.missing} onClick={() => setTrashOpen(true)}>回收站</button>
+              {!builtIn && <Menu label="更多">
                     <button type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>
                       {selected.path ? "编辑工作区" : "设置目录"}
                     </button>
                     <hr />
                     <button className="danger-text" type="button" onClick={() => void remove()}>移除工作区</button>
-                  </>
-                )}
-              </Menu>
+              </Menu>}
             </div>
           </div>
 
           {feedback && !editing && <p className="inline-alert" role="alert">{feedback}</p>}
           {defaultWorkspace && userError && <p className="inline-alert" role="alert">{userError}</p>}
           {defaultWorkspace && defaultResult?.missing && (
-            <div className="empty-state"><strong>目录不存在</strong><p>添加 Skill 时会创建该目录。</p></div>
+            <div className="empty-state"><strong>还没有安装技能</strong><p>首次添加时会自动创建安装位置。</p></div>
           )}
           {defaultWorkspace && defaultResult?.error && <p className="inline-alert" role="alert">{defaultResult.error}</p>}
 
@@ -614,6 +615,7 @@ export default function WorkspacePage() {
 
       {!showDefaultList && !showProjectList && noticeOverlay && <OverlayStack>{noticeOverlay}</OverlayStack>}
       {adding && <WorkspaceAdd root={selectedPath} initialSkillId={initialSkillId} onClose={() => setAdding(false)} onChanged={scan} />}
+      {historyOpen && <WorkspaceUpdates root={selectedPath} onClose={() => setHistoryOpen(false)} onChanged={scan} />}
       {trashOpen && <WorkspaceTrash root={selectedPath} onClose={() => setTrashOpen(false)} onChanged={() => { setUndo(null); scan(); }} />}
       {promptOpen && selectedProjectRoot && (
         <Dialog title={`为「${selected.name}」生成 AI 推荐指令`} compact onClose={() => setPromptOpen(false)}>
@@ -640,7 +642,7 @@ export default function WorkspacePage() {
 
       {editing && (
         <Dialog
-          title={state.items.some((item) => item.id === editing.id) ? "编辑工作区" : editing.scope === "user" ? "添加用户级工作区" : "添加项目"}
+          title={state.items.some((item) => item.id === editing.id) ? "编辑工作区" : editing.scope === "user" ? "添加助手工作区" : "添加项目"}
           compact
           onClose={() => { setEditing(null); setFeedback(""); }}
         >
@@ -663,7 +665,7 @@ export default function WorkspacePage() {
               </div>
             </div>
             <div className="field-stack">
-              <label className="field-label" htmlFor="workspace-directory">{editing.scope === "project" ? "源文件夹" : "技能目录"}</label>
+              <label className="field-label" htmlFor="workspace-directory">{editing.scope === "project" ? "项目文件夹" : "技能目录"}</label>
               <div className="field-card">
                 <div className="field-card-heading">
                   <FolderPlus size={19} strokeWidth={1.7} aria-hidden="true" />
@@ -681,7 +683,7 @@ export default function WorkspacePage() {
                   placeholder={editing.scope === "project" ? "输入项目文件夹的绝对路径" : "输入技能目录的绝对路径"}
                   required
                 />
-                {editing.scope === "project" && <p className="hint">使用项目中的 .agents/skills 目录；也可直接输入该目录。</p>}
+                {editing.scope === "project" && <p className="hint">选择项目文件夹即可，技能将保存在其中的 .agents/skills 目录。</p>}
               </div>
             </div>
             <Failure error={feedback} />
@@ -732,41 +734,51 @@ function SkillList({
   const [statusFilter, setStatusFilter] = useState<"all" | "changed" | "unlinked" | "updatable">("all");
   const [staleOnly, setStaleOnly] = useState(false);
   const [statuses, setStatuses] = useState<Record<string, WorkspaceLinkStatus | null>>({});
-  const [usageEnabled, setUsageEnabled] = useState(false);
-  const [usedSkillKeys, setUsedSkillKeys] = useState<Set<string>>(new Set());
+  const [usage, setUsage] = useState<{ hint: string; times: Map<string, number> }>();
+  const [usageRevision, setUsageRevision] = useState(0);
+  const preset = workspace.scope === "user" ? findUserPreset(workspace)?.id : undefined;
+  const usageEnabled = !!usage && !usage.hint;
 
   useEffect(() => {
     setStatuses({});
   }, [root]);
 
   useEffect(() => {
-    const statsPath = workspace.scope === "project" ? workspaceProjectRoot(root) : root;
-    if (!statsPath) {
-      setUsageEnabled(false);
-      setUsedSkillKeys(new Set());
-      return;
-    }
+    const reload = () => setUsageRevision((value) => value + 1);
+    window.addEventListener("skillhub-usage-changed", reload);
+    return () => window.removeEventListener("skillhub-usage-changed", reload);
+  }, []);
+
+  useEffect(() => {
+    const workspacePath = workspace.scope === "project" ? workspaceProjectRoot(root) : root;
     const controller = new AbortController();
-    void getSkillUsageStats<{ enabled?: boolean; ranking?: { skillId?: string; skillName?: string }[] }>(
-      { days: 30, workspacePath: statsPath },
-      { signal: controller.signal },
-    ).then((res) => {
+    const options = { signal: controller.signal };
+    setUsage(undefined);
+    setStaleOnly(false);
+    if (!workspacePath) return;
+    void Promise.all([
+      getSkillUsageStats<{ enabled?: boolean; lastScannedAt?: number; lastScanError?: string; ranking?: { skillId?: string; skillName?: string; lastUsedAt?: number }[] }>(
+        { days: 30, workspacePath, workspaceScope: workspace.scope }, options,
+      ),
+      getSkillUsageSettings<Partial<UsageSettingsData>>({}, options),
+    ]).then(([stats, settings]) => {
       if (controller.signal.aborted) return;
-      setUsageEnabled(!!res.enabled);
-      const keys = new Set<string>();
-      for (const item of res.ranking ?? []) {
-        if (item.skillId) keys.add(item.skillId);
-        if (item.skillName) keys.add(item.skillName.trim().toLocaleLowerCase());
+      const excluded = settings.exclusions?.some((item) => item.workspaceScope === workspace.scope && item.workspacePath === workspacePath);
+      const hint = !stats.enabled ? "统计已关闭" : excluded ? "此位置已排除"
+        : !settings.clients?.length || (preset && !settings.clients.includes(preset)) ? "助手未纳入统计"
+        : stats.lastScanError ? "上次读取异常" : !stats.lastScannedAt ? "尚未读取记录"
+        : !settings.trackedFiles ? "未找到会话记录" : "";
+      const times = new Map<string, number>();
+      for (const item of stats.ranking ?? []) {
+        const key = item.skillId || item.skillName?.trim().toLowerCase();
+        if (key && item.lastUsedAt) times.set(key, item.lastUsedAt);
       }
-      setUsedSkillKeys(keys);
+      setUsage({ hint, times });
     }).catch(() => {
-      if (!controller.signal.aborted) {
-        setUsageEnabled(false);
-        setUsedSkillKeys(new Set());
-      }
+      if (!controller.signal.aborted) setUsage({ hint: "统计暂不可用", times: new Map() });
     });
     return () => controller.abort();
-  }, [root, workspace.scope, revision]);
+  }, [root, workspace.scope, preset, revision, usageRevision]);
 
   useEffect(() => {
     const valid = skills.filter((skill) => !skill.problem);
@@ -813,12 +825,15 @@ function SkillList({
     return () => controller.abort();
   }, [root, skills, revision]);
 
-  const isStaleSkill = (skill: Candidate) => {
-    if (!usageEnabled || skill.problem) return false;
+  function lastUsed(skill: Candidate) {
+    const id = statuses[skill.path || "."]?.skillId;
+    return (id && usage?.times.get(id)) || usage?.times.get(skill.name.trim().toLowerCase());
+  }
+
+  function isStaleSkill(skill: Candidate) {
     const status = statuses[skill.path || "."];
-    if (status?.skillId && usedSkillKeys.has(status.skillId)) return false;
-    return !usedSkillKeys.has(skill.name.trim().toLocaleLowerCase());
-  };
+    return usageEnabled && !skill.problem && !!status && !status.error && !lastUsed(skill);
+  }
 
   const hasGitHubUpdate = (skill: Candidate) => {
     const status = statuses[skill.path || "."];
@@ -857,7 +872,7 @@ function SkillList({
 
   const updatableSelected = selected.filter((path) => {
     const status = statuses[path];
-    return Boolean(status?.linked && status.skillId && status.targetVersionId && status.workspaceDigest && status.state && status.state !== "equal");
+    return Boolean(status?.linked && status.skillId && status.targetVersionId && status.workspaceDigest && status.state && status.state !== "equal" && status.state !== "unavailable" && !status.error);
   });
   const removableSelected = selected.filter((path) => path !== "." && Boolean(statuses[path]?.workspaceDigest));
   const eligible = matches.filter((skill) => !skill.problem).map((skill) => skill.path || ".");
@@ -873,8 +888,8 @@ function SkillList({
   const selectAll = (
     <input
       type="checkbox"
-      aria-label="选择当前结果中的 Skill"
-      title="选择当前结果中的 Skill（最多 100 项）"
+      aria-label="选择当前结果中的技能"
+      title="选择当前结果中的技能（最多 100 项）"
       ref={(input) => { if (input) input.indeterminate = visibleSelected > 0 && !allVisibleSelected; }}
       checked={allVisibleSelected}
       disabled={!eligible.length || (!visibleSelected && selected.length >= 100)}
@@ -895,16 +910,16 @@ function SkillList({
       <div className="filter-bar workspace-filter-bar">
         {skills.length > 0 && (
           <>
-            <SearchInput label="搜索工作区 Skill" placeholder="搜索名称或用途…" value={queryText} onChange={setQueryText} shortcut />
+            <SearchInput label="搜索已安装技能" placeholder="搜索名称或用途…" value={queryText} onChange={setQueryText} shortcut />
             <label className="filter-facet workspace-status-filter" data-active={statusFilter !== "all" || undefined}>
               <span className="filter-facet-text" aria-hidden="true">
-                {statusFilter === "changed" ? `有差异（${changedCount}）` : statusFilter === "unlinked" ? `未收录（${unlinkedCount}）` : statusFilter === "updatable" ? `有更新（${githubUpdateCount}）` : "全部同步状态"}
+                {statusFilter === "changed" ? `有差异（${changedCount}）` : statusFilter === "unlinked" ? `未关联（${unlinkedCount}）` : statusFilter === "updatable" ? `来源有更新（${githubUpdateCount}）` : "全部同步状态"}
               </span>
               <select aria-label="按同步状态筛选" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as "all" | "changed" | "unlinked" | "updatable")}>
                 <option value="all">全部同步状态</option>
                 <option value="changed">有差异（{changedCount}）</option>
-                <option value="unlinked">未收录（{unlinkedCount}）</option>
-                <option value="updatable">有更新（{githubUpdateCount}）</option>
+                <option value="unlinked">未关联（{unlinkedCount}）</option>
+                <option value="updatable">来源有更新（{githubUpdateCount}）</option>
               </select>
             </label>
             {usageEnabled && (
@@ -914,7 +929,7 @@ function SkillList({
                 aria-pressed={staleOnly}
                 onClick={() => setStaleOnly((value) => !value)}
               >
-                近 30 天未调用（{staleCount}）
+                近 30 天无记录（{staleCount}）
               </button>
             )}
           </>
@@ -922,7 +937,8 @@ function SkillList({
         <span className="result-count" role="status">{hasFilters ? "匹配" : "共"} {matches.length} 项</span>
         {hasFilters && <button type="button" className="text-button" onClick={() => { setQueryText(""); setStatusFilter("all"); setStaleOnly(false); }}>清除筛选</button>}
         {matches.length > 0 && <label className="workspace-mobile-select-all">{selectAll} 选择当前结果</label>}
-        {scannedAt && <span className="workspace-scan-time">扫描于 {scannedAt.toLocaleString("zh-CN")}</span>}
+        {usage?.hint && !!skills.length && <button className="text-button" type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>查看统计范围</button>}
+        {scannedAt && <span className="workspace-scan-time" title={scannedAt.toLocaleString("zh-CN")}>{scannedAt.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })} 更新</span>}
       </div>
 
       {(noticeOverlay || selected.length > 0) && (
@@ -954,19 +970,19 @@ function SkillList({
 
       {!skills.length ? (
         <div className="empty-state">
-          <strong>暂无 Skill</strong>
-          <p>添加 Skill，或让 AI 根据项目技术栈推荐。</p>
+          <strong>这里还没有安装技能</strong>
+          <p>{workspace.scope === "project" ? "从技能库添加，或让 AI 根据项目内容推荐。" : "从技能库选择技能，添加后即可在对应助手中试用。"}</p>
           {emptyHint}
         </div>
       ) : !matches.length ? (
-        <div className="empty-state"><strong>没有匹配的 Skill</strong><p>请调整搜索条件或清除筛选。</p></div>
+        <div className="empty-state"><strong>没有匹配的技能</strong><p>请调整搜索条件或清除筛选。</p></div>
       ) : (
         <table className="data-table workspace-skill-table" aria-label="技能列表">
           <thead>
             <tr>
               <th scope="col">{selectAll}</th>
-              <th scope="col">Skill / 用途</th>
-              <th scope="col">目录</th>
+              <th scope="col">技能 / 用途</th>
+              <th scope="col">最近使用</th>
               <th scope="col">操作</th>
             </tr>
           </thead>
@@ -979,14 +995,15 @@ function SkillList({
                   <tr className="data-entry" key={path}>
                     <td><input type="checkbox" aria-label={`选择 ${skill.name}`} disabled /></td>
                     <td><strong>{skill.name}</strong><span className="entry-summary">{skill.problem}</span></td>
-                    <td><code>{path}</code></td>
+                    <td>未知</td>
                     <td>需要处理</td>
                   </tr>
                 );
               }
               const linkStatus = statuses[path] ?? null;
+              const last = lastUsed(skill);
               const update = linkStatus?.githubUpdate;
-              const linkedLabel = linkStatus?.skillName && linkStatus.skillName !== skill.name ? `已关联 · ${linkStatus.skillName}` : "已关联";
+              const difference = linkStatus?.state && linkStatus.state !== "equal" ? statusLabels[linkStatus.state] : "";
               const matchPrefix = linkStatus?.libraryMatch === "exact" ? "库中已有" : "库中同名";
               const matchLabel = linkStatus?.librarySkillName && linkStatus.librarySkillName !== skill.name ? `${matchPrefix} · ${linkStatus.librarySkillName}` : matchPrefix;
               return (
@@ -1015,11 +1032,11 @@ function SkillList({
                       </Link>
                       {linkStatus?.linked && linkStatus.skillId && (
                         <Link
-                          className="badge is-ok entry-update-badge"
+                          className={`badge entry-update-badge ${difference ? "is-accent" : "is-ok"}`}
                           to={`/skills/${linkStatus.skillId}`}
                           title={`查看已关联的技能库条目：${linkStatus.skillName || skill.name}`}
                         >
-                          {linkedLabel}
+                          {difference || "已关联"}
                         </Link>
                       )}
                       {linkStatus && !linkStatus.error && !linkStatus.linked && linkStatus.libraryMatch && linkStatus.librarySkillId && (
@@ -1033,13 +1050,17 @@ function SkillList({
                       )}
                       {update?.state === "available" && !update.checkError && !update.saveError && linkStatus?.skillId && (
                         <Link className="badge is-accent entry-update-badge" to={`/skills/${linkStatus.skillId}?githubUpdate=1`}>
-                          有更新
+                          来源有更新
                         </Link>
                       )}
                     </div>
                     {skill.description && <span className="entry-summary" title={skill.description}>{skill.description}</span>}
+                    {path !== skill.name && <span className="hint" title={path}>{path}</span>}
                   </td>
-                  <td><code>{path}</code></td>
+                  <td className="workspace-usage">
+                    {last ? <time title={new Date(last * 1000).toLocaleString("zh-CN")}>{new Date(last * 1000).toLocaleDateString("zh-CN")}</time>
+                      : !usage || !linkStatus ? "检查中…" : linkStatus.error ? "无法判断" : usage.hint || "近 30 天无记录"}
+                  </td>
                   <td className="row-actions-cell">
                     <WorkspaceSkillActions
                       root={root}
@@ -1095,7 +1116,7 @@ function SkillList({
       )}
 
       {removingBatch && (
-        <Dialog title={`移出所选 ${removingBatch.length} 项 Skill？`} compact disableClose={removingBusy} onClose={() => setRemovingBatch(null)}>
+        <Dialog title={`移出所选 ${removingBatch.length} 个技能？`} compact disableClose={removingBusy} onClose={() => setRemovingBatch(null)}>
           <div className="confirm-body">
             <p className="confirm-message">将从当前工作区移除，可在回收站恢复；技能库中的版本不受影响。</p>
             <Failure error={removeError ? `移出失败：${removeError}` : ""} />
@@ -1125,7 +1146,7 @@ function SkillList({
                   setRemovingBusy(false);
                   if (removedPaths.length > 0) {
                     setSelected((previous) => previous.filter((path) => !removedPaths.includes(path)));
-                    onRemoved(lastRecovery, `${removedPaths.length} 项 Skill`);
+                    onRemoved(lastRecovery, `${removedPaths.length} 个技能`);
                   }
                   if (lastError) {
                     setRemoveError(lastError);

@@ -1564,6 +1564,39 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.ListWorkspaceTrashResponse'
+  /skillhub/v1/workspaces/updates:
+    get:
+      operationId: ListWorkspaceUpdates
+      parameters:
+        - name: directory
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 2048
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ListWorkspaceUpdatesResponse'
+  /skillhub/v1/workspaces/updates:restore:
+    post:
+      operationId: RestoreWorkspaceUpdate
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.RestoreWorkspaceUpdateRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetWorkspaceLinkResponse'
   /skillhub/v1/workspaces/user:
     get:
       operationId: ListUserWorkspaces
@@ -2893,6 +2926,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.WorkspaceTrashItem'
+    skillhub.v1.ListWorkspaceUpdatesRequest:
+      title: skillhub.v1.ListWorkspaceUpdatesRequest
+      type: object
+      properties:
+        directory:
+          type: string
+          maxLength: 2048
+      required:
+        - directory
+    skillhub.v1.ListWorkspaceUpdatesResponse:
+      title: skillhub.v1.ListWorkspaceUpdatesResponse
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.WorkspaceUpdateItem'
     skillhub.v1.LocalSkillRecommendationView:
       title: skillhub.v1.LocalSkillRecommendationView
       type: object
@@ -3425,6 +3475,19 @@ components:
       properties:
         operationId:
           type: string
+    skillhub.v1.RestoreWorkspaceUpdateRequest:
+      title: skillhub.v1.RestoreWorkspaceUpdateRequest
+      type: object
+      properties:
+        directory:
+          type: string
+          maxLength: 2048
+        id:
+          type: string
+          format: uuid
+      required:
+        - directory
+        - id
     skillhub.v1.SaveMcpServerRequest:
       title: skillhub.v1.SaveMcpServerRequest
       type: object
@@ -4192,4 +4255,16 @@ components:
         snapshotPath:
           type: string
         state:
+          type: string
+    skillhub.v1.WorkspaceUpdateItem:
+      title: skillhub.v1.WorkspaceUpdateItem
+      type: object
+      properties:
+        directory:
+          type: string
+        id:
+          type: string
+        restored:
+          type: boolean
+        updatedAt:
           type: string

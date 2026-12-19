@@ -2368,3 +2368,44 @@ func (s skillhubServer) ApplySkillhubMcpConfig(ctx context.Context, in *pb.Apply
 		BackupPath:   result.BackupPath,
 	}, nil
 }
+
+// ListWorkspaceUpdates implements Interface. fino:req-fields 1=Directory
+func (s skillhubServer) ListWorkspaceUpdates(ctx context.Context, in *pb.ListWorkspaceUpdatesRequest) (*pb.ListWorkspaceUpdatesResponse, error) {
+	logs.Ctx(ctx).Debugw("ListWorkspaceUpdates")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid list_workspace_updates request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	items, err := s.library.ListWorkspaceUpdates(in.GetDirectory())
+	if err != nil {
+		return nil, rpcError(ctx, "ListWorkspaceUpdates", err)
+	}
+
+	response := &pb.ListWorkspaceUpdatesResponse{}
+	for _, item := range items {
+		response.Items = append(response.Items, &pb.WorkspaceUpdateItem{
+			Id:        item.ID,
+			Directory: item.Directory,
+			UpdatedAt: item.UpdatedAt.Format(time.RFC3339Nano),
+			Restored:  item.Restored,
+		})
+	}
+	return response, nil
+}
+
+// RestoreWorkspaceUpdate implements Interface. fino:req-fields 1=Directory,2=Id
+func (s skillhubServer) RestoreWorkspaceUpdate(ctx context.Context, in *pb.RestoreWorkspaceUpdateRequest) (*pb.GetWorkspaceLinkResponse, error) {
+	logs.Ctx(ctx).Debugw("RestoreWorkspaceUpdate")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid restore_workspace_update request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	result, err := s.library.RestoreWorkspaceUpdate(ctx, in.GetDirectory(), in.GetId())
+	if err != nil {
+		return nil, rpcError(ctx, "RestoreWorkspaceUpdate", err)
+	}
+
+	return workspaceLinkResponse(result), nil
+}

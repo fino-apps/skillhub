@@ -36,7 +36,7 @@ function formatUnixTime(unix: number) {
   });
 }
 
-function normalizeSettings(raw: Partial<UsageSettingsData>): UsageSettingsData {
+export function normalizeSettings(raw: Partial<UsageSettingsData>): UsageSettingsData {
   const available = Array.isArray(raw.availableClients) ? raw.availableClients : [];
   return {
     enabled: Boolean(raw.enabled),
@@ -51,6 +51,55 @@ function normalizeSettings(raw: Partial<UsageSettingsData>): UsageSettingsData {
   };
 }
 
+export function UsageClients({ settings, busy, onChange }: {
+  settings: UsageSettingsData;
+  busy: boolean;
+  onChange: (clients: string[]) => void;
+}) {
+  const supportedClients = settings.availableClients.filter((item) => item.supported).map((item) => item.id);
+  const allClientsSelected = supportedClients.length > 0 && supportedClients.every((id) => settings.clients.includes(id));
+  const platforms = [...settings.availableClients].sort((a, b) =>
+    (presetOrder.get(a.id) ?? userPresets.length) - (presetOrder.get(b.id) ?? userPresets.length),
+  );
+
+  return (
+    <div className="settings-section">
+      <div className="usage-platform-heading">
+        <span className="settings-section-title">统计哪些助手</span>
+        <button type="button" className="text-button" disabled={busy || supportedClients.length === 0} onClick={() => onChange(allClientsSelected ? [] : supportedClients)}>{allClientsSelected ? "取消全选" : "全选"}</button>
+      </div>
+      <div className="usage-client-list">
+        {platforms.map((item) => {
+          const checked = settings.clients.includes(item.id);
+          const preset = presetById.get(item.id);
+          return (
+            <label key={item.id} className="checkbox-row usage-client-option">
+              <input
+                type="checkbox"
+                checked={checked}
+                disabled={busy || !item.supported}
+                onChange={(event) => {
+                  const nextClients = event.target.checked
+                    ? [...settings.clients, item.id]
+                    : settings.clients.filter((c) => c !== item.id);
+                  onChange(nextClients);
+                }}
+              />
+              {preset && <img className={"monochrome" in preset ? "workspace-brand-monochrome" : undefined} src={preset.icon} alt="" />}
+              <span>{item.label}</span>
+              {(item.id === "copilot" || item.id === "codebuddy") && item.supported && <span className="usage-client-status">CLI</span>}
+              {!item.supported && <span className="usage-client-status">暂不支持</span>}
+            </label>
+          );
+        })}
+      </div>
+      {settings.availableClients.some((item) => !item.supported) && (
+        <p className="usage-settings-hint">标为暂不支持的助手不会读取会话记录。</p>
+      )}
+    </div>
+  );
+}
+
 export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }: { onBusyChange?: (busy: boolean) => void; showExclusions: boolean; onShowExclusions: () => void }) {
   const [settings, setSettings] = useState<UsageSettingsData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -62,12 +111,6 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
   const scanning = operation.busy === "扫描会话日志";
   const busy = loading || Boolean(operation.busy);
   const canScan = !busy && Boolean(settings?.enabled && settings.clients.length);
-  const supportedClients = settings?.availableClients.filter((item) => item.supported).map((item) => item.id) ?? [];
-  const allClientsSelected = supportedClients.length > 0 && supportedClients.every((id) => settings?.clients.includes(id));
-  const platforms = settings ? [...settings.availableClients].sort((a, b) =>
-    (presetOrder.get(a.id) ?? userPresets.length) - (presetOrder.get(b.id) ?? userPresets.length),
-  ) : [];
-
   useEffect(() => {
     onBusyChange?.(busy);
   }, [busy, onBusyChange]);
@@ -111,7 +154,7 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
       const res = await setSkillUsageExclusion<Partial<UsageSettingsData>>({ workspacePath, workspaceScope, excluded: false });
       setSettings(normalizeSettings(res));
       window.dispatchEvent(new Event("skillhub-usage-changed"));
-      operation.setNotice("已恢复采集；如需历史记录，请执行全量重扫。");
+      operation.setNotice("已恢复统计。可在「扫描详情与历史记录」中补读历史记录。");
     });
   }
 
@@ -167,7 +210,7 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
   if (showExclusions) {
     return (
       <div className="usage-exclusions">
-        <p className="usage-settings-hint">恢复后可全量重扫以重新采集历史记录。</p>
+        <p className="usage-settings-hint">恢复后将统计新记录。如需补回旧记录，请返回统计设置重新读取历史记录。</p>
         {settings.exclusions.length > 0 ? (
           <div className="usage-exclusion-list" role="region" aria-label="已排除的目录" tabIndex={0}>
             {settings.exclusions.map((item) => (
@@ -193,49 +236,16 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
             disabled={busy}
             onChange={(event) => void save({ ...settings, enabled: event.target.checked }, event.target.checked ? "已开启本地会话日志统计。" : "已暂停本地会话日志统计。")}
           />
-          <span>开启本地会话日志增量统计</span>
+          <span>统计技能使用情况</span>
         </label>
-        <p className="usage-settings-hint">在本地读取 AI 客户端会话日志中的 Skill 调用记录，不上传数据，也不消耗模型额度。</p>
+        <p className="usage-settings-hint">仅读取所选助手在本机保存的使用记录。关闭后停止更新，已有统计仍保留。</p>
       </div>
 
-      <div className="settings-section">
-        <div className="usage-platform-heading">
-          <span className="settings-section-title">采集平台</span>
-          <button type="button" className="text-button" disabled={busy || supportedClients.length === 0} onClick={() => void save({ ...settings, clients: allClientsSelected ? [] : supportedClients }, "已更新采集平台。")}>{allClientsSelected ? "全不选" : "全选"}</button>
-        </div>
-        <div className="usage-client-list">
-          {platforms.map((item) => {
-            const checked = settings.clients.includes(item.id);
-            const preset = presetById.get(item.id);
-            return (
-              <label key={item.id} className="checkbox-row usage-client-option">
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  disabled={busy || !item.supported}
-                  onChange={(event) => {
-                    const nextClients = event.target.checked
-                      ? [...settings.clients, item.id]
-                      : settings.clients.filter((c) => c !== item.id);
-                    void save({ ...settings, clients: nextClients }, "已更新采集平台。");
-                  }}
-                />
-                {preset && <img className={"monochrome" in preset ? "workspace-brand-monochrome" : undefined} src={preset.icon} alt="" />}
-                <span>{item.label}</span>
-                {(item.id === "copilot" || item.id === "codebuddy") && item.supported && <span className="usage-client-status">CLI</span>}
-                {!item.supported && <span className="usage-client-status">暂不支持</span>}
-              </label>
-            );
-          })}
-        </div>
-        {settings.availableClients.some((item) => !item.supported) && (
-          <p className="usage-settings-hint">暂不支持的平台可用于目录归属识别，尚未接入日志采集。</p>
-        )}
-      </div>
+      <UsageClients settings={settings} busy={busy} onChange={(clients) => void save({ ...settings, clients }, "已更新统计范围。")} />
 
       <div className="settings-section">
         <label className="field-group">
-          <span>扫描回溯范围</span>
+          <span>读取最近的记录</span>
           <select
             value={settings.lookbackDays}
             disabled={busy}
@@ -255,8 +265,8 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
         </div>
       </div>
 
-      <div className="settings-section usage-status-card">
-        <span className="settings-section-title">扫描状态</span>
+      <details className="settings-section usage-status-card">
+        <summary>扫描详情与历史记录</summary>
         <dl className="usage-status-meta">
           <div>
             <dt>最近扫描</dt>
@@ -276,16 +286,16 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
         )}
         <div className="action-row usage-scan-actions">
           <button type="button" disabled={!canScan} onClick={() => void runScan(false)}>
-            {scanning ? "正在扫描…" : "立即增量扫描"}
+            {scanning ? "正在扫描…" : "更新使用记录"}
           </button>
           <button type="button" className="secondary" disabled={!canScan} onClick={() => void runScan(true)}>
-            全量重扫
+            重新读取历史记录
           </button>
           <button type="button" className="secondary danger-text" disabled={busy || (settings.totalEvents === 0 && settings.trackedFiles === 0)} onClick={() => void handleClear()}>
             清空统计
           </button>
         </div>
-      </div>
+      </details>
 
       <OperationFeedback {...operation} floating />
       {confirmDialog}

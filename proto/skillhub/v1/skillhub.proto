@@ -259,6 +259,14 @@ service SkillhubService {
     option (google.api.http) = {post: "/skillhub/v1/workspaces/link:apply" body: "*"};
   }
 
+  rpc ListWorkspaceUpdates(ListWorkspaceUpdatesRequest) returns (ListWorkspaceUpdatesResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/workspaces/updates"};
+  }
+
+  rpc RestoreWorkspaceUpdate(RestoreWorkspaceUpdateRequest) returns (GetWorkspaceLinkResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/workspaces/updates:restore" body: "*"};
+  }
+
   rpc ListUserWorkspaces(ListUserWorkspacesRequest) returns (ListUserWorkspacesResponse) {
     option (google.api.http) = {get: "/skillhub/v1/workspaces/user"};
   }
@@ -693,6 +701,26 @@ message ApplyWorkspaceVersionRequest {
   string expected_digest = 2 [(fino.validate) = {required: true min: 64 max: 64}];
   string skill_id = 3 [(fino.validate) = {required: true uuid: true}];
   string version_id = 4 [(fino.validate) = {required: true uuid: true}];
+}
+
+message ListWorkspaceUpdatesRequest {
+  string directory = 1 [(fino.validate) = {required: true max: 2048}];
+}
+
+message WorkspaceUpdateItem {
+  string id = 1;
+  string directory = 2;
+  string updated_at = 3;
+  bool restored = 4;
+}
+
+message ListWorkspaceUpdatesResponse {
+  repeated WorkspaceUpdateItem items = 1;
+}
+
+message RestoreWorkspaceUpdateRequest {
+  string directory = 1 [(fino.validate) = {required: true max: 2048}];
+  string id = 2 [(fino.validate) = {required: true uuid: true}];
 }
 
 message ListUserWorkspacesRequest {

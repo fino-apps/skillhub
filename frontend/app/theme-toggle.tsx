@@ -34,7 +34,11 @@ export function ThemeToggle() {
     };
     apply();
     window.addEventListener("skillhub-settings-restored", apply);
-    return () => window.removeEventListener("skillhub-settings-restored", apply);
+    window.addEventListener("skillhub-theme-changed", apply);
+    return () => {
+      window.removeEventListener("skillhub-settings-restored", apply);
+      window.removeEventListener("skillhub-theme-changed", apply);
+    };
   }, []);
 
   function toggleTheme() {

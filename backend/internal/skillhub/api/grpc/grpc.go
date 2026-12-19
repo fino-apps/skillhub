@@ -422,6 +422,18 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCApplyWorkspaceVersionResponse,
 			serverOptions...,
 		),
+		listWorkspaceUpdates: grpctransport.NewServer(
+			endpoints.ListWorkspaceUpdatesEndpoint,
+			DecodeGRPCListWorkspaceUpdatesRequest,
+			EncodeGRPCListWorkspaceUpdatesResponse,
+			serverOptions...,
+		),
+		restoreWorkspaceUpdate: grpctransport.NewServer(
+			endpoints.RestoreWorkspaceUpdateEndpoint,
+			DecodeGRPCRestoreWorkspaceUpdateRequest,
+			EncodeGRPCRestoreWorkspaceUpdateResponse,
+			serverOptions...,
+		),
 		listUserWorkspaces: grpctransport.NewServer(
 			endpoints.ListUserWorkspacesEndpoint,
 			DecodeGRPCListUserWorkspacesRequest,
@@ -647,6 +659,8 @@ type grpcServer struct {
 	deleteWorkspaceLink              grpctransport.Handler
 	saveWorkspaceVersion             grpctransport.Handler
 	applyWorkspaceVersion            grpctransport.Handler
+	listWorkspaceUpdates             grpctransport.Handler
+	restoreWorkspaceUpdate           grpctransport.Handler
 	listUserWorkspaces               grpctransport.Handler
 	listDiscovery                    grpctransport.Handler
 	searchDiscovery                  grpctransport.Handler
@@ -1167,6 +1181,22 @@ func (s *grpcServer) SaveWorkspaceVersion(ctx context.Context, req *pb.SaveWorks
 
 func (s *grpcServer) ApplyWorkspaceVersion(ctx context.Context, req *pb.ApplyWorkspaceVersionRequest) (*pb.GetWorkspaceLinkResponse, error) {
 	_, rep, err := s.applyWorkspaceVersion.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetWorkspaceLinkResponse), nil
+}
+
+func (s *grpcServer) ListWorkspaceUpdates(ctx context.Context, req *pb.ListWorkspaceUpdatesRequest) (*pb.ListWorkspaceUpdatesResponse, error) {
+	_, rep, err := s.listWorkspaceUpdates.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ListWorkspaceUpdatesResponse), nil
+}
+
+func (s *grpcServer) RestoreWorkspaceUpdate(ctx context.Context, req *pb.RestoreWorkspaceUpdateRequest) (*pb.GetWorkspaceLinkResponse, error) {
+	_, rep, err := s.restoreWorkspaceUpdate.ServeGRPC(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -1817,6 +1847,20 @@ func DecodeGRPCApplyWorkspaceVersionRequest(_ context.Context, grpcReq interface
 	return req, nil
 }
 
+// DecodeGRPCListWorkspaceUpdatesRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ListWorkspaceUpdates request to a user-domain ListWorkspaceUpdates request. Primarily useful in a server.
+func DecodeGRPCListWorkspaceUpdatesRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ListWorkspaceUpdatesRequest)
+	return req, nil
+}
+
+// DecodeGRPCRestoreWorkspaceUpdateRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC RestoreWorkspaceUpdate request to a user-domain RestoreWorkspaceUpdate request. Primarily useful in a server.
+func DecodeGRPCRestoreWorkspaceUpdateRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.RestoreWorkspaceUpdateRequest)
+	return req, nil
+}
+
 // DecodeGRPCListUserWorkspacesRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC ListUserWorkspaces request to a user-domain ListUserWorkspaces request. Primarily useful in a server.
 func DecodeGRPCListUserWorkspacesRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -2431,6 +2475,20 @@ func EncodeGRPCSaveWorkspaceVersionResponse(_ context.Context, response interfac
 // EncodeGRPCApplyWorkspaceVersionResponse is a transport/grpc.EncodeResponseFunc that converts a
 // user-domain ApplyWorkspaceVersion response to a gRPC ApplyWorkspaceVersion reply. Primarily useful in a server.
 func EncodeGRPCApplyWorkspaceVersionResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetWorkspaceLinkResponse)
+	return resp, nil
+}
+
+// EncodeGRPCListWorkspaceUpdatesResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ListWorkspaceUpdates response to a gRPC ListWorkspaceUpdates reply. Primarily useful in a server.
+func EncodeGRPCListWorkspaceUpdatesResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ListWorkspaceUpdatesResponse)
+	return resp, nil
+}
+
+// EncodeGRPCRestoreWorkspaceUpdateResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain RestoreWorkspaceUpdate response to a gRPC RestoreWorkspaceUpdate reply. Primarily useful in a server.
+func EncodeGRPCRestoreWorkspaceUpdateResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.GetWorkspaceLinkResponse)
 	return resp, nil
 }

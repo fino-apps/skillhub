@@ -96,6 +96,8 @@ type Endpoints struct {
 	DeleteWorkspaceLinkEndpoint              endpoint.Endpoint
 	SaveWorkspaceVersionEndpoint             endpoint.Endpoint
 	ApplyWorkspaceVersionEndpoint            endpoint.Endpoint
+	ListWorkspaceUpdatesEndpoint             endpoint.Endpoint
+	RestoreWorkspaceUpdateEndpoint           endpoint.Endpoint
 	ListUserWorkspacesEndpoint               endpoint.Endpoint
 	ListDiscoveryEndpoint                    endpoint.Endpoint
 	SearchDiscoveryEndpoint                  endpoint.Endpoint
@@ -189,6 +191,8 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		DeleteWorkspaceLinkEndpoint:              MakeDeleteWorkspaceLinkEndpoint(service),
 		SaveWorkspaceVersionEndpoint:             MakeSaveWorkspaceVersionEndpoint(service),
 		ApplyWorkspaceVersionEndpoint:            MakeApplyWorkspaceVersionEndpoint(service),
+		ListWorkspaceUpdatesEndpoint:             MakeListWorkspaceUpdatesEndpoint(service),
+		RestoreWorkspaceUpdateEndpoint:           MakeRestoreWorkspaceUpdateEndpoint(service),
 		ListUserWorkspacesEndpoint:               MakeListUserWorkspacesEndpoint(service),
 		ListDiscoveryEndpoint:                    MakeListDiscoveryEndpoint(service),
 		SearchDiscoveryEndpoint:                  MakeSearchDiscoveryEndpoint(service),
@@ -1274,6 +1278,40 @@ func MakeApplyWorkspaceVersionEndpoint(s pb.SkillhubServiceServer) endpoint.Endp
 	}
 }
 
+func MakeListWorkspaceUpdatesEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ListWorkspaceUpdates")
+		}
+		req, ok := request.(*pb.ListWorkspaceUpdatesRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ListWorkspaceUpdates request type %T", request)
+		}
+		v, err := s.ListWorkspaceUpdates(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeRestoreWorkspaceUpdateEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint RestoreWorkspaceUpdate")
+		}
+		req, ok := request.(*pb.RestoreWorkspaceUpdateRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected RestoreWorkspaceUpdate request type %T", request)
+		}
+		v, err := s.RestoreWorkspaceUpdate(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
 func MakeListUserWorkspacesEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
 		if s == nil {
@@ -1783,6 +1821,8 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.DeleteWorkspaceLinkEndpoint = middleware(e.DeleteWorkspaceLinkEndpoint)
 	e.SaveWorkspaceVersionEndpoint = middleware(e.SaveWorkspaceVersionEndpoint)
 	e.ApplyWorkspaceVersionEndpoint = middleware(e.ApplyWorkspaceVersionEndpoint)
+	e.ListWorkspaceUpdatesEndpoint = middleware(e.ListWorkspaceUpdatesEndpoint)
+	e.RestoreWorkspaceUpdateEndpoint = middleware(e.RestoreWorkspaceUpdateEndpoint)
 	e.ListUserWorkspacesEndpoint = middleware(e.ListUserWorkspacesEndpoint)
 	e.ListDiscoveryEndpoint = middleware(e.ListDiscoveryEndpoint)
 	e.SearchDiscoveryEndpoint = middleware(e.SearchDiscoveryEndpoint)
@@ -1881,6 +1921,8 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.DeleteWorkspaceLinkEndpoint = middleware("DeleteWorkspaceLink", e.DeleteWorkspaceLinkEndpoint)
 	e.SaveWorkspaceVersionEndpoint = middleware("SaveWorkspaceVersion", e.SaveWorkspaceVersionEndpoint)
 	e.ApplyWorkspaceVersionEndpoint = middleware("ApplyWorkspaceVersion", e.ApplyWorkspaceVersionEndpoint)
+	e.ListWorkspaceUpdatesEndpoint = middleware("ListWorkspaceUpdates", e.ListWorkspaceUpdatesEndpoint)
+	e.RestoreWorkspaceUpdateEndpoint = middleware("RestoreWorkspaceUpdate", e.RestoreWorkspaceUpdateEndpoint)
 	e.ListUserWorkspacesEndpoint = middleware("ListUserWorkspaces", e.ListUserWorkspacesEndpoint)
 	e.ListDiscoveryEndpoint = middleware("ListDiscovery", e.ListDiscoveryEndpoint)
 	e.SearchDiscoveryEndpoint = middleware("SearchDiscovery", e.SearchDiscoveryEndpoint)

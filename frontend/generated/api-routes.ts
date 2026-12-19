@@ -917,6 +917,33 @@ export const apiRoutes = {
       versionId: "",
     },
   },
+  listWorkspaceUpdates: {
+    service: "SkillhubService",
+    rpc: "ListWorkspaceUpdates",
+    binding: "ListWorkspaceUpdates",
+    method: "GET",
+    path: "/skillhub/v1/workspaces/updates",
+    pathParams: [],
+    queryParams: ["directory"],
+    body: "",
+    defaultPayload: {
+      directory: "",
+    },
+  },
+  restoreWorkspaceUpdate: {
+    service: "SkillhubService",
+    rpc: "RestoreWorkspaceUpdate",
+    binding: "RestoreWorkspaceUpdate",
+    method: "POST",
+    path: "/skillhub/v1/workspaces/updates:restore",
+    pathParams: [],
+    queryParams: [],
+    body: "*",
+    defaultPayload: {
+      directory: "",
+      id: "",
+    },
+  },
   listUserWorkspaces: {
     service: "SkillhubService",
     rpc: "ListUserWorkspaces",

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { commitLibraryImport, exportLibrary, previewDefaultLibraryImport, previewLibraryImport, previewSkillMerge } from "@/generated/api-client";
 import { sourceNames } from "./library-api";
 import { Loading } from "./loading";
@@ -47,11 +47,13 @@ function defaultChoice(item: ImportItem): Choice {
 export default function LibraryBackup({
   onImported,
   prepareFile,
+  previewOptions,
   appBackup = false,
   defaultImport = false,
   onBusyChange,
 }: {
   onImported: (result: BackupResult) => void | Promise<void>;
+  previewOptions?: ReactNode;
   prepareFile?: (file: File) => Promise<File>;
   appBackup?: boolean;
   defaultImport?: boolean;
@@ -111,15 +113,15 @@ export default function LibraryBackup({
           event.preventDefault();
           const file = new FormData(event.currentTarget).get("backup");
           void operation.run("preview", async () => {
-            if (!(file instanceof File) || !file.size) throw new Error("请选择非空的技能库备份 ZIP。");
-            if (file.size > 256 * 1024 * 1024) throw new Error("技能库备份超过 256 MiB。");
+            if (!(file instanceof File) || !file.size) throw new Error("请选择非空的备份 ZIP。");
+            if (file.size > 256 * 1024 * 1024) throw new Error("备份超过 256 MiB。");
             setPreview(await previewLibraryImport<BackupPreview>({ file: prepareFile ? await prepareFile(file) : file }));
           });
         }}
       >
         <p className="hint">
           {appBackup
-            ? "外部工作区目录不会打包进备份，跨设备迁移后需重新关联路径。"
+            ? "请选择应用备份 ZIP。换电脑后请重新核对文件夹位置。"
             : "请选择 skillhub 导出的 ZIP（最大 256 MiB），或直接预览导入内置默认技能库。"}
         </p>
         <label>
@@ -141,7 +143,7 @@ export default function LibraryBackup({
               {operation.busy === "default-preview" ? <Loading>正在读取内置技能库…</Loading> : "导入内置默认技能库"}
             </button>
           )}
-          <button type="submit" disabled={busy}>{operation.busy === "preview" ? <Loading>正在读取备份…</Loading> : "预览导入"}</button>
+          <button type="submit" disabled={busy}>{operation.busy === "preview" ? <Loading>正在读取备份…</Loading> : "预览恢复"}</button>
         </div>
       </form>
     );
@@ -238,8 +240,8 @@ export default function LibraryBackup({
               });
             }}>
               <option value="" disabled>选择处理方式</option>
-              <option value="add">作为独立条目导入</option>
-              {targets.length > 0 && <option value="merge">合并到已有 Skill</option>}
+              <option value="add">另存为新技能</option>
+              {targets.length > 0 && <option value="merge">合并到已有技能</option>}
               <option value="skip">跳过</option>
             </select>
           </label>
@@ -287,7 +289,17 @@ export default function LibraryBackup({
         });
       }}
     >
-      {items.length === 0 && <p>备份中没有 Skill。</p>}
+      {!usingDefault && (
+        <div className="field-stack">
+          <strong>恢复预览 · {items.length} 个技能</strong>
+          <p className="hint">
+            {["add", "merge", "skip"].map((action, index) => `${["新增", "合并", "跳过"][index]} ${items.filter((item) => selection(item).action === action).length}`).join(" · ")}
+            {unresolved > 0 && ` · 待确认 ${unresolved}`}
+          </p>
+          {previewOptions}
+        </div>
+      )}
+      {!items.length && <p>备份中没有技能。</p>}
       {items.length > 0 && usingDefault && (
         <p className="hint">
           {hasActionableChanges
@@ -296,7 +308,7 @@ export default function LibraryBackup({
         </p>
       )}
       {duplicates.length > 0 && (
-        <section className="backup-import-list" aria-label="可能重复的 Skill">
+        <section className="backup-import-list" aria-label="可能重复的技能">
           <h3>可能重复（{duplicates.length}）</h3>
           <p className="hint">合并会补充版本历史，保留主条目的来源、默认版本和整理信息。</p>
           {duplicates.map(itemOptions)}
@@ -305,7 +317,7 @@ export default function LibraryBackup({
       {newItems.length > 0 && (
         <details ref={newItemsDetailsRef} className="backup-import-list">
           <summary>{usingDefault ? `将新增的内置技能（${newItems.length}）` : `其他条目（${newItems.length}）`}</summary>
-          <p className="hint">默认作为独立条目导入，可展开调整。</p>
+          <p className="hint">默认另存为新技能，可展开调整。</p>
           {newItems.map(itemOptions)}
         </details>
       )}
@@ -371,7 +383,7 @@ export default function LibraryBackup({
           </button>
         )}
         <button type="submit" disabled={busy || !!unresolved || (!items.length && !appBackup) || (usingDefault && !hasActionableChanges)}>
-          {busy ? <Loading>正在导入…</Loading> : "确认导入"}
+          {busy ? <Loading>正在导入…</Loading> : usingDefault ? "确认导入" : "确认恢复"}
         </button>
       </div>
     </form>

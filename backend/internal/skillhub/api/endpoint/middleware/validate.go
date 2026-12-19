@@ -146,6 +146,10 @@ func validateRequest(request interface{}) error {
 		return validateSaveWorkspaceVersionRequest(request)
 	case *pb.ApplyWorkspaceVersionRequest:
 		return validateApplyWorkspaceVersionRequest(request)
+	case *pb.ListWorkspaceUpdatesRequest:
+		return validateListWorkspaceUpdatesRequest(request)
+	case *pb.RestoreWorkspaceUpdateRequest:
+		return validateRestoreWorkspaceUpdateRequest(request)
 	case *pb.ListDiscoveryRequest:
 		return validateListDiscoveryRequest(request)
 	case *pb.SearchDiscoveryRequest:
@@ -676,6 +680,26 @@ func validateApplyWorkspaceVersionRequest(req *pb.ApplyWorkspaceVersionRequest) 
 
 	if err := requestValidator.Var(req.GetVersionId(), "required,uuid"); err != nil {
 		return newRequestValidationError("version_id", err)
+	}
+
+	return nil
+}
+
+func validateListWorkspaceUpdatesRequest(req *pb.ListWorkspaceUpdatesRequest) error {
+	if err := requestValidator.Var(req.GetDirectory(), "required,max=2048"); err != nil {
+		return newRequestValidationError("directory", err)
+	}
+
+	return nil
+}
+
+func validateRestoreWorkspaceUpdateRequest(req *pb.RestoreWorkspaceUpdateRequest) error {
+	if err := requestValidator.Var(req.GetDirectory(), "required,max=2048"); err != nil {
+		return newRequestValidationError("directory", err)
+	}
+
+	if err := requestValidator.Var(req.GetId(), "required,uuid"); err != nil {
+		return newRequestValidationError("id", err)
 	}
 
 	return nil

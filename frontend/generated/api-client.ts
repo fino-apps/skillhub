@@ -457,6 +457,14 @@ export function applyWorkspaceVersion<TResponse = unknown>(payload: ApiRequest =
   return requestApi<TResponse>(apiRoutes.applyWorkspaceVersion, payload, options);
 }
 
+export function listWorkspaceUpdates<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.listWorkspaceUpdates, payload, options);
+}
+
+export function restoreWorkspaceUpdate<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.restoreWorkspaceUpdate, payload, options);
+}
+
 export function listUserWorkspaces<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.listUserWorkspaces, payload, options);
 }

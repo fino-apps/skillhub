@@ -4,14 +4,14 @@ import { applyWorkspaceVersion, compareSkills, deleteWorkspaceLink, getWorkspace
 import { CompareResults, CompareSnapshot, type Change } from "./compare-panel";
 import { WorkspaceGitHubUpdate } from "./github-update";
 import { fetchAllVersions, libraryNavigation, message } from "./library-api";
+import { WorkspaceUpdates } from "./workspace-updates";
+import { statusLabels } from "./workspace-manage";
 import { Loading } from "./loading";
 import { Dialog, Menu, OperationFeedback, OverlayStack, useConfirm } from "./skill-ui";
 import { shortVersion, versionDigest, versionLabel, type SkillVersion } from "./skill-version";
 
 type Status = { linked?: boolean; skillId?: string; skillName?: string; workspaceDigest?: string; targetVersionId?: string; state?: string; problem?: string };
 type Comparison = { files?: Change[]; leftDigest?: string; rightDigest?: string };
-const labels: Record<string, string> = { equal: "内容一致", workspace_changed: "工作区有改动", target_changed: "与默认版本不同", both_changed: "两边均有改动", unavailable: "暂时无法比较" };
-
 export default function WorkspaceLink({
   directory,
   project,
@@ -33,7 +33,7 @@ export default function WorkspaceLink({
   const [versions, setVersions] = useState<SkillVersion[] | null>(null);
   const [selected, setSelected] = useState("");
   const [comparison, setComparison] = useState<Comparison | null>(null);
-  const [dialog, setDialog] = useState<"compare" | "save" | null>(null);
+  const [dialog, setDialog] = useState<"compare" | "save" | "history" | null>(null);
   const [makeDefault, setMakeDefault] = useState(true);
   const { confirm, dialog: confirmDialog } = useConfirm();
 
@@ -99,7 +99,7 @@ export default function WorkspaceLink({
       await refresh();
       onUpdated();
       setDialog(null);
-      setNotice("已更新工作区版本。原内容的恢复快照保存在后端快照目录的 workspace-recovery 中。");
+      setNotice("已更新，可在「更新记录」中恢复原文件。");
     });
   }
 
@@ -129,13 +129,13 @@ export default function WorkspaceLink({
           {status?.linked ? (
             <p className="link-meta">
               <span className="linked-skill-name">
-                关联 Skill：<Link to={`/skills/${status.skillId}`}>{status.skillName || "关联条目已失效"}</Link>
+                已关联：<Link to={`/skills/${status.skillId}`}>{status.skillName || "关联条目已失效"}</Link>
               </span>
               {status.skillId && <WorkspaceGitHubUpdate skillId={status.skillId} revision={revision} />}
               {status.state !== "equal" && status.state !== "no_base" && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span>相对默认版本：{labels[status.state || ""] || "无法判断"}</span>
+                  <span>相对默认版本：{statusLabels[status.state || ""] || "无法判断"}</span>
                 </>
               )}
             </p>
@@ -148,6 +148,7 @@ export default function WorkspaceLink({
             <button type="button" className="secondary" disabled={busy || status.state === "unavailable"} onClick={() => { setMakeDefault(true); setDialog("save"); }}>
               保存工作区版本
             </button>
+            <button type="button" className="text-button" disabled={busy} onClick={() => setDialog("history")}>更新记录</button>
             <Menu label="版本更多操作">
               <button type="button" disabled={busy} onClick={() => void run(refresh)}>刷新状态</button>
               <button type="button" className="danger-text" disabled={busy} onClick={() => void unlink()}>解除关联</button>
@@ -233,6 +234,7 @@ export default function WorkspaceLink({
         </>
       )}
 
+      {dialog === "history" && <WorkspaceUpdates root={directory} onClose={() => setDialog(null)} onChanged={onUpdated} />}
       {dialog === "save" && (
         <Dialog title="保存到技能库" compact onClose={() => { setDialog(null); setError(""); }} disableClose={busy}>
           <div className="form-stack">
@@ -288,7 +290,7 @@ export default function WorkspaceLink({
             {comparison && (comparison.files?.length ? <CompareResults files={comparison.files} /> : <p role="status">当前工作区与所选版本内容一致。</p>)}
             <div className="dialog-actions">
               {comparison && !!comparison.files?.length && (
-                <p className="compare-notice">应用会覆盖或删除差异中列出的工作区文件，原内容会保存为恢复快照。</p>
+                <p className="compare-notice">应用会覆盖或删除差异中列出的工作区文件，可在「更新记录」中恢复原文件。</p>
               )}
               <button type="button" className="secondary" disabled={busy} onClick={() => { setDialog(null); setError(""); }}>关闭</button>
               <button type="button" disabled={busy || !comparison?.leftDigest || !comparison.files?.length} onClick={() => void apply()}>应用到工作区</button>

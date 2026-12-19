@@ -70,6 +70,42 @@ func TestWorkspaceLinkLifecycle(t *testing.T) {
 	body, err = os.ReadFile(filepath.Join(restored, "SKILL.md"))
 	require.NoError(t, err)
 	require.Contains(t, string(body), "later")
+
+	updates, err := library.ListWorkspaceUpdates(workspace)
+	require.NoError(t, err)
+	require.Len(t, updates, 1)
+	item := updates[0]
+	other, err := library.ListWorkspaceUpdates(source)
+	require.NoError(t, err)
+	require.Empty(t, other)
+	_, err = library.RestoreWorkspaceUpdate(ctx, source, item.ID)
+	require.ErrorIs(t, err, ErrConflict)
+
+	write(workspace, "edited after update")
+	_, err = library.RestoreWorkspaceUpdate(ctx, item.Directory, item.ID)
+	require.ErrorIs(t, err, ErrConflict)
+	body, err = os.ReadFile(filepath.Join(workspace, "SKILL.md"))
+	require.NoError(t, err)
+	require.Contains(t, string(body), "edited after update")
+
+	write(workspace, "remote")
+	previous, err := library.RestoreWorkspaceUpdate(ctx, item.Directory, item.ID)
+	require.NoError(t, err)
+	require.Equal(t, conflict.WorkspaceDigest, previous.WorkspaceDigest)
+	require.Equal(t, conflict.State, previous.State)
+
+	updates, err = library.ListWorkspaceUpdates(workspace)
+	require.NoError(t, err)
+	require.Len(t, updates, 2)
+	require.True(t, updates[0].Restored)
+	redone, err := library.RestoreWorkspaceUpdate(ctx, item.Directory, updates[0].ID)
+	require.NoError(t, err)
+	require.Equal(t, applied.WorkspaceDigest, redone.WorkspaceDigest)
+
+	require.NoError(t, os.WriteFile(filepath.Join(library.snapshots, "workspace-recovery", item.ID+".zip"), []byte("damaged"), 0600))
+	_, err = library.RestoreWorkspaceUpdate(ctx, item.Directory, item.ID)
+	require.ErrorIs(t, err, ErrInvalid)
+
 	require.NoError(t, library.DeleteWorkspaceLink(ctx, workspace))
 	unlinked, err := library.WorkspaceLink(ctx, workspace)
 	require.NoError(t, err)

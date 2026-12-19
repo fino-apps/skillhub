@@ -9,7 +9,7 @@ import TeamSubscriptions from "./team-subscriptions";
 import { useGitHubUpdates, type GitHubUpdate } from "./github-update";
 import { libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
 import { buildLibraryFilter, LIBRARY_PAGE_SIZE, readFilterSelection, setFilterSelection, toggleFilterValue } from "./library-filter";
-import LibraryBackup, { downloadLibraryBackup } from "./library-backup";
+import LibraryBackup from "./library-backup";
 import { Loading } from "./loading";
 import { BatchUpdateCount, LibraryBatchUpdateDialog, type BatchUpdateProgress, type UpdatableSkillItem } from "./library-batch-update";
 import { UploadIntake } from "./local-intake";
@@ -25,7 +25,6 @@ const MAX_VISIBLE_TAGS = 2;
 
 type Panel =
   | { kind: "github"; tab?: "single" | "subscriptions"; initialLink?: string }
-  | { kind: "backup" }
   | { kind: "default-library" }
   | { kind: "export"; skillId: string; versionId: string }
   | { kind: "workspace"; skill: Skill }
@@ -457,14 +456,6 @@ export default function HomePage() {
     operation.setNotice(`新增 ${added} 项，已有 ${result.existingCount ?? 0} 项。`);
   }
 
-  function exportBackup() {
-    setImportUnderFilter(false);
-    void operation.run("backup-export", async () => {
-      await downloadLibraryBackup();
-      operation.setNotice("技能库备份已开始下载。");
-    });
-  }
-
   function handleSelectRow(index: number, skillId: string, event: MouseEvent<HTMLInputElement>) {
     const isSelected = selected.includes(skillId);
     if (event.shiftKey && lastCheckedIndex.current !== null && lastCheckedIndex.current !== index) {
@@ -585,10 +576,8 @@ export default function HomePage() {
               </div>
             </Popover>
             <Menu label="备份与恢复">
-              <button type="button" disabled={!!operation.busy} onClick={exportBackup}>
-                {operation.busy === "backup-export" ? <Loading>正在导出技能库…</Loading> : "导出技能库"}
-              </button>
-              <button type="button" onClick={() => setPanel({ kind: "backup" })}>导入技能库</button>
+              <button type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-backup"))}>备份与恢复</button>
+              <button type="button" onClick={() => setPanel({ kind: "default-library" })}>导入内置技能库</button>
             </Menu>
           </div>
         }
@@ -1026,20 +1015,6 @@ export default function HomePage() {
               onComplete={imported}
             />
           )}
-        </Dialog>
-      )}
-      {panel?.kind === "backup" && (
-        <Dialog title="导入技能库" compact disableClose={panelBusy} onClose={closePanel}>
-          <LibraryBackup
-            onBusyChange={setPanelBusy}
-            onImported={(result) => {
-              closePanel();
-              libraryNavigation.revision += 1;
-              reload();
-              const stats = `技能库恢复完成：新增 ${result.addedCount ?? 0} 项，合并 ${result.mergedCount ?? 0} 项，跳过 ${result.skippedCount ?? 0} 项。`;
-              operation.setNotice((result.mergedCount ?? 0) > 0 && result.versions ? `${stats}${mergeSummaryText(result.versions)}` : stats);
-            }}
-          />
         </Dialog>
       )}
       {panel?.kind === "default-library" && (

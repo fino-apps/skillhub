@@ -72,7 +72,7 @@ export default function AppLayout() {
   const [projectWorkspacesOpen, setProjectWorkspacesOpen] = useState(true);
   const [discoverOpen, setDiscoverOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsSubview, setSettingsSubview] = useState<"menu" | "usage">("menu");
+  const [settingsSubview, setSettingsSubview] = useState<"menu" | "usage" | "backup">("menu");
   const [libraryRevision, setLibraryRevision] = useState(0);
   const githubCheck = useGitHubLibraryCheck(pathname === "/" ? search : "");
 
@@ -112,18 +112,26 @@ export default function AppLayout() {
       setSettingsSubview("usage");
       setSettingsOpen(true);
     };
+    const openBackup = () => {
+      setSettingsSubview("backup");
+      setSettingsOpen(true);
+    };
     window.addEventListener("skillhub-open-usage-settings", openUsage);
-    return () => window.removeEventListener("skillhub-open-usage-settings", openUsage);
+    window.addEventListener("skillhub-open-backup", openBackup);
+    return () => {
+      window.removeEventListener("skillhub-open-usage-settings", openUsage);
+      window.removeEventListener("skillhub-open-backup", openBackup);
+    };
   }, []);
 
   useEffect(() => {
     const pageTitle = pathname === "/issues" ? "Issues"
       : pathname === "/console" ? "API Console"
       : pathname === "/mcp" ? "连接 AI 助手"
-      : pathname === "/stats" ? "调用统计"
+      : pathname === "/stats" ? "使用情况"
       : pathname === "/discover/recommendations" ? "项目推荐"
       : pathname === "/discover" ? "发现"
-      : pathname.startsWith("/workspace") ? "工作区" : "";
+      : pathname.startsWith("/workspace") ? "已安装" : "";
     document.title = formatDocumentTitle(pageTitle);
   }, [pathname]);
 
@@ -188,16 +196,16 @@ export default function AppLayout() {
           </div>
           <div className="workspace-nav">
             <div className="workspace-nav-heading">
-              <NavLink className="desktop-nav-link" to="/workspace" title="工作区" onClick={() => setWorkspaceOpen(true)}>
+              <NavLink className="desktop-nav-link" to="/workspace" title="已安装" onClick={() => setWorkspaceOpen(true)}>
                 <span className="desktop-nav-icon" aria-hidden="true"><FolderKanban size={18} strokeWidth={1.7} /></span>
-                <span className="desktop-nav-label">工作区</span>
+                <span className="desktop-nav-label">已安装</span>
               </NavLink>
               <button
                 className="workspace-nav-toggle"
                 type="button"
                 aria-expanded={workspaceOpen}
                 aria-controls="workspace-navigation"
-                aria-label={workspaceOpen ? "收起工作区" : "展开工作区"}
+                aria-label={workspaceOpen ? "收起已安装" : "展开已安装"}
                 onClick={() => setWorkspaceOpen((open) => !open)}
               >
                 <ChevronRight size={16} strokeWidth={1.7} aria-hidden="true" />
@@ -216,9 +224,9 @@ export default function AppLayout() {
                     <UserRound size={14} strokeWidth={1.7} />
                     <ChevronRight className="workspace-nav-group-arrow" size={14} strokeWidth={1.7} />
                   </span>
-                  用户级
+                  我的助手
                 </button>
-                <Link className="workspace-nav-group-add" to="/workspace?add=user" aria-label="添加用户级工作区" title="添加用户级工作区">
+                <Link className="workspace-nav-group-add" to="/workspace?add=user" aria-label="添加助手工作区" title="添加助手工作区">
                   <Plus size={16} strokeWidth={1.7} aria-hidden="true" />
                 </Link>
               </div>
@@ -327,9 +335,9 @@ export default function AppLayout() {
               </div>
             </div>
           </div>
-          <NavLink className="desktop-nav-link" to="/stats" title="调用统计">
+          <NavLink className="desktop-nav-link" to="/stats" title="使用情况">
             <span className="desktop-nav-icon" aria-hidden="true"><BarChart3 size={18} strokeWidth={1.7} /></span>
-            <span className="desktop-nav-label">调用统计</span>
+            <span className="desktop-nav-label">使用情况</span>
           </NavLink>
           <NavLink className="desktop-nav-link" to="/mcp" title="连接 AI 助手">
             <span className="desktop-nav-icon" aria-hidden="true"><Plug size={18} strokeWidth={1.7} /></span>

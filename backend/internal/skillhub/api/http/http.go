@@ -1322,6 +1322,46 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "ListWorkspaceUpdates",
+			BindingName: "ListWorkspaceUpdates",
+			Method:      "GET",
+			Path:        "/skillhub/v1/workspaces/updates",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ListWorkspaceUpdatesEndpoint,
+					DecodeHTTPListWorkspaceUpdatesRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "RestoreWorkspaceUpdate",
+			BindingName: "RestoreWorkspaceUpdate",
+			Method:      "POST",
+			Path:        "/skillhub/v1/workspaces/updates:restore",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.RestoreWorkspaceUpdateEndpoint,
+					DecodeHTTPRestoreWorkspaceUpdateRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "ListUserWorkspaces",
 			BindingName: "ListUserWorkspaces",
 			Method:      "GET",
@@ -3654,6 +3694,56 @@ func DecodeHTTPSaveWorkspaceVersionRequest(_ context.Context, r *http.Request) (
 // body. Primarily useful in a server.
 func DecodeHTTPApplyWorkspaceVersionRequest(_ context.Context, r *http.Request) (interface{}, error) {
 	var req pb.ApplyWorkspaceVersionRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPListWorkspaceUpdatesRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded listworkspaceupdates request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPListWorkspaceUpdatesRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ListWorkspaceUpdatesRequest
+	var err error
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalQueryParam(queryParams, &req.Directory, "directory")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the directory query parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPRestoreWorkspaceUpdateRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded restoreworkspaceupdate request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPRestoreWorkspaceUpdateRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.RestoreWorkspaceUpdateRequest
 
 	buf, err := readHTTPBody(r)
 	if err != nil {

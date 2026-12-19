@@ -2,6 +2,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, RefreshCw } from 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { deleteSkillUsageWorkspace, setSkillUsageExclusion, getSkillUsageSettings, getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
+import { normalizeSettings, UsageClients, type UsageSettingsData } from "./usage-settings";
 import { Loading } from "./loading";
 import { workspaceProjectRoot } from "./recommendation-prompt";
 import type { WorkspaceContext } from "./workspace-state";
@@ -196,6 +197,8 @@ export default function StatsPage() {
   const [groupBy, setGroupBy] = useState<"client" | "project" | "skill">("client");
   const [statsResult, setStatsResult] = useState<{ key: string; data: UsageStatsResponse } | null>(null);
   const [previousResult, setPreviousResult] = useState<{ key: string; data: UsageStatsResponse | null } | null>(null);
+  const [settings, setSettings] = useState<UsageSettingsData>();
+  const [clients, setClients] = useState<string[]>([]);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -228,6 +231,20 @@ export default function StatsPage() {
     window.addEventListener("skillhub-usage-changed", reloadStats);
     return () => window.removeEventListener("skillhub-usage-changed", reloadStats);
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void getSkillUsageSettings<Partial<UsageSettingsData>>({}, { signal: controller.signal }).then(
+      (result) => {
+        if (controller.signal.aborted) return;
+        const normalized = normalizeSettings(result);
+        setSettings(normalized);
+        setClients(normalized.clients);
+      },
+      () => { if (!controller.signal.aborted) setSettings(undefined); },
+    );
+    return () => controller.abort();
+  }, [loadAttempt]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -286,17 +303,12 @@ export default function StatsPage() {
 
   async function handleEnableAndScan() {
     setLoadError("");
+    if (!settings || !clients.length) return;
     await operation.run("开启并扫描", async () => {
-      const settings = await getSkillUsageSettings<{ clients?: string[]; lookbackDays?: number }>({});
-      await setSkillUsageSettings({ enabled: true, clients: settings.clients ?? [], lookbackDays: settings.lookbackDays ?? 30 });
-      reloadStats();
-      if (!settings.clients?.length) {
-        operation.setNotice("已开启统计，请在采集设置中选择平台。");
-        return;
-      }
+      await setSkillUsageSettings({ enabled: true, clients, lookbackDays: settings.lookbackDays });
       try {
         const scanRes = await scanSkillUsage<{ newEvents?: number }>({ force: false });
-        operation.setNotice(`已开启本地日志统计，发现 ${scanRes.newEvents ?? 0} 条调用记录。`);
+        operation.setNotice(`已开启统计，新增 ${scanRes.newEvents ?? 0} 条调用记录。`);
       } finally {
         reloadStats();
       }
@@ -307,13 +319,13 @@ export default function StatsPage() {
     const workspace = statsResult?.data.workspaces?.find((item) => item.workspacePath === workspacePath && item.workspaceScope === workspaceScope);
     if (!workspace) return;
     const confirmed = await confirm({
-      title: "删除工作区调用记录",
+      title: "清除已有统计",
       message: `将删除 ${workspace.workspacePath} 的全部 ${workspace.calls} 条调用统计记录，不删除目录和原始会话。新调用或重新扫描历史日志可能使记录再次出现。`,
-      confirmLabel: "删除记录",
+      confirmLabel: "清除已有统计",
       danger: true,
     });
     if (!confirmed) return;
-    await operation.run("删除工作区调用记录", async () => {
+    await operation.run("清除已有统计", async () => {
       const result = await deleteSkillUsageWorkspace<{ deletedCount?: number }>({ workspacePath: workspace.workspacePath, workspaceScope: workspace.workspaceScope });
       handleScopeChange("");
       reloadStats();
@@ -324,18 +336,18 @@ export default function StatsPage() {
 
   async function handleExcludeWorkspace() {
     const confirmed = await confirm({
-      title: "排除工作目录",
-      message: `将删除 ${workspacePath} 的已有统计记录，并在今后的扫描中排除该目录。可在采集设置中恢复，恢复后需全量重扫历史记录。`,
+      title: "停止统计此位置",
+      message: `将删除 ${workspacePath} 的已有统计记录，并在今后的扫描中排除该目录。可在统计设置中恢复，恢复后需全量重扫历史记录。`,
       confirmLabel: "排除目录",
       danger: true,
     });
     if (!confirmed) return;
-    await operation.run("排除工作目录", async () => {
+    await operation.run("停止统计此位置", async () => {
       await setSkillUsageExclusion({ workspacePath, workspaceScope, excluded: true });
       handleScopeChange("");
       reloadStats();
       window.dispatchEvent(new Event("skillhub-usage-changed"));
-      operation.setNotice("已排除该目录，可在采集设置中恢复。");
+      operation.setNotice("已排除该目录，可在统计设置中恢复。");
     });
   }
 
@@ -422,18 +434,23 @@ export default function StatsPage() {
     ...workspaces,
   ];
 
+  const clientNames = settings?.availableClients.filter((item) => settings.clients.includes(item.id)).map((item) => item.label) ?? [];
+  const scopeText = !stats ? "正在读取统计范围…" : !stats.enabled ? "本机统计已关闭"
+    : !settings ? "数据来自本机记录" : clientNames.length > 3 ? `正在统计 ${clientNames.length} 个助手`
+    : clientNames.join("、") || "未选择助手";
+
   return (
     <main className="page-shell stats-page">
       {confirmDialog}
       <header className="stats-header">
         <div className="page-toolbar">
-          <h1 className="page-heading">调用统计</h1>
+          <h1 className="page-heading">使用情况</h1>
           <WorkspaceSelect
             value={currentScopeValue}
             onChange={handleScopeChange}
             options={[
               { value: "", label: "全部工作区", group: "全局" },
-              ...([ ["user", "用户级"], ["project", "已添加项目"], ["other", "其他工作目录"] ] as const).flatMap(([scope, group]) =>
+              ...([ ["user", "我的助手"], ["project", "已添加项目"], ["other", "其他工作目录"] ] as const).flatMap(([scope, group]) =>
                 workspaceOptions
                   .filter((ws) => scope === "project" ? ws.workspaceScope === "project" && projectNames.has(ws.workspacePath) : scope === "other" ? ws.workspaceScope !== "user" && (ws.workspaceScope !== "project" || !projectNames.has(ws.workspacePath)) : ws.workspaceScope === scope)
                   .map((ws) => ({
@@ -467,20 +484,20 @@ export default function StatsPage() {
                 aria-hidden="true"
               />
             </button>
-            <Menu label="调用统计更多操作">
-              <button type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>采集设置</button>
+            <Menu label="使用情况更多操作">
+              <button type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>统计设置</button>
               {isWorkspaceScoped && workspaces.some((ws) => ws.workspacePath === workspacePath && ws.workspaceScope === workspaceScope) && (
                 <>
                   <hr />
-                  <button type="button" className="danger-text" disabled={loading || refreshing} onClick={() => void handleDeleteWorkspace()}>删除记录</button>
-                  {(workspaceScope === "project" || workspaceScope === "user") && <button type="button" className="danger-text" disabled={loading || refreshing} onClick={() => void handleExcludeWorkspace()}>排除此目录</button>}
+                  <button type="button" className="danger-text" disabled={loading || refreshing} onClick={() => void handleDeleteWorkspace()}>清除已有统计</button>
+                  {(workspaceScope === "project" || workspaceScope === "user") && <button type="button" className="danger-text" disabled={loading || refreshing} onClick={() => void handleExcludeWorkspace()}>停止统计此位置</button>}
                 </>
               )}
             </Menu>
           </div>
         </div>
         <div className="stats-subtitle">
-          <span>数据来自本地 AI 会话日志</span>
+          <span title={clientNames.join("、")}>{scopeText}</span>
           {stats && <span className="stats-scan-time">{stats.lastScannedAt ? `扫描于 ${new Date(stats.lastScannedAt * 1000).toLocaleString("zh-CN")}` : "尚未扫描"}</span>}
         </div>
       </header>
@@ -494,310 +511,331 @@ export default function StatsPage() {
         <div className="section-panel">
           <p role="status"><Loading>正在加载统计数据…</Loading></p>
         </div>
-      ) : !stats ? null : !stats.enabled && (stats.totalCalls ?? 0) === 0 ? (
-        <section className="empty-state stats-empty-state">
-          <h2>尚未开启本地会话日志统计</h2>
-          <p>开启后将增量扫描已选择平台的本机会话记录，按平台与项目维度统计 Skill 调用频次。</p>
-          <div className="action-row">
-            <button type="button" disabled={refreshing} onClick={() => void handleEnableAndScan()}>
-              {refreshing ? "正在开启并扫描…" : "开启统计并立即扫描"}
-            </button>
-            <button type="button" className="secondary" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>
-              前往采集设置
-            </button>
-          </div>
-        </section>
-      ) : (
-        <div className="stats-sections">
-          <section className="section-panel stats-history-panel" aria-labelledby="usage-history-heading">
-            <div className="stats-panel-head">
-              <div>
-                <h2 id="usage-history-heading">调用历史记录</h2>
-                <p className="stats-panel-desc">查看所选时间范围内的 Skill 调用，选择日期可查看当天分布。</p>
-              </div>
-              <Link className="text-button" to="/workspace">前往工作区整理 →</Link>
-            </div>
-
-            <div className="stats-period-toolbar" aria-label="统计时间范围">
-              <SegmentedControl
-                value={days}
-                label="时间范围"
-                items={[{ value: "7", label: "7 天" }, { value: "30", label: "30 天" }]}
-                onChange={(value) => changePeriod(value === "30" ? "30" : "7", 0)}
-              />
-              <div className="stats-controls">
-                <StatsSelect
-                  label="分组维度"
-                  value={effectiveGroupBy}
-                  onChange={(value) => setGroupBy(value as "client" | "project" | "skill")}
-                  options={[
-                    { value: "client", label: "按平台" },
-                    ...(!isWorkspaceScoped ? [{ value: "project", label: "按项目" }] : []),
-                    { value: "skill", label: "按 Skill" },
-                  ]}
-                />
-              </div>
-            </div>
-            <div className="stats-period-range-row">
-              <span className="stats-period-range" aria-live="polite">{stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : "正在加载时间段…"}</span>
-              <div className="stats-period-navigation">
-                <button type="button" className="secondary stats-nav-btn" aria-label="上一时间段" onClick={() => changePeriod(days, offset + 1)}>
-                  <ChevronLeft size={15} strokeWidth={1.7} aria-hidden="true" />
+      ) : !stats ? null : (
+        <>
+          {(!stats.enabled || settings?.clients.length === 0) && (
+            <section className="section-panel usage-settings-panel form-stack">
+              <h2>{stats.enabled ? "选择要统计的助手" : "了解哪些技能经常用到"}</h2>
+              <p className="stats-panel-desc">读取所选助手保存在本机的会话记录，统计技能使用次数。数据不上传，可随时关闭或清除统计。</p>
+              {settings ? (
+                <UsageClients settings={{ ...settings, clients }} busy={refreshing} onChange={setClients} />
+              ) : <p role="status">{loading ? "正在读取助手列表…" : "无法读取助手列表，请重试。"}</p>}
+              <div className="action-row">
+                <button type="button" disabled={refreshing || !settings || !clients.length} onClick={() => void handleEnableAndScan()}>
+                  {refreshing ? "正在读取记录…" : "开始统计"}
                 </button>
-                <button type="button" className="secondary stats-nav-btn" aria-label="下一时间段" disabled={offset === 0} onClick={() => changePeriod(days, Math.max(0, offset - 1))}>
-                  <ChevronRight size={15} strokeWidth={1.7} aria-hidden="true" />
-                </button>
-                {offset > 0 && <button type="button" className="text-button" onClick={() => changePeriod(days, 0)}>回到最近</button>}
+                {!settings && !loading && <button type="button" className="secondary" onClick={reloadStats}>重试</button>}
+                {settings && !clients.length && <span className="hint">请至少选择一个助手</span>}
               </div>
-            </div>
-
-            <div className="stats-range-bar">
-              <div className="stats-range-label">
-                <span className="stats-selected-date">{selectedDay ? `${selectedDay.dayKey} · ${selectedTotal} 次调用` : `区间总调用 ${totalCallsCount} 次`}</span>
-                {!selectedDay && <span className="stats-summary-sub" title={comparisonTitle}>{previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus}</span>}
+            </section>
+          )}
+          {(stats.enabled && settings?.clients.length !== 0 || totalCallsCount > 0) && (
+            <div className="stats-sections">
+              <div className="stats-summary-grid" aria-label="使用概览">
+                <div className="stats-summary-card">
+                  <span className="stats-summary-label">{offset ? "所选时段" : `近 ${days} 天`}</span>
+                  <strong className="stats-summary-value">{totalCallsCount.toLocaleString()} 次使用</strong>
+                </div>
+                <div className="stats-summary-card">
+                  <span className="stats-summary-label">有使用记录</span>
+                  <strong className="stats-summary-value">{ranking.length} 个技能</strong>
+                </div>
+                <div className="stats-summary-card">
+                  <span className="stats-summary-label">最常使用</span>
+                  <strong className="stats-summary-value stats-summary-name" title={ranking[0]?.skillName}>{ranking[0]?.skillName || "暂无记录"}</strong>
+                </div>
               </div>
-              {committedDay && <button type="button" className="text-button" onClick={() => { setSelectedDayKey(""); setHoveredDayKey(""); chartRef.current?.focus(); }}>返回区间</button>}
-            </div>
-
-            {selectedDay && (
-              <div className="stats-day-detail" role="status">
-                {(selectedDay.segments ?? []).length > 0
-                  ? selectedDay.segments.map((segment) => <span key={segment.key}><i style={{ backgroundColor: colorMap.get(segment.key) ?? "var(--accent)" }} aria-hidden="true" />{segment.label} {segment.calls} 次</span>)
-                  : <span>当天没有调用记录</span>}
-              </div>
-            )}
-
-            <div ref={chartRef} className="stats-chart" role="group" aria-label="按日期查看 Skill 调用趋势" tabIndex={-1}>
-              <div className="stats-chart-bars" data-compact={days === "30" ? "true" : undefined} data-has-active={selectedDay ? "true" : undefined}>
-                {daily.map((day, idx) => {
-                  const totalCalls = day.totalCalls ?? 0;
-                  const segments = day.segments ?? [];
-                  const heightPct = maxDailyCalls > 0 ? Math.max(totalCalls > 0 ? 4 : 0, Math.round((totalCalls / maxDailyCalls) * 100)) : 0;
-                  const majorLabel = idx === 0 || idx === daily.length - 1 || idx === Math.floor(daily.length / 2);
-                  const mediumLabel = days === "7" || idx === 7 || idx === 22;
-                  const wideLabel = days === "30" && idx % 5 === 0;
-                  const tooltip = totalCalls === 0
-                    ? `${day.label}: 0 次`
-                    : `${day.label}: 共 ${totalCalls} 次 (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})`;
-                  return (
-                    <button
-                      key={day.dayKey}
-                      type="button"
-                      className="stats-bar-col"
-                      data-active={selectedDay?.dayKey === day.dayKey ? "true" : undefined}
-                      aria-pressed={committedDay?.dayKey === day.dayKey}
-                      aria-label={tooltip}
-                      title={tooltip}
-                      onClick={() => setSelectedDayKey((current) => current === day.dayKey ? "" : day.dayKey)}
-                      onPointerEnter={(event) => { if (event.pointerType === "mouse") setHoveredDayKey(day.dayKey); }}
-                      onPointerLeave={() => setHoveredDayKey("")}
-                      onFocus={() => setHoveredDayKey(day.dayKey)}
-                      onBlur={() => setHoveredDayKey("")}
-                    >
-                      <div className="stats-bar-track">
-                        {totalCalls > 0 && (
-                          <div className="stats-bar-stack-wrap" style={{ height: `${heightPct}%` }}>
-                            {days === "7" && <span className="stats-bar-count">{totalCalls}</span>}
-                            <div className="stats-bar-stack">
-                              {segments.map((seg) => (
-                                <span
-                                  key={seg.key}
-                                  className="stats-bar-seg"
-                                  style={{
-                                    flexGrow: seg.calls ?? 0,
-                                    backgroundColor: colorMap.get(seg.key) ?? "var(--accent)",
-                                  }}
-                                />
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                      <span className="stats-bar-label" data-major={majorLabel || undefined} data-medium={mediumLabel || undefined} data-wide={wideLabel || undefined} aria-hidden="true">{day.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {legend.length > 0 ? (
-              <>
-              <p className="stats-legend-caption">{selectedDay ? "当天调用分布" : "区间调用分布"} · 占比按对应时间内的总调用计算</p>
-              <div className="stats-legend">
-                {legend.map((item) => (
-                  <div key={item.key} className="stats-legend-item">
-                    <span className="stats-legend-bar" style={{ backgroundColor: colorMap.get(item.key) ?? "var(--accent)" }} aria-hidden="true" />
-                    <div className="stats-legend-meta">
-                      <span className="stats-legend-name" title={item.label}>{item.label}</span>
-                      <span className="stats-legend-val">{formatPercent(selectedTotal > 0 ? (selectedSegments.get(item.key) ?? 0) / selectedTotal * 100 : 0)} · {selectedSegments.get(item.key) ?? 0} 次</span>
-                    </div>
+              <section className="section-panel stats-history-panel" aria-labelledby="usage-history-heading">
+                <div className="stats-panel-head">
+                  <div>
+                    <h2 id="usage-history-heading">使用趋势</h2>
+                    <p className="stats-panel-desc">选择日期查看当天的使用分布。</p>
                   </div>
-                ))}
-              </div>
-              </>
-            ) : (
-              <p className="stats-empty-note">当前时间段内暂无调用记录。</p>
-            )}
-          </section>
+                  <Link className="text-button" to="/workspace">管理已安装技能 →</Link>
+                </div>
 
-          <section className="section-panel stats-ranking-panel" aria-labelledby="usage-ranking-heading">
-            <div className="stats-panel-head">
-              <div>
-                <h2 id="usage-ranking-heading">Skill 调用排行</h2>
-                <p className="stats-panel-desc">按所选时间范围内的调用次数排序，展开可查看平台与工作区明细。</p>
-              </div>
-              {ranking.length > 0 && (
-                <div className="stats-rank-search">
-                  <SearchInput
-                    name="rank-q"
-                    label="筛选 Skill"
-                    placeholder="过滤 Skill 名称…"
-                    value={rankQuery}
-                    onChange={setRankQuery}
+                <div className="stats-period-toolbar" aria-label="统计时间范围">
+                  <SegmentedControl
+                    value={days}
+                    label="时间范围"
+                    items={[{ value: "7", label: "7 天" }, { value: "30", label: "30 天" }]}
+                    onChange={(value) => changePeriod(value === "30" ? "30" : "7", 0)}
                   />
+                  <div className="stats-controls">
+                    <StatsSelect
+                      label="分组维度"
+                      value={effectiveGroupBy}
+                      onChange={(value) => setGroupBy(value as "client" | "project" | "skill")}
+                      options={[
+                        { value: "client", label: "按平台" },
+                        ...(!isWorkspaceScoped ? [{ value: "project", label: "按项目" }] : []),
+                        { value: "skill", label: "按技能" },
+                      ]}
+                    />
+                  </div>
                 </div>
-              )}
-            </div>
-
-            {ranking.length === 0 ? (
-              <p className="stats-empty-note">当前筛选条件下暂无 Skill 调用记录。</p>
-            ) : filteredRanking.length === 0 ? (
-              <p className="stats-empty-note">没有匹配 “{rankQuery}” 的 Skill。</p>
-            ) : (
-              <>
-                <div className="stats-table-scroll" role="region" aria-label="Skill 调用排行表" tabIndex={0}>
-                  <table className="data-table stats-ranking-table">
-                    <thead>
-                      <tr>
-                        <th>Skill</th>
-                        <th className="stats-num-col">占总调用 %</th>
-                        <th className="stats-num-col">调用次数</th>
-                        <th className="stats-num-col">最近调用</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {visibleRanking.map((item) => {
-                        const rowKey = item.skillId || item.skillName;
-                        const isOpen = Boolean(expanded[rowKey]);
-                        return (
-                          <Fragment key={rowKey}>
-                            <tr
-                              className="stats-rank-row"
-                              onClick={() => toggleRank(rowKey)}
-                            >
-                              <td>
-                                <div className="stats-rank-name-cell">
-                                  <button
-                                    type="button"
-                                    className="text-button stats-expand-btn"
-                                    aria-expanded={isOpen}
-                                    aria-label={isOpen ? `收起 ${item.skillName} 明细` : `展开 ${item.skillName} 明细`}
-                                    onClick={(event) => {
-                                      event.stopPropagation();
-                                      toggleRank(rowKey);
-                                    }}
-                                  >
-                                    {isOpen ? <ChevronDown size={14} strokeWidth={1.7} /> : <ChevronRight size={14} strokeWidth={1.7} />}
-                                  </button>
-                                  <span className="stats-skill-name">{item.skillName}</span>
-                                  {!item.skillId && <span className="badge stats-untracked-badge">未入库</span>}
-                                  {item.skillId && (
-                                    <Link
-                                      className="stats-skill-link"
-                                      to={`/skills/${encodeURIComponent(item.skillId)}`}
-                                      title="查看 Skill 详情"
-                                      aria-label={`查看 ${item.skillName} 详情`}
-                                      onClick={(event) => event.stopPropagation()}
-                                    >
-                                      <ExternalLink size={13} strokeWidth={1.7} aria-hidden="true" />
-                                    </Link>
-                                  )}
-                                </div>
-                              </td>
-                              <td className="stats-num-col">{formatPercent(item.percentage)}</td>
-                              <td className="stats-num-col">{item.calls}</td>
-                              <td className="stats-num-col">{formatRelativeTime(item.lastUsedAt)}</td>
-                            </tr>
-                            {isOpen && (
-                              <tr className="stats-rank-detail-row">
-                                <td colSpan={4}>
-                                  <div className="stats-rank-detail">
-                                    <div>
-                                      <span className="stats-detail-title">按平台分布</span>
-                                      <div className="stats-detail-chips">
-                                        {(item.byClient ?? []).map((c) => (
-                                          <div key={c.key} className="stats-detail-item"><span>{c.label}</span><span>{c.calls} 次 · {formatPercent(c.percentage)}</span></div>
-                                        ))}
-                                      </div>
-                                    </div>
-                                    <div>
-                                      <span className="stats-detail-title">按工作区分布</span>
-                                      <div className="stats-detail-chips">
-                                        {(item.byProject ?? []).map((p) => (
-                                          <div key={p.key} className="stats-detail-item"><span>{p.label}</span><span>{p.calls} 次 · {formatPercent(p.percentage)}</span></div>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  </div>
-                                </td>
-                              </tr>
-                            )}
-                          </Fragment>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-                {!rankQuery.trim() && ranking.length > 10 && (
-                  <div className="load-more">
-                    <button type="button" className="secondary" onClick={() => setShowAllRows((v) => !v)}>
-                      {showAllRows ? "收起列表" : `显示更多（共 ${ranking.length} 项）`}
+                <div className="stats-period-range-row">
+                  <span className="stats-period-range" aria-live="polite">{stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : "正在加载时间段…"}</span>
+                  <div className="stats-period-navigation">
+                    <button type="button" className="secondary stats-nav-btn" aria-label="上一时间段" onClick={() => changePeriod(days, offset + 1)}>
+                      <ChevronLeft size={15} strokeWidth={1.7} aria-hidden="true" />
                     </button>
+                    <button type="button" className="secondary stats-nav-btn" aria-label="下一时间段" disabled={offset === 0} onClick={() => changePeriod(days, Math.max(0, offset - 1))}>
+                      <ChevronRight size={15} strokeWidth={1.7} aria-hidden="true" />
+                    </button>
+                    {offset > 0 && <button type="button" className="text-button" onClick={() => changePeriod(days, 0)}>回到最近</button>}
+                  </div>
+                </div>
+
+                <div className="stats-range-bar">
+                  <div className="stats-range-label">
+                    <span className="stats-selected-date">{selectedDay ? `${selectedDay.dayKey} · ${selectedTotal} 次调用` : `区间总调用 ${totalCallsCount} 次`}</span>
+                    {!selectedDay && <span className="stats-summary-sub" title={comparisonTitle}>{previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus}</span>}
+                  </div>
+                  {committedDay && <button type="button" className="text-button" onClick={() => { setSelectedDayKey(""); setHoveredDayKey(""); chartRef.current?.focus(); }}>返回区间</button>}
+                </div>
+
+                {selectedDay && (
+                  <div className="stats-day-detail" role="status">
+                    {(selectedDay.segments ?? []).length > 0
+                      ? selectedDay.segments.map((segment) => <span key={segment.key}><i style={{ backgroundColor: colorMap.get(segment.key) ?? "var(--accent)" }} aria-hidden="true" />{segment.label} {segment.calls} 次</span>)
+                      : <span>当天没有调用记录</span>}
                   </div>
                 )}
-              </>
-            )}
-          </section>
-          <details className="stats-distribution" aria-labelledby="usage-distribution-heading">
-            <summary id="usage-distribution-heading">查看平台与工作区分布</summary>
-            <div className="stats-panel-head">
-              <div>
-                <h2>区间调用分布</h2>
-                <p className="stats-panel-desc">所选时间范围内各平台和工作区的调用占比。</p>
-              </div>
-            </div>
-            {totalCallsCount === 0 ? <p className="stats-empty-note">当前时间段内暂无调用记录。</p> : (
-              <div className="stats-distribution-grid">
-                {([ ["平台", clientBreakdown], ["工作区", projectBreakdown] ] as const).map(([label, items]) => (
-                  <div className="stats-distribution-group" key={label}>
-                    <h3>{label}</h3>
-                    {items.length === 0 ? <p className="stats-empty-note">暂无分布数据。</p> : (showAllDistributions ? items : items.slice(0, 5)).map((item, index) => (
-                      <div className="stats-distribution-item" key={item.key}>
-                        <div className="stats-distribution-line">
-                          <span title={item.label}>{item.label}</span>
-                          <span>{item.calls} 次 · {formatPercent(item.percentage)}</span>
-                        </div>
-                        <div className="stats-distribution-track" aria-hidden="true">
-                          <span style={{
-                            width: `${item.percentage}%`,
-                            backgroundColor: ((label === "平台" && effectiveGroupBy === "client") || (label === "工作区" && effectiveGroupBy === "project"))
-                              ? colorMap.get(item.key) ?? chartPalette[index % chartPalette.length]
-                              : chartPalette[index % chartPalette.length],
-                          }} />
+
+                <div ref={chartRef} className="stats-chart" role="group" aria-label="按日期查看使用趋势" tabIndex={-1}>
+                  <div className="stats-chart-bars" data-compact={days === "30" ? "true" : undefined} data-has-active={selectedDay ? "true" : undefined}>
+                    {daily.map((day, idx) => {
+                      const totalCalls = day.totalCalls ?? 0;
+                      const segments = day.segments ?? [];
+                      const heightPct = maxDailyCalls > 0 ? Math.max(totalCalls > 0 ? 4 : 0, Math.round((totalCalls / maxDailyCalls) * 100)) : 0;
+                      const majorLabel = idx === 0 || idx === daily.length - 1 || idx === Math.floor(daily.length / 2);
+                      const mediumLabel = days === "7" || idx === 7 || idx === 22;
+                      const wideLabel = days === "30" && idx % 5 === 0;
+                      const tooltip = totalCalls === 0
+                        ? `${day.label}: 0 次`
+                        : `${day.label}: 共 ${totalCalls} 次 (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})`;
+                      return (
+                        <button
+                          key={day.dayKey}
+                          type="button"
+                          className="stats-bar-col"
+                          data-active={selectedDay?.dayKey === day.dayKey ? "true" : undefined}
+                          aria-pressed={committedDay?.dayKey === day.dayKey}
+                          aria-label={tooltip}
+                          title={tooltip}
+                          onClick={() => setSelectedDayKey((current) => current === day.dayKey ? "" : day.dayKey)}
+                          onPointerEnter={(event) => { if (event.pointerType === "mouse") setHoveredDayKey(day.dayKey); }}
+                          onPointerLeave={() => setHoveredDayKey("")}
+                          onFocus={() => setHoveredDayKey(day.dayKey)}
+                          onBlur={() => setHoveredDayKey("")}
+                        >
+                          <div className="stats-bar-track">
+                            {totalCalls > 0 && (
+                              <div className="stats-bar-stack-wrap" style={{ height: `${heightPct}%` }}>
+                                {days === "7" && <span className="stats-bar-count">{totalCalls}</span>}
+                                <div className="stats-bar-stack">
+                                  {segments.map((seg) => (
+                                    <span
+                                      key={seg.key}
+                                      className="stats-bar-seg"
+                                      style={{
+                                        flexGrow: seg.calls ?? 0,
+                                        backgroundColor: colorMap.get(seg.key) ?? "var(--accent)",
+                                      }}
+                                    />
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                          <span className="stats-bar-label" data-major={majorLabel || undefined} data-medium={mediumLabel || undefined} data-wide={wideLabel || undefined} aria-hidden="true">{day.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {legend.length > 0 ? (
+                  <>
+                  <p className="stats-legend-caption">{selectedDay ? "当天调用分布" : "区间调用分布"} · 占比按对应时间内的总调用计算</p>
+                  <div className="stats-legend">
+                    {legend.map((item) => (
+                      <div key={item.key} className="stats-legend-item">
+                        <span className="stats-legend-bar" style={{ backgroundColor: colorMap.get(item.key) ?? "var(--accent)" }} aria-hidden="true" />
+                        <div className="stats-legend-meta">
+                          <span className="stats-legend-name" title={item.label}>{item.label}</span>
+                          <span className="stats-legend-val">{formatPercent(selectedTotal > 0 ? (selectedSegments.get(item.key) ?? 0) / selectedTotal * 100 : 0)} · {selectedSegments.get(item.key) ?? 0} 次</span>
                         </div>
                       </div>
                     ))}
                   </div>
-                ))}
-              </div>
-            )}
-            {(clientBreakdown.length > 5 || projectBreakdown.length > 5) && (
-              <button type="button" className="text-button stats-distribution-more" onClick={() => setShowAllDistributions((value) => !value)}>
-                {showAllDistributions ? "收起分布" : "显示全部分布"}
-              </button>
-            )}
-          </details>
-        </div>
+                  </>
+                ) : (
+                  <p className="stats-empty-note">当前时间段内暂无调用记录。</p>
+                )}
+              </section>
+
+              <section className="section-panel stats-ranking-panel" aria-labelledby="usage-ranking-heading">
+                <div className="stats-panel-head">
+                  <div>
+                    <h2 id="usage-ranking-heading">技能使用排行</h2>
+                    <p className="stats-panel-desc">按所选时间范围内的调用次数排序，展开可查看平台与工作区明细。</p>
+                  </div>
+                  {ranking.length > 0 && (
+                    <div className="stats-rank-search">
+                      <SearchInput
+                        name="rank-q"
+                        label="筛选技能"
+                        placeholder="搜索技能名称…"
+                        value={rankQuery}
+                        onChange={setRankQuery}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {ranking.length === 0 ? (
+                  <p className="stats-empty-note">当前筛选条件下暂无 技能使用记录。</p>
+                ) : filteredRanking.length === 0 ? (
+                  <p className="stats-empty-note">没有匹配 “{rankQuery}” 的技能。</p>
+                ) : (
+                  <>
+                    <div className="stats-table-scroll" role="region" aria-label="技能使用排行表" tabIndex={0}>
+                      <table className="data-table stats-ranking-table">
+                        <thead>
+                          <tr>
+                            <th>技能</th>
+                            <th className="stats-num-col">占总调用 %</th>
+                            <th className="stats-num-col">调用次数</th>
+                            <th className="stats-num-col">最近调用</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {visibleRanking.map((item) => {
+                            const rowKey = item.skillId || item.skillName;
+                            const isOpen = Boolean(expanded[rowKey]);
+                            return (
+                              <Fragment key={rowKey}>
+                                <tr
+                                  className="stats-rank-row"
+                                  onClick={() => toggleRank(rowKey)}
+                                >
+                                  <td>
+                                    <div className="stats-rank-name-cell">
+                                      <button
+                                        type="button"
+                                        className="text-button stats-expand-btn"
+                                        aria-expanded={isOpen}
+                                        aria-label={isOpen ? `收起 ${item.skillName} 明细` : `展开 ${item.skillName} 明细`}
+                                        onClick={(event) => {
+                                          event.stopPropagation();
+                                          toggleRank(rowKey);
+                                        }}
+                                      >
+                                        {isOpen ? <ChevronDown size={14} strokeWidth={1.7} /> : <ChevronRight size={14} strokeWidth={1.7} />}
+                                      </button>
+                                      <span className="stats-skill-name">{item.skillName}</span>
+                                      {!item.skillId && <span className="badge stats-untracked-badge">未入库</span>}
+                                      {item.skillId && (
+                                        <Link
+                                          className="stats-skill-link"
+                                          to={`/skills/${encodeURIComponent(item.skillId)}`}
+                                          title="查看技能详情"
+                                          aria-label={`查看 ${item.skillName} 详情`}
+                                          onClick={(event) => event.stopPropagation()}
+                                        >
+                                          <ExternalLink size={13} strokeWidth={1.7} aria-hidden="true" />
+                                        </Link>
+                                      )}
+                                    </div>
+                                  </td>
+                                  <td className="stats-num-col">{formatPercent(item.percentage)}</td>
+                                  <td className="stats-num-col">{item.calls}</td>
+                                  <td className="stats-num-col">{formatRelativeTime(item.lastUsedAt)}</td>
+                                </tr>
+                                {isOpen && (
+                                  <tr className="stats-rank-detail-row">
+                                    <td colSpan={4}>
+                                      <div className="stats-rank-detail">
+                                        <div>
+                                          <span className="stats-detail-title">按平台分布</span>
+                                          <div className="stats-detail-chips">
+                                            {(item.byClient ?? []).map((c) => (
+                                              <div key={c.key} className="stats-detail-item"><span>{c.label}</span><span>{c.calls} 次 · {formatPercent(c.percentage)}</span></div>
+                                            ))}
+                                          </div>
+                                        </div>
+                                        <div>
+                                          <span className="stats-detail-title">按工作区分布</span>
+                                          <div className="stats-detail-chips">
+                                            {(item.byProject ?? []).map((p) => (
+                                              <div key={p.key} className="stats-detail-item"><span>{p.label}</span><span>{p.calls} 次 · {formatPercent(p.percentage)}</span></div>
+                                            ))}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </td>
+                                  </tr>
+                                )}
+                              </Fragment>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    {!rankQuery.trim() && ranking.length > 10 && (
+                      <div className="load-more">
+                        <button type="button" className="secondary" onClick={() => setShowAllRows((v) => !v)}>
+                          {showAllRows ? "收起列表" : `显示更多（共 ${ranking.length} 项）`}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </section>
+              <details className="stats-distribution" aria-labelledby="usage-distribution-heading">
+                <summary id="usage-distribution-heading">查看平台与工作区分布</summary>
+                <div className="stats-panel-head">
+                  <div>
+                    <h2>区间调用分布</h2>
+                    <p className="stats-panel-desc">所选时间范围内各平台和工作区的调用占比。</p>
+                  </div>
+                </div>
+                {totalCallsCount === 0 ? <p className="stats-empty-note">当前时间段内暂无调用记录。</p> : (
+                  <div className="stats-distribution-grid">
+                    {([ ["平台", clientBreakdown], ["工作区", projectBreakdown] ] as const).map(([label, items]) => (
+                      <div className="stats-distribution-group" key={label}>
+                        <h3>{label}</h3>
+                        {items.length === 0 ? <p className="stats-empty-note">暂无分布数据。</p> : (showAllDistributions ? items : items.slice(0, 5)).map((item, index) => (
+                          <div className="stats-distribution-item" key={item.key}>
+                            <div className="stats-distribution-line">
+                              <span title={item.label}>{item.label}</span>
+                              <span>{item.calls} 次 · {formatPercent(item.percentage)}</span>
+                            </div>
+                            <div className="stats-distribution-track" aria-hidden="true">
+                              <span style={{
+                                width: `${item.percentage}%`,
+                                backgroundColor: ((label === "平台" && effectiveGroupBy === "client") || (label === "工作区" && effectiveGroupBy === "project"))
+                                  ? colorMap.get(item.key) ?? chartPalette[index % chartPalette.length]
+                                  : chartPalette[index % chartPalette.length],
+                              }} />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {(clientBreakdown.length > 5 || projectBreakdown.length > 5) && (
+                  <button type="button" className="text-button stats-distribution-more" onClick={() => setShowAllDistributions((value) => !value)}>
+                    {showAllDistributions ? "收起分布" : "显示全部分布"}
+                  </button>
+                )}
+              </details>
+            </div>
+          )}
+        </>
       )}
     </main>
   );
