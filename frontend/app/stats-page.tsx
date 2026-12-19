@@ -515,7 +515,7 @@ export default function StatsPage() {
                 <h2 id="usage-history-heading">调用历史记录</h2>
                 <p className="stats-panel-desc">查看所选时间范围内的 Skill 调用，选择日期可查看当天分布。</p>
               </div>
-              <Link className="text-button" to="/workspaces">前往工作区整理 →</Link>
+              <Link className="text-button" to="/workspace">前往工作区整理 →</Link>
             </div>
 
             <div className="stats-period-toolbar" aria-label="统计时间范围">
