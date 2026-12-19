@@ -116,14 +116,15 @@ export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
 
   return (
     <div className="form-stack">
-      <p className="hint">用于 GitHub 仓库拉取、skills.sh 发现与榜单，以及外部 MCP 服务连接；保存后立即生效。</p>
+      <p className="hint">通常选择「跟随系统」即可。此设置影响社区浏览、技能下载和外部服务连接。</p>
       {loading && <p role="status"><Loading>读取中…</Loading></p>}
       {settings && (
-        <form className="form-stack" onSubmit={save} onChange={() => setSaved(false)}>
+        <form className="form-stack" onSubmit={save} onChange={() => { setSaved(false); setNotice(""); setError(""); }}>
           <div className="field-stack">
             <span className="field-label">代理模式</span>
             <SegmentedControl
               label="代理模式"
+              disabled={!!busy}
               value={settings.mode}
               items={[
                 { value: "system", label: "跟随系统" },
@@ -145,46 +146,51 @@ export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
           </div>
 
           {settings.mode === "manual" && (
-            <>
-              <label className="field-stack">
-                <span className="field-label">代理地址</span>
-                <input
-                  type="text"
-                  value={settings.proxyUrl}
-                  disabled={!!busy}
-                  placeholder="http://127.0.0.1:7890 或 socks5://127.0.0.1:7891"
-                  onChange={(event) => setSettings({ ...settings, proxyUrl: event.target.value })}
-                />
-                <span className="hint">支持 http://、https://、socks5://、socks5h://（含可选 user:pass@ 鉴权）。</span>
-              </label>
-
-              <label className="field-stack">
-                <span className="field-label">绕过地址（No Proxy）</span>
-                <input
-                  type="text"
-                  value={settings.noProxy}
-                  disabled={!!busy}
-                  placeholder={defaultNoProxy}
-                  onChange={(event) => setSettings({ ...settings, noProxy: event.target.value })}
-                />
-                <span className="hint">多个域名或网段以逗号分隔，建议保留本地回环地址。</span>
-              </label>
-            </>
+            <label className="field-stack">
+              <span className="field-label">代理地址</span>
+              <input
+                type="text"
+                value={settings.proxyUrl}
+                disabled={!!busy}
+                placeholder="例如 http://127.0.0.1:7890"
+                onChange={(event) => setSettings({ ...settings, proxyUrl: event.target.value })}
+              />
+            </label>
           )}
-
-          <label className="checkbox-row">
-            <input
-              type="checkbox"
-              checked={settings.applyToSubprocesses}
-              disabled={!!busy || settings.mode === "system"}
-              onChange={(event) => setSettings({ ...settings, applyToSubprocesses: event.target.checked })}
-            />
-            <span>同步应用到 MCP（npx）与本地分析命令</span>
-          </label>
+          {settings.mode !== "system" && (
+            <details className="disclosure">
+              <summary>高级连接选项</summary>
+              <div className="field-group">
+                {settings.mode === "manual" && (
+                  <label className="field-stack">
+                    <span className="hint">代理地址支持 http、https、socks5、socks5h，可包含用户名和密码。</span>
+                    <span className="field-label">不使用代理的地址（No Proxy）</span>
+                    <input
+                      type="text"
+                      value={settings.noProxy}
+                      disabled={!!busy}
+                      placeholder={defaultNoProxy}
+                      onChange={(event) => setSettings({ ...settings, noProxy: event.target.value })}
+                    />
+                    <span className="hint">多个域名或网段用逗号分隔，建议保留本机地址。</span>
+                  </label>
+                )}
+                <label className="checkbox-row">
+                  <input
+                    type="checkbox"
+                    checked={settings.applyToSubprocesses}
+                    disabled={!!busy}
+                    onChange={(event) => setSettings({ ...settings, applyToSubprocesses: event.target.checked })}
+                  />
+                  <span>同步用于 MCP（npx）与本地分析命令</span>
+                </label>
+              </div>
+            </details>
+          )}
 
           <div className="dialog-actions github-update-actions">
             <button type="button" className="secondary" disabled={!!busy} onClick={() => void testConnection()}>
-              {busy === "test" ? <Loading>测试中…</Loading> : "GitHub 测试"}
+              {busy === "test" ? <Loading>测试中…</Loading> : "测试连接"}
             </button>
             <button type="submit" disabled={!!busy || !changed}>
               <span aria-live="polite">{busy === "save" ? <Loading>保存中…</Loading> : saved ? "已保存" : "保存设置"}</span>
@@ -192,7 +198,7 @@ export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
           </div>
         </form>
       )}
-      <OperationFeedback error={error} notice={notice} floating dismiss={() => { setError(""); setNotice(""); }} />
+      <OperationFeedback error={error} notice={notice} dismiss={() => { setError(""); setNotice(""); }} />
     </div>
   );
 }

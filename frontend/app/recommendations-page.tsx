@@ -6,6 +6,7 @@ import {
   deleteProjectRecommendation,
   dismissProjectRecommendationItem,
   getProjectRecommendation,
+  getSkill,
   getSkillhubMcp,
   getWorkspaceLink,
   listFacets,
@@ -16,7 +17,7 @@ import {
 import { isGitHubSource } from "./discovery-batch";
 import { buildInstalledDiscoveryIndex, discoveryInstalledMatch, type InstalledDiscoveryIndex } from "./discovery-batch-state";
 import GitHubIntake from "./github-intake";
-import { canPickDirectory, fetchAllSkills, localCandidate, message, pickDirectory, type Candidate, type Facets, type Skill } from "./library-api";
+import { canPickDirectory, fetchAllSkills, invalidateLibraryCache, libraryNavigation, localCandidate, message, pickDirectory, type Candidate, type Facets, type Skill } from "./library-api";
 import { Loading } from "./loading";
 import {
   buildCustomSkillPrompt,
@@ -31,8 +32,9 @@ import {
   type CustomSkillProposal,
   type ExistingSkillAssessment,
 } from "./recommendation-prompt";
-import { useRecommendationPromptTemplate } from "./use-recommendation-runner";
-import { CopyButton, Dialog, Failure, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, Tabs, useConfirm } from "./skill-ui";
+import { RecommendationGuide } from "./recommendation-guide";
+import { useRecommendationPrompt } from "./use-recommendation-runner";
+import { CopyButton, Dialog, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, Tabs, useConfirm } from "./skill-ui";
 import type { WorkspaceContext } from "./workspace-state";
 
 type RecommendationSummary = {
@@ -114,13 +116,13 @@ function parseSectionTab(raw: string | null): SectionTab {
 function verdictLabel(verdict?: string): string {
   if (verdict === "remove") return "建议移出";
   if (verdict === "replace") return "建议替换";
-  return "适用保留";
+  return "建议保留";
 }
 
 function priorityLabel(priority?: string): string {
-  if (priority === "high") return "推荐优先";
+  if (priority === "high") return "优先推荐";
   if (priority === "low") return "按需了解";
-  return "可选增强";
+  return "可选";
 }
 
 function pendingTotal(item: RecommendationSummary): number {
@@ -187,7 +189,7 @@ export default function RecommendationsPage() {
   const [projectQuery, setProjectQuery] = useState("");
 
   const [promptDialogOpen, setPromptDialogOpen] = useState(false);
-  const [promptPath, setPromptPath] = useState(() => requestedProject || workspaceProjectRoot(projectWorkspaces[0]?.path || ""));
+  const [promptPath, setPromptPath] = useState(requestedProject);
   const [selectedSkillIds, setSelectedSkillIds] = useState<Set<string>>(new Set());
   const [installedSkillNames, setInstalledSkillNames] = useState<Set<string>>(new Set());
   const [installedByKey, setInstalledByKey] = useState<Map<string, ScannedProjectSkill>>(new Map());
@@ -230,7 +232,7 @@ export default function RecommendationsPage() {
     if (!silent) setLoadingList(true);
     try {
       const [mcpRes, listRes] = await Promise.all([
-        cachedFetch("mcp:skillhub", () => getSkillhubMcp<{ supported?: boolean; running?: boolean }>({}), { ttlMs: 30_000 }).catch(() => ({ supported: false, running: false })),
+        getSkillhubMcp<{ supported?: boolean; running?: boolean }>({}).catch(() => ({ supported: false, running: false })),
         listProjectRecommendations<{ recommendations?: RecommendationSummary[] }>({}),
       ]);
       setMcpSupported(Boolean(mcpRes.supported));
@@ -798,10 +800,17 @@ export default function RecommendationsPage() {
     }
   }
 
+  function refreshLibrary() {
+    invalidateLibraryCache();
+    libraryNavigation.revision += 1;
+    setIntakeKey((k) => k + 1);
+  }
+
+  const defaultInstallDirectory = matchedWorkspace?.path || `${normalizeProjectPath(detail?.projectPath || "")}/.agents/skills`;
+
   function openInstallDialogFor(items: InstallTargetItem[]) {
     if (!detail || items.length === 0) return;
-    const normalizedProject = normalizeProjectPath(detail.projectPath);
-    setInstallDirectory(matchedWorkspace?.path || `${normalizedProject}/.agents/skills`);
+    setInstallDirectory(defaultInstallDirectory);
     setInstallItems(items);
   }
 
@@ -915,12 +924,14 @@ export default function RecommendationsPage() {
   }
 
   function openNewPromptDialog() {
-    setPromptPath(unmatchedRequestedProject || detail?.projectPath || workspaceProjectRoot(projectWorkspaces[0]?.path || ""));
+    setPromptPath(unmatchedRequestedProject || "");
     setPromptDialogOpen(true);
   }
 
-  const promptTemplate = useRecommendationPromptTemplate();
-  const promptText = useMemo(() => formatRecommendationPrompt(promptTemplate, promptPath), [promptTemplate, promptPath]);
+  const prompt = useRecommendationPrompt();
+  const promptTemplate = prompt.template;
+  const validProject = /^(?:\/|[A-Za-z]:[\\/])/.test(promptPath.trim());
+  const promptText = validProject ? formatRecommendationPrompt(promptTemplate, promptPath) : "";
   const activeSkillsSubdir = useMemo(() => projectSkillsSubdir(matchedWorkspace?.path), [matchedWorkspace?.path]);
 
   function refreshAll() {
@@ -1014,7 +1025,7 @@ export default function RecommendationsPage() {
                       <code>{compactProjectPath(wsRoot)}</code>
                     </span>
                     <span className="project-switcher-option-meta">
-                      <span className="project-switcher-action">复制指令</span>
+                      <span className="project-switcher-action">获取推荐</span>
                     </span>
                   </button>
                 );
@@ -1025,7 +1036,7 @@ export default function RecommendationsPage() {
         <div className="project-switcher-footer">
           <button type="button" className="project-switcher-footer-btn" onClick={openNewPromptDialog}>
             <FolderPlus size={14} strokeWidth={1.7} aria-hidden="true" />
-            分析新项目…
+            选择其他项目…
           </button>
         </div>
       </div>
@@ -1037,13 +1048,10 @@ export default function RecommendationsPage() {
       <h1 className="page-heading">项目推荐</h1>
       {projectPicker}
       <div className="action-row">
-        {detail && promptTemplate && (
-          <CopyButton value={formatRecommendationPrompt(promptTemplate, detail.projectPath)} label="复制指令" variant="secondary" withIcon />
-        )}
-        {!detail && (
-          <button type="button" className="icon-button" onClick={openNewPromptDialog}>
+        {summaries.length > 0 && (
+          <button type="button" className="secondary icon-button" onClick={openNewPromptDialog}>
             <FolderPlus size={15} strokeWidth={1.7} aria-hidden="true" />
-            分析新项目
+            获取推荐
           </button>
         )}
         <button
@@ -1084,8 +1092,9 @@ export default function RecommendationsPage() {
                 setPromptDialogOpen(true);
               }}
             >
-              查看推荐指令
+              重新分析当前项目
             </button>
+            {promptTemplate && <CopyButton value={formatRecommendationPrompt(promptTemplate, detail.projectPath)} label="复制推荐指令" />}
             <hr />
             <button type="button" className="danger-text" disabled={busyAction} onClick={() => void removeRecommendation()}>
               删除此项目方案
@@ -1169,7 +1178,7 @@ export default function RecommendationsPage() {
     <div className="form-stack">
       {projectWorkspaces.length > 0 && (
         <div className="field-stack">
-          <span className="field-label">已有项目工作区</span>
+          <span className="field-label">已有项目</span>
           <div className="rec-chip-list">
             {projectWorkspaces.map((item) => {
               const root = workspaceProjectRoot(item.path);
@@ -1190,14 +1199,14 @@ export default function RecommendationsPage() {
         </div>
       )}
       <div className="field-stack">
-        <label className="field-label" htmlFor={`${idPrefix}-path`}>目标项目路径</label>
+        <label className="field-label" htmlFor={`${idPrefix}-path`}>项目文件夹</label>
         <div className="recommendation-prompt-controls">
           <input
             id={`${idPrefix}-path`}
             type="text"
             autoFocus={inDialog}
             list="recommendation-project-paths"
-            placeholder="/path/to/your-project"
+            placeholder={canPickDirectory ? "选择文件夹或粘贴完整路径" : "粘贴项目文件夹的完整路径"}
             value={promptPath}
             onChange={(event) => setPromptPath(event.target.value)}
           />
@@ -1209,17 +1218,13 @@ export default function RecommendationsPage() {
           )}
         </div>
       </div>
-      <p className="hint">
-        复制指令到已接入 skillhub MCP 的 AI Agent（Codex / Claude Code / Gemini CLI / Antigravity），分析完成后切回此页即可自动刷新。
-        {mcpSupported && !mcpRunning && (
-          <> 本机 MCP 尚未启动，<Link to="/mcp" onClick={() => setPromptDialogOpen(false)}>前往启用</Link>。</>
-        )}
-      </p>
-      <pre className="code-block recommendation-prompt-preview">{promptText || "正在加载推荐指令…"}</pre>
-      <div className="dialog-actions">
-        {inDialog && <button type="button" className="secondary" onClick={() => setPromptDialogOpen(false)}>关闭</button>}
-        {promptText && <CopyButton value={promptText} label="复制推荐指令" variant="primary" withIcon />}
-      </div>
+      {promptPath.trim() && !validProject && <p className="hint">请填写完整路径，例如 /Users/me/Documents/report。</p>}
+      <RecommendationGuide
+        prompt={prompt}
+        text={promptText}
+        needsConnection={!!mcpSupported && !mcpRunning}
+        onClose={inDialog ? () => setPromptDialogOpen(false) : undefined}
+      />
     </div>
   );
 
@@ -1274,8 +1279,8 @@ export default function RecommendationsPage() {
           <div className="recommendation-empty-head">
             <Sparkles size={18} strokeWidth={1.7} aria-hidden="true" />
             <div>
-              <h2>还没有项目推荐方案</h2>
-              <p>选择目标项目，AI 会分析技术栈并从本地库、发现页推荐合适的技能。</p>
+              <h2>为项目挑选合适的技能</h2>
+              <p>让 AI 助手推荐适合项目的技能。安装前由你确认。</p>
             </div>
           </div>
           {analysisForm("rec-empty", false)}
@@ -1290,7 +1295,7 @@ export default function RecommendationsPage() {
             <section aria-label="推荐详情">
               <div className="recommendation-overview">
                 <p className="recommendation-path">
-                  <code>{detail.projectPath}</code>
+                  <details className="disclosure"><summary>项目位置</summary><code>{detail.projectPath}</code></details>
                   {detail.sourceClient && <span>来自 {detail.sourceClient}</span>}
                   {detail.updateTime && <span>更新于 {formatTime(detail.updateTime)}</span>}
                   {activeExistingStats.total > 0 && (
@@ -1313,16 +1318,16 @@ export default function RecommendationsPage() {
                   onChange={setSectionTab}
                   items={[
                     { value: "all", label: `全部 (${totalVisibleCount})` },
-                    { value: "existing", label: `现有整理 (${existingActionableCount})` },
-                    { value: "local", label: `本地技能 (${visibleLocalSkills.length})` },
-                    { value: "discovery", label: `发现推荐 (${visibleDiscoverySkills.length})` },
-                    { value: "custom", label: `专属定制 (${visibleCustomProposals.length})` },
+                    { value: "existing", label: `待整理 (${existingActionableCount})` },
+                    { value: "local", label: `技能库 (${visibleLocalSkills.length})` },
+                    { value: "discovery", label: `社区推荐 (${visibleDiscoverySkills.length})` },
+                    { value: "custom", label: `项目专属 (${visibleCustomProposals.length})` },
                   ]}
                 />
                 <div className="recommendation-filter-actions">
                   {sectionTab === "existing" && keepExistingCount > 0 && (
                     <button type="button" className="text-button" onClick={() => setShowKeepExisting((v) => !v)}>
-                      {showKeepExisting ? "隐藏适用保留" : `显示适用保留 (${keepExistingCount})`}
+                      {showKeepExisting ? "隐藏建议保留" : `显示建议保留 (${keepExistingCount})`}
                     </button>
                   )}
                   {sectionTab === "existing" && cleanableExistingItems.length > 0 && (
@@ -1347,20 +1352,20 @@ export default function RecommendationsPage() {
                 } else if (sectionTab === "existing") {
                   if (keepExistingCount > 0) {
                     emptyTitle = "暂无待清理的现有技能";
-                    emptyBody = `当前有 ${keepExistingCount} 项已有技能评估为适用保留。`;
+                    emptyBody = `建议保留已安装的 ${keepExistingCount} 个技能。`;
                   } else {
                     emptyTitle = "暂无现有技能评估记录";
                     emptyBody = "重新分析项目后，AI 会一并盘点项目已安装的技能。";
                   }
                 } else if (sectionTab === "custom") {
-                  emptyTitle = "当前项目暂不需要专属定制技能";
-                  emptyBody = "现有通用技能与项目配置已足够覆盖，或暂未发现需独立沉淀的专属流程。";
+                  emptyTitle = "暂无项目专属技能建议";
+                  emptyBody = "如果项目中有反复执行的任务，可告诉助手，再请它推荐专属技能。";
                 } else if (sectionTab === "local") {
                   emptyTitle = "暂无匹配的本地技能推荐";
-                  emptyBody = "本地技能库中暂无需要补充的匹配项，可查看发现推荐或重新分析项目。";
+                  emptyBody = "本地技能库中暂无需要补充的匹配项，可查看社区推荐或重新分析项目。";
                 } else if (sectionTab === "discovery") {
-                  emptyTitle = "暂无外部发现推荐";
-                  emptyBody = "本地技能已基本覆盖需求，或暂未检索到需要补充的外部技能。";
+                  emptyTitle = "暂无社区推荐";
+                  emptyBody = "可以到「发现」按任务搜索其他技能。";
                 }
                 return (
                   <div className="empty-state">
@@ -1368,7 +1373,7 @@ export default function RecommendationsPage() {
                     <p>{emptyBody}</p>
                     {sectionTab === "existing" && !showKeepExisting && keepExistingCount > 0 && (
                       <button type="button" className="text-button" onClick={() => setShowKeepExisting(true)}>
-                        查看适用保留的 {keepExistingCount} 项
+                        查看建议保留的 {keepExistingCount} 项
                       </button>
                     )}
                     {!showDismissed && tabDismissedCount > 0 && (
@@ -1486,7 +1491,7 @@ export default function RecommendationsPage() {
                       const versionId = item.skill?.defaultVersion?.id;
                       const canInstall = !item.dismissed && !item.missing && !isInstalled && Boolean(versionId);
                       const disabledReason = item.missing
-                        ? "该技能已从本地库删除"
+                        ? "该技能已从技能库删除"
                         : item.dismissed
                           ? "已忽略"
                           : isInstalled
@@ -1555,7 +1560,7 @@ export default function RecommendationsPage() {
                       const canIntake = isGitHubSource(item.source);
                       return (
                         <tr key={`discovery:${item.externalId}`} className={`data-entry${item.dismissed ? " is-dismissed" : ""}`}>
-                          <td><input type="checkbox" aria-label={`${item.name} 需先安装到本地库`} title="发现推荐需先收录到本地库，再安装到项目" disabled /></td>
+                          <td />
                           <td>
                             {matched?.kind === "skill" ? (
                               <Link className="entry-title" to={`/skills/${matched.skillId}`}>{item.name}</Link>
@@ -1564,12 +1569,12 @@ export default function RecommendationsPage() {
                             )}
                             {isProjectInstalled ? (
                               <span className="badge is-ok recommendation-state">项目已安装</span>
-                            ) : matched ? (
-                              <span className="badge is-ok recommendation-state">已在本地库</span>
+                            ) : matchedSkill ? (
+                              <span className="badge is-ok recommendation-state">已保存</span>
                             ) : null}
                             {item.reason && <span className="entry-summary" title={item.reason}>{item.reason}</span>}
                           </td>
-                          <td><span className="badge" title={`${item.provider || "skills.sh"} · ${item.source}`}>外部发现</span></td>
+                          <td><span className="badge" title={`${item.provider || "skills.sh"} · ${item.source}`}>社区</span></td>
                           <td className="row-actions-cell">
                             <div className="row-controls">
                               {canInstallMatched && matchedSkill && matchedVersionId ? (
@@ -1581,15 +1586,15 @@ export default function RecommendationsPage() {
                                 >
                                   安装
                                 </button>
-                              ) : !matched && canIntake && !item.dismissed ? (
+                              ) : !matchedSkill && !isProjectInstalled && canIntake && !item.dismissed ? (
                                 <button
                                   type="button"
                                   className="text-button"
-                                  onClick={() => setIntakeSource({ url: `https://github.com/${item.source}`, skillId: item.externalId })}
+                                  onClick={() => setIntakeSource({ url: `https://github.com/${item.source}`, skillId: item.externalId.split("/").pop() || item.name })}
                                 >
-                                  预览并收录
+                                  预览
                                 </button>
-                              ) : !matched && !canIntake && !item.dismissed ? (
+                              ) : !matchedSkill && !isProjectInstalled && !canIntake && !item.dismissed ? (
                                 <Link className="text-button" to={`/discover?q=${encodeURIComponent(item.name)}`}>去发现页搜索</Link>
                               ) : <span />}
                               {dismissControl("discovery", item.externalId, item.dismissed, item.name)}
@@ -1605,7 +1610,7 @@ export default function RecommendationsPage() {
                       const rules = proposal.keyRules ?? [];
                       return (
                         <tr key={`custom:${key}`} className={`data-entry${proposal.dismissed ? " is-dismissed" : ""}`}>
-                          <td><input type="checkbox" aria-label={`${key} 需由 Agent 生成`} disabled /></td>
+                          <td />
                           <td>
                             <strong className="entry-title">{proposal.suggestedName}</strong>
                             {isCreated && <span className="badge is-ok recommendation-state">项目已存在</span>}
@@ -1623,7 +1628,7 @@ export default function RecommendationsPage() {
                               </details>
                             )}
                           </td>
-                          <td><span className="badge is-accent">专属定制</span></td>
+                          <td><span className="badge is-accent">项目专属</span></td>
                           <td className="row-actions-cell">
                             <div className="row-controls">
                               {!proposal.dismissed && !isCreated ? (
@@ -1651,7 +1656,7 @@ export default function RecommendationsPage() {
       </datalist>
 
       {promptDialogOpen && (
-        <Dialog title="生成项目推荐指令" compact onClose={() => setPromptDialogOpen(false)}>
+        <Dialog title="获取项目推荐" compact onClose={() => setPromptDialogOpen(false)}>
           {analysisForm("rec-dialog", true)}
         </Dialog>
       )}
@@ -1664,51 +1669,46 @@ export default function RecommendationsPage() {
           onClose={() => setInstallItems(null)}
         >
           <form className="form-stack" onSubmit={(event) => void runInstall(event)}>
-            <p>
-              {installItems.length === 1
-                ? <>将技能 <strong>{installItems[0].name}</strong> 的默认版本安装到目标技能目录。</>
-                : <>将选中的 <strong>{installItems.length}</strong> 个技能默认版本安装到目标技能目录。</>}
-            </p>
-            <div className="field-stack">
-              <label className="field-label" htmlFor="rec-install-dir">目标技能目录</label>
-              <div className="recommendation-prompt-controls">
-                <input
-                  id="rec-install-dir"
-                  type="text"
-                  value={installDirectory}
-                  disabled={installing}
-                  onChange={(event) => setInstallDirectory(event.target.value)}
-                  required
-                />
-                {canPickDirectory && (
-                  <button type="button" className="secondary" disabled={installing} onClick={() => void pickInstallDir()}>
-                    选择
-                  </button>
-                )}
-              </div>
-              <div className="rec-chip-list">
-                {INSTALL_DIR_PRESETS.map((subdir) => {
-                  const candidate = `${normalizeProjectPath(detail.projectPath)}/${subdir}`;
-                  const active = normalizeProjectPath(installDirectory) === candidate;
-                  return (
-                    <button
-                      key={subdir}
-                      type="button"
-                      className={`secondary rec-project-chip${active ? " is-active" : ""}`}
-                      disabled={installing}
-                      onClick={() => setInstallDirectory(candidate)}
-                    >
-                      {subdir}
+            <p>将 {installItems.length} 个技能的默认版本安装到「{detail.projectName}」。</p>
+            <details className="disclosure">
+              <summary>安装位置 · {normalizeProjectPath(installDirectory) === defaultInstallDirectory ? "项目默认位置" : compactProjectPath(installDirectory) || "请选择"}</summary>
+              <div className="field-group">
+                <label className="field-label" htmlFor="rec-install-dir">技能文件夹</label>
+                <div className="recommendation-prompt-controls">
+                  <input
+                    id="rec-install-dir"
+                    type="text"
+                    value={installDirectory}
+                    disabled={installing}
+                    onChange={(event) => setInstallDirectory(event.target.value)}
+                    required
+                  />
+                  {canPickDirectory && (
+                    <button type="button" className="secondary" disabled={installing} onClick={() => void pickInstallDir()}>
+                      选择
                     </button>
-                  );
-                })}
+                  )}
+                </div>
+                <div className="rec-chip-list">
+                  {INSTALL_DIR_PRESETS.map((subdir) => {
+                    const candidate = `${normalizeProjectPath(detail.projectPath)}/${subdir}`;
+                    const active = normalizeProjectPath(installDirectory) === candidate;
+                    return (
+                      <button
+                        key={subdir}
+                        type="button"
+                        className={`secondary rec-project-chip${active ? " is-active" : ""}`}
+                        disabled={installing}
+                        aria-pressed={active}
+                        onClick={() => setInstallDirectory(candidate)}
+                      >
+                        {subdir}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <span className="hint">
-                {matchedWorkspace
-                  ? <>默认使用已关联工作区目录 <code>{matchedWorkspace.path}</code>。</>
-                  : <>默认为项目下的 <code>.agents/skills</code>，也可切换为 <code>.claude/skills</code> 等目录。</>}
-              </span>
-            </div>
+            </details>
             <div className="dialog-actions">
               <button type="button" className="secondary" disabled={installing} onClick={() => setInstallItems(null)}>取消</button>
               <button type="submit" disabled={installing || !installDirectory.trim()}>
@@ -1720,29 +1720,37 @@ export default function RecommendationsPage() {
       )}
 
       {intakeSource && (
-        <Dialog title="从 GitHub 预览并收录" compact disableClose={intakeBusy} onClose={() => { setIntakeSource(null); setIntakeBusy(false); }}>
+        <Dialog title="预览社区技能" compact disableClose={intakeBusy} onClose={() => { setIntakeSource(null); setIntakeBusy(false); }}>
           <GitHubIntake
             categories={facets.categories ?? []}
             existingTags={facets.tags ?? []}
             initialLink={intakeSource.url}
             initialSkillId={intakeSource.skillId}
             onBusyChange={setIntakeBusy}
+            installLabel="安装到项目"
+            onInstall={async (skillId) => {
+              refreshLibrary();
+              const { skill } = await getSkill<{ skill: Skill }>({ skillId });
+              if (!skill.defaultVersion?.available || !skill.defaultVersion.id) throw new Error("技能已保存，但版本文件不完整，请在技能库中检查。");
+              setIntakeSource(null);
+              setIntakeBusy(false);
+              openInstallDialogFor([{ skillId, name: skill.name, versionId: skill.defaultVersion.id }]);
+            }}
             onComplete={(result) => {
-              setIntakeKey((k) => k + 1);
+              refreshLibrary();
               setLastInstalledTarget(null);
               if (!result.failures?.length) {
                 setIntakeSource(null);
                 setIntakeBusy(false);
-                setNotice(`收录完成：新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项。现在可以安装到项目。`);
+                setNotice(`保存完成：新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项。现在可以安装到项目。`);
               } else {
-                setNotice(`收录结果：新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项，失败 ${result.failures.length} 项。请查看失败原因。`);
+                setNotice(`保存结果：新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项，失败 ${result.failures.length} 项。请查看失败原因。`);
               }
             }}
           />
         </Dialog>
       )}
 
-      {error && !summaries.length && <Failure error={error} />}
       {confirmDialog}
     </main>
   );

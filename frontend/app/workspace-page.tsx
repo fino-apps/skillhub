@@ -7,7 +7,8 @@ import { cachedFetch } from "./request-cache";
 import { canPickDirectory, localCandidate, message, pickDirectory, type Candidate } from "./library-api";
 import { Loading } from "./loading";
 import { formatRecommendationPrompt, normalizeProjectPath, workspaceProjectRoot } from "./recommendation-prompt";
-import { useRecommendationPromptTemplate } from "./use-recommendation-runner";
+import { RecommendationGuide } from "./recommendation-guide";
+import { useRecommendationPrompt } from "./use-recommendation-runner";
 import { CopyButton, Dialog, Failure, Menu, OperationFeedback, OverlayStack, SearchInput, useConfirm } from "./skill-ui";
 import { ProjectIcon, projectIconColors, projectIcons } from "./workspace-icons";
 import WorkspaceImport from "./workspace-import";
@@ -466,8 +467,8 @@ export default function WorkspacePage() {
     />
   ) : null;
 
-  const promptTemplate = useRecommendationPromptTemplate();
-  const promptText = formatRecommendationPrompt(promptTemplate, selectedProjectRoot);
+  const prompt = useRecommendationPrompt();
+  const promptText = formatRecommendationPrompt(prompt.template, selectedProjectRoot);
 
   const emptyHint = selected.scope === "project" && selectedProjectRoot && !projectRecommendation ? (
     <div className="action-row">
@@ -619,24 +620,14 @@ export default function WorkspacePage() {
       {trashOpen && <WorkspaceTrash root={selectedPath} onClose={() => setTrashOpen(false)} onChanged={() => { setUndo(null); scan(); }} />}
       {promptOpen && selectedProjectRoot && (
         <Dialog title={`为「${selected.name}」生成 AI 推荐指令`} compact onClose={() => setPromptOpen(false)}>
-          <div className="form-stack">
-            <p className="hint">复制下方指令到已接入 skillhub MCP 的 AI Agent（Codex / Claude Code / Gemini CLI / Antigravity），分析完成后切回此页将自动检测并提示，也可前往「发现 → 项目推荐」统一审阅。{mcpSupported && !mcpRunning && <> 本机 MCP 尚未启动，<Link to="/mcp" onClick={() => setPromptOpen(false)}>前往启用</Link>。</>}</p>
-            <pre className="code-block recommendation-prompt-preview">{promptText || "正在加载推荐指令…"}</pre>
-            <div className="dialog-actions">
-              <button
-                type="button"
-                className="text-button"
-                onClick={() => {
-                  setPromptOpen(false);
-                  navigate(`/discover/recommendations?project=${encodeURIComponent(selectedProjectRoot)}`);
-                }}
-              >
-                前往项目推荐页
-              </button>
-              <button type="button" className="secondary" onClick={() => setPromptOpen(false)}>关闭</button>
-              {promptText && <CopyButton value={promptText} label="复制推荐指令" variant="primary" withIcon />}
-            </div>
-          </div>
+          <RecommendationGuide
+            prompt={prompt}
+            text={promptText}
+            needsConnection={!!mcpSupported && !mcpRunning}
+            onClose={() => setPromptOpen(false)}
+          >
+            <Link to={`/discover/recommendations?project=${encodeURIComponent(selectedProjectRoot)}`} onClick={() => setPromptOpen(false)}>查看项目推荐</Link>
+          </RecommendationGuide>
         </Dialog>
       )}
 

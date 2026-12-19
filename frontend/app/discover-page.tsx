@@ -22,6 +22,13 @@ const RECOMMENDED_REPOS = [
   { name: "Anthropic Skills", repo: "anthropics/skills", url: "https://github.com/anthropics/skills" },
 ] as const;
 
+const examples = [
+  ["做演示文稿", "pptx"],
+  ["处理表格", "xlsx"],
+  ["整理 PDF", "pdf"],
+  ["写营销文案", "copywriting"],
+] as const;
+
 const PAGE_STEP = 100;
 const EMPTY_INSTALLED: InstalledDiscoveryIndex = { repos: new Set(), skills: new Map() };
 
@@ -64,6 +71,9 @@ export default function DiscoverPage() {
 
   useEffect(() => {
     if (shortQuery) {
+      setResults([]);
+      setLoadedScope("");
+      clearSelection();
       setLoading(false);
       setFailedScope("");
       return;
@@ -139,7 +149,7 @@ export default function DiscoverPage() {
     [rankedResults, hideInstalled],
   );
 
-  const showTable = filteredResults.length > 0 && !hasError;
+  const showTable = !shortQuery && filteredResults.length > 0 && !hasError;
   const refreshing = loading && showTable;
   const showingStale = refreshing && !hasCurrentData;
   const displaySearching = loadedScope.startsWith("search:");
@@ -276,7 +286,7 @@ export default function DiscoverPage() {
   return (
     <main className="page-shell">
       <div className="page-toolbar">
-        <h1 className="page-heading">发现 / {searching ? "搜索结果" : boardLabel}</h1>
+        <h1 className="page-heading">发现{!searching && board !== "all-time" && <span className="discover-current-board"> · {boardLabel}</span>}</h1>
         <div className="action-row">
           {savedBatch && savedBatchSummary && (
             <button
@@ -287,9 +297,10 @@ export default function DiscoverPage() {
                 setBatch(savedBatch.skills);
               }}
             >
-              恢复上次批量导入{savedBatchSummary.remaining > 0 ? `（剩 ${savedBatchSummary.remaining} 项）` : ""}
+              继续上次导入{savedBatchSummary.remaining > 0 ? `（剩 ${savedBatchSummary.remaining} 项）` : ""}
             </button>
           )}
+          <Link className="text-button" to="/discover/recommendations">项目推荐</Link>
           <Menu label="更多发现">
             <div className="discover-menu-group">推荐仓库</div>
             {RECOMMENDED_REPOS.map((item) => (
@@ -310,7 +321,7 @@ export default function DiscoverPage() {
       </div>
 
       <div className="filter-bar">
-        <SearchInput label="搜索 skills.sh" placeholder="搜索 skills.sh 技能…" value={query} onChange={updateQuery} shortcut />
+        <SearchInput label="搜索 skills.sh" placeholder="搜索社区技能，如 PDF、Excel" value={query} onChange={updateQuery} shortcut />
         <label className="filter-facet discover-board" data-active={!searching && board !== "all-time" ? "" : undefined}>
           <span className="filter-facet-text" aria-hidden="true">{searching ? "搜索结果" : boardLabel}</span>
           <select aria-label="榜单" value={board} disabled={searching} onChange={(event) => updateBoard(event.target.value)}>
@@ -324,7 +335,7 @@ export default function DiscoverPage() {
             aria-pressed={hideInstalled}
             onClick={toggleHideInstalled}
           >
-            仅看未收录
+            只看未保存
           </button>
         )}
         <div className="filter-bar-status" role="status">
@@ -340,7 +351,7 @@ export default function DiscoverPage() {
                 </Loading>
               ) : hasCurrentData ? (
                 hideInstalled
-                  ? `未收录 ${filteredResults.length} / ${results.length} 项`
+                  ? `未保存 ${filteredResults.length} / ${results.length} 项`
                   : `共 ${results.length} 项`
               ) : ""}
             </span>
@@ -351,13 +362,22 @@ export default function DiscoverPage() {
         </div>
       </div>
 
+      {!searching && (
+        <div className="discover-examples" role="group" aria-label="按任务搜索">
+          <span>按任务搜索</span>
+          {examples.map(([label, keyword]) => (
+            <button type="button" className="text-button" key={keyword} onClick={() => updateQuery(keyword)}>{label}</button>
+          ))}
+        </div>
+      )}
+
       <OverlayStack>
         <OperationFeedback
           {...operation}
           floating
           action={operation.notice ? <Link to="/">查看技能库</Link> : undefined}
         />
-        {selected.size > 0 && (
+        {hasCurrentData && selected.size > 0 && (
           <div className="action-row selection-bar" role="group" aria-label="批量导入操作">
             <span role="status">已选 {selected.size} 项</span>
             <button type="button" onClick={startBatchImport}>批量导入</button>
@@ -375,7 +395,7 @@ export default function DiscoverPage() {
       {hasError && (
         <div className="empty-state" role="alert">
           <strong>暂时无法加载技能</strong>
-          <p>请检查网络后重试，或在 skills.sh 上浏览。</p>
+          <p>请检查网络后重试，或前往 <a href="https://skills.sh/" target="_blank" rel="noreferrer">skills.sh</a> 浏览。</p>
           <button type="button" className="secondary" onClick={() => setRetry((value) => value + 1)}>重新加载</button>
         </div>
       )}
@@ -404,7 +424,7 @@ export default function DiscoverPage() {
                   />
                 </th>
                 {!displaySearching && <th scope="col" className="col-rank">排名</th>}
-                <th scope="col">Skill</th>
+                <th scope="col">技能</th>
                 <th scope="col" className="col-source">来源</th>
                 <th scope="col" className="col-count">安装量</th>
                 <th scope="col">操作</th>
@@ -448,7 +468,7 @@ export default function DiscoverPage() {
                           </Link>
                         )}
                         {installed?.kind === "repo" && (
-                          <span className="badge" title="本地技能库已收录同仓库其他技能">同仓库</span>
+                          <span className="badge" title="已保存这个来源的其他技能">同来源</span>
                         )}
                       </div>
                       <div className="mobile-meta">
@@ -472,12 +492,12 @@ export default function DiscoverPage() {
                         {installed?.kind === "skill" ? (
                           <>
                             <button type="button" className="text-button" disabled={!!operation.busy} onClick={() => void operation.run(installed.skillId, () => installSavedSkill(installed.skillId))}>
-                              添加
+                              添加到助手
                             </button>
                             {sourceURL && <Menu label={`${skill.name} 更多操作`}><button type="button" onClick={openSource}>重新导入</button></Menu>}
                           </>
                         ) : sourceURL ? (
-                          <button type="button" className="text-button" aria-label={`添加 ${skill.name}`} onClick={openSource}>添加</button>
+                          <button type="button" className="text-button" aria-label={`预览 ${skill.name}`} onClick={openSource}>预览</button>
                         ) : (
                           <a
                             href={url}
@@ -513,14 +533,14 @@ export default function DiscoverPage() {
         <div className="empty-state" role="status">
           {hideInstalled && results.length > 0 ? (
             <>
-              <strong>当前结果均已收录</strong>
+              <strong>这些技能都已保存</strong>
               <p>本列表中的 {results.length} 个技能已在本地技能库中。</p>
               <button type="button" className="text-button" onClick={toggleHideInstalled}>显示全部</button>
             </>
           ) : (
             <>
               <strong>没有找到匹配的技能</strong>
-              <p>试试其他关键词，或前往<Link to="/">技能库</Link>导入 GitHub 仓库。</p>
+              <p>试试英文关键词，例如 pptx、pdf 或 copywriting。</p>
               {searching && <button type="button" className="text-button" onClick={() => updateQuery("")}>返回榜单</button>}
             </>
           )}
@@ -529,7 +549,7 @@ export default function DiscoverPage() {
 
       {install && <WorkspaceInstall skill={install} onClose={() => setInstall(null)} />}
       {source !== null && (
-        <Dialog title={source.skillId ? "添加社区技能" : "导入 GitHub"} compact disableClose={intakeBusy} onClose={() => { setSource(null); setIntakeBusy(false); }}>
+        <Dialog title={source.skillId ? "预览社区技能" : "导入 GitHub"} compact disableClose={intakeBusy} onClose={() => { setSource(null); setIntakeBusy(false); }}>
           <GitHubIntake
             initialLink={source.url}
             initialSkillId={source.skillId}

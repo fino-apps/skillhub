@@ -19,12 +19,14 @@ export default function GitHubIntake({
   existingTags,
   onComplete,
   onInstall,
+  installLabel = "添加到助手",
   onBusyChange,
   initialLink = "",
   initialSkillId,
 }: {
   categories: string[];
   existingTags: string[];
+  installLabel?: string;
   onInstall?: (skillId: string) => Promise<void>;
   onComplete: (result: ImportResult) => void;
   onBusyChange?: (busy: boolean) => void;
@@ -227,7 +229,7 @@ export default function GitHubIntake({
               {preview.skillId && lookup.state === "found" && (
                 <div className="dialog-actions">
                   <Link to={`/skills/${lookup.skillId}`}>已保存 · 查看技能</Link>
-                  {onInstall && lookup.skillId && <button type="submit" name="install" disabled={busy}>添加到助手</button>}
+                  {onInstall && lookup.skillId && <button type="submit" name="install" disabled={busy}>{installLabel}</button>}
                 </div>
               )}
               {(!preview.skillId || selected.length !== 1 || lookup.state !== "found") && (
@@ -248,7 +250,7 @@ export default function GitHubIntake({
                       {busy ? <Loading>保存中…</Loading> : onInstall && selected.length === 1 ? "仅保存" : `保存 ${selected.length} 项`}
                     </button>
                     {onInstall && selected.length === 1 && (
-                      <button type="submit" name="install" disabled={busy || lookup.state !== "missing"}>保存并添加到助手</button>
+                      <button type="submit" name="install" disabled={busy || lookup.state !== "missing"}>保存并{installLabel}</button>
                     )}
                   </div>
                 </>

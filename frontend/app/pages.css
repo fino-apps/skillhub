@@ -179,37 +179,31 @@
   opacity: 1;
 }
 
-.settings-subview-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+.settings-menu > button {
+  padding-block: 8px;
+  gap: 12px;
 }
 
-.appearance-theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 32px;
-  height: 32px;
-  min-width: 0;
-  min-height: 0;
-  aspect-ratio: 1;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface);
-  color: var(--text);
+.settings-menu small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
 }
 
-.appearance-theme-toggle:hover:not(:disabled) {
-  background: var(--surface-muted);
+.settings-menu-tools summary {
+  padding: 8px 10px;
+  color: var(--muted);
+}
+
+.disclosure > .appearance-grid {
+  margin-top: 10px;
 }
 
 .appearance-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(136px, 100%), 1fr));
   gap: 6px;
 }
 
@@ -318,6 +312,7 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
     width: min(400px, calc(100% - 76px));
   }
 
+  .app-dialog.settings-dialog-appearance,
   .app-dialog.settings-dialog-backup {
     width: min(520px, calc(100% - 76px));
   }
@@ -1131,6 +1126,10 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
 }
 
 @media (max-width: 720px) {
+  .discover-current-board {
+    display: none;
+  }
+
   .discover-board {
     display: block;
   }
@@ -1179,6 +1178,20 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   text-underline-offset: 3px;
 }
 
+.discover-examples {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.discover-examples .text-button {
+  min-height: 28px;
+  font-size: inherit;
+}
+
 .discover-filter-toggle,
 .library-filter-toggle {
   min-height: 36px;
@@ -1218,7 +1231,7 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
 .discover-table thead .col-rank { width: 72px; white-space: nowrap; }
 .discover-table thead .col-source { width: 24%; }
 .discover-table thead .col-count { width: 120px; text-align: right; }
-.discover-table thead th:last-child { width: 110px; text-align: right; }
+.discover-table thead th:last-child { width: 148px; text-align: right; }
 
 .discover-table td:is(.col-rank, .col-count) {
   font-variant-numeric: tabular-nums;
@@ -1367,12 +1380,12 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   }
 
   .discover-table thead .col-rank { width: 56px; }
-  .discover-table thead th:last-child { width: 96px; }
+  .discover-table thead th:last-child { width: 136px; }
 }
 
 @container app-content (max-width: 520px) {
   .discover-table thead .col-rank { width: 48px; }
-  .discover-table thead th:last-child { width: 96px; }
+  .discover-table thead th:last-child { width: 136px; }
 }
 
 /* ===== Workspace ===== */
@@ -4102,6 +4115,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 .recommendation-empty {
+  width: min(100%, 680px);
   display: grid;
   gap: 14px;
 }
@@ -4131,7 +4145,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 .recommendation-prompt-controls input {
   flex: 1;
-  min-width: 220px;
+  min-width: min(220px, 100%);
 }
 
 .recommendation-prompt-preview {

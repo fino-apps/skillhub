@@ -68,28 +68,33 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
 
   return (
     <div className="form-stack">
-      <p className="hint">仅检查已关联 GitHub 仓库的技能。检查结果见技能库「有更新」，自动保存不改变默认版本。</p>
+      <p className="hint">检查来自 GitHub 的技能。发现新版本后，可在技能库「有更新」中查看。</p>
       {loading && <p role="status"><Loading>读取中…</Loading></p>}
-      <OperationFeedback error={error || check.error} floating dismiss={() => { setError(""); check.dismissError(); }} />
+      <OperationFeedback error={error || check.error} dismiss={() => { setError(""); check.dismissError(); }} />
       {settings && (
         <form className="form-stack" onSubmit={save} onChange={() => setSaved(false)}>
           <div>
             <label className="setting-row">
-              <span>自动检查</span>
+              <span>自动检查更新</span>
               <input type="checkbox" checked={settings.enabled} disabled={saving || check.manualActive} onChange={(event) => setSettings({ ...settings, enabled: event.target.checked })} />
             </label>
-            <label className="setting-row">
-              <span>检查间隔</span>
-              <select value={settings.intervalHours} disabled={saving || check.manualActive || !settings.enabled} onChange={(event) => setSettings({ ...settings, intervalHours: Number(event.target.value) })}>
-                <option value={1}>每小时</option>
-                <option value={24}>每天</option>
-                <option value={168}>每周</option>
-              </select>
-            </label>
-            <label className="setting-row">
-              <span>自动保存新版本</span>
-              <input type="checkbox" checked={settings.autoSave} disabled={saving || check.manualActive || !settings.enabled} onChange={(event) => setSettings({ ...settings, autoSave: event.target.checked })} />
-            </label>
+            {settings.enabled && (
+              <>
+                <label className="setting-row">
+                  <span>检查间隔</span>
+                  <select value={settings.intervalHours} disabled={saving || check.manualActive} onChange={(event) => setSettings({ ...settings, intervalHours: Number(event.target.value) })}>
+                    <option value={1}>每小时</option>
+                    <option value={24}>每天</option>
+                    <option value={168}>每周</option>
+                  </select>
+                </label>
+                <label className="setting-row">
+                  <span>自动保存新版本</span>
+                  <input type="checkbox" checked={settings.autoSave} disabled={saving || check.manualActive} onChange={(event) => setSettings({ ...settings, autoSave: event.target.checked })} />
+                </label>
+                <p className="hint">自动保存只会增加版本，不会切换默认版本或替换已安装的文件。</p>
+              </>
+            )}
           </div>
           {changed && <p className="hint">保存设置后再检查。</p>}
           <div className="dialog-actions github-update-actions">

@@ -50,21 +50,30 @@ function loadPromptTemplate(): Promise<string> {
   return pendingPromptTemplate;
 }
 
-export function useRecommendationPromptTemplate(): string {
+export function useRecommendationPrompt() {
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
   const [template, setTemplate] = useState(cachedPromptTemplate);
 
   useEffect(() => {
     if (template) return;
     let active = true;
     void loadPromptTemplate().then((loaded) => {
-      if (active && loaded) setTemplate(loaded);
+      if (!active) return;
+      setFailed(!loaded);
+      setTemplate(loaded);
     });
     return () => {
       active = false;
     };
-  }, [template]);
+  }, [template, attempt]);
 
-  return template;
+  function retry() {
+    setFailed(false);
+    setAttempt((value) => value + 1);
+  }
+
+  return { template, failed, retry };
 }
 
 const AGENT_STORAGE_KEY = "skillhub-recommendation-agent";
