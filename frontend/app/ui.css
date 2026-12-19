@@ -361,7 +361,7 @@
 .filter-popover > .popover-panel {
   width: 260px;
   max-width: min(260px, 90vw);
-  max-height: min(280px, 55vh);
+  max-height: min(280px, 55vh, var(--panel-space, 100vh));
   overflow: auto;
   overscroll-behavior: contain;
   padding: 4px 4px 10px;
@@ -427,7 +427,12 @@
 
 .menu-items {
   display: grid;
-  min-width: max-content;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  max-height: var(--panel-space, 80dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
   padding: 4px;
 }
 
@@ -661,6 +666,19 @@
 .page-state .action-row {
   justify-content: center;
   gap: 8px 16px;
+}
+
+.dialog-body .page-state {
+  padding: 20px 8px;
+  gap: 8px;
+}
+
+.dialog-body .page-state strong {
+  font-size: 15px;
+}
+
+.page-state .action-row:empty {
+  display: none;
 }
 
 .page-state[data-kind="error"] > svg,
@@ -964,6 +982,7 @@
   width: min(960px, calc(100% - 32px));
   max-height: min(88dvh, 850px);
   scroll-padding-block: 76px 16px;
+  container: dialog-shell / inline-size;
   padding: 0;
   overflow-x: hidden;
   overflow-y: auto;
@@ -1207,6 +1226,23 @@
   justify-content: flex-end;
   gap: 8px;
   margin-top: 4px;
+}
+
+@container dialog-shell (max-width: 480px) {
+  .dialog-header,
+  .dialog-body {
+    padding: 12px 14px;
+  }
+
+  .dialog-header h2 {
+    font-size: 16px;
+  }
+
+  .dialog-actions > button {
+    max-width: 100%;
+    padding-inline: 10px;
+    overflow-wrap: anywhere;
+  }
 }
 
 .confirm-body {

@@ -1,5 +1,5 @@
 import { Check, CircleAlert, CircleCheck, Copy, Ellipsis, Inbox, Search, SearchX, X } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { exportVersionToDirectory } from "@/generated/api-client";
 import { archiveURL, backendDirectoryLabel, canPickDirectory, message, sourceLabel, type Skill } from "./library-api";
@@ -173,6 +173,38 @@ export function Popover({
   const [open, setOpen] = useState(false);
   const [placement, setPlacement] = useState<"bottom" | "top">("bottom");
 
+  useLayoutEffect(() => {
+    const anchor = trigger.current;
+    const panel = anchor?.nextElementSibling;
+    if (!open || !anchor || !(panel instanceof HTMLElement)) return;
+
+    const update = () => {
+      const rect = anchor.getBoundingClientRect();
+      const below = window.innerHeight - rect.bottom;
+      const above = rect.top;
+      const top = below < Math.min(panel.scrollHeight + 14, 420) && above > below;
+      setPlacement(top ? "top" : "bottom");
+      panel.style.setProperty("--panel-space", `${Math.max(0, (top ? above : below) - 12)}px`);
+
+      panel.style.translate = "";
+      const { left, right } = panel.getBoundingClientRect();
+      const shift = Math.max(8 - left, Math.min(0, document.documentElement.clientWidth - 8 - right));
+      if (shift) panel.style.translate = `${shift}px`;
+    };
+
+    const observer = new ResizeObserver(update);
+    observer.observe(anchor);
+    observer.observe(panel);
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update);
+    update();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update);
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     function onPointerDown(event: PointerEvent) {
@@ -197,11 +229,6 @@ export function Popover({
       data-placement={placement === "top" ? "top" : undefined}
       onToggle={(event) => {
         const nextOpen = event.currentTarget.open;
-        if (nextOpen && trigger.current) {
-          const rect = trigger.current.getBoundingClientRect();
-          const spaceBelow = window.innerHeight - rect.bottom;
-          setPlacement(spaceBelow < 220 && rect.top > spaceBelow ? "top" : "bottom");
-        }
         setOpen(nextOpen);
         onOpenChange?.(nextOpen);
       }}
@@ -211,6 +238,16 @@ export function Popover({
         }
       }}
       onKeyDown={(event) => {
+        if (closeOnSelect && (event.key === "ArrowDown" || event.key === "ArrowUp") && event.currentTarget.querySelector(".menu-items")) {
+          event.preventDefault();
+          event.currentTarget.open = true;
+          const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(".menu-items :is(button:enabled, a[href])"));
+          if (!items.length) return;
+          const index = items.findIndex((item) => item === document.activeElement);
+          const step = event.key === "ArrowDown" ? 1 : -1;
+          const start = index < 0 && step < 0 ? 0 : index;
+          items[(start + step + items.length) % items.length].focus();
+        }
         if (event.key === "Escape" && details.current?.open) {
           event.preventDefault();
           close();

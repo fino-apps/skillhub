@@ -7,7 +7,7 @@ import { canPickDirectory, message } from "./library-api";
 import { Loading } from "./loading";
 import SkillCode, { fileLanguage } from "./skill-code";
 import { createSlugger, extractHeadings, fileTree, markdownBody, resolveRelative, type FileTreeNode, type MarkdownHeading } from "./skill-content-utils";
-import { CopyButton, Failure } from "./skill-ui";
+import { CopyButton, LoadError, PageState } from "./skill-ui";
 
 type Preview = { text?: string; size?: number; binary?: boolean; tooLarge?: boolean; imageData?: string; imageType?: string };
 type Contents = { description?: string; files?: string[] };
@@ -130,6 +130,9 @@ export default function SkillContent({
   workspaceDirectory?: string;
   sidebar?: ReactNode;
 }) {
+  const [listError, setListError] = useState("");
+  const [listRevision, setListRevision] = useState(0);
+  const [fileRevision, setFileRevision] = useState(0);
   const [contents, setContents] = useState<Contents>({});
   const [path, setPath] = useState("SKILL.md");
   const [filesOpen, setFilesOpen] = useState(false);
@@ -148,9 +151,12 @@ export default function SkillContent({
     const load = workspaceDirectory
       ? getWorkspaceSkill<Contents>({ directory: workspaceDirectory }, { signal: controller.signal })
       : getVersionContent<Contents>({ skillId, versionId }, { signal: controller.signal });
-    void load.then(setContents, (err) => { if (!controller.signal.aborted) setError(message(err)); });
+    setListError("");
+    void load.then((result) => {
+      if (!controller.signal.aborted) setContents(result);
+    }, (err) => { if (!controller.signal.aborted) setListError(message(err)); });
     return () => controller.abort();
-  }, [skillId, versionId, available, workspaceDirectory]);
+  }, [skillId, versionId, available, workspaceDirectory, listRevision]);
 
   useEffect(() => {
     if (!available) return;
@@ -164,7 +170,7 @@ export default function SkillContent({
       if (!controller.signal.aborted) setPreview(result);
     }, (err) => { if (!controller.signal.aborted) setError(message(err)); });
     return () => controller.abort();
-  }, [skillId, versionId, path, available, workspaceDirectory]);
+  }, [skillId, versionId, path, available, workspaceDirectory, fileRevision]);
 
   useEffect(() => {
     if (!preview && !error) return;
@@ -208,13 +214,14 @@ export default function SkillContent({
   const markdownSource = preview && !preview.binary && !preview.tooLarge && markdown
     ? (path === "SKILL.md" ? markdownBody(preview.text ?? "") : preview.text ?? "")
     : "";
+  const hasText = preview && !preview.binary && !preview.tooLarge && !!(markdown ? markdownSource : preview.text)?.trim();
   const headings = useMemo(() => (markdownSource ? extractHeadings(markdownSource) : []), [markdownSource]);
   const showFiles = files.length > 0;
   const showToc = headings.length >= 3;
   const headingSlug = createSlugger();
   const largeFileMessage = workspaceDirectory
-    ? `文件过大，请在${canPickDirectory ? "本机" : "后端所在机器上"}查看。`
-    : "文件过大，可下载 ZIP 后查看。";
+    ? `请在${canPickDirectory ? "本机" : "后端所在机器上"}查看。`
+    : "可下载 ZIP 后查看。";
   const image = preview?.imageData && /^(?:image\/png|image\/jpeg|image\/gif|image\/webp)$/.test(preview.imageType ?? "")
     ? `data:${preview.imageType};base64,${preview.imageData}` : "";
   const selectFile = (file: string) => { setFilesOpen(false); setTocMobileOpen(false); open(file); };
@@ -238,7 +245,7 @@ export default function SkillContent({
         </div>
       )}
       <section className="skill-content" ref={reader} tabIndex={-1} aria-label="文件预览">
-        {!available ? <p className="empty-state">这个版本的文件不完整，暂时无法预览。</p> : (
+        {!available ? <PageState title="暂时无法预览" description="这个版本的文件不完整，请检查技能来源或选择其他版本。" /> : (
           <div className="skill-file-reader">
             <div className="skill-content-tools">
               {history.length > 0 && (
@@ -250,9 +257,9 @@ export default function SkillContent({
               {contents.description && contents.description.trim() !== description.trim() && (
                 <details className="disclosure"><summary>原始描述</summary><p>{contents.description}</p></details>
               )}
-              {preview && !preview.binary && !preview.tooLarge && markdown && (
+              {preview?.text && !preview.binary && !preview.tooLarge && markdown && (
                 <CopyButton
-                  value={preview.text ?? ""}
+                  value={preview.text}
                   variant="secondary"
                   withIcon
                   className="skill-content-copy"
@@ -261,13 +268,25 @@ export default function SkillContent({
                 />
               )}
             </div>
-            <Failure error={error} />
+            {listError && !error && (
+              <div className="inline-alert" role="alert">
+                <span>无法读取文件列表。{listError}</span>
+                <button type="button" className="secondary" onClick={() => setListRevision((value) => value + 1)}>重试列表</button>
+              </div>
+            )}
+            {error && <LoadError title="无法预览这个文件" error={error} retry={() => {
+              if (listError) setListRevision((value) => value + 1);
+              setFileRevision((value) => value + 1);
+            }} />}
             {!preview && !error && <p role="status" className="empty-state"><Loading>读取中…</Loading></p>}
-            {preview?.binary && (image
+            {preview?.binary && !preview.tooLarge && (image
               ? <ImagePreview key={path} src={image} path={path} size={preview.size ?? 0} />
-              : <p className="empty-state">二进制文件 · {preview.size ?? 0} 字节</p>)}
-            {preview?.tooLarge && <p className="empty-state">{largeFileMessage}</p>}
-            {preview && !preview.binary && !preview.tooLarge && (markdown ? (
+              : <PageState title="暂不支持预览此格式" description={`二进制文件 · ${preview.size ?? 0} 字节`} />)}
+            {preview?.tooLarge && <PageState title="文件过大，无法预览" description={largeFileMessage} />}
+            {preview && !preview.binary && !preview.tooLarge && !hasText && (
+              <PageState title="暂无正文" description="这个文件没有可显示的文字。" />
+            )}
+            {preview && hasText && (markdown ? (
               <article className="skill-markdown">
                 <ReactMarkdown skipHtml disallowedElements={["img"]} remarkPlugins={[remarkGfm]} components={{
                   h1({ children }) { return <h2 id={headingSlug(nodeText(children))} className="skill-markdown-title">{children}</h2>; },

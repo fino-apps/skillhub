@@ -34,7 +34,7 @@ import {
 } from "./recommendation-prompt";
 import { RecommendationGuide } from "./recommendation-guide";
 import { useRecommendationPrompt } from "./use-recommendation-runner";
-import { LoadError, CopyButton, Dialog, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, Tabs, useConfirm } from "./skill-ui";
+import { LoadError, CopyButton, Dialog, Menu, OperationFeedback, OverlayStack, PageState, Popover, SearchInput, Tabs, useConfirm } from "./skill-ui";
 import type { WorkspaceContext } from "./workspace-state";
 
 type RecommendationSummary = {
@@ -1381,9 +1381,7 @@ export default function RecommendationsPage() {
                   emptyBody = "可以到「发现」按任务搜索其他技能。";
                 }
                 return (
-                  <div className="empty-state">
-                    <strong>{emptyTitle}</strong>
-                    <p>{emptyBody}</p>
+                  <PageState title={emptyTitle} description={emptyBody}>
                     {sectionTab === "existing" && !showKeepExisting && keepExistingCount > 0 && (
                       <button type="button" className="text-button" onClick={() => setShowKeepExisting(true)}>
                         查看建议保留的 {keepExistingCount} 项
@@ -1394,7 +1392,7 @@ export default function RecommendationsPage() {
                         查看已忽略的 {tabDismissedCount} 项
                       </button>
                     )}
-                  </div>
+                  </PageState>
                 );
               })() : (
                 <>

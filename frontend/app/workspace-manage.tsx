@@ -4,7 +4,7 @@ import { applyWorkspaceVersion, listWorkspaceTrash, manageWorkspaceSkill } from 
 import { type GitHubUpdate } from "./github-update";
 import { fetchAllSkills, localCandidate, message, type Skill } from "./library-api";
 import { Loading } from "./loading";
-import { CopyButton, Dialog, Failure, Menu, OperationFeedback, SearchInput, SegmentedControl } from "./skill-ui";
+import { ConfirmDialog, CopyButton, Dialog, Failure, LoadError, Menu, PageState, OperationFeedback, SearchInput, SegmentedControl } from "./skill-ui";
 
 export type WorkspaceLinkStatus = {
   directory?: string;
@@ -224,6 +224,7 @@ type ManageResult = { directory?: string; warning?: string };
 
 export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onClose: () => void; onChanged: () => void }) {
   const [items, setItems] = useState<TrashItem[]>([]);
+  const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -234,9 +235,10 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
+    setLoadError("");
     listWorkspaceTrash<{ items?: TrashItem[] }>({ directory: root }, { signal: controller.signal })
       .then((result) => { if (!controller.signal.aborted) setItems(result.items ?? []); })
-      .catch((err) => { if (!controller.signal.aborted) setError(message(err)); })
+      .catch((err) => { if (!controller.signal.aborted) setLoadError(message(err)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [root, revision]);
@@ -267,15 +269,17 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
         <details className="disclosure">
           <summary>磁盘占用与 Git 设置</summary>
           <p className="hint">
-            回收站占用磁盘空间；项目中的回收站文件可能被 Git 跟踪。可将 <code>.skillhub-trash/</code> 加入项目的 .gitignore。{" "}
+            回收站占用磁盘空间，项目中的回收站文件可能被 Git 跟踪。可将 <code>.skillhub-trash/</code> 加入项目的 .gitignore。{" "}
             <CopyButton value=".skillhub-trash/" label="复制忽略规则" />
           </p>
         </details>
         <OperationFeedback error={error} notice={notice} dismiss={() => { setError(""); setNotice(""); }} />
         {loading ? (
           <p role="status"><Loading>正在读取回收站…</Loading></p>
+        ) : loadError ? (
+          <LoadError title="无法读取回收站" error={loadError} retry={() => setRevision((value) => value + 1)} />
         ) : items.length === 0 ? (
-          <p className="hint">回收站为空。</p>
+          <PageState title="回收站是空的" description="从这个工作区移出的技能会显示在这里。" />
         ) : (
           <div className="workspace-trash-list">
             {items.map((item) => (
@@ -313,13 +317,15 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
         )}
         {busy && <p role="status"><Loading>正在处理回收站…</Loading></p>}
         {purging && (
-          <div className="workspace-trash-confirm" role="alert">
-            <p>清理「{purging.name}」的回收站记录和删除前快照？清理后将无法从回收站恢复；技能库中的版本仍然保留。</p>
-            <div className="dialog-actions">
-              <button type="button" className="secondary" disabled={busy} onClick={() => setPurging(null)}>取消</button>
-              <button type="button" className="danger" disabled={busy} onClick={() => void act(purging, "purge")}>{purging.state === "ready" ? "永久删除" : "确认清理"}</button>
-            </div>
-          </div>
+          <ConfirmDialog
+            title={purging.state === "ready" ? "永久删除技能？" : "清理回收站记录？"}
+            message={`将清除「${purging.name}」的回收站记录和删除前的备份。清理后无法从回收站恢复，技能库中的版本仍会保留。`}
+            confirmLabel={purging.state === "ready" ? "永久删除" : "确认清理"}
+            danger
+            busy={busy}
+            onCancel={() => setPurging(null)}
+            onConfirm={() => void act(purging, "purge")}
+          />
         )}
       </div>
     </Dialog>
@@ -338,7 +344,9 @@ export function WorkspaceAdd({
   onChanged: () => void;
 }) {
   const [mode, setMode] = useState<"library" | "create">("library");
+  const [revision, setRevision] = useState(0);
   const [skills, setSkills] = useState<Skill[]>([]);
+  const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState<string[]>(initialSkillId ? [initialSkillId] : []);
@@ -349,15 +357,18 @@ export function WorkspaceAdd({
 
   useEffect(() => {
     const controller = new AbortController();
+    setLoadError("");
+    setLoading(true);
     fetchAllSkills(controller.signal)
       .then(setSkills)
-      .catch((err) => { if (!controller.signal.aborted) setError(message(err)); })
+      .catch((err) => { if (!controller.signal.aborted) setLoadError(message(err)); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, []);
+  }, [revision]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (busy || (mode === "library" && !selectionReady)) return;
     setBusy(true);
     setError("");
     try {
@@ -366,7 +377,7 @@ export function WorkspaceAdd({
       } else {
         for (const id of chosen) {
           const skill = skills.find((item) => item.id === id);
-          if (!skill?.defaultVersion?.id || !skill.defaultVersion.available) throw new Error("所选 Skill 的默认版本不可用，请重新选择。");
+          if (!skill?.defaultVersion?.id || !skill.defaultVersion.available) throw new Error("所选技能的默认版本不可用，请重新选择。");
           await manageWorkspaceSkill({ action: "install", directory: root, skillId: id, versionId: skill.defaultVersion.id });
           setChosen((previous) => previous.filter((item) => item !== id));
           onChanged();
@@ -381,17 +392,19 @@ export function WorkspaceAdd({
     }
   }
 
-  const selectionReady = !loading && chosen.length > 0 && chosen.every((id) => skills.some((skill) => skill.id === id && skill.defaultVersion?.id && skill.defaultVersion.available));
+  const availableIds = new Set(skills.filter((skill) => skill.defaultVersion?.id && skill.defaultVersion.available).map((skill) => skill.id));
+  const validChosen = chosen.filter((id) => availableIds.has(id));
+  const selectionReady = !loading && !loadError && chosen.length > 0 && validChosen.length === chosen.length;
   const matches = skills.filter((skill) => `${skill.name} ${skill.purpose || ""} ${skill.description || ""}`.toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
-    <Dialog title="添加 Skill" className="workspace-add-dialog" onClose={onClose} disableClose={busy}>
+    <Dialog title="添加技能" className="workspace-add-dialog" onClose={onClose} disableClose={busy}>
       <div className="form-stack">
         <SegmentedControl
           label="添加方式"
           value={mode}
           disabled={busy}
-          items={[{ value: "library", label: "从技能库添加" }, { value: "create", label: "新建 Skill" }]}
+          items={[{ value: "library", label: "从技能库添加" }, { value: "create", label: "新建技能" }]}
           onChange={(next) => { setMode(next); setError(""); }}
         />
         <form className="form-stack" onSubmit={(event) => void submit(event)}>
@@ -404,25 +417,31 @@ export function WorkspaceAdd({
               <p className="hint">使用小写字母、数字和连字符。</p>
               <label>
                 用途
-                <textarea required maxLength={1024} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="描述这个 Skill 适合处理什么任务" />
+                <textarea required maxLength={1024} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="描述这个技能适合处理什么任务" />
               </label>
             </>
           ) : (
             <>
-              <SearchInput label="搜索技能库" placeholder="搜索技能库…" value={query} onChange={setQuery} />
+              {skills.length > 0 && <SearchInput label="搜索技能库" placeholder="搜索名称或用途…" value={query} onChange={setQuery} />}
               {loading ? (
                 <p role="status"><Loading>正在读取技能库…</Loading></p>
+              ) : loadError ? (
+                <LoadError title="无法读取技能库" error={loadError} retry={() => setRevision((value) => value + 1)} />
+              ) : !skills.length ? (
+                <PageState title="技能库还是空的" description="可切换到「新建技能」，或先到技能库导入。" />
               ) : !matches.length ? (
-                <p className="hint">{query ? "没有匹配的 Skill。" : "技能库还是空的。"}</p>
+                <PageState kind="search" title="没有找到匹配的技能" description="换个关键词试试，已选技能会保留。">
+                  <button type="button" className="text-button" disabled={busy} onClick={() => setQuery("")}>清空搜索</button>
+                </PageState>
               ) : (
                 <div className="workspace-add-list">
                   {matches.map((skill) => {
-                    const purpose = skill.purpose || skill.description || (!skill.defaultVersion?.available ? "默认版本不可用" : "");
+                    const purpose = availableIds.has(skill.id) ? skill.purpose || skill.description : "默认版本不可用，请在技能库中检查版本。";
                     return (
                       <label key={skill.id}>
                         <input
                           type="checkbox"
-                          disabled={busy || ((!skill.defaultVersion?.id || !skill.defaultVersion.available) && !chosen.includes(skill.id))}
+                          disabled={busy || (!availableIds.has(skill.id) && !chosen.includes(skill.id))}
                           checked={chosen.includes(skill.id)}
                           onChange={(event) => setChosen((previous) => event.target.checked ? [...previous, skill.id] : previous.filter((id) => id !== skill.id))}
                         />
@@ -438,10 +457,13 @@ export function WorkspaceAdd({
             </>
           )}
           <Failure error={error} />
-          {mode === "library" && !loading && chosen.length > 0 && !selectionReady && (
-            <Failure error="所选 Skill 不存在或默认版本不可用，请关闭后重试或选择其他 Skill。" />
+          {mode === "library" && !loading && !loadError && chosen.length > 0 && !selectionReady && (
+            <div className="inline-alert" role="alert">
+              部分技能已移除或默认版本不可用。
+              <button type="button" className="secondary" disabled={busy} onClick={() => setChosen(validChosen)}>移除不可用项</button>
+            </div>
           )}
-          <p className="hint">目标目录：<code>{root}</code></p>
+          <details className="disclosure"><summary>安装位置</summary><code>{root}</code></details>
           <div className="dialog-actions">
             <button type="button" className="secondary" disabled={busy} onClick={onClose}>取消</button>
             <button type="submit" disabled={busy || !root || (mode === "library" && !selectionReady)}>

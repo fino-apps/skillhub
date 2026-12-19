@@ -14,7 +14,7 @@ import SkillContent from "./skill-content";
 import SkillDescription from "./skill-description";
 import SkillMerge, { mergeSummaryText } from "./skill-merge";
 import SkillMetadata from "./skill-metadata";
-import { CopyButton, Dialog, ExportVersionDialog, LoadError, Menu, OperationFeedback, OverlayStack, SegmentedControl, Tabs, useConfirm, useSkillOperation } from "./skill-ui";
+import { CopyButton, Dialog, ExportVersionDialog, LoadError, Menu, OperationFeedback, OverlayStack, PageState, SegmentedControl, Tabs, useConfirm, useSkillOperation } from "./skill-ui";
 import { shortVersion, versionDigest, versionLabel, versionTitle, type SkillVersion } from "./skill-version";
 import { useDetailTabScroll } from "./use-detail-tab-scroll";
 import { skillGuide, usageExample } from "./skill-guide";
@@ -375,7 +375,20 @@ function Detail({ skillId }: { skillId: string }) {
               <div hidden={versionsTab}>
                 {view
                   ? <SkillContent key={view.id} skillId={skillId} versionId={view.id} available={!!view.available} description={description} sidebar={skillInfo} />
-                  : <><p className="empty-state">暂无版本</p>{skillInfo}</>}
+                  : (
+                    <>
+                      {versions.length ? (
+                        <PageState title="尚未设置默认版本" description="在「版本」中选择一个版本，即可预览和添加到助手。">
+                          <button type="button" className="secondary" onClick={() => routeValue("tab", "versions")}>查看版本</button>
+                        </PageState>
+                      ) : (
+                        <PageState title="还没有技能文件" description="导入第一个版本后，就能预览内容并添加到助手。">
+                          <button type="button" disabled={busy} onClick={() => setPanel({ kind: "update", source: updateSource })}>导入新版本</button>
+                        </PageState>
+                      )}
+                      {skillInfo}
+                    </>
+                  )}
               </div>
               {versionsTab && (
                 <section className="section-panel" aria-label="技能库版本">
@@ -406,9 +419,9 @@ function Detail({ skillId }: { skillId: string }) {
                       )}
                     </div>
                   </div>
-                  <p className="hint">默认版本用于之后的安装和导出。切换版本不会改动助手里已安装的文件。</p>
+                  {versions.length > 0 && <p className="hint">默认版本用于之后的安装和导出。切换版本不会改动助手里已安装的文件。</p>}
                   <div className="version-table skill-history">
-                    {versions.length === 0 && <p className="hint">暂无版本。</p>}
+                    {versions.length === 0 && <PageState title="还没有版本" description="点击「导入新版本」添加技能文件。" />}
                     <ul className="version-list">
                       {versions.map((version) => {
                         const isDefault = skill.defaultVersion?.id === version.id;
