@@ -18,12 +18,14 @@ export default function GitHubIntake({
   categories,
   existingTags,
   onComplete,
+  onInstall,
   onBusyChange,
   initialLink = "",
   initialSkillId,
 }: {
   categories: string[];
   existingTags: string[];
+  onInstall?: (skillId: string) => Promise<void>;
   onComplete: (result: ImportResult) => void;
   onBusyChange?: (busy: boolean) => void;
   initialLink?: string;
@@ -98,11 +100,18 @@ export default function GitHubIntake({
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!preview || !selected.length || busy || (preview.skillId && selected.length === 1 && lookup.state !== "missing")) return;
+    if (!preview || !selected.length || busy) return;
     const form = event.currentTarget;
+    const install = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("name") === "install";
+    const single = preview.skillId && selected.length === 1;
+    if (single && lookup.state !== "missing" && !(install && lookup.skillId)) return;
     setBusy(true);
     setError("");
     try {
+      if (install && lookup.skillId && onInstall) {
+        await onInstall(lookup.skillId);
+        return;
+      }
       const metadata = readImportMetadata(form);
       const result = await importSkill<ImportResult>({
         repositoryUrl: preview.source.repositoryUrl,
@@ -115,7 +124,17 @@ export default function GitHubIntake({
         setFeedback(result);
         setSelected(result.failures.map(({ path }) => path ?? ""));
       }
-      onComplete(result);
+      if (!result.failures?.length && onInstall && single && install) {
+        const { skillId } = await findGitHubSkill<{ skillId?: string }>({ repositoryUrl: preview.source.repositoryUrl, skillPath: selected[0] });
+        if (!skillId) {
+          onComplete(result);
+          return;
+        }
+        setLookup({ state: "found", skillId });
+        await onInstall(skillId);
+      } else {
+        onComplete(result);
+      }
     } catch (err) {
       setError(message(err));
     } finally {
@@ -133,42 +152,49 @@ export default function GitHubIntake({
 
   return (
     <div className="form-stack">
-      <form className="form-stack" onSubmit={inspect} onChange={() => { setPreview(null); setFeedback(null); }}>
-        <fieldset className="field-group" disabled={busy}>
-          <div className="field-stack">
-            <span className="field-label">来源仓库</span>
-            <div className="field-card">
-              <div className="field-card-heading">
-                <GitBranch size={19} strokeWidth={1.7} aria-hidden="true" />
-                <span>GitHub 仓库</span>
+      {initialSkillId && (
+        <p className="hint">来自 {preview?.source.repositoryUrl ?? initialLink}。请确认信任此来源后再添加。</p>
+      )}
+      <details className="disclosure" open={!initialSkillId || undefined}>
+        <summary>来源与扫描选项</summary>
+        <form className="form-stack" onSubmit={inspect} onChange={() => { setPreview(null); setFeedback(null); }}>
+          <fieldset className="field-group" disabled={busy}>
+            <div className="field-stack">
+              <span className="field-label">来源仓库</span>
+              <div className="field-card">
+                <div className="field-card-heading">
+                  <GitBranch size={19} strokeWidth={1.7} aria-hidden="true" />
+                  <span>GitHub 仓库</span>
+                </div>
+                <label>
+                  仓库或 Skill 目录链接
+                  <input name="link" type="url" defaultValue={initialLink} placeholder="https://github.com/owner/repo" required />
+                </label>
               </div>
-              <label>
-                仓库或 Skill 目录链接
-                <input name="link" type="url" defaultValue={initialLink} placeholder="https://github.com/owner/repo" required />
-              </label>
             </div>
+            <details className="disclosure">
+              <summary>指定版本或仓库路径（选填）</summary>
+              <div className="field-group">
+                <label>分支、标签或 commit<input name="ref" maxLength={200} /></label>
+                <label>仓库内路径<input name="path" placeholder="skills/example" maxLength={1024} /></label>
+              </div>
+            </details>
+          </fieldset>
+          <div className="dialog-actions">
+            <button className={preview ? "secondary" : undefined} type="submit" disabled={busy}>
+              {busy && !preview ? <Loading>扫描中…</Loading> : "扫描技能"}
+            </button>
           </div>
-          <details className="disclosure">
-            <summary>指定版本或仓库路径（选填）</summary>
-            <div className="field-group">
-              <label>分支、标签或 commit<input name="ref" maxLength={200} /></label>
-              <label>仓库内路径<input name="path" placeholder="skills/example" maxLength={1024} /></label>
-            </div>
-          </details>
-        </fieldset>
-        <div className="dialog-actions">
-          <button className={preview ? "secondary" : undefined} type="submit" disabled={busy}>
-            {busy && !preview ? <Loading>扫描中…</Loading> : "扫描技能"}
-          </button>
-        </div>
-      </form>
+        </form>
+      </details>
+      {initialSkillId && busy && !preview && <Loading>正在查找技能…</Loading>}
       <Failure error={error} />
       <ImportFeedback result={feedback} />
       {preview && (
         <div className="intake-preview">
           <div className="intake-results-heading">
-            <h3>{preview.result.skills?.length ? "选择要收录的技能" : "扫描结果"}</h3>
-            <p className="hint">Git Commit <code className="git-commit">{preview.result.resolvedCommitSha}</code></p>
+            <h3>{preview.result.skills?.length ? "确认要保存的技能" : "扫描结果"}</h3>
+            <details className="disclosure"><summary>来源版本</summary><code className="git-commit">{preview.result.resolvedCommitSha}</code></details>
           </div>
           {(preview.result.skills?.length ?? 0) > 0 ? (
             <form className="form-stack" onSubmit={save}>
@@ -183,7 +209,7 @@ export default function GitHubIntake({
                 onChange={(items) => { setLookup({ state: "idle" }); setSelected(items); }}
                 disabled={busy}
                 single={singleMatch}
-                showPath={!!preview.skillId || displayedItems.length > 1}
+                showPath={!singleMatch && (!!preview.skillId || displayedItems.length > 1)}
               />
               {hiddenProblems.length > 0 && (
                 <div className="hint" role="status">
@@ -199,7 +225,10 @@ export default function GitHubIntake({
                 </p>
               )}
               {preview.skillId && lookup.state === "found" && (
-                <p role="status">此 Skill 已收录。 <Link to={`/skills/${lookup.skillId}`}>查看技能</Link></p>
+                <div className="dialog-actions">
+                  <Link to={`/skills/${lookup.skillId}`}>已保存 · 查看技能</Link>
+                  {onInstall && lookup.skillId && <button type="submit" name="install" disabled={busy}>添加到助手</button>}
+                </div>
               )}
               {(!preview.skillId || selected.length !== 1 || lookup.state !== "found") && (
                 <>
@@ -209,15 +238,18 @@ export default function GitHubIntake({
                     defaultSource={preview.source.repositoryUrl.replace("https://github.com/", "").replace(/\.git$/i, "")}
                     defaultUrl={preview.link}
                     disabled={busy}
-                    initiallyOpen={!!preview.skillId}
                   />
                   <div className="dialog-actions">
                     <button
                       type="submit"
+                      className={onInstall && selected.length === 1 ? "secondary" : undefined}
                       disabled={busy || !selected.length || (!!preview.skillId && selected.length === 1 && lookup.state !== "missing")}
                     >
-                      {busy ? <Loading>收录中…</Loading> : `收录 ${selected.length} 项`}
+                      {busy ? <Loading>保存中…</Loading> : onInstall && selected.length === 1 ? "仅保存" : `保存 ${selected.length} 项`}
                     </button>
+                    {onInstall && selected.length === 1 && (
+                      <button type="submit" name="install" disabled={busy || lookup.state !== "missing"}>保存并添加到助手</button>
+                    )}
                   </div>
                 </>
               )}

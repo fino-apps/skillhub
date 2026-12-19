@@ -17,6 +17,7 @@ import SkillMetadata from "./skill-metadata";
 import { CopyButton, Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, OverlayStack, SegmentedControl, Tabs, useConfirm, useSkillOperation } from "./skill-ui";
 import { shortVersion, versionDigest, versionLabel, type SkillVersion } from "./skill-version";
 import { useDetailTabScroll } from "./use-detail-tab-scroll";
+import { skillGuide, usageExample } from "./skill-guide";
 import { WorkspaceInstall } from "./workspace-install";
 
 const VersionPanel = lazy(() => import("./version-panel"));
@@ -118,6 +119,7 @@ function Detail({ skillId }: { skillId: string }) {
   const busy = !!operation.busy;
   const updateSource = skill?.repositoryUrl ? "github" : "folder";
   const canCompare = versions.some((version) => version.available);
+  const guide = skill && skillGuide(skill);
   const purpose = skill?.purpose?.trim() ?? "";
   const description = skill?.description?.trim() ?? "";
 
@@ -186,63 +188,6 @@ function Detail({ skillId }: { skillId: string }) {
         <button type="button" className="text-button" onClick={() => setPanel({ kind: "metadata" })}>编辑</button>
       </div>
       <dl className="detail-facts">
-        {view && (
-          <>
-            <dt className="detail-fact-primary">当前版本</dt>
-            <dd className="detail-fact-primary skill-current-version">
-              <span className="skill-version-identity">
-                <code title={versionDigest(view)}>{shortVersion(view, versions)}</code>
-                {versionDigest(view) && <span className="skill-version-type">内容摘要</span>}
-              </span>
-              <span className={`badge${view.id === skill.defaultVersion?.id ? " is-ok" : ""}`}>
-                {view.id === skill.defaultVersion?.id ? "默认版本" : "历史版本"}
-              </span>
-            </dd>
-          </>
-        )}
-        <dt className="detail-fact-primary">来源</dt>
-        <dd className="detail-fact-primary">
-          {url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}
-        </dd>
-        {!!skill.contributionProjects?.length && (
-          <>
-            <dt>贡献项目</dt>
-            <dd>
-              <details>
-                <summary>{skill.contributionProjects.map((project) => project.name).join("、")}</summary>
-                {skill.contributionProjects.map((project) => <p key={project.path}>{project.name} · <code>{project.path}</code></p>)}
-              </details>
-            </dd>
-          </>
-        )}
-        {skill.importKind && sourceNames[skill.importKind] && <><dt>导入方式</dt><dd><span className="badge">{sourceNames[skill.importKind]}</span></dd></>}
-        {view?.createTime && <><dt>版本创建</dt><dd><time dateTime={view.createTime}>{versionLabel(view)}</time></dd></>}
-        {showRepository && (
-          <>
-            <dt>绑定仓库</dt>
-            <dd>{isWebURL(repository) ? <a href={repository} target="_blank" rel="noreferrer">{repository.replace(/^https?:\/\//i, "")}</a> : repository}</dd>
-          </>
-        )}
-        {skill.repositoryPath && <><dt>仓库内目录</dt><dd><code>{skill.repositoryPath}</code></dd></>}
-        {skill.localPath && <><dt>绑定目录</dt><dd><code>{skill.localPath}</code></dd></>}
-        {showVersionSource && (
-          <>
-            <dt>版本来源</dt>
-            <dd>
-              {isWebURL(versionRepository) ? <a href={versionRepository} target="_blank" rel="noreferrer">{versionRepository.replace(/^https?:\/\//i, "")}</a> : versionRepository}
-              {versionPath && <code> · {versionPath}</code>}
-            </dd>
-          </>
-        )}
-        {commit && (
-          <>
-            <dt>Git Commit</dt>
-            <dd className="detail-inline-value">
-              <code className="git-commit" title={commit}>{commit.length > 12 ? commit.slice(0, 12) : commit}</code>
-              <CopyButton value={commit} label="复制" errorMessage="复制失败，请手动复制" />
-            </dd>
-          </>
-        )}
         {skill.category && (
           <>
             <dt>分类</dt>
@@ -261,6 +206,68 @@ function Detail({ skillId }: { skillId: string }) {
         )}
         {skill.notes && <><dt>备注</dt><dd className="skill-fact-notes">{skill.notes}</dd></>}
       </dl>
+      <details className="disclosure">
+        <summary>来源与版本信息</summary>
+        <dl className="detail-facts">
+          {view && (
+            <>
+              <dt className="detail-fact-primary">当前版本</dt>
+              <dd className="detail-fact-primary skill-current-version">
+                <span className="skill-version-identity">
+                  <code title={versionDigest(view)}>{shortVersion(view, versions)}</code>
+                  {versionDigest(view) && <span className="skill-version-type">内容摘要</span>}
+                </span>
+                <span className={`badge${view.id === skill.defaultVersion?.id ? " is-ok" : ""}`}>
+                  {view.id === skill.defaultVersion?.id ? "默认版本" : "历史版本"}
+                </span>
+              </dd>
+            </>
+          )}
+          <dt className="detail-fact-primary">来源</dt>
+          <dd className="detail-fact-primary">
+            {url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}
+          </dd>
+          {!!skill.contributionProjects?.length && (
+            <>
+              <dt>贡献项目</dt>
+              <dd>
+                <details>
+                  <summary>{skill.contributionProjects.map((project) => project.name).join("、")}</summary>
+                  {skill.contributionProjects.map((project) => <p key={project.path}>{project.name} · <code>{project.path}</code></p>)}
+                </details>
+              </dd>
+            </>
+          )}
+          {skill.importKind && sourceNames[skill.importKind] && <><dt>导入方式</dt><dd><span className="badge">{sourceNames[skill.importKind]}</span></dd></>}
+          {view?.createTime && <><dt>版本创建</dt><dd><time dateTime={view.createTime}>{versionLabel(view)}</time></dd></>}
+          {showRepository && (
+            <>
+              <dt>绑定仓库</dt>
+              <dd>{isWebURL(repository) ? <a href={repository} target="_blank" rel="noreferrer">{repository.replace(/^https?:\/\//i, "")}</a> : repository}</dd>
+            </>
+          )}
+          {skill.repositoryPath && <><dt>仓库内目录</dt><dd><code>{skill.repositoryPath}</code></dd></>}
+          {skill.localPath && <><dt>绑定目录</dt><dd><code>{skill.localPath}</code></dd></>}
+          {showVersionSource && (
+            <>
+              <dt>版本来源</dt>
+              <dd>
+                {isWebURL(versionRepository) ? <a href={versionRepository} target="_blank" rel="noreferrer">{versionRepository.replace(/^https?:\/\//i, "")}</a> : versionRepository}
+                {versionPath && <code> · {versionPath}</code>}
+              </dd>
+            </>
+          )}
+          {commit && (
+            <>
+              <dt>Git Commit</dt>
+              <dd className="detail-inline-value">
+                <code className="git-commit" title={commit}>{commit.length > 12 ? commit.slice(0, 12) : commit}</code>
+                <CopyButton value={commit} label="复制" errorMessage="复制失败，请手动复制" />
+              </dd>
+            </>
+          )}
+        </dl>
+      </details>
     </section>
   );
 
@@ -280,7 +287,7 @@ function Detail({ skillId }: { skillId: string }) {
         <>
           <div className="page-detail-heading">
             <div className="detail-identity">
-              <h1>{skill.name}</h1>
+              <h1>{guide?.title ?? skill.name} {guide && <span className="skill-original-name">{skill.name}</span>}</h1>
               {purpose ? <p className="detail-purpose">{purpose}</p> : description && <SkillDescription key={description} description={description} />}
               {purpose && description && description !== purpose && (
                 <details className="skill-description-details">
@@ -291,7 +298,7 @@ function Detail({ skillId }: { skillId: string }) {
             </div>
             <div className="action-row">
               <button type="button" disabled={busy || !skill.defaultVersion?.available} onClick={() => { operation.dismiss(); setPanel({ kind: "workspace" }); }}>
-                添加到工作区
+                添加到 AI 助手
               </button>
               {view && !view.available && <button type="button" className="secondary" disabled={busy} onClick={() => repair(view)}>补齐版本</button>}
               <Menu label="Skill 更多操作">
@@ -305,6 +312,12 @@ function Detail({ skillId }: { skillId: string }) {
             </div>
           </div>
 
+          {!versionsTab && guide && (
+            <div className="skill-example">
+              <span>{usageExample(skill.name, guide)}</span>
+              <CopyButton value={usageExample(skill.name, guide)} label="复制示例" withIcon />
+            </div>
+          )}
           {panel?.kind !== "export" && (
             <OverlayStack><OperationFeedback {...operation} floating /></OverlayStack>
           )}
@@ -478,7 +491,7 @@ function Detail({ skillId }: { skillId: string }) {
             <ExportVersionDialog skillId={skillId} versionId={panel.version.id} operation={operation} onClose={closePanel} />
           )}
           {panel?.kind === "workspace" && skill.defaultVersion && (
-            <WorkspaceInstall skillId={skillId} skillName={skill.name} versionId={skill.defaultVersion.id} onClose={closePanel} onAdded={(name) => { closePanel(); operation.setNotice(`已添加到「${name}」。`); }} />
+            <WorkspaceInstall skill={skill} onClose={closePanel} />
           )}
           {panel?.kind === "update" && (
             <Dialog title={panel.candidate ? "查看远程更新" : "导入版本"} workflow disableClose={panelBusy} onClose={closePanel}>

@@ -257,7 +257,6 @@ export default function McpConnect({
   const [checkingConnection, setCheckingConnection] = useState(false);
   const [testSynced, setTestSynced] = useState(false);
   const [liveTools, setLiveTools] = useState<{ name: string; description?: string }[] | null>(null);
-  const [showTools, setShowTools] = useState(false);
   const [statusRefreshCount, setStatusRefreshCount] = useState(0);
   const [refreshingStatus, setRefreshingStatus] = useState(false);
   const [writeEnabled, setWriteEnabled] = useState<boolean | null>(null);
@@ -310,6 +309,7 @@ export default function McpConnect({
     client === "other" ? !matchClientId(item.name) : matchClientId(item.name) === client
   ));
 
+  const connected = !!mcpConnection?.running && (matchedConnected?.activeCount ?? 0) > 0;
   const hasConnection = !!mcpConnection;
   useEffect(() => {
     if (!hasConnection) return;
@@ -423,9 +423,9 @@ export default function McpConnect({
   async function rotateToken() {
     if (busy || !mcpConnection) return;
     const ok = await confirm({
-      title: "轮换访问令牌？",
-      message: "轮换后旧令牌立即失效，已配置的客户端需要重新复制配置才能继续连接。",
-      confirmLabel: "确认轮换",
+      title: "重置连接密钥？",
+      message: "原密钥将立即失效，已配置的助手需要重新连接。",
+      confirmLabel: "确认重置",
     });
     if (!ok) return;
     setBusy(true);
@@ -450,7 +450,7 @@ export default function McpConnect({
       setCheckedDirectories({});
       setClientStatuses({});
       setConfigCheckError("");
-      onNotice("已轮换访问令牌，请点击“一键写入配置”或重新复制客户端配置。");
+      onNotice("已重置连接密钥，请重新连接助手。");
     } catch (err) {
       onError(message(err));
     } finally {
@@ -474,6 +474,7 @@ export default function McpConnect({
         failed: "连接失败，请检查本机服务状态和端口。",
       };
       if (result.status === "ok") {
+        onNotice("本机服务正常。助手是否在线，请查看连接状态。");
         setTestSynced(true);
         setLiveTools(result.tools ?? null);
       } else {
@@ -535,7 +536,7 @@ export default function McpConnect({
         const reason = status === "invalid"
           ? `配置文件 ${result.path ?? configFilePath} 格式无效，请修复或手动合并。`
           : status === "unsupported"
-            ? `配置文件 ${result.path ?? configFilePath} 包含暂不支持自动改写的布局或注释，请复制下方配置手动合并。`
+            ? `配置文件 ${result.path ?? configFilePath} 包含暂不支持自动改写的布局或注释，请展开“手动配置与文件位置”后复制配置。`
             : `无法读取或写入 ${result.path ?? configFilePath}，请检查路径与文件权限。`;
         onError(reason);
         return;
@@ -575,11 +576,7 @@ export default function McpConnect({
       setClientStatuses((current) => ({ ...current, [configPreview.client]: result.configStatus ?? "match" }));
       setConfigCheckError("");
       setConfigPreview(null);
-      onNotice(
-        result.backupPath
-          ? `已写入 ${configPreview.label} 配置（原配置已备份至 ${result.backupPath}）。`
-          : `已写入 ${configPreview.label} 配置。`,
-      );
+      onNotice(`${configPreview.label} 设置已保存。${result.backupPath ? "原设置已备份。" : ""}请在助手中打开新对话。`);
     } catch (err) {
       onError(`写入配置失败：${message(err)}`);
     } finally {
@@ -603,7 +600,7 @@ export default function McpConnect({
     try {
       await setMcpAccess({ metadataWriteEnabled: enabled });
       setWriteEnabled(enabled);
-      onNotice(enabled ? "已开启 MCP 元数据写入权限。" : "已关闭 MCP 元数据写入权限。");
+      onNotice(enabled ? "已允许助手修改技能资料。" : "已关闭技能资料修改权限。");
     } catch (err) {
       onError(message(err));
     } finally {
@@ -629,161 +626,153 @@ export default function McpConnect({
     .map((item) => ({ name: item.name, desc: item.description ?? "" }));
   const totalToolCount = readonlyItems.length + gatedItems.length + extraTools.length;
 
-  return (
-    <div className="detail-layout has-sidebar">
-      <div className="detail-main">
-        <section className="mcp-connect-group" aria-labelledby="mcp-service-title">
-          <div className="mcp-step-heading">
-            <span className="mcp-step-number" aria-hidden="true">1</span>
-            <h2 id="mcp-service-title"><span className="sr-only">第 1 步：</span>启动并测试服务</h2>
-            <div className="mcp-heading-tools">
-              <span className={`mcp-connected-pill${mcpConnection?.running ? " is-connected" : ""}`} role="status">
-                <span className="mcp-status-dot" aria-hidden="true" />
-                <span>{mcpConnection ? (mcpConnection.running ? "服务已启动" : "服务未运行") : "不可用"}</span>
-              </span>
-              {mcpConnection && (
-                mcpConnection.running ? (
-                  <button
-                    type="button"
-                    className="secondary icon-button mcp-refresh"
-                    disabled={busy}
-                    aria-busy={checkingConnection}
-                    onClick={() => void checkConnection()}
-                  >
-                    <RefreshCw
-                      key={testRefreshCount}
-                      size={14}
-                      strokeWidth={1.7}
-                      className={`${testRefreshCount ? "is-rotating" : ""}${checkingConnection ? " is-loading" : ""}`}
-                      aria-hidden="true"
-                    />
-                    <span>刷新</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void changeMcp(true, mcpConnection.port, "MCP 服务已启用。")}
-                  >
-                    {mcpConnection.enabled ? "重试启动" : "启用服务"}
-                  </button>
-                )
-              )}
-            </div>
-          </div>
-          {mcpConnection ? (
-            <>
-              <Failure error={mcpConnection.error ?? ""} />
+  const servicePanel = (
+    <section className="mcp-connect-group" aria-labelledby="mcp-service-title">
+      <div className="mcp-step-heading">
+        <h2 id="mcp-service-title">本机服务</h2>
+        <div className="mcp-heading-tools">
+          <span className={`mcp-connected-pill${mcpConnection?.running ? " is-connected" : ""}`} role="status">
+            <span className="mcp-status-dot" aria-hidden="true" />
+            <span>{mcpConnection ? (mcpConnection.running ? "服务已启动" : "服务未运行") : "不可用"}</span>
+          </span>
+          {mcpConnection && (
+            mcpConnection.running ? (
               <button
                 type="button"
-                className="mcp-tools-toggle"
-                aria-expanded={showTools}
-                onClick={() => setShowTools((open) => !open)}
+                className="secondary icon-button mcp-refresh"
+                disabled={busy}
+                aria-busy={checkingConnection}
+                onClick={() => void checkConnection()}
               >
-                <ChevronRight size={14} className={showTools ? "is-open" : undefined} aria-hidden="true" />
-                <span>工具与资源（{totalToolCount} 个工具 · {mcpPrompts.length} 个提示词）</span>
-                {testSynced && (
-                  <span className="mcp-tools-synced">
-                    <Check size={12} aria-hidden="true" />
-                    <span>已同步</span>
-                  </span>
-                )}
+                <RefreshCw
+                  key={testRefreshCount}
+                  size={14}
+                  strokeWidth={1.7}
+                  className={`${testRefreshCount ? "is-rotating" : ""}${checkingConnection ? " is-loading" : ""}`}
+                  aria-hidden="true"
+                />
+                <span>测试服务</span>
               </button>
-              {showTools && (
-                <ul className="mcp-tools-list">
-                  {[...readonlyItems, ...extraTools].map((tool) => (
-                    <li key={tool.name}>
-                      <code>{tool.name}</code>
-                      <span>{tool.desc}</span>
-                      <span className="mcp-role-pill">只读</span>
-                    </li>
-                  ))}
-                  {gatedItems.map((tool) => (
-                    <li key={tool.name}>
-                      <code>{tool.name}</code>
-                      <span>{tool.desc}</span>
-                      <span className={writeEnabled ? "mcp-role-pill is-on" : "mcp-role-pill"}>
-                        {writeEnabled ? "受控 · 已开" : "受控 · 未开"}
-                      </span>
-                    </li>
-                  ))}
-                  {mcpPrompts.map((prompt) => (
-                    <li key={prompt.name}>
-                      <code>{prompt.name}</code>
-                      <span>{prompt.desc}</span>
-                      <span className="mcp-role-pill is-prompt">提示词</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <details className="mcp-advanced">
-                <summary>
-                  <ChevronRight size={14} aria-hidden="true" />
-                  <span>服务与权限设置</span>
-                </summary>
-                <div className="mcp-setting">
-                  <div><strong>启用 MCP 服务</strong><p>skillhub 关闭后服务停止。</p></div>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={mcpConnection.enabled}
-                      disabled={busy}
-                      onChange={(event) => void changeMcp(
-                        event.target.checked,
-                        mcpConnection.port,
-                        event.target.checked ? "MCP 服务已启用。" : "MCP 服务已停用。",
-                      )}
-                    />
-                    <span className="sr-only">启用 MCP 服务</span>
-                  </label>
-                </div>
-                <div className="mcp-setting">
-                  <div><strong>监听端口</strong><p>更改后需更新客户端配置。</p></div>
-                  <form
-                    className="mcp-connection-row"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      if (!busy && Number.isInteger(mcpPort) && mcpPort >= 1 && mcpPort <= 65535 && mcpPort !== mcpConnection.port) {
-                        void changeMcp(mcpConnection.enabled, mcpPort, `监听端口已更新为 ${mcpPort}。`);
-                      }
-                    }}
-                  >
-                    <label>
-                      <span className="sr-only">监听端口</span>
-                      <input type="number" min="1" max="65535" value={mcpPort || ""} onChange={(event) => setMcpPort(Number(event.target.value))} />
-                    </label>
-                    <button type="submit" className="secondary" disabled={busy || !Number.isInteger(mcpPort) || mcpPort < 1 || mcpPort > 65535 || mcpPort === mcpConnection.port}>
-                      保存
-                    </button>
-                  </form>
-                </div>
-                <div className="mcp-setting">
-                  <div><strong>访问令牌（Bearer Token）</strong><p>含在客户端配置中；轮换后需重新复制配置。</p></div>
-                  <div className="mcp-connection-row">
-                    <CopyButton value={mcpConnection.token} label="复制" variant="secondary" disabled={!mcpConnection.token} />
-                    <button type="button" className="secondary" disabled={busy || !mcpConnection.token} onClick={() => void rotateToken()}>
-                      轮换
-                    </button>
-                  </div>
-                </div>
-                {writeEnabled !== null && (
-                  <div className="mcp-setting">
-                    <div><strong>允许修改技能信息</strong><p>客户端可修改分类、用途和标签，且可能不会逐次询问。</p></div>
-                    <label>
-                      <input type="checkbox" checked={writeEnabled} disabled={busy} onChange={(event) => void changeWriteAccess(event.target.checked)} />
-                      <span className="sr-only">允许修改技能信息</span>
-                    </label>
-                  </div>
-                )}
-              </details>
-            </>
-          ) : <p className="hint">无法读取 MCP 服务状态。</p>}
-        </section>
+            ) : (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void changeMcp(true, mcpConnection.port, "MCP 服务已启用。")}
+              >
+                {mcpConnection.enabled ? "重试启动" : "启用服务"}
+              </button>
+            )
+          )}
+        </div>
+      </div>
+      {mcpConnection ? (
+        <>
+          <Failure error={mcpConnection.error ?? ""} />
+          <p className="mcp-step-note">连接期间请保持 skillhub 运行。{writeEnabled && "当前允许助手修改技能分类、用途和标签。"}</p>
+          <details className="mcp-advanced">
+            <summary>
+              <ChevronRight size={14} aria-hidden="true" />
+              工具与资源（{totalToolCount} 个工具 · {mcpPrompts.length} 个提示词）
+              {testSynced && <span className="mcp-tools-synced"><Check size={12} aria-hidden="true" />已同步</span>}
+            </summary>
+            <ul className="mcp-tools-list">
+              {[...readonlyItems, ...extraTools].map((tool) => (
+                <li key={tool.name}>
+                  <code>{tool.name}</code>
+                  <span>{tool.desc}</span>
+                  <span className="mcp-role-pill">只读</span>
+                </li>
+              ))}
+              {gatedItems.map((tool) => (
+                <li key={tool.name}>
+                  <code>{tool.name}</code>
+                  <span>{tool.desc}</span>
+                  <span className={writeEnabled ? "mcp-role-pill is-on" : "mcp-role-pill"}>
+                    {writeEnabled ? "受控 · 已开" : "受控 · 未开"}
+                  </span>
+                </li>
+              ))}
+              {mcpPrompts.map((prompt) => (
+                <li key={prompt.name}>
+                  <code>{prompt.name}</code>
+                  <span>{prompt.desc}</span>
+                  <span className="mcp-role-pill is-prompt">提示词</span>
+                </li>
+              ))}
+            </ul>
+          </details>
+          <details className="mcp-advanced">
+            <summary>
+              <ChevronRight size={14} aria-hidden="true" />
+              <span>服务与权限设置</span>
+            </summary>
+            <div className="mcp-setting">
+              <div><strong>启用 MCP 服务</strong><p>skillhub 关闭后服务停止。</p></div>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={mcpConnection.enabled}
+                  disabled={busy}
+                  onChange={(event) => void changeMcp(
+                    event.target.checked,
+                    mcpConnection.port,
+                    event.target.checked ? "MCP 服务已启用。" : "MCP 服务已停用。",
+                  )}
+                />
+                <span className="sr-only">启用 MCP 服务</span>
+              </label>
+            </div>
+            <div className="mcp-setting">
+              <div><strong>监听端口</strong><p>更改后需更新客户端配置。</p></div>
+              <form
+                className="mcp-connection-row"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!busy && Number.isInteger(mcpPort) && mcpPort >= 1 && mcpPort <= 65535 && mcpPort !== mcpConnection.port) {
+                    void changeMcp(mcpConnection.enabled, mcpPort, `监听端口已更新为 ${mcpPort}。`);
+                  }
+                }}
+              >
+                <label>
+                  <span className="sr-only">监听端口</span>
+                  <input type="number" min="1" max="65535" value={mcpPort || ""} onChange={(event) => setMcpPort(Number(event.target.value))} />
+                </label>
+                <button type="submit" className="secondary" disabled={busy || !Number.isInteger(mcpPort) || mcpPort < 1 || mcpPort > 65535 || mcpPort === mcpConnection.port}>
+                  保存
+                </button>
+              </form>
+            </div>
+            <div className="mcp-setting">
+              <div><strong>连接密钥（Bearer Token）</strong><p>重置后需要重新连接助手。</p></div>
+              <div className="mcp-connection-row">
+                <CopyButton value={mcpConnection.token} label="复制" variant="secondary" disabled={!mcpConnection.token} />
+                <button type="button" className="secondary" disabled={busy || !mcpConnection.token} onClick={() => void rotateToken()}>
+                  重置密钥
+                </button>
+              </div>
+            </div>
+            {writeEnabled !== null && (
+              <div className="mcp-setting">
+                <div><strong>允许修改技能信息</strong><p>客户端可修改分类、用途和标签，且可能不会逐次询问。</p></div>
+                <label>
+                  <input type="checkbox" checked={writeEnabled} disabled={busy} onChange={(event) => void changeWriteAccess(event.target.checked)} />
+                  <span className="sr-only">允许修改技能信息</span>
+                </label>
+              </div>
+            )}
+          </details>
+        </>
+      ) : <p className="hint">无法读取 MCP 服务状态。</p>}
+    </section>
+  );
 
+  return (
+    <div className="assistant-connection">
+      <div className="detail-main">
+        {!mcpConnection?.running && servicePanel}
         <section className="mcp-connect-group" aria-labelledby="mcp-config-title">
           <div className="mcp-step-heading">
-            <span className="mcp-step-number" aria-hidden="true">2</span>
-            <h2 id="mcp-config-title"><span className="sr-only">第 2 步：</span>配置{profile.id === "other" ? "其他客户端" : ` ${profile.label}`}</h2>
+            <h2 id="mcp-config-title">选择 AI 助手</h2>
             <div className="mcp-heading-tools">
               <span className={`mcp-connected-pill${configMatched ? " is-connected" : ""}`} role="status">
                 <span className="mcp-status-dot" aria-hidden="true" />
@@ -803,12 +792,12 @@ export default function McpConnect({
               {profile.supportsCheck && (
                 <button type="button" className="secondary icon-button mcp-refresh" disabled={busy || refreshingConfig || directoryInvalid} aria-busy={refreshingConfig} onClick={() => void refreshClientConfig(client)}>
                   <RefreshCw key={refreshCount} className={`${refreshCount ? "is-rotating" : ""}${refreshingConfig ? " is-loading" : ""}`} size={14} strokeWidth={1.7} aria-hidden="true" />
-                  <span>刷新</span>
+                  <span>检查设置</span>
                 </button>
               )}
             </div>
           </div>
-          <div className="mcp-client-picker" role="tablist" aria-label="目标客户端">
+          <div className="mcp-client-picker" role="tablist" aria-label="选择 AI 助手">
             {clientProfiles.map((item) => (
               <button
                 key={item.id}
@@ -816,14 +805,24 @@ export default function McpConnect({
                 role="tab"
                 aria-selected={client === item.id}
                 className={client === item.id ? "is-active" : undefined}
+                disabled={busy}
                 onClick={() => selectClient(item.id)}
               >
                 {item.label}
               </button>
             ))}
           </div>
-          {!profile.supportsCheck && (
-            <p className="mcp-step-note">适用于支持 Streamable HTTP 的客户端（如 Copilot、OpenCode 等）；可展开下方配置查看地址与令牌，并按目标客户端格式手动加入配置。</p>
+          {profile.supportsCheck && mcpConnection && (
+            <div className="assistant-setup">
+              <p className="mcp-step-note">
+                {!mcpConnection.running ? "请先启用本机服务。" : configMatched ? `${clientName} 的连接设置已就绪。` : "确认后将更新助手设置，已有文件会自动备份。"}
+              </p>
+              {!configMatched && (
+                <button type="button" disabled={busy || refreshingConfig || directoryInvalid || !mcpConnection.running || !mcpConnection.token} onClick={() => void previewClientConfigWrite()}>
+                  连接 {clientName}
+                </button>
+              )}
+            </div>
           )}
           {profile.supportsCheck && (configCheckError || (configCurrent && (rawStatus === "invalid" || rawStatus === "unreadable"))) && (
             <p className="mcp-step-note">
@@ -832,140 +831,139 @@ export default function McpConnect({
                   : <>无法读取 <code>{configFilePath}</code>，请检查文件路径和权限。</>}
             </p>
           )}
-          <div className="mcp-snippet-card">
-            <div className="mcp-snippet-header">
-              {profile.supportsCheck && (showDirectory || directoryInvalid) ? (
-                <div className={`mcp-directory-inline${directoryInvalid ? " is-invalid" : ""}`}>
-                  <ChevronRight size={14} strokeWidth={1.8} className={`mcp-snippet-chevron${showSnippet ? " is-open" : ""}`} aria-hidden="true" />
-                  <input
-                    type="text"
-                    value={directoryDraft}
-                    placeholder={profile.dirPlaceholder}
-                    disabled={busy}
-                    autoFocus
-                    aria-label="目录绝对路径"
-                    aria-invalid={directoryInvalid}
-                    aria-describedby={directoryInvalid ? "mcp-directory-error" : undefined}
-                    onChange={(event) => {
-                      const value = event.target.value;
-                      const trimmed = value.trim();
-                      setDirectoryDraft(value);
-                      setConfigCheckError("");
-                      if (!trimmed || trimmed === defaultDirectory) {
-                        setDirectories((current) => ({ ...current, [client]: "" }));
-                      } else if (trimmed.startsWith("/")) {
-                        setDirectories((current) => ({ ...current, [client]: trimmed }));
-                      }
-                    }}
-                    onBlur={() => {
-                      if (!directoryInvalid) setShowDirectory(false);
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") {
-                        setDirectoryDraft(customDirectory || defaultDirectory);
-                        setShowDirectory(false);
-                        return;
-                      }
-                      if (event.key === "Enter" && !directoryInvalid) {
-                        setShowDirectory(false);
-                      }
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="mcp-directory-icon-btn"
-                    aria-label="完成"
-                    title="完成"
-                    disabled={directoryInvalid}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => setShowDirectory(false)}
-                  >
-                    <Check size={14} strokeWidth={1.8} aria-hidden="true" />
-                  </button>
-                </div>
-              ) : (
-                <div className="mcp-snippet-path">
-                  <button
-                    type="button"
-                    className="mcp-snippet-trigger"
-                    aria-expanded={showSnippet}
-                    disabled={!mcpConnection?.token}
-                    onClick={() => setShowSnippet((open) => !open)}
-                  >
+          <details className="disclosure assistant-manual" key={client} open={!profile.supportsCheck || directoryInvalid || undefined}>
+            <summary>{profile.supportsCheck ? "手动配置与文件位置" : "手动连接其他助手"}</summary>
+            {!profile.supportsCheck && <p className="hint">适用于支持 Streamable HTTP 的客户端。请按助手要求填写服务地址与连接密钥。</p>}
+            <div className="mcp-snippet-card">
+              <div className="mcp-snippet-header">
+                {profile.supportsCheck && (showDirectory || directoryInvalid) ? (
+                  <div className={`mcp-directory-inline${directoryInvalid ? " is-invalid" : ""}`}>
                     <ChevronRight size={14} strokeWidth={1.8} className={`mcp-snippet-chevron${showSnippet ? " is-open" : ""}`} aria-hidden="true" />
-                    {profile.supportsCheck ? <code>{configFilePath}</code> : <span>通用配置（Streamable HTTP）</span>}
-                  </button>
-                  {profile.supportsCheck && (
+                    <input
+                      type="text"
+                      value={directoryDraft}
+                      placeholder={profile.dirPlaceholder}
+                      disabled={busy}
+                      autoFocus
+                      aria-label="目录绝对路径"
+                      aria-invalid={directoryInvalid}
+                      aria-describedby={directoryInvalid ? "mcp-directory-error" : undefined}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        const trimmed = value.trim();
+                        setDirectoryDraft(value);
+                        setConfigCheckError("");
+                        if (!trimmed || trimmed === defaultDirectory) {
+                          setDirectories((current) => ({ ...current, [client]: "" }));
+                        } else if (trimmed.startsWith("/")) {
+                          setDirectories((current) => ({ ...current, [client]: trimmed }));
+                        }
+                      }}
+                      onBlur={() => {
+                        if (!directoryInvalid) setShowDirectory(false);
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key === "Escape") {
+                          setDirectoryDraft(customDirectory || defaultDirectory);
+                          setShowDirectory(false);
+                          return;
+                        }
+                        if (event.key === "Enter" && !directoryInvalid) {
+                          setShowDirectory(false);
+                        }
+                      }}
+                    />
                     <button
                       type="button"
                       className="mcp-directory-icon-btn"
-                      aria-expanded={false}
-                      aria-label="更改配置目录"
-                      title="更改配置目录"
-                      onClick={() => {
-                        setDirectoryDraft(customDirectory || defaultDirectory);
-                        setShowDirectory(true);
-                      }}
+                      aria-label="完成"
+                      title="完成"
+                      disabled={directoryInvalid}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => setShowDirectory(false)}
                     >
-                      <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
+                      <Check size={14} strokeWidth={1.8} aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="mcp-snippet-path">
+                    <button
+                      type="button"
+                      className="mcp-snippet-trigger"
+                      aria-expanded={showSnippet}
+                      disabled={!mcpConnection?.token}
+                      onClick={() => setShowSnippet((open) => !open)}
+                    >
+                      <ChevronRight size={14} strokeWidth={1.8} className={`mcp-snippet-chevron${showSnippet ? " is-open" : ""}`} aria-hidden="true" />
+                      {profile.supportsCheck ? <code>{configFilePath}</code> : <span>通用配置（Streamable HTTP）</span>}
+                    </button>
+                    {profile.supportsCheck && (
+                      <button
+                        type="button"
+                        className="mcp-directory-icon-btn"
+                        aria-expanded={false}
+                        aria-label="更改配置目录"
+                        title="更改配置目录"
+                        onClick={() => {
+                          setDirectoryDraft(customDirectory || defaultDirectory);
+                          setShowDirectory(true);
+                        }}
+                      >
+                        <Pencil size={13} strokeWidth={1.7} aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                )}
+                <div className="mcp-snippet-actions">
+                  {configMatched && mcpConnection && (
+                    <button
+                      type="button"
+                      className="secondary"
+                      disabled={busy || refreshingConfig || directoryInvalid || !mcpConnection.token}
+                      onClick={() => void previewClientConfigWrite()}
+                    >
+                      重新写入配置
                     </button>
                   )}
+                  {cliCommand && (
+                    <CopyButton
+                      value={cliCommand}
+                      label="复制 CLI 命令"
+                      variant="secondary"
+                      disabled={!mcpConnection?.token}
+                    />
+                  )}
+                  {mcpConnection && (
+                    <CopyButton
+                      value={configSnippet}
+                      label="复制配置"
+                      variant={mcpConnection.running && !configMatched && !profile.supportsCheck ? "primary" : "secondary"}
+                      withIcon
+                      disabled={!mcpConnection.token}
+                    />
+                  )}
                 </div>
-              )}
-              <div className="mcp-snippet-actions">
-                {profile.supportsCheck && mcpConnection && (
-                  <button
-                    type="button"
-                    className={mcpConnection.running && !configMatched ? undefined : "secondary"}
-                    disabled={busy || refreshingConfig || directoryInvalid || !mcpConnection.token}
-                    onClick={() => void previewClientConfigWrite()}
-                  >
-                    {configMatched ? "重新写入配置" : "一键写入配置"}
-                  </button>
-                )}
-                {cliCommand && (
-                  <CopyButton
-                    value={cliCommand}
-                    label="复制 CLI 命令"
-                    variant="secondary"
-                    disabled={!mcpConnection?.token}
-                  />
-                )}
-                {mcpConnection && (
-                  <CopyButton
-                    value={configSnippet}
-                    label="复制配置"
-                    variant={mcpConnection.running && !configMatched && !profile.supportsCheck ? "primary" : "secondary"}
-                    withIcon
-                    disabled={!mcpConnection.token}
-                  />
-                )}
               </div>
+              {profile.supportsCheck && directoryInvalid && (
+                <p id="mcp-directory-error" role="alert" className="error-text mcp-directory-error">请填写绝对路径。</p>
+              )}
+              {showSnippet && mcpConnection?.token && (
+                <pre className="copy-command mcp-snippet-code" tabIndex={0}><code>{configSnippet}</code></pre>
+              )}
             </div>
-            {profile.supportsCheck && directoryInvalid && (
-              <p id="mcp-directory-error" role="alert" className="error-text mcp-directory-error">请填写绝对路径。</p>
-            )}
-            {showSnippet && mcpConnection?.token && (
-              <pre className="copy-command mcp-snippet-code" tabIndex={0}><code>{configSnippet}</code></pre>
-            )}
-          </div>
-          <p className="mcp-step-note">
-            {profile.supportsCheck
-              ? `请将配置合并写入上方文件（已有同名条目时更新），或直接发给 ${profile.label} 让其合并写入；配置含访问令牌，请妥善保存。`
-              : "配置含访问令牌，请妥善保存。"}
-          </p>
+            <p className="hint">配置包含连接密钥，请勿发送给他人或粘贴到对话中。</p>
+          </details>
         </section>
 
         <section className="mcp-connect-group" aria-labelledby="mcp-verify-title">
           <div className="mcp-step-heading">
-            <span className="mcp-step-number" aria-hidden="true">3</span>
-            <h2 id="mcp-verify-title"><span className="sr-only">第 3 步：</span>确认客户端连接</h2>
+            <h2 id="mcp-verify-title">连接状态</h2>
             <div className="mcp-heading-tools">
-              <span className={`mcp-connected-pill${(matchedConnected?.activeCount ?? 0) > 0 ? " is-connected" : ""}`} role="status">
+              <span className={`mcp-connected-pill${connected ? " is-connected" : ""}`} role="status">
                 <span className="mcp-status-dot" aria-hidden="true" />
                 <span>
                   {matchedConnected
-                    ? ((matchedConnected.activeCount ?? 0) > 0
+                    ? (connected
                       ? `${clientName} 已连接${(matchedConnected.activeCount ?? 0) > 1 ? ` (${matchedConnected.activeCount})` : ""}`
                       : `${clientName} 最近连接 · ${formatRelativeTime(matchedConnected.lastSeenAt)}`)
                     : `${clientName} 尚未连接`}
@@ -990,18 +988,18 @@ export default function McpConnect({
             </div>
           </div>
           <p className="mcp-step-note">
-            {matchedConnected
-              ? "连接已就绪，现在可以检索技能库，"
-              : profile.isIde
-                ? `请在 ${clientName} 中刷新 MCP 配置或重启后打开新会话；连接后可检索技能库，`
-                : `打开新 ${clientName} 会话后即可自动接入；连接后可检索技能库，`}
-            或在 <Link to="/discover/recommendations">发现 → 项目推荐</Link> 中一键安装推荐技能。
+            {connected ? (
+              <>现在可以让助手搜索技能，或前往<Link to="/discover/recommendations">项目推荐</Link>。</>
+            ) : !mcpConnection?.running ? "本机服务未运行。" : profile.supportsCheck && !configMatched
+              ? "完成连接设置后，在助手中打开新对话。"
+              : `请在 ${clientName} 中${profile.isIde ? "重新加载设置或重启，再" : ""}打开新对话，然后回来刷新状态。`}
           </p>
         </section>
+        {mcpConnection?.running && servicePanel}
       </div>
 
-      <aside className="page-detail-sidebar" aria-label="连接信息">
-        <h2>连接信息</h2>
+      <details className="disclosure assistant-info">
+        <summary>服务地址与连接记录</summary>
         <dl className="detail-facts">
           {mcpConnection && (
             <>
@@ -1034,36 +1032,43 @@ export default function McpConnect({
             )}
           </dd>
         </dl>
-      </aside>
+      </details>
 
       {configPreview && (
         <Dialog
           workflow
-          title={configPreview.status === "create" ? `创建 ${configPreview.label} 配置文件` : `写入 ${configPreview.label} 配置`}
+          title={`允许连接 ${configPreview.label}？`}
           onClose={() => { if (!busy) setConfigPreview(null); }}
           disableClose={busy}
         >
-          <div className="dialog-summary">
-            <div className="dialog-summary-meta">
-              <strong>目标文件</strong>
-              <code>{configPreview.path}</code>
-            </div>
-            {configPreview.backupPath && (
-              <div className="dialog-summary-meta">
-                <strong>自动备份</strong>
-                <code>{configPreview.backupPath}</code>
+          <div className="form-stack">
+            <p>将{configPreview.status === "create" ? "创建" : "更新"} {configPreview.label} 的连接设置。{configPreview.backupPath && "原设置会自动备份。"}</p>
+            <p className="hint">助手可以读取技能库、提交项目推荐。{writeEnabled === null ? "暂时无法确认技能资料的修改权限。" : writeEnabled ? "当前还允许修改分类、用途和标签，可能不会逐次询问。" : "当前不允许修改技能分类、用途和标签。"}</p>
+            <details className="disclosure connection-preview">
+              <summary>查看文件位置与修改内容</summary>
+              <div className="dialog-summary">
+                <div className="dialog-summary-meta">
+                  <strong>目标文件</strong>
+                  <code>{configPreview.path}</code>
+                </div>
+                {configPreview.backupPath && (
+                  <div className="dialog-summary-meta">
+                    <strong>自动备份</strong>
+                    <code>{configPreview.backupPath}</code>
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-          <p className="hint">删除：原文件 · 新增：写入后配置</p>
-          <TextDiffViewer
-            label={`${configPreview.path} 的变更差异`}
-            oldValue={configPreview.currentContent}
-            newValue={configPreview.nextContent}
-          />
-          <div className="dialog-actions">
-            <button type="button" className="secondary" disabled={busy} onClick={() => setConfigPreview(null)}>取消</button>
-            <button type="button" disabled={busy} onClick={() => void applyClientConfigWrite()}>确认写入</button>
+              <p className="hint">请勿分享含有连接密钥的配置。下方对比原文件和更新后的内容。</p>
+              <TextDiffViewer
+                label={`${configPreview.path} 的变更差异`}
+                oldValue={configPreview.currentContent}
+                newValue={configPreview.nextContent}
+              />
+            </details>
+            <div className="dialog-actions">
+              <button type="button" className="secondary" disabled={busy} onClick={() => setConfigPreview(null)}>取消</button>
+              <button type="button" disabled={busy} onClick={() => void applyClientConfigWrite()}>确认连接</button>
+            </div>
           </div>
         </Dialog>
       )}

@@ -1,7 +1,7 @@
 import { ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
-import { listDiscovery, listFacets, searchDiscovery } from "@/generated/api-client";
+import { getSkill, listDiscovery, listFacets, searchDiscovery } from "@/generated/api-client";
 import { cachedFetch } from "./request-cache";
 import DiscoveryBatch, { isGitHubSource, readDiscoveryBatch, type DiscoverySkill } from "./discovery-batch";
 import {
@@ -12,7 +12,8 @@ import {
 } from "./discovery-batch-state";
 import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import GitHubIntake from "./github-intake";
-import { fetchAllSkills, libraryNavigation, type Facets } from "./library-api";
+import { WorkspaceInstall } from "./workspace-install";
+import { fetchAllSkills, invalidateLibraryCache, type Skill, libraryNavigation, type Facets } from "./library-api";
 import { Loading } from "./loading";
 import { Dialog, Menu, OperationFeedback, OverlayStack, SearchInput, useSkillOperation } from "./skill-ui";
 
@@ -39,6 +40,7 @@ export default function DiscoverPage() {
   const [installedIndex, setInstalledIndex] = useState<InstalledDiscoveryIndex>(EMPTY_INSTALLED);
   const [formKey, setFormKey] = useState(0);
   const operation = useSkillOperation(0);
+  const [install, setInstall] = useState<Skill | null>(null);
   const [source, setSource] = useState<{ url: string; skillId?: string } | null>(null);
   const [intakeBusy, setIntakeBusy] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -187,6 +189,20 @@ export default function DiscoverPage() {
     next.set("board", nextBoard);
     next.delete("q");
     setSearchParams(next);
+  }
+
+  function finishIntake() {
+    invalidateLibraryCache();
+    libraryNavigation.revision += 1;
+    setSource(null);
+    setIntakeBusy(false);
+    setFormKey((value) => value + 1);
+  }
+
+  async function installSavedSkill(skillId: string) {
+    const { skill } = await getSkill<{ skill: Skill }>({ skillId });
+    if (!skill.defaultVersion?.available) throw new Error("已保存的版本文件不完整，请前往技能库恢复。");
+    setInstall(skill);
   }
 
   function selectSource(url = "", skillId?: string) {
@@ -398,7 +414,7 @@ export default function DiscoverPage() {
               {visibleResults.map(({ skill, rank, installed }, index) => {
                 const url = `https://www.skills.sh/${skill.source.includes("/") ? "" : "site/"}${skill.id.split("/").map(encodeURIComponent).join("/")}`;
                 const sourceURL = isGitHubSource(skill.source) ? `https://github.com/${skill.source}` : "";
-                const isInstalledSkill = installed?.kind === "skill";
+                const openSource = () => selectSource(sourceURL, skill.id.slice(skill.source.length + 1));
                 return (
                   <tr className="data-entry" key={skill.id} data-selected={selected.has(skill.id) || undefined}>
                     <td>
@@ -428,7 +444,7 @@ export default function DiscoverPage() {
                             to={`/skills/${encodeURIComponent(installed.skillId)}`}
                             title="查看本地技能详情"
                           >
-                            已收录
+                            已保存
                           </Link>
                         )}
                         {installed?.kind === "repo" && (
@@ -453,15 +469,15 @@ export default function DiscoverPage() {
                     <td className="col-count">{Number(skill.installs).toLocaleString()}</td>
                     <td>
                       <div className="row-controls">
-                        {sourceURL ? (
-                          <button
-                            type="button"
-                            className={`text-button${isInstalledSkill ? " discover-reimport-action" : ""}`}
-                            aria-label={`${isInstalledSkill ? "重新导入" : "导入"} ${skill.name}`}
-                            onClick={() => selectSource(sourceURL, skill.id.slice(skill.source.length + 1))}
-                          >
-                            {isInstalledSkill ? "重新导入" : "导入"}
-                          </button>
+                        {installed?.kind === "skill" ? (
+                          <>
+                            <button type="button" className="text-button" disabled={!!operation.busy} onClick={() => void operation.run(installed.skillId, () => installSavedSkill(installed.skillId))}>
+                              添加
+                            </button>
+                            {sourceURL && <Menu label={`${skill.name} 更多操作`}><button type="button" onClick={openSource}>重新导入</button></Menu>}
+                          </>
+                        ) : sourceURL ? (
+                          <button type="button" className="text-button" aria-label={`添加 ${skill.name}`} onClick={openSource}>添加</button>
                         ) : (
                           <a
                             href={url}
@@ -511,22 +527,22 @@ export default function DiscoverPage() {
         </div>
       )}
 
+      {install && <WorkspaceInstall skill={install} onClose={() => setInstall(null)} />}
       {source !== null && (
-        <Dialog title="导入 GitHub" compact disableClose={intakeBusy} onClose={() => { setSource(null); setIntakeBusy(false); }}>
+        <Dialog title={source.skillId ? "添加社区技能" : "导入 GitHub"} compact disableClose={intakeBusy} onClose={() => { setSource(null); setIntakeBusy(false); }}>
           <GitHubIntake
             initialLink={source.url}
             initialSkillId={source.skillId}
+            onInstall={source.skillId ? async (skillId) => {
+              await installSavedSkill(skillId);
+              finishIntake();
+            } : undefined}
             categories={facets.categories ?? []}
             existingTags={facets.tags ?? []}
             onBusyChange={setIntakeBusy}
             onComplete={(result) => {
-              libraryNavigation.revision += 1;
               operation.setNotice(`新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项。`);
-              if (!result.failures?.length) {
-                setSource(null);
-                setIntakeBusy(false);
-                setFormKey((value) => value + 1);
-              }
+              if (!result.failures?.length) finishIntake();
             }}
           />
         </Dialog>

@@ -351,7 +351,7 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   }
 
   .library-filters .filter-facets {
-    grid-column: span 2;
+    grid-column: auto;
     width: 100%;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -409,6 +409,94 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.library-add > summary {
+  display: flex;
+  gap: 6px;
+  padding-inline: 12px;
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.library-intro {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.library-intro-heading,
+.skill-example,
+.assistant-setup {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.library-intro .action-row {
+  margin-top: 8px;
+}
+
+.library-intro .secondary {
+  height: 30px;
+  min-height: 30px;
+  font-size: 13px;
+  border-radius: 16px;
+}
+
+.library-filters[data-advanced="false"] > .search-field {
+  max-inline-size: 480px;
+}
+
+.library-filters[data-advanced="false"] .filter-facets {
+  width: 136px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container app-content (min-width: 481px) and (max-width: 920px) {
+  .library-filters[data-advanced="false"] {
+    display: flex;
+  }
+
+  .library-filters[data-advanced="false"] .filter-bar-status {
+    min-width: 0;
+  }
+}
+
+@container app-content (max-width: 1060px) {
+  .library-table[data-advanced="true"] thead th {
+    position: static;
+  }
+}
+
+.library-table[data-advanced="false"] :is(.col-tags, .col-source, .mobile-meta-source, .mobile-meta-sep, .mobile-meta-tags) {
+  display: none;
+}
+
+.library-table[data-advanced="false"] thead .col-category {
+  width: 18%;
+}
+
+.skill-original-name {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.skill-example {
+  padding: 12px 16px;
+  margin-top: 16px;
+  border-radius: 8px;
+  background: var(--surface-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.skill-example button,
+.assistant-setup button {
+  flex: none;
 }
 
 .library-table thead th {
@@ -1115,14 +1203,6 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   text-underline-offset: 2px;
 }
 
-button.text-button.discover-reimport-action {
-  color: var(--muted);
-}
-
-button.text-button.discover-reimport-action:is(:hover, :focus-visible) {
-  color: var(--accent-strong);
-}
-
 .discover-search-hint {
   color: var(--muted);
   font-size: 13px;
@@ -1287,7 +1367,7 @@ button.text-button.discover-reimport-action:is(:hover, :focus-visible) {
 
 @container app-content (max-width: 520px) {
   .discover-table thead .col-rank { width: 48px; }
-  .discover-table thead th:last-child { width: 64px; }
+  .discover-table thead th:last-child { width: 96px; }
 }
 
 /* ===== Workspace ===== */
@@ -2837,6 +2917,28 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 }
 
 /* ===== MCP ===== */
+.app-dialog-workflow:has(.connection-preview:not([open])) {
+  width: min(520px, calc(100% - 32px));
+}
+
+.assistant-connection {
+  margin-top: 16px;
+}
+
+.assistant-manual,
+.assistant-info {
+  margin-top: 16px;
+}
+
+.assistant-setup .mcp-step-note {
+  margin: 0;
+}
+
+.assistant-manual .mcp-snippet-card,
+.workspace-install-targets details .preset-grid {
+  margin-block: 10px;
+}
+
 .mcp-step-heading {
   display: flex;
   flex-wrap: wrap;
@@ -2844,20 +2946,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   gap: 8px 10px;
   min-height: 36px;
   margin-bottom: 14px;
-}
-
-.mcp-step-number {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--accent);
-  border-radius: 50%;
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
 }
 
 .mcp-step-heading h2 {
@@ -3238,33 +3326,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 .mcp-advanced > summary:hover {
   color: var(--text);
-}
-
-.mcp-tools-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-.mcp-tools-toggle:hover:not(:disabled) {
-  background: transparent;
-  color: var(--text);
-}
-
-.mcp-tools-toggle > svg:first-child {
-  transition: transform 0.15s ease;
-}
-
-.mcp-tools-toggle > svg.is-open {
-  transform: rotate(90deg);
 }
 
 .mcp-tools-synced {

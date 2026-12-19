@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, Compass, Folder, FolderKanban, LibraryBig, Plug, Plus, Settings, Sparkles, UserRound, Pencil } from "lucide-react";
+import { BarChart3, BookOpen, ChevronRight, Compass, Folder, FolderKanban, LibraryBig, Plug, Plus, Settings, Sparkles, UserRound, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { listUserWorkspaces } from "@/generated/api-client";
@@ -119,7 +119,7 @@ export default function AppLayout() {
   useEffect(() => {
     const pageTitle = pathname === "/issues" ? "Issues"
       : pathname === "/console" ? "API Console"
-      : pathname === "/mcp" ? "MCP 服务"
+      : pathname === "/mcp" ? "连接 AI 助手"
       : pathname === "/stats" ? "调用统计"
       : pathname === "/discover/recommendations" ? "项目推荐"
       : pathname === "/discover" ? "发现"
@@ -327,9 +327,13 @@ export default function AppLayout() {
               </div>
             </div>
           </div>
-          <NavLink className="desktop-nav-link" to="/mcp" title="MCP 服务">
+          <NavLink className="desktop-nav-link" to="/stats" title="调用统计">
+            <span className="desktop-nav-icon" aria-hidden="true"><BarChart3 size={18} strokeWidth={1.7} /></span>
+            <span className="desktop-nav-label">调用统计</span>
+          </NavLink>
+          <NavLink className="desktop-nav-link" to="/mcp" title="连接 AI 助手">
             <span className="desktop-nav-icon" aria-hidden="true"><Plug size={18} strokeWidth={1.7} /></span>
-            <span className="desktop-nav-label">MCP 服务</span>
+            <span className="desktop-nav-label">连接 AI 助手</span>
           </NavLink>
         </nav>
         <nav className="desktop-sidebar-bottom" aria-label="应用设置">

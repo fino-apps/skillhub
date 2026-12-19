@@ -1,6 +1,6 @@
-import { ArrowUp, BarChart3, X } from "lucide-react";
+import { ArrowUp, ChevronDown, X } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, deleteSkill, listFacets, listSkills, repairVersion } from "@/generated/api-client";
 import { cachedFetch } from "./request-cache";
 import GitHubIntake from "./github-intake";
@@ -16,18 +16,19 @@ import { UploadIntake } from "./local-intake";
 import { mergeSummaryText } from "./skill-merge";
 import SkillMetadata, { BatchMetadata } from "./skill-metadata";
 import { Dialog, ExportVersionDialog, Failure, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, useConfirm, useSkillOperation } from "./skill-ui";
+import { commonTasks, skillGuide, taskKeyword } from "./skill-guide";
 import { WorkspaceInstall, type WorkspaceInstallItem } from "./workspace-install";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
 
 const MAX_BATCH_SELECT = 100;
-const MAX_VISIBLE_TAGS = 3;
+const MAX_VISIBLE_TAGS = 2;
 
 type Panel =
   | { kind: "github"; tab?: "single" | "subscriptions"; initialLink?: string }
   | { kind: "backup" }
   | { kind: "default-library" }
   | { kind: "export"; skillId: string; versionId: string }
-  | { kind: "workspace"; skillId: string; skillName: string; versionId: string }
+  | { kind: "workspace"; skill: Skill }
   | { kind: "batch-workspace"; items: WorkspaceInstallItem[] }
   | { kind: "metadata"; skill: Skill }
   | { kind: "batch"; skills: Skill[] }
@@ -126,17 +127,24 @@ function LibraryFilter({
 
 function LibraryToolbar({
   params,
+  advanced,
+  onAdvanced,
   facets,
   onChange,
   status,
   actions,
 }: {
   params: URLSearchParams;
+  advanced: boolean;
+  onAdvanced: () => void;
   facets: Facets;
   onChange: (next: URLSearchParams) => void;
   status: ReactNode;
   actions: ReactNode;
 }) {
+  const [welcome, setWelcome] = useState(() => {
+    try { return localStorage.getItem("skillhub-hide-tasks") !== "1"; } catch { return true; }
+  });
   const query = params.get("q") ?? "";
   const sourceOptions: FilterOption[] = (facets.sourceOptions ?? []).map((option) => ({ value: option.key, label: option.label }));
   const sources = readFilterSelection(params, "sourceKey");
@@ -196,21 +204,40 @@ function LibraryToolbar({
         <h1 id="skill-library-heading" className="page-heading" tabIndex={-1}>技能库</h1>
         {actions}
       </div>
-      <div className="filter-bar library-filters">
-        <SearchInput name="q" label="搜索 Skill" placeholder="搜索名称、用途或标签…" value={query} onChange={(value) => set("q", value)} shortcut />
-        <div className="filter-facets" role="group" aria-label="筛选技能">
-          <LibraryFilter name="来源" options={sourceOptions} selected={sources} onChange={(values) => setSelection("sourceKey", values, sourceOptions)} />
-          <LibraryFilter name="分类" options={categoryOptions} selected={categories} onChange={(values) => setSelection("category", values, categoryOptions)} />
-          <LibraryFilter name="标签" options={tagOptions} selected={tags} onChange={(values) => setSelection("tag", values, tagOptions)} />
+      {welcome && !params.size && (
+        <div className="library-intro">
+          <div className="library-intro-heading">
+            <p>为 AI 助手添加技能，在对话中处理表格、文档和工作汇报。</p>
+            <button type="button" className="text-button" aria-label="隐藏常用任务" onClick={() => {
+              setWelcome(false);
+              try { localStorage.setItem("skillhub-hide-tasks", "1"); } catch { /* 仅本次隐藏 */ }
+            }}><X size={15} aria-hidden="true" /></button>
+          </div>
+          <div className="action-row">
+            {commonTasks.map(({ title }) => (
+              <button type="button" className="secondary" key={title} onClick={() => set("q", title)}>{title}</button>
+            ))}
+          </div>
         </div>
-        <button
+      )}
+      <div className="filter-bar library-filters" data-advanced={advanced}>
+        <SearchInput name="q" label="搜索技能" placeholder="搜索技能或工作任务…" value={query} onChange={(value) => set("q", value)} shortcut />
+        <div className="filter-facets" role="group" aria-label="筛选技能">
+          {advanced && <LibraryFilter name="来源" options={sourceOptions} selected={sources} onChange={(values) => setSelection("sourceKey", values, sourceOptions)} />}
+          <LibraryFilter name="分类" options={categoryOptions} selected={categories} onChange={(values) => setSelection("category", values, categoryOptions)} />
+          {advanced && <LibraryFilter name="标签" options={tagOptions} selected={tags} onChange={(values) => setSelection("tag", values, tagOptions)} />}
+        </div>
+        <button type="button" className="secondary library-filter-toggle" aria-expanded={advanced} onClick={onAdvanced}>
+          {advanced ? "收起筛选" : hasUpdate ? "更多筛选 · 有更新" : "更多筛选"}
+        </button>
+        {advanced && <button
           type="button"
           className="secondary library-filter-toggle"
           aria-pressed={hasUpdate}
           onClick={() => set("hasUpdate", hasUpdate ? "" : "1")}
         >
           有更新
-        </button>
+        </button>}
         <div className="filter-bar-status">
           {status}
           {params.size > 0 && (
@@ -242,7 +269,6 @@ function LibraryToolbar({
 export default function HomePage() {
   const { libraryRevision, githubCheck } = useOutletContext<{ libraryRevision: number; githubCheck: GitHubLibraryCheck }>();
   const [params, setParams] = useSearchParams();
-  const navigate = useNavigate();
   const scope = params.toString();
   const initial = useRef(libraryNavigation.returning?.scope === scope ? libraryNavigation.returning : null);
   const request = useRef<AbortController | null>(null);
@@ -252,6 +278,7 @@ export default function HomePage() {
   const [results, setResults] = useState<{ scope: string; skills: Skill[]; total: number; token: string } | null>(initial.current);
   const [selected, setSelected] = useState<string[]>([]);
   const [dismissedDuplicateHint, setDismissedDuplicateHint] = useState(false);
+  const [advanced, setAdvanced] = useState(() => params.has("sourceKey") || params.has("tag") || params.has("hasUpdate"));
   const [expandedTags, setExpandedTags] = useState<Record<string, boolean>>({});
   const [importUnderFilter, setImportUnderFilter] = useState(false);
   const [facets, setFacets] = useState<Facets>({});
@@ -348,6 +375,7 @@ export default function HomePage() {
     setPending(true);
     setFailure(null);
     const { filter } = buildLibraryFilter(params);
+    filter.keyword = taskKeyword(filter.keyword);
     let status = 0;
     try {
       const items: Skill[] = [];
@@ -529,6 +557,8 @@ export default function HomePage() {
     <main className="page-shell">
       <LibraryToolbar
         params={params}
+        advanced={advanced}
+        onAdvanced={() => setAdvanced(!advanced)}
         facets={facets}
         onChange={updateFilters}
         status={
@@ -547,18 +577,13 @@ export default function HomePage() {
         }
         actions={
           <div className="action-row library-import-actions">
-            <button type="button" onClick={() => setPanel({ kind: "create" })}>新建技能</button>
-            <button type="button" className="secondary" onClick={() => setPanel({ kind: "file" })}>导入文件</button>
-            <button type="button" className="secondary" onClick={() => setPanel({ kind: "github" })}>导入 GitHub</button>
-            <button
-              type="button"
-              className="secondary toolbar-icon-button"
-              aria-label="调用统计"
-              title="调用统计"
-              onClick={() => navigate("/stats")}
-            >
-              <BarChart3 size={15} strokeWidth={1.7} aria-hidden="true" />
-            </button>
+            <Popover className="popover-menu library-add" label="添加技能" summary={<>添加技能 <ChevronDown size={14} /></>} closeOnSelect>
+              <div className="menu-items">
+                <button type="button" onClick={() => setPanel({ kind: "file" })}>导入文件</button>
+                <button type="button" onClick={() => setPanel({ kind: "github" })}>从 GitHub 添加</button>
+                <button type="button" onClick={() => setPanel({ kind: "create" })}>新建技能</button>
+              </div>
+            </Popover>
             <Menu label="备份与恢复">
               <button type="button" disabled={!!operation.busy} onClick={exportBackup}>
                 {operation.busy === "backup-export" ? <Loading>正在导出技能库…</Loading> : "导出技能库"}
@@ -649,7 +674,7 @@ export default function HomePage() {
                   setPanel({ kind: "batch-workspace", items: installableSelected });
                 }}
               >
-                批量添加到工作区
+                批量添加到助手
               </button>
             )}
             <button type="button" className="secondary" onClick={() => setPanel({ kind: "batch", skills: selectedSkills })}>批量编辑</button>
@@ -692,6 +717,7 @@ export default function HomePage() {
         <div className="empty-state">
           <strong>{scope ? "没有匹配的技能" : "技能库还是空的"}</strong>
           <p>{scope ? "试试调整搜索条件或清除筛选。" : "可直接导入内置默认技能库，或通过右上角导入本机文件与 GitHub 仓库。"}</p>
+          {params.get("q")?.trim() && <p><Link to={`/discover?q=${encodeURIComponent(params.get("q")!.trim())}`}>到社区搜索「{params.get("q")}」</Link></p>}
           {scope ? (
             <button type="button" className="text-button" onClick={() => updateFilters(new URLSearchParams())}>清除筛选</button>
           ) : (
@@ -703,7 +729,7 @@ export default function HomePage() {
       )}
 
       {skills.length > 0 && !showEmpty && (
-        <table className="data-table library-table" aria-busy={loading} data-refreshing={refreshing || undefined}>
+        <table className="data-table library-table" data-advanced={advanced} aria-busy={loading} data-refreshing={refreshing || undefined}>
           <thead>
             <tr>
               <th scope="col">
@@ -718,7 +744,7 @@ export default function HomePage() {
                   }}
                 />
               </th>
-              <th scope="col">Skill / 用途</th>
+              <th scope="col">技能 / 用途</th>
               <th scope="col" className="col-source">来源</th>
               <th scope="col" className="col-category">分类</th>
               <th scope="col" className="col-tags">标签</th>
@@ -728,6 +754,7 @@ export default function HomePage() {
           <tbody>
             {skills.map((skill, index) => {
               const version = skill.defaultVersion;
+              const guide = skillGuide(skill);
               const source = sourceLabel(skill);
               const url = sourceURL(skill);
               const skillTags = skill.tags ?? [];
@@ -765,8 +792,9 @@ export default function HomePage() {
                           libraryNavigation.returning = { scope, skills, total: display?.total ?? 0, token, scroll: window.scrollY, skillId: skill.id, revision: libraryNavigation.revision };
                         }}
                       >
-                        {skill.name}
+                        {guide?.title ?? skill.name}
                       </Link>
+                      {guide && <span className="skill-original-name">{skill.name}</span>}
                       {skill.repositoryUrl && <SkillUpdateBadge skillId={skill.id} library={library} update={update} />}
                     </div>
                     {purpose && (
@@ -897,9 +925,9 @@ export default function HomePage() {
                           type="button"
                           className="text-button row-primary-action"
                           disabled={!!operation.busy}
-                          onClick={() => { operation.dismiss(); setPanel({ kind: "workspace", skillId: skill.id, skillName: skill.name, versionId: version.id }); }}
+                          onClick={() => { operation.dismiss(); setPanel({ kind: "workspace", skill }); }}
                         >
-                          添加到工作区
+                          添加到助手
                         </button>
                       ) : (
                         <button
@@ -960,17 +988,10 @@ export default function HomePage() {
         <ExportVersionDialog skillId={panel.skillId} versionId={panel.versionId} operation={operation} onClose={closePanel} />
       )}
       {panel?.kind === "workspace" && (
-        <WorkspaceInstall {...panel} onClose={closePanel} onAdded={(name) => { closePanel(); operation.setNotice(`已添加到「${name}」。`); }} />
+        <WorkspaceInstall skill={panel.skill} onClose={closePanel} />
       )}
       {panel?.kind === "batch-workspace" && (
-        <WorkspaceInstall
-          items={panel.items}
-          onClose={closePanel}
-          onAdded={(name, count) => {
-            closePanel();
-            operation.setNotice(`已将 ${count} 项 Skill 添加到「${name}」。`);
-          }}
-        />
+        <WorkspaceInstall items={panel.items} onClose={closePanel} />
       )}
       {panel?.kind === "github" && (
         <Dialog title="导入 GitHub" compact disableClose={panelBusy} onClose={closePanel}>

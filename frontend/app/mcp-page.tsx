@@ -58,8 +58,8 @@ export default function McpPage() {
   const pageHeading = (
     <div className="page-detail-heading">
       <div>
-        <div className="page-toolbar"><h1 className="page-heading">MCP 服务</h1></div>
-        <p className="detail-purpose">连接技能库，管理本机和远程 MCP 服务。</p>
+        <div className="page-toolbar"><h1 className="page-heading">连接 AI 助手</h1></div>
+        <p className="detail-purpose">{view === "servers" ? "管理其他本机和远程 MCP 服务。" : "让助手搜索技能库、提交项目推荐。只想安装技能？可以直接从技能库添加。"}</p>
       </div>
     </div>
   );
@@ -81,7 +81,7 @@ export default function McpPage() {
       <Tabs
         label="MCP 服务"
         value={view}
-        items={[{ value: "skillhub", label: "连接客户端" }, { value: "servers", label: "管理其他服务" }]}
+        items={[{ value: "skillhub", label: "连接技能库" }, { value: "servers", label: "其他 MCP 服务" }]}
         onChange={setView}
       />
 
