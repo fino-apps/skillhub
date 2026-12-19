@@ -16,6 +16,7 @@
 | **3B. 外部 MCP 凭据安全与加密备份** | **通过（分步实施）** | **P1** | ✅ 本地加密已完成 (`fc12fb3`) | 已通过 `WithMcpCredentialEncryption` 对 `env_json` / `headers_json` 使用 AES-256-GCM（`enc:v1:`）落盘加密，macOS 优先 Keychain 保管主密钥并支持 `0600` 本地文件回退，兼容历史明文读取。 |
 | **4. 技能健康度与清理洞察** | **通过** | **P1** | ✅ 已完成 (`fc12fb3`) | 技能库保留同名技能合并提示；「近 30 天未调用」已按实际资产模型迁至**工作区**，并拆分为「全部同步状态（含`有更新`）」下拉 +「近 30 天未调用」独立开关，补齐工作区批量「移出工作区」闭环（去除列表行内重复徽章降噪）。 |
 | **5. 轻量级团队只读订阅** | **有条件通过（调整方案）** | **P2** | ✅ 已完成 | 不引入中心化团队后端；已在「导入 GitHub → 团队订阅」中落地（`team-subscriptions.tsx`），基于本地 `localStorage` 保存订阅源并复用 `previewImport` 检查 commit 变更与一键跳转预览导入。 |
+| **6. 平台级全局指令同步（`AGENTS.md` 等）** | **有条件通过（调整方案）** | **P2** | ✅ 已落地（待桌面端巡检） | 仅管理平台级全局指令文件，项目级 `AGENTS.md` 交由项目自身 Git 维护；默认采用 `managed_block` 托管块合并（保留平台专属手写规则），遇到软链接默认跳过，支持查看/导入各平台现有内容，并复用 `Preview → Diff → Backup → Apply → Restore` 安全闭环。 |
 
 ---
 
@@ -99,6 +100,20 @@
 - **实施要点**：
   1. **Docker Compose**：若定位为局域网/个人 NAS 预览技能库，需在 [`deploy/compose/README.md`](../deploy/compose/README.md) 中明确其适用范围（不支持本机桌面 Agent 目录扫描与原生文件选择器），或提供对应的挂载目录映射指南。
   2. **Windows / Linux 桌面版**：待 macOS 主流程（签名、一键 MCP 配置、创作向导）稳定后，再按需评估对应平台的构建与路径预设适配。
+
+#### 9. 平台级全局指令单源同步（`AGENTS.md` / `CLAUDE.md` / `GEMINI.md` 等）
+- **目标**：在不侵入项目仓库 Git 工作流的前提下，解决个人通用指令分散在多个平台用户目录、重复维护的问题。
+- **边界与原则**：
+  1. **只管平台级，不管项目级**：项目根目录的 `AGENTS.md` 属于团队仓库资产，继续交由项目自身的 Git / PR 维护；`skillhub` 不另存一份覆盖源。
+  2. **不污染「已安装 - 我的助手」左侧列表**：左侧助手列表继续严格对应用户级技能目录；长期上将「全局指令」视为与「MCP 连接」同层的本机全局配置，助手页仅保留快捷入口。
+  3. **主源纯 Markdown**：在 `skillhub` 本地数据目录维护唯一一份个人全局指令主文本，避免锁死在私有结构中，便于迁移或备份。
+- **平台路径映射（v1 收敛范围）**：
+  - 支持明确的单文件平台：`codex`（`~/.codex/AGENTS.md`）、`claude`（`~/.claude/CLAUDE.md`）、`gemini` 与 `antigravity`（共用 `~/.gemini/GEMINI.md`，避免按路径去重失效导致重复注入）、`opencode`（`~/.config/opencode/AGENTS.md`）、`pi`（`~/.pi/agent/AGENTS.md`）。
+  - `cursor`、`copilot` 等非单一 `.md` 文件或规则目录分散的平台暂不纳入 v1；内部契约按 `(client, path, mode)` 抽象以预留后续扩展。
+- **实施要点**：
+  1. **默认托管块合并（`managed_block`）**：使用成对标记包裹通用主文本（如 `<!-- skillhub:global-instructions:start -->` / `<!-- skillhub:global-instructions:end -->`），仅同步块内内容，保留各平台块外手写的专属指令；`replace`（整文件替换）仅作为可选模式。
+  2. **兼容 dotfiles / 软链接**：检测到目标文件为软链接时，默认标记为 `symlink` 并跳过写入（仅提示），避免破坏用户既有管理方式。
+  3. **复用安全闭环**：契约对齐现有 `PreviewSkillhubMcpConfig` / `ApplySkillhubMcpConfig`，补齐 `GetGlobalInstructions`、`SaveGlobalInstructions`、`PreviewGlobalInstructionsSync`、`ApplyGlobalInstructionsSync`、`RestoreGlobalInstructionsSync`，前端复用 `TextDiffViewer` 与自动备份恢复机制。
 
 ---
 

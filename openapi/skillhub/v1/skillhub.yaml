@@ -115,6 +115,79 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.ListGitHubUpdatesResponse'
+  /skillhub/v1/global-instructions:
+    get:
+      operationId: GetGlobalInstructions
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetGlobalInstructionsResponse'
+    put:
+      operationId: SaveGlobalInstructions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.SaveGlobalInstructionsRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetGlobalInstructionsResponse'
+  /skillhub/v1/global-instructions:apply-sync:
+    post:
+      operationId: ApplyGlobalInstructionsSync
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.ApplyGlobalInstructionsSyncRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ApplyGlobalInstructionsSyncResponse'
+  /skillhub/v1/global-instructions:preview-sync:
+    post:
+      operationId: PreviewGlobalInstructionsSync
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.PreviewGlobalInstructionsSyncRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.PreviewGlobalInstructionsSyncResponse'
+  /skillhub/v1/global-instructions:restore-sync:
+    post:
+      operationId: RestoreGlobalInstructionsSync
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.RestoreGlobalInstructionsSyncRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GlobalInstructionTarget'
   /skillhub/v1/imports:
     post:
       operationId: ImportSkill
@@ -1627,6 +1700,26 @@ components:
           type: array
           items:
             type: object
+    skillhub.v1.ApplyGlobalInstructionsSyncRequest:
+      title: skillhub.v1.ApplyGlobalInstructionsSyncRequest
+      type: object
+      properties:
+        clients:
+          type: array
+          items:
+            type: string
+        expectedRevision:
+          type: string
+        mode:
+          type: string
+    skillhub.v1.ApplyGlobalInstructionsSyncResponse:
+      title: skillhub.v1.ApplyGlobalInstructionsSyncResponse
+      type: object
+      properties:
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.GlobalInstructionTarget'
     skillhub.v1.ApplyMcpSyncRequest:
       title: skillhub.v1.ApplyMcpSyncRequest
       type: object
@@ -2214,6 +2307,25 @@ components:
         manualCheckState:
           description: 全库手动检查状态：空值、queued、running、completed 或 failed。
           type: string
+    skillhub.v1.GetGlobalInstructionsRequest:
+      title: skillhub.v1.GetGlobalInstructionsRequest
+      type: object
+    skillhub.v1.GetGlobalInstructionsResponse:
+      title: skillhub.v1.GetGlobalInstructionsResponse
+      type: object
+      properties:
+        content:
+          type: string
+        revision:
+          type: string
+        sourcePath:
+          type: string
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.GlobalInstructionTarget'
+        updatedAt:
+          type: string
     skillhub.v1.GetInstallCommandRequest:
       title: skillhub.v1.GetInstallCommandRequest
       type: object
@@ -2626,6 +2738,50 @@ components:
         sourceRef:
           type: string
         state:
+          type: string
+    skillhub.v1.GlobalInstructionDiff:
+      title: skillhub.v1.GlobalInstructionDiff
+      type: object
+      properties:
+        backupPath:
+          type: string
+        client:
+          type: string
+        currentContent:
+          type: string
+        label:
+          type: string
+        nextContent:
+          type: string
+        path:
+          type: string
+        status:
+          type: string
+        warning:
+          type: string
+    skillhub.v1.GlobalInstructionTarget:
+      title: skillhub.v1.GlobalInstructionTarget
+      type: object
+      properties:
+        backupPath:
+          type: string
+        client:
+          type: string
+        contentHash:
+          type: string
+        currentContent:
+          type: string
+        detected:
+          type: boolean
+        error:
+          type: string
+        label:
+          type: string
+        note:
+          type: string
+        path:
+          type: string
+        status:
           type: string
     skillhub.v1.ImportFailure:
       title: skillhub.v1.ImportFailure
@@ -3195,6 +3351,24 @@ components:
     skillhub.v1.PreviewDefaultLibraryImportRequest:
       title: skillhub.v1.PreviewDefaultLibraryImportRequest
       type: object
+    skillhub.v1.PreviewGlobalInstructionsSyncRequest:
+      title: skillhub.v1.PreviewGlobalInstructionsSyncRequest
+      type: object
+      properties:
+        clients:
+          type: array
+          items:
+            type: string
+        mode:
+          type: string
+    skillhub.v1.PreviewGlobalInstructionsSyncResponse:
+      title: skillhub.v1.PreviewGlobalInstructionsSyncResponse
+      type: object
+      properties:
+        diffs:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.GlobalInstructionDiff'
     skillhub.v1.PreviewImportRequest:
       title: skillhub.v1.PreviewImportRequest
       type: object
@@ -3459,6 +3633,14 @@ components:
       required:
         - skillId
         - versionId
+    skillhub.v1.RestoreGlobalInstructionsSyncRequest:
+      title: skillhub.v1.RestoreGlobalInstructionsSyncRequest
+      type: object
+      properties:
+        backupPath:
+          type: string
+        client:
+          type: string
     skillhub.v1.RestoreMcpSyncRequest:
       title: skillhub.v1.RestoreMcpSyncRequest
       type: object
@@ -3488,6 +3670,12 @@ components:
       required:
         - directory
         - id
+    skillhub.v1.SaveGlobalInstructionsRequest:
+      title: skillhub.v1.SaveGlobalInstructionsRequest
+      type: object
+      properties:
+        content:
+          type: string
     skillhub.v1.SaveMcpServerRequest:
       title: skillhub.v1.SaveMcpServerRequest
       type: object

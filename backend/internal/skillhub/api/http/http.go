@@ -1885,6 +1885,106 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 			),
 		)
 	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "GetGlobalInstructions",
+			BindingName: "GetGlobalInstructions",
+			Method:      "GET",
+			Path:        "/skillhub/v1/global-instructions",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.GetGlobalInstructionsEndpoint,
+					DecodeHTTPGetGlobalInstructionsRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "SaveGlobalInstructions",
+			BindingName: "SaveGlobalInstructions",
+			Method:      "PUT",
+			Path:        "/skillhub/v1/global-instructions",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.SaveGlobalInstructionsEndpoint,
+					DecodeHTTPSaveGlobalInstructionsRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "PreviewGlobalInstructionsSync",
+			BindingName: "PreviewGlobalInstructionsSync",
+			Method:      "POST",
+			Path:        "/skillhub/v1/global-instructions:preview-sync",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.PreviewGlobalInstructionsSyncEndpoint,
+					DecodeHTTPPreviewGlobalInstructionsSyncRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "ApplyGlobalInstructionsSync",
+			BindingName: "ApplyGlobalInstructionsSync",
+			Method:      "POST",
+			Path:        "/skillhub/v1/global-instructions:apply-sync",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ApplyGlobalInstructionsSyncEndpoint,
+					DecodeHTTPApplyGlobalInstructionsSyncRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "RestoreGlobalInstructionsSync",
+			BindingName: "RestoreGlobalInstructionsSync",
+			Method:      "POST",
+			Path:        "/skillhub/v1/global-instructions:restore-sync",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.RestoreGlobalInstructionsSyncEndpoint,
+					DecodeHTTPRestoreGlobalInstructionsSyncRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
 }
 
 // newErrorEncoder adapts the configured HTTP error encoder to the transport callback.
@@ -4468,6 +4568,136 @@ func DecodeHTTPMergeSkillRequest(_ context.Context, r *http.Request) (interface{
 	if err != nil && !core.IsNotFoundError(err) {
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the skill_id path parameter")
 	}
+
+	return &req, nil
+}
+
+// DecodeHTTPGetGlobalInstructionsRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded getglobalinstructions request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPGetGlobalInstructionsRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.GetGlobalInstructionsRequest
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPSaveGlobalInstructionsRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded saveglobalinstructions request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPSaveGlobalInstructionsRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.SaveGlobalInstructionsRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPPreviewGlobalInstructionsSyncRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded previewglobalinstructionssync request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPPreviewGlobalInstructionsSyncRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.PreviewGlobalInstructionsSyncRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPApplyGlobalInstructionsSyncRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded applyglobalinstructionssync request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPApplyGlobalInstructionsSyncRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ApplyGlobalInstructionsSyncRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPRestoreGlobalInstructionsSyncRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded restoreglobalinstructionssync request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPRestoreGlobalInstructionsSyncRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.RestoreGlobalInstructionsSyncRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
 
 	return &req, nil
 }

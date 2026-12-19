@@ -380,6 +380,26 @@ service SkillhubService {
   rpc MergeSkill(SkillMergeRequest) returns (VersionMergeSummary) {
     option (google.api.http) = {post: "/skillhub/v1/skills/{skill_id}:merge" body: "*"};
   }
+
+  rpc GetGlobalInstructions(GetGlobalInstructionsRequest) returns (GetGlobalInstructionsResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/global-instructions"};
+  }
+
+  rpc SaveGlobalInstructions(SaveGlobalInstructionsRequest) returns (GetGlobalInstructionsResponse) {
+    option (google.api.http) = {put: "/skillhub/v1/global-instructions" body: "*"};
+  }
+
+  rpc PreviewGlobalInstructionsSync(PreviewGlobalInstructionsSyncRequest) returns (PreviewGlobalInstructionsSyncResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/global-instructions:preview-sync" body: "*"};
+  }
+
+  rpc ApplyGlobalInstructionsSync(ApplyGlobalInstructionsSyncRequest) returns (ApplyGlobalInstructionsSyncResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/global-instructions:apply-sync" body: "*"};
+  }
+
+  rpc RestoreGlobalInstructionsSync(RestoreGlobalInstructionsSyncRequest) returns (GlobalInstructionTarget) {
+    option (google.api.http) = {post: "/skillhub/v1/global-instructions:restore-sync" body: "*"};
+  }
 }
 
 message ListSkillsRequest {
@@ -1533,4 +1553,66 @@ message GetSkillUsageStatsResponse {
   repeated UsageDailyBucket daily = 9;
   repeated UsageSkillRankItem ranking = 10;
   repeated UsageWorkspaceOption workspaces = 11;
+}
+
+message GlobalInstructionTarget {
+  string client = 1;
+  string label = 2;
+  string path = 3;
+  bool detected = 4;
+  string status = 5;
+  string content_hash = 6;
+  string backup_path = 7;
+  string note = 8;
+  string error = 9;
+  string current_content = 10;
+}
+
+message GetGlobalInstructionsRequest {}
+
+message GetGlobalInstructionsResponse {
+  string content = 1;
+  string updated_at = 2;
+  string revision = 3;
+  string source_path = 4;
+  repeated GlobalInstructionTarget targets = 5;
+}
+
+message SaveGlobalInstructionsRequest {
+  string content = 1;
+}
+
+message PreviewGlobalInstructionsSyncRequest {
+  repeated string clients = 1;
+  string mode = 2;
+}
+
+message GlobalInstructionDiff {
+  string client = 1;
+  string label = 2;
+  string path = 3;
+  string status = 4;
+  string current_content = 5;
+  string next_content = 6;
+  string backup_path = 7;
+  string warning = 8;
+}
+
+message PreviewGlobalInstructionsSyncResponse {
+  repeated GlobalInstructionDiff diffs = 1;
+}
+
+message ApplyGlobalInstructionsSyncRequest {
+  repeated string clients = 1;
+  string mode = 2;
+  string expected_revision = 3;
+}
+
+message ApplyGlobalInstructionsSyncResponse {
+  repeated GlobalInstructionTarget targets = 1;
+}
+
+message RestoreGlobalInstructionsSyncRequest {
+  string client = 1;
+  string backup_path = 2;
 }

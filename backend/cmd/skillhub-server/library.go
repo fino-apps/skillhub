@@ -102,6 +102,8 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		HomeDir: home,
 	})
 
+	globalInstructionsService := service.NewGlobalInstructionsService(home, filepath.Dir(paths.snapshots))
+
 	libraryApp := app.NewService(app.ServiceDeps{Library: libraryService})
 	runtime, err := mcpserver.NewRuntime(
 		filepath.Join(filepath.Dir(paths.snapshots), "mcp-settings.json"),
@@ -157,6 +159,7 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 			McpRuntime:            runtime,
 			McpConfig:             scanner,
 			Usage:                 usageService,
+			GlobalInstructions:    globalInstructionsService,
 			DefaultLibraryArchive: defaultLibraryArchive,
 		}), func() {
 			recommendationRunner.Close()

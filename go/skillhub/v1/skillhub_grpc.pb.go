@@ -110,6 +110,11 @@ const (
 	SkillhubService_CommitLibraryImport_FullMethodName              = "/skillhub.v1.SkillhubService/CommitLibraryImport"
 	SkillhubService_PreviewSkillMerge_FullMethodName                = "/skillhub.v1.SkillhubService/PreviewSkillMerge"
 	SkillhubService_MergeSkill_FullMethodName                       = "/skillhub.v1.SkillhubService/MergeSkill"
+	SkillhubService_GetGlobalInstructions_FullMethodName            = "/skillhub.v1.SkillhubService/GetGlobalInstructions"
+	SkillhubService_SaveGlobalInstructions_FullMethodName           = "/skillhub.v1.SkillhubService/SaveGlobalInstructions"
+	SkillhubService_PreviewGlobalInstructionsSync_FullMethodName    = "/skillhub.v1.SkillhubService/PreviewGlobalInstructionsSync"
+	SkillhubService_ApplyGlobalInstructionsSync_FullMethodName      = "/skillhub.v1.SkillhubService/ApplyGlobalInstructionsSync"
+	SkillhubService_RestoreGlobalInstructionsSync_FullMethodName    = "/skillhub.v1.SkillhubService/RestoreGlobalInstructionsSync"
 )
 
 // SkillhubServiceClient is the client API for SkillhubService service.
@@ -206,6 +211,11 @@ type SkillhubServiceClient interface {
 	CommitLibraryImport(ctx context.Context, in *CommitLibraryImportRequest, opts ...grpc.CallOption) (*CommitLibraryImportResponse, error)
 	PreviewSkillMerge(ctx context.Context, in *PreviewSkillMergeRequest, opts ...grpc.CallOption) (*VersionMergeSummary, error)
 	MergeSkill(ctx context.Context, in *SkillMergeRequest, opts ...grpc.CallOption) (*VersionMergeSummary, error)
+	GetGlobalInstructions(ctx context.Context, in *GetGlobalInstructionsRequest, opts ...grpc.CallOption) (*GetGlobalInstructionsResponse, error)
+	SaveGlobalInstructions(ctx context.Context, in *SaveGlobalInstructionsRequest, opts ...grpc.CallOption) (*GetGlobalInstructionsResponse, error)
+	PreviewGlobalInstructionsSync(ctx context.Context, in *PreviewGlobalInstructionsSyncRequest, opts ...grpc.CallOption) (*PreviewGlobalInstructionsSyncResponse, error)
+	ApplyGlobalInstructionsSync(ctx context.Context, in *ApplyGlobalInstructionsSyncRequest, opts ...grpc.CallOption) (*ApplyGlobalInstructionsSyncResponse, error)
+	RestoreGlobalInstructionsSync(ctx context.Context, in *RestoreGlobalInstructionsSyncRequest, opts ...grpc.CallOption) (*GlobalInstructionTarget, error)
 }
 
 type skillhubServiceClient struct {
@@ -1026,6 +1036,51 @@ func (c *skillhubServiceClient) MergeSkill(ctx context.Context, in *SkillMergeRe
 	return out, nil
 }
 
+func (c *skillhubServiceClient) GetGlobalInstructions(ctx context.Context, in *GetGlobalInstructionsRequest, opts ...grpc.CallOption) (*GetGlobalInstructionsResponse, error) {
+	out := new(GetGlobalInstructionsResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_GetGlobalInstructions_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) SaveGlobalInstructions(ctx context.Context, in *SaveGlobalInstructionsRequest, opts ...grpc.CallOption) (*GetGlobalInstructionsResponse, error) {
+	out := new(GetGlobalInstructionsResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_SaveGlobalInstructions_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) PreviewGlobalInstructionsSync(ctx context.Context, in *PreviewGlobalInstructionsSyncRequest, opts ...grpc.CallOption) (*PreviewGlobalInstructionsSyncResponse, error) {
+	out := new(PreviewGlobalInstructionsSyncResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_PreviewGlobalInstructionsSync_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) ApplyGlobalInstructionsSync(ctx context.Context, in *ApplyGlobalInstructionsSyncRequest, opts ...grpc.CallOption) (*ApplyGlobalInstructionsSyncResponse, error) {
+	out := new(ApplyGlobalInstructionsSyncResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_ApplyGlobalInstructionsSync_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) RestoreGlobalInstructionsSync(ctx context.Context, in *RestoreGlobalInstructionsSyncRequest, opts ...grpc.CallOption) (*GlobalInstructionTarget, error) {
+	out := new(GlobalInstructionTarget)
+	err := c.cc.Invoke(ctx, SkillhubService_RestoreGlobalInstructionsSync_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SkillhubServiceServer is the server API for SkillhubService service.
 // All implementations must embed UnimplementedSkillhubServiceServer
 // for forward compatibility
@@ -1120,6 +1175,11 @@ type SkillhubServiceServer interface {
 	CommitLibraryImport(context.Context, *CommitLibraryImportRequest) (*CommitLibraryImportResponse, error)
 	PreviewSkillMerge(context.Context, *PreviewSkillMergeRequest) (*VersionMergeSummary, error)
 	MergeSkill(context.Context, *SkillMergeRequest) (*VersionMergeSummary, error)
+	GetGlobalInstructions(context.Context, *GetGlobalInstructionsRequest) (*GetGlobalInstructionsResponse, error)
+	SaveGlobalInstructions(context.Context, *SaveGlobalInstructionsRequest) (*GetGlobalInstructionsResponse, error)
+	PreviewGlobalInstructionsSync(context.Context, *PreviewGlobalInstructionsSyncRequest) (*PreviewGlobalInstructionsSyncResponse, error)
+	ApplyGlobalInstructionsSync(context.Context, *ApplyGlobalInstructionsSyncRequest) (*ApplyGlobalInstructionsSyncResponse, error)
+	RestoreGlobalInstructionsSync(context.Context, *RestoreGlobalInstructionsSyncRequest) (*GlobalInstructionTarget, error)
 	mustEmbedUnimplementedSkillhubServiceServer()
 }
 
@@ -1396,6 +1456,21 @@ func (UnimplementedSkillhubServiceServer) PreviewSkillMerge(context.Context, *Pr
 }
 func (UnimplementedSkillhubServiceServer) MergeSkill(context.Context, *SkillMergeRequest) (*VersionMergeSummary, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method MergeSkill not implemented")
+}
+func (UnimplementedSkillhubServiceServer) GetGlobalInstructions(context.Context, *GetGlobalInstructionsRequest) (*GetGlobalInstructionsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetGlobalInstructions not implemented")
+}
+func (UnimplementedSkillhubServiceServer) SaveGlobalInstructions(context.Context, *SaveGlobalInstructionsRequest) (*GetGlobalInstructionsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SaveGlobalInstructions not implemented")
+}
+func (UnimplementedSkillhubServiceServer) PreviewGlobalInstructionsSync(context.Context, *PreviewGlobalInstructionsSyncRequest) (*PreviewGlobalInstructionsSyncResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PreviewGlobalInstructionsSync not implemented")
+}
+func (UnimplementedSkillhubServiceServer) ApplyGlobalInstructionsSync(context.Context, *ApplyGlobalInstructionsSyncRequest) (*ApplyGlobalInstructionsSyncResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ApplyGlobalInstructionsSync not implemented")
+}
+func (UnimplementedSkillhubServiceServer) RestoreGlobalInstructionsSync(context.Context, *RestoreGlobalInstructionsSyncRequest) (*GlobalInstructionTarget, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RestoreGlobalInstructionsSync not implemented")
 }
 func (UnimplementedSkillhubServiceServer) mustEmbedUnimplementedSkillhubServiceServer() {}
 
@@ -3030,6 +3105,96 @@ func _SkillhubService_MergeSkill_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SkillhubService_GetGlobalInstructions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetGlobalInstructionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).GetGlobalInstructions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_GetGlobalInstructions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).GetGlobalInstructions(ctx, req.(*GetGlobalInstructionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_SaveGlobalInstructions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveGlobalInstructionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).SaveGlobalInstructions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_SaveGlobalInstructions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).SaveGlobalInstructions(ctx, req.(*SaveGlobalInstructionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_PreviewGlobalInstructionsSync_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PreviewGlobalInstructionsSyncRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).PreviewGlobalInstructionsSync(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_PreviewGlobalInstructionsSync_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).PreviewGlobalInstructionsSync(ctx, req.(*PreviewGlobalInstructionsSyncRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_ApplyGlobalInstructionsSync_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ApplyGlobalInstructionsSyncRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).ApplyGlobalInstructionsSync(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_ApplyGlobalInstructionsSync_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).ApplyGlobalInstructionsSync(ctx, req.(*ApplyGlobalInstructionsSyncRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_RestoreGlobalInstructionsSync_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RestoreGlobalInstructionsSyncRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).RestoreGlobalInstructionsSync(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_RestoreGlobalInstructionsSync_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).RestoreGlobalInstructionsSync(ctx, req.(*RestoreGlobalInstructionsSyncRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SkillhubService_ServiceDesc is the grpc.ServiceDesc for SkillhubService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -3396,6 +3561,26 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "MergeSkill",
 			Handler:    _SkillhubService_MergeSkill_Handler,
+		},
+		{
+			MethodName: "GetGlobalInstructions",
+			Handler:    _SkillhubService_GetGlobalInstructions_Handler,
+		},
+		{
+			MethodName: "SaveGlobalInstructions",
+			Handler:    _SkillhubService_SaveGlobalInstructions_Handler,
+		},
+		{
+			MethodName: "PreviewGlobalInstructionsSync",
+			Handler:    _SkillhubService_PreviewGlobalInstructionsSync_Handler,
+		},
+		{
+			MethodName: "ApplyGlobalInstructionsSync",
+			Handler:    _SkillhubService_ApplyGlobalInstructionsSync_Handler,
+		},
+		{
+			MethodName: "RestoreGlobalInstructionsSync",
+			Handler:    _SkillhubService_RestoreGlobalInstructionsSync_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

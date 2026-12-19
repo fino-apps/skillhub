@@ -2605,6 +2605,146 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `changes` | `Array<skillhub.v1.VersionMergeChange>` |  | 否 |  |  |
 
 
+## Get Global Instructions
+
+### 请求路径
+
+```http
+GET /skillhub/v1/global-instructions
+```
+
+### 请求参数
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `content` | `string` |  | 否 |  |  |
+| `updatedAt` | `string` |  | 否 |  |  |
+| `revision` | `string` |  | 否 |  |  |
+| `sourcePath` | `string` |  | 否 |  |  |
+| `targets` | `Array<skillhub.v1.GlobalInstructionTarget>` |  | 否 |  |  |
+
+
+## Save Global Instructions
+
+### 请求路径
+
+```http
+PUT /skillhub/v1/global-instructions
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `content` | `string` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `content` | `string` |  | 否 |  |  |
+| `updatedAt` | `string` |  | 否 |  |  |
+| `revision` | `string` |  | 否 |  |  |
+| `sourcePath` | `string` |  | 否 |  |  |
+| `targets` | `Array<skillhub.v1.GlobalInstructionTarget>` |  | 否 |  |  |
+
+
+## Preview Global Instructions Sync
+
+### 请求路径
+
+```http
+POST /skillhub/v1/global-instructions:preview-sync
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `clients` | `Array<string>` |  | 否 |  |  |
+| `mode` | `string` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `diffs` | `Array<skillhub.v1.GlobalInstructionDiff>` |  | 否 |  |  |
+
+
+## Apply Global Instructions Sync
+
+### 请求路径
+
+```http
+POST /skillhub/v1/global-instructions:apply-sync
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `clients` | `Array<string>` |  | 否 |  |  |
+| `mode` | `string` |  | 否 |  |  |
+| `expectedRevision` | `string` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `targets` | `Array<skillhub.v1.GlobalInstructionTarget>` |  | 否 |  |  |
+
+
+## Restore Global Instructions Sync
+
+### 请求路径
+
+```http
+POST /skillhub/v1/global-instructions:restore-sync
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `client` | `string` |  | 否 |  |  |
+| `backupPath` | `string` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `client` | `string` |  | 否 |  |  |
+| `label` | `string` |  | 否 |  |  |
+| `path` | `string` |  | 否 |  |  |
+| `detected` | `boolean` |  | 否 |  |  |
+| `status` | `string` |  | 否 |  |  |
+| `contentHash` | `string` |  | 否 |  |  |
+| `backupPath` | `string` |  | 否 |  |  |
+| `note` | `string` |  | 否 |  |  |
+| `error` | `string` |  | 否 |  |  |
+| `currentContent` | `string` |  | 否 |  |  |
+
+
 ## 数据模型
 
 ### `skillhub.v1.ProjectRecommendationSummaryView`
@@ -3196,6 +3336,34 @@ POST /skillhub/v1/skills/{skill_id}:merge
 | `skillId` | `string` |  | 否 |  |  |
 | `action` | `string` |  | 否 |  | add、merge 或 skip。未指定的条目按新增处理。 |
 | `targetSkillId` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.GlobalInstructionTarget`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `client` | `string` |  | 否 |  |  |
+| `label` | `string` |  | 否 |  |  |
+| `path` | `string` |  | 否 |  |  |
+| `detected` | `boolean` |  | 否 |  |  |
+| `status` | `string` |  | 否 |  |  |
+| `contentHash` | `string` |  | 否 |  |  |
+| `backupPath` | `string` |  | 否 |  |  |
+| `note` | `string` |  | 否 |  |  |
+| `error` | `string` |  | 否 |  |  |
+| `currentContent` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.GlobalInstructionDiff`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `client` | `string` |  | 否 |  |  |
+| `label` | `string` |  | 否 |  |  |
+| `path` | `string` |  | 否 |  |  |
+| `status` | `string` |  | 否 |  |  |
+| `currentContent` | `string` |  | 否 |  |  |
+| `nextContent` | `string` |  | 否 |  |  |
+| `backupPath` | `string` |  | 否 |  |  |
+| `warning` | `string` |  | 否 |  |  |
 
 
 ## 枚举

@@ -124,6 +124,11 @@ type Endpoints struct {
 	CommitLibraryImportEndpoint              endpoint.Endpoint
 	PreviewSkillMergeEndpoint                endpoint.Endpoint
 	MergeSkillEndpoint                       endpoint.Endpoint
+	GetGlobalInstructionsEndpoint            endpoint.Endpoint
+	SaveGlobalInstructionsEndpoint           endpoint.Endpoint
+	PreviewGlobalInstructionsSyncEndpoint    endpoint.Endpoint
+	ApplyGlobalInstructionsSyncEndpoint      endpoint.Endpoint
+	RestoreGlobalInstructionsSyncEndpoint    endpoint.Endpoint
 }
 
 // NewEndpoints adapts each service method to an endpoint.
@@ -219,6 +224,11 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		CommitLibraryImportEndpoint:              MakeCommitLibraryImportEndpoint(service),
 		PreviewSkillMergeEndpoint:                MakePreviewSkillMergeEndpoint(service),
 		MergeSkillEndpoint:                       MakeMergeSkillEndpoint(service),
+		GetGlobalInstructionsEndpoint:            MakeGetGlobalInstructionsEndpoint(service),
+		SaveGlobalInstructionsEndpoint:           MakeSaveGlobalInstructionsEndpoint(service),
+		PreviewGlobalInstructionsSyncEndpoint:    MakePreviewGlobalInstructionsSyncEndpoint(service),
+		ApplyGlobalInstructionsSyncEndpoint:      MakeApplyGlobalInstructionsSyncEndpoint(service),
+		RestoreGlobalInstructionsSyncEndpoint:    MakeRestoreGlobalInstructionsSyncEndpoint(service),
 	}
 }
 
@@ -1754,6 +1764,91 @@ func MakeMergeSkillEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 	}
 }
 
+func MakeGetGlobalInstructionsEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint GetGlobalInstructions")
+		}
+		req, ok := request.(*pb.GetGlobalInstructionsRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected GetGlobalInstructions request type %T", request)
+		}
+		v, err := s.GetGlobalInstructions(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeSaveGlobalInstructionsEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint SaveGlobalInstructions")
+		}
+		req, ok := request.(*pb.SaveGlobalInstructionsRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected SaveGlobalInstructions request type %T", request)
+		}
+		v, err := s.SaveGlobalInstructions(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakePreviewGlobalInstructionsSyncEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint PreviewGlobalInstructionsSync")
+		}
+		req, ok := request.(*pb.PreviewGlobalInstructionsSyncRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected PreviewGlobalInstructionsSync request type %T", request)
+		}
+		v, err := s.PreviewGlobalInstructionsSync(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeApplyGlobalInstructionsSyncEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint ApplyGlobalInstructionsSync")
+		}
+		req, ok := request.(*pb.ApplyGlobalInstructionsSyncRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected ApplyGlobalInstructionsSync request type %T", request)
+		}
+		v, err := s.ApplyGlobalInstructionsSync(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeRestoreGlobalInstructionsSyncEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint RestoreGlobalInstructionsSync")
+		}
+		req, ok := request.(*pb.RestoreGlobalInstructionsSyncRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected RestoreGlobalInstructionsSync request type %T", request)
+		}
+		v, err := s.RestoreGlobalInstructionsSync(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
 // WrapAll applies middleware to every endpoint.
 func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	if e == nil || middleware == nil {
@@ -1849,6 +1944,11 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.CommitLibraryImportEndpoint = middleware(e.CommitLibraryImportEndpoint)
 	e.PreviewSkillMergeEndpoint = middleware(e.PreviewSkillMergeEndpoint)
 	e.MergeSkillEndpoint = middleware(e.MergeSkillEndpoint)
+	e.GetGlobalInstructionsEndpoint = middleware(e.GetGlobalInstructionsEndpoint)
+	e.SaveGlobalInstructionsEndpoint = middleware(e.SaveGlobalInstructionsEndpoint)
+	e.PreviewGlobalInstructionsSyncEndpoint = middleware(e.PreviewGlobalInstructionsSyncEndpoint)
+	e.ApplyGlobalInstructionsSyncEndpoint = middleware(e.ApplyGlobalInstructionsSyncEndpoint)
+	e.RestoreGlobalInstructionsSyncEndpoint = middleware(e.RestoreGlobalInstructionsSyncEndpoint)
 }
 
 // LabeledMiddleware receives the endpoint name.
@@ -1949,4 +2049,9 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.CommitLibraryImportEndpoint = middleware("CommitLibraryImport", e.CommitLibraryImportEndpoint)
 	e.PreviewSkillMergeEndpoint = middleware("PreviewSkillMerge", e.PreviewSkillMergeEndpoint)
 	e.MergeSkillEndpoint = middleware("MergeSkill", e.MergeSkillEndpoint)
+	e.GetGlobalInstructionsEndpoint = middleware("GetGlobalInstructions", e.GetGlobalInstructionsEndpoint)
+	e.SaveGlobalInstructionsEndpoint = middleware("SaveGlobalInstructions", e.SaveGlobalInstructionsEndpoint)
+	e.PreviewGlobalInstructionsSyncEndpoint = middleware("PreviewGlobalInstructionsSync", e.PreviewGlobalInstructionsSyncEndpoint)
+	e.ApplyGlobalInstructionsSyncEndpoint = middleware("ApplyGlobalInstructionsSync", e.ApplyGlobalInstructionsSyncEndpoint)
+	e.RestoreGlobalInstructionsSyncEndpoint = middleware("RestoreGlobalInstructionsSync", e.RestoreGlobalInstructionsSyncEndpoint)
 }

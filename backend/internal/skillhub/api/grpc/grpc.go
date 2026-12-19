@@ -590,6 +590,36 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCMergeSkillResponse,
 			serverOptions...,
 		),
+		getGlobalInstructions: grpctransport.NewServer(
+			endpoints.GetGlobalInstructionsEndpoint,
+			DecodeGRPCGetGlobalInstructionsRequest,
+			EncodeGRPCGetGlobalInstructionsResponse,
+			serverOptions...,
+		),
+		saveGlobalInstructions: grpctransport.NewServer(
+			endpoints.SaveGlobalInstructionsEndpoint,
+			DecodeGRPCSaveGlobalInstructionsRequest,
+			EncodeGRPCSaveGlobalInstructionsResponse,
+			serverOptions...,
+		),
+		previewGlobalInstructionsSync: grpctransport.NewServer(
+			endpoints.PreviewGlobalInstructionsSyncEndpoint,
+			DecodeGRPCPreviewGlobalInstructionsSyncRequest,
+			EncodeGRPCPreviewGlobalInstructionsSyncResponse,
+			serverOptions...,
+		),
+		applyGlobalInstructionsSync: grpctransport.NewServer(
+			endpoints.ApplyGlobalInstructionsSyncEndpoint,
+			DecodeGRPCApplyGlobalInstructionsSyncRequest,
+			EncodeGRPCApplyGlobalInstructionsSyncResponse,
+			serverOptions...,
+		),
+		restoreGlobalInstructionsSync: grpctransport.NewServer(
+			endpoints.RestoreGlobalInstructionsSyncEndpoint,
+			DecodeGRPCRestoreGlobalInstructionsSyncRequest,
+			EncodeGRPCRestoreGlobalInstructionsSyncResponse,
+			serverOptions...,
+		),
 	}
 }
 
@@ -687,6 +717,11 @@ type grpcServer struct {
 	commitLibraryImport              grpctransport.Handler
 	previewSkillMerge                grpctransport.Handler
 	mergeSkill                       grpctransport.Handler
+	getGlobalInstructions            grpctransport.Handler
+	saveGlobalInstructions           grpctransport.Handler
+	previewGlobalInstructionsSync    grpctransport.Handler
+	applyGlobalInstructionsSync      grpctransport.Handler
+	restoreGlobalInstructionsSync    grpctransport.Handler
 }
 
 // Methods for grpcServer to implement SkillhubServiceServer interface
@@ -1411,6 +1446,46 @@ func (s *grpcServer) MergeSkill(ctx context.Context, req *pb.SkillMergeRequest) 
 	return rep.(*pb.VersionMergeSummary), nil
 }
 
+func (s *grpcServer) GetGlobalInstructions(ctx context.Context, req *pb.GetGlobalInstructionsRequest) (*pb.GetGlobalInstructionsResponse, error) {
+	_, rep, err := s.getGlobalInstructions.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetGlobalInstructionsResponse), nil
+}
+
+func (s *grpcServer) SaveGlobalInstructions(ctx context.Context, req *pb.SaveGlobalInstructionsRequest) (*pb.GetGlobalInstructionsResponse, error) {
+	_, rep, err := s.saveGlobalInstructions.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetGlobalInstructionsResponse), nil
+}
+
+func (s *grpcServer) PreviewGlobalInstructionsSync(ctx context.Context, req *pb.PreviewGlobalInstructionsSyncRequest) (*pb.PreviewGlobalInstructionsSyncResponse, error) {
+	_, rep, err := s.previewGlobalInstructionsSync.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.PreviewGlobalInstructionsSyncResponse), nil
+}
+
+func (s *grpcServer) ApplyGlobalInstructionsSync(ctx context.Context, req *pb.ApplyGlobalInstructionsSyncRequest) (*pb.ApplyGlobalInstructionsSyncResponse, error) {
+	_, rep, err := s.applyGlobalInstructionsSync.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ApplyGlobalInstructionsSyncResponse), nil
+}
+
+func (s *grpcServer) RestoreGlobalInstructionsSync(ctx context.Context, req *pb.RestoreGlobalInstructionsSyncRequest) (*pb.GlobalInstructionTarget, error) {
+	_, rep, err := s.restoreGlobalInstructionsSync.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GlobalInstructionTarget), nil
+}
+
 // Server Decode
 
 // DecodeGRPCListProjectRecommendationsRequest is a transport/grpc.DecodeRequestFunc that converts a
@@ -2043,6 +2118,41 @@ func DecodeGRPCMergeSkillRequest(_ context.Context, grpcReq interface{}) (interf
 	return req, nil
 }
 
+// DecodeGRPCGetGlobalInstructionsRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC GetGlobalInstructions request to a user-domain GetGlobalInstructions request. Primarily useful in a server.
+func DecodeGRPCGetGlobalInstructionsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.GetGlobalInstructionsRequest)
+	return req, nil
+}
+
+// DecodeGRPCSaveGlobalInstructionsRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC SaveGlobalInstructions request to a user-domain SaveGlobalInstructions request. Primarily useful in a server.
+func DecodeGRPCSaveGlobalInstructionsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.SaveGlobalInstructionsRequest)
+	return req, nil
+}
+
+// DecodeGRPCPreviewGlobalInstructionsSyncRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC PreviewGlobalInstructionsSync request to a user-domain PreviewGlobalInstructionsSync request. Primarily useful in a server.
+func DecodeGRPCPreviewGlobalInstructionsSyncRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.PreviewGlobalInstructionsSyncRequest)
+	return req, nil
+}
+
+// DecodeGRPCApplyGlobalInstructionsSyncRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ApplyGlobalInstructionsSync request to a user-domain ApplyGlobalInstructionsSync request. Primarily useful in a server.
+func DecodeGRPCApplyGlobalInstructionsSyncRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ApplyGlobalInstructionsSyncRequest)
+	return req, nil
+}
+
+// DecodeGRPCRestoreGlobalInstructionsSyncRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC RestoreGlobalInstructionsSync request to a user-domain RestoreGlobalInstructionsSync request. Primarily useful in a server.
+func DecodeGRPCRestoreGlobalInstructionsSyncRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.RestoreGlobalInstructionsSyncRequest)
+	return req, nil
+}
+
 // Server Encode
 
 // EncodeGRPCListProjectRecommendationsResponse is a transport/grpc.EncodeResponseFunc that converts a
@@ -2672,6 +2782,41 @@ func EncodeGRPCPreviewSkillMergeResponse(_ context.Context, response interface{}
 // user-domain MergeSkill response to a gRPC MergeSkill reply. Primarily useful in a server.
 func EncodeGRPCMergeSkillResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.VersionMergeSummary)
+	return resp, nil
+}
+
+// EncodeGRPCGetGlobalInstructionsResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain GetGlobalInstructions response to a gRPC GetGlobalInstructions reply. Primarily useful in a server.
+func EncodeGRPCGetGlobalInstructionsResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetGlobalInstructionsResponse)
+	return resp, nil
+}
+
+// EncodeGRPCSaveGlobalInstructionsResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain SaveGlobalInstructions response to a gRPC SaveGlobalInstructions reply. Primarily useful in a server.
+func EncodeGRPCSaveGlobalInstructionsResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetGlobalInstructionsResponse)
+	return resp, nil
+}
+
+// EncodeGRPCPreviewGlobalInstructionsSyncResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain PreviewGlobalInstructionsSync response to a gRPC PreviewGlobalInstructionsSync reply. Primarily useful in a server.
+func EncodeGRPCPreviewGlobalInstructionsSyncResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.PreviewGlobalInstructionsSyncResponse)
+	return resp, nil
+}
+
+// EncodeGRPCApplyGlobalInstructionsSyncResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ApplyGlobalInstructionsSync response to a gRPC ApplyGlobalInstructionsSync reply. Primarily useful in a server.
+func EncodeGRPCApplyGlobalInstructionsSyncResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ApplyGlobalInstructionsSyncResponse)
+	return resp, nil
+}
+
+// EncodeGRPCRestoreGlobalInstructionsSyncResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain RestoreGlobalInstructionsSync response to a gRPC RestoreGlobalInstructionsSync reply. Primarily useful in a server.
+func EncodeGRPCRestoreGlobalInstructionsSyncResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GlobalInstructionTarget)
 	return resp, nil
 }
 

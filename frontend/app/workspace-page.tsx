@@ -1,4 +1,4 @@
-import { BarChart3, FolderPlus, History, RefreshCw, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
+import { BarChart3, FileText, FolderPlus, History, RefreshCw, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
@@ -18,6 +18,7 @@ import { useWorkspaceUsage } from "./use-workspace-usage";
 import { WorkspaceUpdates } from "./workspace-updates";
 import { WorkspaceAdd, WorkspaceBatchUpdate, WorkspaceSkillActions, WorkspaceTrash, statusLabels, type WorkspaceLinkStatus } from "./workspace-manage";
 import { findUserPreset, userPresets } from "./workspace-presets";
+import { GlobalInstructionsDialog } from "./global-instructions-dialog";
 import { defaults, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
 
 type UserResult = { id: string; name: string; path: string; skills?: Candidate[]; missing?: boolean; error?: string };
@@ -289,6 +290,7 @@ export default function WorkspacePage() {
 
   const navigate = useNavigate();
   const [promptOpen, setPromptOpen] = useState(false);
+  const [globalInstructionsOpen, setGlobalInstructionsOpen] = useState(false);
   const [scanCount, setScanCount] = useState(0);
   const [mcpSupported, setMcpSupported] = useState<boolean | null>(null);
   const [mcpRunning, setMcpRunning] = useState(false);
@@ -593,6 +595,17 @@ export default function WorkspacePage() {
                   </button>
                 );
               })()}
+              {selected.scope === "user" && (
+                <button
+                  type="button"
+                  className="secondary toolbar-icon-button"
+                  aria-label="全局指令"
+                  title="全局指令"
+                  onClick={() => setGlobalInstructionsOpen(true)}
+                >
+                  <FileText size={15} strokeWidth={1.7} aria-hidden="true" />
+                </button>
+              )}
               <button type="button" className="secondary workspace-recovery" title="更新记录" aria-label="更新记录" disabled={!selectedPath || !!defaultResult?.missing} onClick={() => setHistoryOpen(true)}>
                 <History size={16} strokeWidth={1.7} aria-hidden="true" /><span>更新记录</span>
               </button>
@@ -641,6 +654,7 @@ export default function WorkspacePage() {
       {adding && <WorkspaceAdd workspace={selected} root={selectedPath} initialSkillId={initialSkillId} onClose={() => setAdding(false)} onChanged={scan} />}
       {historyOpen && <WorkspaceUpdates root={selectedPath} onClose={() => setHistoryOpen(false)} onChanged={scan} />}
       {trashOpen && <WorkspaceTrash root={selectedPath} onClose={() => setTrashOpen(false)} onChanged={() => { setUndo(null); scan(); }} />}
+      {globalInstructionsOpen && <GlobalInstructionsDialog onClose={() => setGlobalInstructionsOpen(false)} />}
       {promptOpen && selectedProjectRoot && (
         <Dialog title={`为「${selected.name}」生成 AI 推荐指令`} compact onClose={() => setPromptOpen(false)}>
           <RecommendationGuide

@@ -32,6 +32,7 @@ type ServiceDeps struct {
 	McpRuntime            *mcpserver.Runtime
 	McpConfig             McpConfigChecker
 	Usage                 *service.UsageService
+	GlobalInstructions    *service.GlobalInstructionsService
 	DefaultLibraryArchive []byte
 }
 
@@ -45,6 +46,7 @@ type skillhubServer struct {
 	mcpRuntime            *mcpserver.Runtime
 	mcpConfig             McpConfigChecker
 	usage                 *service.UsageService
+	globalInstructions    *service.GlobalInstructionsService
 	defaultLibraryArchive []byte
 }
 
@@ -60,6 +62,7 @@ func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
 		mcpRuntime:            deps.McpRuntime,
 		mcpConfig:             deps.McpConfig,
 		usage:                 deps.Usage,
+		globalInstructions:    deps.GlobalInstructions,
 		defaultLibraryArchive: deps.DefaultLibraryArchive,
 	}
 }
@@ -2408,4 +2411,152 @@ func (s skillhubServer) RestoreWorkspaceUpdate(ctx context.Context, in *pb.Resto
 	}
 
 	return workspaceLinkResponse(result), nil
+}
+
+// GetGlobalInstructions implements Interface. fino:req-fields
+func (s skillhubServer) GetGlobalInstructions(ctx context.Context, in *pb.GetGlobalInstructionsRequest) (*pb.GetGlobalInstructionsResponse, error) {
+	logs.Ctx(ctx).Debugw("GetGlobalInstructions")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid get_global_instructions request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.globalInstructions == nil {
+		return nil, rpcError(ctx, "GetGlobalInstructions", service.ErrInvalid)
+	}
+
+	state, err := s.globalInstructions.Get()
+	if err != nil {
+		return nil, rpcError(ctx, "GetGlobalInstructions", err)
+	}
+
+	return globalInstructionsResponse(state), nil
+}
+
+// SaveGlobalInstructions implements Interface. fino:req-fields 1=Content
+func (s skillhubServer) SaveGlobalInstructions(ctx context.Context, in *pb.SaveGlobalInstructionsRequest) (*pb.GetGlobalInstructionsResponse, error) {
+	logs.Ctx(ctx).Debugw("SaveGlobalInstructions")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid save_global_instructions request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.globalInstructions == nil {
+		return nil, rpcError(ctx, "SaveGlobalInstructions", service.ErrInvalid)
+	}
+
+	state, err := s.globalInstructions.Save(in.GetContent())
+	if err != nil {
+		return nil, rpcError(ctx, "SaveGlobalInstructions", err)
+	}
+
+	return globalInstructionsResponse(state), nil
+}
+
+// PreviewGlobalInstructionsSync implements Interface. fino:req-fields 1=Clients,2=Mode
+func (s skillhubServer) PreviewGlobalInstructionsSync(ctx context.Context, in *pb.PreviewGlobalInstructionsSyncRequest) (*pb.PreviewGlobalInstructionsSyncResponse, error) {
+	logs.Ctx(ctx).Debugw("PreviewGlobalInstructionsSync")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid preview_global_instructions_sync request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.globalInstructions == nil {
+		return nil, rpcError(ctx, "PreviewGlobalInstructionsSync", service.ErrInvalid)
+	}
+
+	diffs, err := s.globalInstructions.Preview(in.GetClients(), in.GetMode())
+	if err != nil {
+		return nil, rpcError(ctx, "PreviewGlobalInstructionsSync", err)
+	}
+
+	out := make([]*pb.GlobalInstructionDiff, 0, len(diffs))
+	for _, diff := range diffs {
+		out = append(out, &pb.GlobalInstructionDiff{
+			Client:         diff.Client,
+			Label:          diff.Label,
+			Path:           diff.Path,
+			Status:         diff.Status,
+			CurrentContent: diff.CurrentContent,
+			NextContent:    diff.NextContent,
+			BackupPath:     diff.BackupPath,
+			Warning:        diff.Warning,
+		})
+	}
+	return &pb.PreviewGlobalInstructionsSyncResponse{Diffs: out}, nil
+}
+
+// ApplyGlobalInstructionsSync implements Interface. fino:req-fields 1=Clients,2=Mode,3=ExpectedRevision
+func (s skillhubServer) ApplyGlobalInstructionsSync(ctx context.Context, in *pb.ApplyGlobalInstructionsSyncRequest) (*pb.ApplyGlobalInstructionsSyncResponse, error) {
+	logs.Ctx(ctx).Debugw("ApplyGlobalInstructionsSync")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid apply_global_instructions_sync request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.globalInstructions == nil {
+		return nil, rpcError(ctx, "ApplyGlobalInstructionsSync", service.ErrInvalid)
+	}
+
+	targets, err := s.globalInstructions.Apply(in.GetClients(), in.GetMode(), in.GetExpectedRevision())
+	if err != nil {
+		return nil, rpcError(ctx, "ApplyGlobalInstructionsSync", err)
+	}
+
+	return &pb.ApplyGlobalInstructionsSyncResponse{
+		Targets: globalInstructionTargets(targets),
+	}, nil
+}
+
+// RestoreGlobalInstructionsSync implements Interface. fino:req-fields 1=Client,2=BackupPath
+func (s skillhubServer) RestoreGlobalInstructionsSync(ctx context.Context, in *pb.RestoreGlobalInstructionsSyncRequest) (*pb.GlobalInstructionTarget, error) {
+	logs.Ctx(ctx).Debugw("RestoreGlobalInstructionsSync")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid restore_global_instructions_sync request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if s.globalInstructions == nil {
+		return nil, rpcError(ctx, "RestoreGlobalInstructionsSync", service.ErrInvalid)
+	}
+
+	target, err := s.globalInstructions.Restore(in.GetClient(), in.GetBackupPath())
+	if err != nil {
+		return nil, rpcError(ctx, "RestoreGlobalInstructionsSync", err)
+	}
+
+	return globalInstructionTarget(target), nil
+}
+
+func globalInstructionsResponse(state service.GlobalInstructionsState) *pb.GetGlobalInstructionsResponse {
+	return &pb.GetGlobalInstructionsResponse{
+		Content:    state.Content,
+		UpdatedAt:  state.UpdatedAt,
+		Revision:   state.Revision,
+		SourcePath: state.SourcePath,
+		Targets:    globalInstructionTargets(state.Targets),
+	}
+}
+
+func globalInstructionTargets(targets []service.GlobalInstructionTarget) []*pb.GlobalInstructionTarget {
+	out := make([]*pb.GlobalInstructionTarget, 0, len(targets))
+	for _, target := range targets {
+		out = append(out, globalInstructionTarget(target))
+	}
+	return out
+}
+
+func globalInstructionTarget(target service.GlobalInstructionTarget) *pb.GlobalInstructionTarget {
+	return &pb.GlobalInstructionTarget{
+		Client:         target.Client,
+		Label:          target.Label,
+		Path:           target.Path,
+		Detected:       target.Detected,
+		Status:         target.Status,
+		ContentHash:    target.ContentHash,
+		BackupPath:     target.BackupPath,
+		Note:           target.Note,
+		Error:          target.Error,
+		CurrentContent: target.CurrentContent,
+	}
 }

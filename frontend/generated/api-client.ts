@@ -568,3 +568,23 @@ export function previewSkillMerge<TResponse = unknown>(payload: ApiRequest = {},
 export function mergeSkill<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.mergeSkill, payload, options);
 }
+
+export function getGlobalInstructions<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.getGlobalInstructions, payload, options);
+}
+
+export function saveGlobalInstructions<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.saveGlobalInstructions, payload, options);
+}
+
+export function previewGlobalInstructionsSync<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.previewGlobalInstructionsSync, payload, options);
+}
+
+export function applyGlobalInstructionsSync<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.applyGlobalInstructionsSync, payload, options);
+}
+
+export function restoreGlobalInstructionsSync<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.restoreGlobalInstructionsSync, payload, options);
+}

@@ -5364,3 +5364,123 @@ details.usage-status-card {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ===== Global Instructions Dialog ===== */
+.app-dialog.global-instructions-dialog {
+  width: min(860px, calc(100% - 32px));
+}
+
+.global-instructions-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.global-instructions-editor {
+  width: 100%;
+  min-height: 200px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.global-instructions-targets,
+.global-instructions-diffs {
+  display: grid;
+  gap: 8px;
+}
+
+.global-instructions-target-card {
+  display: grid;
+  gap: 8px;
+}
+
+.global-instructions-target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.global-instructions-target-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.global-instructions-preview {
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+
+.global-instructions-code {
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 12px;
+}
+
+.global-instructions-target-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: flex-start;
+}
+
+.global-instructions-target-info {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.global-instructions-target-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.global-instructions-path {
+  color: var(--muted);
+  font-size: 12px;
+  word-break: break-all;
+}
+
+.global-instructions-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-muted);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.global-instructions-status[data-status="synced"],
+.global-instructions-status[data-status="create"] {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 35%, var(--line));
+}
+
+.global-instructions-status[data-status="outdated"],
+.global-instructions-status[data-status="update"] {
+  color: var(--accent-strong);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+}
+
+.global-instructions-status[data-status="error"] {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 35%, var(--line));
+}
+
+.global-instructions-diff-card {
+  display: grid;
+  gap: 8px;
+}
