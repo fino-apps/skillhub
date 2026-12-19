@@ -49,10 +49,18 @@ export function skillGuide({ name, repositoryUrl }: { name: string; repositoryUr
   if (repositoryUrl === `https://github.com/${guide.repository}`) return guide;
 }
 
-export function usageExample(name: string, guide?: Guide, assistant?: string) {
-  const task = guide?.task ?? "先告诉我它能做什么，以及需要我提供哪些材料。";
+function invokeSkill(name: string, task: string, assistant?: string) {
   if (assistant === "codex" && /^[a-z0-9-]+$/.test(name)) return `$${name} ${task}`;
   return `请使用「${name}」技能，${task.replace(/^请/, "")}`;
+}
+
+export function verificationExample(name: string, assistant?: string) {
+  return invokeSkill(name, "请根据技能说明，简述它的用途和需要我提供的材料。如果无法读取说明，请直接告诉我。不要执行任务或修改文件。", assistant);
+}
+
+export function usageExample(name: string, guide?: Guide, assistant?: string) {
+  const task = guide?.task ?? "先告诉我它能做什么，以及需要我提供哪些材料。";
+  return invokeSkill(name, task, assistant);
 }
 
 export const commonTasks = [guides.pptx, guides.xlsx, guides.pdf, guides["internal-comms"], guides["lark-workflow-meeting-summary"]];

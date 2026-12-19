@@ -17,7 +17,7 @@ import { mergeSummaryText } from "./skill-merge";
 import SkillMetadata, { BatchMetadata } from "./skill-metadata";
 import { PageState, Dialog, ExportVersionDialog, LoadError, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, SegmentedControl, useConfirm, useSkillOperation } from "./skill-ui";
 import { commonTasks, skillGuide, taskKeyword } from "./skill-guide";
-import { WorkspaceInstall, type WorkspaceInstallItem } from "./workspace-install";
+import { WorkspaceInstall } from "./workspace-install";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
 
 const MAX_BATCH_SELECT = 100;
@@ -28,7 +28,7 @@ type Panel =
   | { kind: "default-library" }
   | { kind: "export"; skillId: string; versionId: string }
   | { kind: "workspace"; skill: Skill }
-  | { kind: "batch-workspace"; items: WorkspaceInstallItem[] }
+  | { kind: "batch-workspace"; items: Skill[] }
   | { kind: "metadata"; skill: Skill }
   | { kind: "batch"; skills: Skill[] }
   | { kind: "batch-update"; items: UpdatableSkillItem[]; skippedCount: number }
@@ -538,11 +538,7 @@ export default function HomePage() {
 
   const activeCategories = new Set(params.getAll("category"));
   const activeTags = new Set(params.getAll("tag"));
-  const installableSelected: WorkspaceInstallItem[] = selectedSkills.flatMap((skill) => (
-    skill.defaultVersion?.available
-      ? [{ skillId: skill.id, skillName: skill.name, versionId: skill.defaultVersion.id }]
-      : []
-  ));
+  const installableSelected = selectedSkills.filter((skill) => skill.defaultVersion?.available);
   const showEmpty = !loading && !error && current !== null && current.skills.length === 0;
 
   return (

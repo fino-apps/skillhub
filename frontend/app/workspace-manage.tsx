@@ -3,7 +3,9 @@ import { Link } from "react-router-dom";
 import { applyWorkspaceVersion, listWorkspaceTrash, manageWorkspaceSkill } from "@/generated/api-client";
 import { type GitHubUpdate } from "./github-update";
 import { fetchAllSkills, installWorkspaceSkill, localCandidate, message, type Skill } from "./library-api";
-import { matchesTask, skillGuide } from "./skill-guide";
+import { matchesTask, skillGuide, taskKeyword } from "./skill-guide";
+import { InstalledSkills, type Installed } from "./skill-check";
+import type { Workspace } from "./workspace-state";
 import { Loading } from "./loading";
 import { ConfirmDialog, CopyButton, Dialog, Failure, LoadError, Menu, PageState, OperationFeedback, SearchInput, SegmentedControl } from "./skill-ui";
 
@@ -36,6 +38,7 @@ export function WorkspaceSkillActions({
   path,
   name,
   workspaceId,
+  onCheck,
   status,
   onCollect,
   onRemoved,
@@ -44,6 +47,7 @@ export function WorkspaceSkillActions({
   path: string;
   name: string;
   workspaceId: string;
+  onCheck: () => void;
   status: WorkspaceLinkStatus | null;
   onCollect: () => void;
   onRemoved: (recovery: string, name: string) => void;
@@ -83,6 +87,7 @@ export function WorkspaceSkillActions({
           </Link>
         )}
         <Menu label={`${name} 更多操作`}>
+          <button type="button" disabled={busy} onClick={onCheck}>检查技能</button>
           <button className="danger-text" type="button" disabled={busy || !status?.workspaceDigest || path === "."} onClick={() => { setActionError(""); setConfirmDelete(true); }}>
             移出工作区
           </button>
@@ -335,15 +340,18 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
 
 export function WorkspaceAdd({
   root,
+  workspace,
   initialSkillId,
   onClose,
   onChanged,
 }: {
   root: string;
+  workspace: Workspace;
   initialSkillId?: string;
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const [installed, setInstalled] = useState<Installed[]>([]);
   const [mode, setMode] = useState<"library" | "create">("library");
   const [revision, setRevision] = useState(0);
   const [skills, setSkills] = useState<Skill[]>([]);
@@ -372,31 +380,37 @@ export function WorkspaceAdd({
     if (busy || (mode === "library" && !selectionReady)) return;
     setBusy(true);
     setError("");
+    const completed: Installed[] = [];
     try {
       if (mode === "create") {
         await manageWorkspaceSkill({ action: "create", directory: root, name: name.trim(), description: description.trim() });
+        completed.push({ name: name.trim(), path: name.trim() });
       } else {
         for (const id of chosen) {
           const skill = skills.find((item) => item.id === id);
-          if (!skill?.defaultVersion?.id || !skill.defaultVersion.available) throw new Error("所选技能的默认版本不可用，请重新选择。");
-          await installWorkspaceSkill(root, { skillId: id, skillName: skill.name, versionId: skill.defaultVersion.id });
+          if (!skill) throw new Error("所选技能已移除，请重新选择。");
+          completed.push(await installWorkspaceSkill(root, skill));
           setChosen((previous) => previous.filter((item) => item !== id));
-          onChanged();
         }
       }
-      onChanged();
-      onClose();
+      setInstalled(completed);
     } catch (err) {
       setError(message(err).replace(/^bad request,\s*/i, ""));
     } finally {
+      if (completed.length) onChanged();
       setBusy(false);
     }
   }
+
+  if (installed.length) return <InstalledSkills workspace={{ ...workspace, path: root }} items={installed} onClose={onClose} inWorkspace />;
 
   const availableIds = new Set(skills.filter((skill) => skill.defaultVersion?.id && skill.defaultVersion.available).map((skill) => skill.id));
   const validChosen = chosen.filter((id) => availableIds.has(id));
   const selectionReady = !loading && !loadError && chosen.length > 0 && validChosen.length === chosen.length;
   const matches = skills.filter((skill) => matchesTask(skill, query));
+  const keyword = taskKeyword(query.trim().toLowerCase());
+  const exact = matches.findIndex((skill) => skill.name === keyword && skillGuide(skill));
+  if (exact > 0) matches.unshift(...matches.splice(exact, 1));
 
   return (
     <Dialog title="添加技能" className="workspace-add-dialog" onClose={onClose} disableClose={busy}>

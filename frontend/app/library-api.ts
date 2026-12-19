@@ -75,11 +75,14 @@ export async function pickDirectory() {
   return result.path ?? "";
 }
 
-export async function installWorkspaceSkill(directory: string, item: { skillId: string; skillName: string; versionId: string }) {
-  const { skillId, skillName, versionId } = item;
+export async function installWorkspaceSkill(directory: string, skill: Skill) {
+  const { id: skillId, name: skillName, defaultVersion } = skill;
+  if (!defaultVersion?.available || !defaultVersion.id) throw new Error("所选技能的默认版本不可用，请重新选择。");
+  const versionId = defaultVersion.id;
   try {
-    await manageWorkspaceSkill({ action: "install", directory, skillId, versionId });
-    return "added";
+    const result = await manageWorkspaceSkill<{ directory?: string }>({ action: "install", directory, skillId, versionId });
+    const path = result.directory?.split("/").pop() || skillName;
+    return { name: skillName, path, skill, existing: false };
   } catch (error) {
     if (!message(error).includes("目标目录已存在")) throw error;
     // 同名目录可能来自其他来源，只有关联、版本和文件内容全部一致才算已安装。
@@ -88,7 +91,7 @@ export async function installWorkspaceSkill(directory: string, item: { skillId: 
         directories: [localCandidate(directory, skillName)],
       }).catch(() => undefined);
       const current = result?.statuses?.[0];
-      if (current?.linked && current.skillId === skillId && current.targetVersionId === versionId && current.state === "equal") return "existing";
+      if (current?.linked && current.skillId === skillId && current.targetVersionId === versionId && current.state === "equal") return { name: skillName, path: skillName, skill, existing: true };
     }
     throw new Error(`这个位置已有「${skillName}」同名文件夹，未覆盖原文件。请到「已安装」核对内容，或选择其他位置。`);
   }

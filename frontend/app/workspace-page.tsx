@@ -2,7 +2,7 @@ import { BarChart3, FolderPlus, History, RefreshCw, SlidersHorizontal, Sparkles,
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
-import { getSkillhubMcp, getSkillUsageSettings, getSkillUsageStats, listProjectRecommendations, listUserWorkspaces, listWorkspaceStatuses, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
+import { getSkillhubMcp, listProjectRecommendations, listUserWorkspaces, listWorkspaceStatuses, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
 import { cachedFetch } from "./request-cache";
 import { canPickDirectory, fetchAllSkills, localCandidate, message, pickDirectory, type Candidate, type Skill } from "./library-api";
 import { hasTaskGuide, matchesTask, skillGuide } from "./skill-guide";
@@ -13,7 +13,8 @@ import { useRecommendationPrompt } from "./use-recommendation-runner";
 import { PageState, LoadError, CopyButton, Dialog, Failure, Menu, OperationFeedback, OverlayStack, SearchInput, useConfirm } from "./skill-ui";
 import { ProjectIcon, projectIconColors, projectIcons } from "./workspace-icons";
 import WorkspaceImport from "./workspace-import";
-import type { UsageSettingsData } from "./usage-settings";
+import { SkillCheck, type Installed } from "./skill-check";
+import { useWorkspaceUsage } from "./use-workspace-usage";
 import { WorkspaceUpdates } from "./workspace-updates";
 import { WorkspaceAdd, WorkspaceBatchUpdate, WorkspaceSkillActions, WorkspaceTrash, statusLabels, type WorkspaceLinkStatus } from "./workspace-manage";
 import { findUserPreset, userPresets } from "./workspace-presets";
@@ -245,6 +246,16 @@ export default function WorkspacePage() {
     }).finally(() => { if (!controller.signal.aborted) setBusy(false); });
     return () => controller.abort();
   }, [selected.id, selected.path, defaultWorkspace, projectRevision]);
+
+  useEffect(() => {
+    const recover = searchParams.get("recover");
+    if (!selectedPath || (recover !== "trash" && recover !== "history")) return;
+    if (recover === "trash") setTrashOpen(true);
+    else setHistoryOpen(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete("recover");
+    setSearchParams(next, { replace: true });
+  }, [selectedPath, searchParams, setSearchParams]);
 
   useEffect(() => {
     const skillId = searchParams.get("addSkill");
@@ -627,7 +638,7 @@ export default function WorkspacePage() {
       </div>
 
       {!showDefaultList && !showProjectList && noticeOverlay && <OverlayStack>{noticeOverlay}</OverlayStack>}
-      {adding && <WorkspaceAdd root={selectedPath} initialSkillId={initialSkillId} onClose={() => setAdding(false)} onChanged={scan} />}
+      {adding && <WorkspaceAdd workspace={selected} root={selectedPath} initialSkillId={initialSkillId} onClose={() => setAdding(false)} onChanged={scan} />}
       {historyOpen && <WorkspaceUpdates root={selectedPath} onClose={() => setHistoryOpen(false)} onChanged={scan} />}
       {trashOpen && <WorkspaceTrash root={selectedPath} onClose={() => setTrashOpen(false)} onChanged={() => { setUndo(null); scan(); }} />}
       {promptOpen && selectedProjectRoot && (
@@ -729,6 +740,7 @@ function SkillList({
   const project = workspace.scope === "project" ? { name: workspace.name, path: workspace.path } : undefined;
   const [selected, setSelected] = useState<string[]>([]);
   const [collecting, setCollecting] = useState<string[] | null>(null);
+  const [checking, setChecking] = useState<Installed | null>(null);
   const [updating, setUpdating] = useState<string[] | null>(null);
   const [removingBatch, setRemovingBatch] = useState<string[] | null>(null);
   const [removingBusy, setRemovingBusy] = useState(false);
@@ -738,9 +750,7 @@ function SkillList({
   const [staleOnly, setStaleOnly] = useState(false);
   const [library, setLibrary] = useState<Map<string, Skill>>(new Map());
   const [statuses, setStatuses] = useState<Record<string, WorkspaceLinkStatus | null>>({});
-  const [usage, setUsage] = useState<{ hint: string; times: Map<string, number> }>();
-  const [usageRevision, setUsageRevision] = useState(0);
-  const preset = workspace.scope === "user" ? findUserPreset(workspace)?.id : undefined;
+  const { usage } = useWorkspaceUsage({ ...workspace, path: root }, revision);
   const usageEnabled = !!usage && !usage.hint;
 
   useEffect(() => {
@@ -748,41 +758,8 @@ function SkillList({
   }, [root]);
 
   useEffect(() => {
-    const reload = () => setUsageRevision((value) => value + 1);
-    window.addEventListener("skillhub-usage-changed", reload);
-    return () => window.removeEventListener("skillhub-usage-changed", reload);
-  }, []);
-
-  useEffect(() => {
-    const workspacePath = workspace.scope === "project" ? workspaceProjectRoot(root) : root;
-    const controller = new AbortController();
-    const options = { signal: controller.signal };
-    setUsage(undefined);
-    setStaleOnly(false);
-    if (!workspacePath) return;
-    void Promise.all([
-      getSkillUsageStats<{ enabled?: boolean; lastScannedAt?: number; lastScanError?: string; ranking?: { skillId?: string; skillName?: string; lastUsedAt?: number }[] }>(
-        { days: 30, workspacePath, workspaceScope: workspace.scope }, options,
-      ),
-      getSkillUsageSettings<Partial<UsageSettingsData>>({}, options),
-    ]).then(([stats, settings]) => {
-      if (controller.signal.aborted) return;
-      const excluded = settings.exclusions?.some((item) => item.workspaceScope === workspace.scope && item.workspacePath === workspacePath);
-      const hint = !stats.enabled ? "统计已关闭" : excluded ? "此位置已排除"
-        : !settings.clients?.length || (preset && !settings.clients.includes(preset)) ? "助手未纳入统计"
-        : stats.lastScanError ? "上次读取异常" : !stats.lastScannedAt ? "尚未读取记录"
-        : !settings.trackedFiles ? "未找到会话记录" : "";
-      const times = new Map<string, number>();
-      for (const item of stats.ranking ?? []) {
-        const key = item.skillId || item.skillName?.trim().toLowerCase();
-        if (key && item.lastUsedAt) times.set(key, item.lastUsedAt);
-      }
-      setUsage({ hint, times });
-    }).catch(() => {
-      if (!controller.signal.aborted) setUsage({ hint: "统计暂不可用", times: new Map() });
-    });
-    return () => controller.abort();
-  }, [root, workspace.scope, preset, revision, usageRevision]);
+    if (!usage) setStaleOnly(false);
+  }, [usage]);
 
   useEffect(() => {
     const valid = skills.filter((skill) => !skill.problem);
@@ -1010,7 +987,7 @@ function SkillList({
                     <td><input type="checkbox" aria-label={`选择 ${skill.name}`} disabled /></td>
                     <td><strong>{skill.name}</strong><span className="entry-summary">{skill.problem}</span></td>
                     <td>未知</td>
-                    <td>需要处理</td>
+                    <td><button type="button" className="text-button" onClick={() => setChecking({ name: skill.name, path })}>检查技能</button></td>
                   </tr>
                 );
               }
@@ -1085,6 +1062,7 @@ function SkillList({
                       path={path}
                       name={skill.name}
                       workspaceId={workspaceId}
+                      onCheck={() => setChecking({ name: skill.name, path })}
                       status={linkStatus}
                       onRemoved={onRemoved}
                       onCollect={() => setCollecting([localCandidate(root, path)])}
@@ -1097,6 +1075,7 @@ function SkillList({
         </table>
       )}
 
+      {checking && <SkillCheck workspace={{ ...workspace, path: root }} item={checking} onClose={() => setChecking(null)} />}
       {updating && (
         <WorkspaceBatchUpdate
           items={updating.flatMap((path) => {

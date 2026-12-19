@@ -20,6 +20,7 @@ dist/
 npm-debug.log*
 
 # Local environment and deployment output
+/.codex/config.toml
 *.log
 .env
 .env.*

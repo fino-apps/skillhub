@@ -2,36 +2,29 @@ import { LibraryBig } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { listUserWorkspaces } from "@/generated/api-client";
-import { skillGuide, usageExample } from "./skill-guide";
+import { skillGuide } from "./skill-guide";
 import { installWorkspaceSkill, message, sourceLabel, type Skill } from "./library-api";
 import { Loading } from "./loading";
-import { CopyButton, Dialog, Failure } from "./skill-ui";
+import { InstalledSkills, type Installed } from "./skill-check";
+import { Dialog, Failure } from "./skill-ui";
 import { ProjectIcon } from "./workspace-icons";
 import { findUserPreset, userPresets } from "./workspace-presets";
 import type { Workspace, UserWorkspaceResult, WorkspaceContext } from "./workspace-state";
 
-export type WorkspaceInstallItem = {
-  skillId: string;
-  skillName: string;
-  versionId: string;
-};
-
 export function WorkspaceInstall({ skill, items, onClose }: {
   skill?: Skill;
-  items?: WorkspaceInstallItem[];
+  items?: Skill[];
   onClose: () => void;
 }) {
   const { state, setState } = useOutletContext<WorkspaceContext>();
   const [selected, setSelected] = useState(state.selected);
-  const [existingCount, setExistingCount] = useState<number | null>(null);
+  const [installed, setInstalled] = useState<Installed[]>([]);
   const [sharedPath, setSharedPath] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
-  const installItems = items ?? (skill?.defaultVersion?.available
-    ? [{ skillId: skill.id, skillName: skill.name, versionId: skill.defaultVersion.id }]
-    : []);
+  const installItems = items ?? (skill?.defaultVersion?.available ? [skill] : []);
   const guide = skill && skillGuide(skill);
   const users = state.items.filter((item) => item.scope === "user");
   const assistants = users.filter((item) => item.id !== "user-agents");
@@ -59,25 +52,23 @@ export function WorkspaceInstall({ skill, items, onClose }: {
     setBusy(true);
     setError("");
     setProgress("");
-    let installed = 0;
-    let existing = 0;
+    const completed: Installed[] = [];
     try {
       for (const item of installItems) {
         if (installItems.length > 1) {
-          setProgress(`正在添加 ${installed + 1} / ${installItems.length}…`);
+          setProgress(`正在添加 ${completed.length + 1} / ${installItems.length}…`);
         }
-        if (await installWorkspaceSkill(path, item) === "existing") existing += 1;
-        installed += 1;
+        completed.push(await installWorkspaceSkill(path, item));
       }
       setState((previous) => ({
         ...previous,
         items: previous.items.some((item) => item.id === target.id) ? previous.items : [...previous.items, target],
         selected: target.id,
       }));
-      setExistingCount(existing);
+      setInstalled(completed);
     } catch (err) {
       const detail = message(err);
-      setError(installed > 0 ? `已完成 ${installed} / ${installItems.length} 项。${detail}` : detail);
+      setError(completed.length > 0 ? `已完成 ${completed.length} / ${installItems.length} 项。${detail}` : detail);
     } finally {
       setBusy(false);
       setProgress("");
@@ -86,27 +77,9 @@ export function WorkspaceInstall({ skill, items, onClose }: {
 
   const first = installItems[0];
   const isBatch = installItems.length > 1;
-  const title = isBatch ? `${installItems.length} 个技能` : guide?.title ?? first?.skillName;
-  if (existingCount !== null && first && target) {
-    const alreadyInstalled = existingCount === installItems.length;
-    const assistant = target.scope === "user" ? findUserPreset(target)?.id : undefined;
-    const example = usageExample(first.skillName, guide, assistant);
-    const destination = target.scope === "project" ? "在助手中打开这个项目，" : shared ? "在支持共享技能的助手中" : `在 ${target.name} 中`;
-    const summary = alreadyInstalled ? "可直接使用，无需重复添加。" : existingCount ? `已就绪，其中 ${existingCount} 项无需重复添加。` : "已安装。";
-    return (
-      <Dialog title={alreadyInstalled ? `「${target.name}」已安装相同版本` : `已添加到「${target.name}」`} compact onClose={onClose}>
-        <div className="form-stack">
-          <p role="status">{title}{summary}{destination}新建对话，试试{isBatch ? "第一个技能" : "下面的示例"}。</p>
-          <div className="field-card">{example}</div>
-          {guide?.inputHint && <p className="hint">{guide.inputHint}</p>}
-          <div className="dialog-actions">
-            <Link to="/workspace" onClick={onClose}>查看已安装技能</Link>
-            <button type="button" className="secondary" onClick={onClose}>完成</button>
-            <CopyButton value={example} label="复制示例" variant="primary" />
-          </div>
-        </div>
-      </Dialog>
-    );
+  const title = isBatch ? `${installItems.length} 个技能` : guide?.title ?? first?.name;
+  if (installed.length && target) {
+    return <InstalledSkills workspace={{ ...target, path }} items={installed} onClose={onClose} />;
   }
 
   function choices(items: Workspace[], label: string) {
@@ -150,7 +123,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
           <details className="disclosure" open={projects.some((item) => item.id === state.selected) || undefined}>
             <summary>仅在指定项目中使用</summary>
             {projects.length > 0 && choices(projects, "项目工作区")}
-            {!busy && first && !isBatch && <Link to={`/workspace?add=project&addSkill=${encodeURIComponent(first.skillId)}`}>添加项目</Link>}
+            {!busy && first && !isBatch && <Link to={`/workspace?add=project&addSkill=${encodeURIComponent(first.id)}`}>添加项目</Link>}
             {!projects.length && isBatch && <p className="hint">请先在工作区添加项目。</p>}
           </details>
         </div>

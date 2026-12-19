@@ -6,7 +6,7 @@ import ts from "typescript";
 const source = ts.transpileModule(await readFile(new URL("../app/skill-guide.ts", import.meta.url), "utf8"), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText;
-const { taskKeyword, skillGuide, usageExample, commonTasks, matchesTask } = await import(
+const { taskKeyword, skillGuide, usageExample, verificationExample, commonTasks, matchesTask } = await import(
   `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
 );
 
@@ -44,4 +44,13 @@ test("Codex examples use the installed skill name and keep guidance source-speci
   assert.match(usageExample(name, guide, "claude"), /^请使用「internal-comms」技能/);
   assert.doesNotMatch(usageExample(name, undefined, "codex"), /周报/);
   assert.doesNotMatch(usageExample("custom name", undefined, "codex"), /^\$/);
+});
+
+test("verification prompts name the skill without requesting real work", () => {
+  const prompt = verificationExample("internal-comms", "codex");
+  assert.match(prompt, /^\$internal-comms /);
+  assert.match(prompt, /无法读取/);
+  assert.match(prompt, /不要执行任务或修改文件/);
+  assert.match(verificationExample("weekly-report", "claude"), /^请使用「weekly-report」技能/);
+  assert.doesNotMatch(verificationExample("custom name", "codex"), /^\$/);
 });
