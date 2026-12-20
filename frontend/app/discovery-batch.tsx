@@ -275,7 +275,7 @@ export default function DiscoveryBatch({
   ];
 
   const visibleGroups = groups.filter((group) => filter === "all" || group.items.some((item) => {
-    const status = itemStatus(group, item);
+    const status = itemStatus(group, item, duplicates.has(group.source));
     return filter === "issues" ? !["done", "ready"].includes(status) : filter === "ready" ? status === "ready" : status === "done";
   }));
 
@@ -324,7 +324,7 @@ export default function DiscoveryBatch({
           )}
           {visibleGroups.map((group) => {
             const groupItems = group.items.filter((item) => {
-              const status = itemStatus(group, item);
+              const status = itemStatus(group, item, duplicates.has(group.source));
               if (filter === "all") return true;
               if (filter === "done") return status === "done";
               if (filter === "ready") return status === "ready";

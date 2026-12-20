@@ -11,18 +11,21 @@ export function duplicateChoices(group: BatchGroup): boolean {
   return group.items.some((item) => !item.done && item.choice) && new Set(choices).size !== choices.length;
 }
 
-export function itemStatus(group: BatchGroup, item: BatchItem): BatchStatus {
+export function itemStatus(group: BatchGroup, item: BatchItem, hasDuplicates?: boolean): BatchStatus {
   if (item.done) return "done";
   if (!group.commit) return group.error ? "scan_failed" : "scan_pending";
   if (item.error) return "failed";
-  if (item.choice) return duplicateChoices(group) ? "duplicate" : "ready";
+  if (item.choice) return (hasDuplicates ?? duplicateChoices(group)) ? "duplicate" : "ready";
   const matches = matchDiscoveryCandidates(group.candidates ?? [], item.skill.id.slice(group.source.length + 1));
   return matches.length === 0 ? "unmatched" : matches.length > 1 ? "ambiguous" : "needs_choice";
 }
 
 export function statusCounts(groups: BatchGroup[]): Record<BatchStatus, number> {
   const counts: Record<BatchStatus, number> = { done: 0, scan_failed: 0, scan_pending: 0, failed: 0, duplicate: 0, ready: 0, unmatched: 0, ambiguous: 0, needs_choice: 0 };
-  for (const group of groups) for (const item of group.items) counts[itemStatus(group, item)]++;
+  for (const group of groups) {
+    const hasDuplicates = duplicateChoices(group);
+    for (const item of group.items) counts[itemStatus(group, item, hasDuplicates)]++;
+  }
   return counts;
 }
 

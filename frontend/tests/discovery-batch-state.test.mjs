@@ -65,6 +65,19 @@ test("600 item status totals remain consistent across repositories", () => {
   assert.equal(Object.values(counts).reduce((a, b) => a + b, 0), 600);
 });
 
+test("large groups report selected and duplicate items consistently", () => {
+  const size = 5000;
+  const group = {
+    source: "owner/repo",
+    commit: "current",
+    candidates: Array.from({ length: size }, (_, i) => ({ path: `skills/${i}` })),
+    items: Array.from({ length: size }, (_, i) => ({ skill: skill(`item${i}`), choice: String(i + 1) })),
+  };
+  assert.equal(statusCounts([group]).ready, size);
+  group.items[size - 1].choice = "1";
+  assert.equal(statusCounts([group]).duplicate, size);
+});
+
 test("duplicate paths block only pending items and are excluded from ready", () => {
   const group = makeGroup();
   group.items[1].choice = "1";
