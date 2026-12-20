@@ -1,5 +1,5 @@
 import { ArrowUp, ChevronDown, X } from "lucide-react";
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, deleteSkill, listSkills, repairVersion } from "@/generated/api-client";
 import { useLibraryFacets } from "./use-library-facets";
@@ -295,7 +295,7 @@ export default function HomePage() {
   const current = results?.scope === scope ? results : null;
   const display = current ?? results;
   const skills = display?.skills ?? [];
-  const duplicateGroups = (() => {
+  const duplicateGroups = useMemo(() => {
     const byName = new Map<string, Skill[]>();
     for (const item of skills) {
       const key = item.name.trim().toLocaleLowerCase();
@@ -305,7 +305,8 @@ export default function HomePage() {
       else byName.set(key, [item]);
     }
     return Array.from(byName.values()).filter((group) => group.length > 1);
-  })();
+  }, [skills]);
+  const selectedIds = useMemo(() => new Set(selected), [selected]);
   const githubUpdates = useGitHubUpdates(skills.filter((skill) => !!skill.repositoryUrl).map((skill) => skill.id));
   const token = current?.token ?? "";
   const error = failure?.scope === scope ? failure : null;
@@ -509,8 +510,8 @@ export default function HomePage() {
   }
 
   const selectable = skills.slice(0, MAX_BATCH_SELECT);
-  const allSelected = selectable.length > 0 && selectable.every(({ id }) => selected.includes(id));
-  const selectedSkills = skills.filter(({ id }) => selected.includes(id));
+  const allSelected = selectable.length > 0 && selectable.every(({ id }) => selectedIds.has(id));
+  const selectedSkills = skills.filter(({ id }) => selectedIds.has(id));
   const updatableSelected: UpdatableSkillItem[] = selectedSkills
     .map((skill) => ({ skill, update: githubUpdates[skill.id] }))
     .filter((entry): entry is UpdatableSkillItem => hasAvailableUpdate(entry.update));
@@ -739,7 +740,7 @@ export default function HomePage() {
               const purpose = curatedPurpose || skill.description?.trim() || "";
               const isFallbackPurpose = !curatedPurpose && Boolean(purpose);
               const update = githubUpdates[skill.id];
-              const isSelected = selected.includes(skill.id);
+              const isSelected = selectedIds.has(skill.id);
               const selectionDisabled = selected.length >= MAX_BATCH_SELECT && !isSelected;
 
               return (
