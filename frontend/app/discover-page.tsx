@@ -1,7 +1,8 @@
 import { ExternalLink } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
-import { getSkill, listDiscovery, listFacets, searchDiscovery } from "@/generated/api-client";
+import { getSkill, listDiscovery, searchDiscovery } from "@/generated/api-client";
+import { useLibraryFacets } from "./use-library-facets";
 import { cachedFetch } from "./request-cache";
 import DiscoveryBatch, { isGitHubSource, readDiscoveryBatch, type DiscoverySkill } from "./discovery-batch";
 import {
@@ -13,7 +14,7 @@ import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import GitHubIntake from "./github-intake";
 import { skillGuide, taskKeyword } from "./skill-guide";
 import { WorkspaceInstall } from "./workspace-install";
-import { fetchAllSkills, invalidateLibraryCache, type Skill, libraryNavigation, type Facets } from "./library-api";
+import { fetchAllSkills, invalidateLibraryCache, type Skill } from "./library-api";
 import { Loading } from "./loading";
 import { PageState, Dialog, Menu, OperationFeedback, OverlayStack, SearchInput, useSkillOperation } from "./skill-ui";
 
@@ -43,7 +44,6 @@ export default function DiscoverPage() {
   const activeQuery = trimmedQuery.length >= 2 ? trimmedQuery : "";
   const searching = Boolean(activeQuery);
 
-  const [facets, setFacets] = useState<Facets>({});
   const [library, setLibrary] = useState<Skill[]>([]);
   const installedIndex = useMemo(() => buildInstalledDiscoveryIndex(library), [library]);
   const keyword = taskKeyword(activeQuery.toLowerCase());
@@ -51,6 +51,7 @@ export default function DiscoverPage() {
     ? library.find((skill) => skill.name === keyword && skill.defaultVersion?.available && skillGuide(skill))
     : undefined;
   const [formKey, setFormKey] = useState(0);
+  const facets = useLibraryFacets(libraryRevision, formKey);
   const operation = useSkillOperation(0);
   const [install, setInstall] = useState<Skill | null>(null);
   const [source, setSource] = useState<{ url: string; skillId?: string } | null>(null);
@@ -119,12 +120,6 @@ export default function DiscoverPage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    void cachedFetch("facets:all", () => listFacets<Facets>({}), { ttlMs: 60_000 }).then(
-      (data) => {
-        if (!controller.signal.aborted) setFacets(data);
-      },
-      () => {},
-    );
     void fetchAllSkills(controller.signal).then(
       (skills) => {
         if (!controller.signal.aborted) setLibrary(skills);
@@ -208,7 +203,6 @@ export default function DiscoverPage() {
 
   function finishIntake() {
     invalidateLibraryCache();
-    libraryNavigation.revision += 1;
     setSource(null);
     setIntakeBusy(false);
     setFormKey((value) => value + 1);

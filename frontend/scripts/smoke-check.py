@@ -86,12 +86,16 @@ def main():
             }"""
         )
 
-        routes = ["/", "/workspace", "/discover", "/mcp", "/mcp?tab=servers"]
+        routes = ["/", "/workspace", "/stats", "/discover", "/discover/recommendations", "/mcp", "/mcp?tab=servers"]
         if detail_href:
             routes.insert(1, detail_href)
 
         for route in routes:
-            for label, vp in (("desktop", {"width": 1280, "height": 900}), ("narrow", {"width": 640, "height": 900})):
+            for label, vp in (
+                ("desktop", {"width": 1280, "height": 900}),
+                ("minimum", {"width": 720, "height": 520}),
+                ("narrow", {"width": 640, "height": 900}),
+            ):
                 errs, title = check_route(page, route, vp)
                 status = "PASS" if not errs else "FAIL"
                 print(f"[{status}] {label:7s} {route:48s} title={title!r}")

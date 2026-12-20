@@ -1,13 +1,13 @@
 import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
-import { deleteSkill, deleteVersion, getSkill, listFacets, repairVersion, setDefaultVersion } from "@/generated/api-client";
-import { cachedFetch } from "./request-cache";
+import { deleteSkill, deleteVersion, getSkill, repairVersion, setDefaultVersion } from "@/generated/api-client";
+import { useLibraryFacets } from "./use-library-facets";
 import { formatDocumentTitle } from "./app-layout";
 import ComparePanel, { VersionCompare } from "./compare-panel";
 import GitHubSourceBind from "./github-source-bind";
 import { GitHubUpdateAction, type GitHubUpdate } from "./github-update";
-import { fetchAllVersions, isWebURL, libraryNavigation, message, sourceLabel, sourceNames, sourceURL, type Facets, type Skill } from "./library-api";
+import { fetchAllVersions, isWebURL, invalidateLibraryCache, message, sourceLabel, sourceNames, sourceURL, type Skill } from "./library-api";
 import { Loading } from "./loading";
 import { UploadIntake } from "./local-intake";
 import SkillContent from "./skill-content";
@@ -41,9 +41,8 @@ function Detail({ skillId }: { skillId: string }) {
   const back = typeof location.state?.library === "string" && location.state.library.startsWith("/?") ? location.state.library : "/";
   const [skill, setSkill] = useState<Skill | null>(null);
   const [versions, setVersions] = useState<SkillVersion[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
-  const [availableTags, setAvailableTags] = useState<string[]>([]);
   const [refresh, setRefresh] = useState(0);
+  const { categories = [], tags: availableTags = [] } = useLibraryFacets(libraryRevision, refresh);
   const [error, setError] = useState("");
   const [panel, setPanel] = useState<Panel | null>(null);
   const [panelBusy, setPanelBusy] = useState(false);
@@ -81,18 +80,8 @@ function Detail({ skillId }: { skillId: string }) {
     return () => controller.abort();
   }, [skillId, refresh, libraryRevision]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void cachedFetch("facets:all", () => listFacets<Facets>({}), { ttlMs: 60_000 }).then((result) => {
-      if (controller.signal.aborted) return;
-      setCategories(result.categories ?? []);
-      setAvailableTags(result.tags ?? []);
-    }, () => {});
-    return () => controller.abort();
-  }, [refresh, libraryRevision]);
-
   function reload() {
-    libraryNavigation.revision += 1;
+    invalidateLibraryCache();
     setRefresh((value) => value + 1);
   }
 
@@ -167,7 +156,7 @@ function Detail({ skillId }: { skillId: string }) {
     if (!ok) return;
     void operation.run(skillId, async () => {
       await deleteSkill({ skillId });
-      libraryNavigation.revision += 1;
+      invalidateLibraryCache();
       navigate(back);
     });
   }
@@ -504,7 +493,7 @@ function Detail({ skillId }: { skillId: string }) {
                 onBusyChange={setPanelBusy}
                 onCancel={closePanel}
                 onMerged={(targetId, summary) => {
-                  libraryNavigation.revision += 1;
+                  invalidateLibraryCache();
                   navigate(`/skills/${targetId}`, { replace: true, state: { library: back, mergeNotice: `已合并技能。${mergeSummaryText(summary)}` } });
                 }}
               />

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { applyWorkspaceVersion, compareSkills, deleteWorkspaceLink, getWorkspaceLink, saveWorkspaceVersion } from "@/generated/api-client";
 import { CompareResults, CompareSnapshot, type Change } from "./compare-panel";
 import { WorkspaceGitHubUpdate } from "./github-update";
-import { fetchAllVersions, libraryNavigation, message } from "./library-api";
+import { fetchAllVersions, invalidateLibraryCache, message } from "./library-api";
 import { WorkspaceUpdates } from "./workspace-updates";
 import { statusLabels } from "./workspace-manage";
 import { Loading } from "./loading";
@@ -84,7 +84,7 @@ export default function WorkspaceLink({
     if (!status?.skillId || !status.workspaceDigest) return;
     await run(async () => {
       await saveWorkspaceVersion({ directory, skillId: status.skillId, expectedDigest: status.workspaceDigest, makeDefault, project });
-      libraryNavigation.revision += 1;
+      invalidateLibraryCache();
       await refresh();
       setDialog(null);
       setNotice(makeDefault ? "已保存为技能库默认版本。" : "已保存到技能库；默认版本保持不变。");

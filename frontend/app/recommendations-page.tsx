@@ -1,5 +1,4 @@
 import { FolderPlus, RefreshCw, Sparkles } from "lucide-react";
-import { cachedFetch } from "./request-cache";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import {
@@ -9,7 +8,6 @@ import {
   getSkill,
   getSkillhubMcp,
   getWorkspaceLink,
-  listFacets,
   listProjectRecommendations,
   manageWorkspaceSkill,
   scanProject,
@@ -17,7 +15,8 @@ import {
 import { isGitHubSource } from "./discovery-batch";
 import { buildInstalledDiscoveryIndex, discoveryInstalledMatch, type InstalledDiscoveryIndex } from "./discovery-batch-state";
 import GitHubIntake from "./github-intake";
-import { canPickDirectory, fetchAllSkills, invalidateLibraryCache, libraryNavigation, localCandidate, message, pickDirectory, type Candidate, type Facets, type Skill } from "./library-api";
+import { canPickDirectory, fetchAllSkills, invalidateLibraryCache, localCandidate, message, pickDirectory, type Candidate, type Skill } from "./library-api";
+import { useLibraryFacets } from "./use-library-facets";
 import { Loading } from "./loading";
 import {
   buildCustomSkillPrompt,
@@ -152,6 +151,15 @@ function formatTime(raw?: string): string {
   return date.toLocaleString("zh-CN", { hour12: false });
 }
 
+const emptyScan = {
+  project: "",
+  key: "",
+  revision: -1,
+  names: new Set<string>(),
+  byKey: new Map<string, ScannedProjectSkill>(),
+  directories: new Set<string>(),
+};
+
 export default function RecommendationsPage() {
   const { state: workspaceState, setState: setWorkspaceState, libraryRevision } = useOutletContext<WorkspaceContext>();
   const navigate = useNavigate();
@@ -169,7 +177,9 @@ export default function RecommendationsPage() {
   const [mcpRunning, setMcpRunning] = useState(false);
   const [summaries, setSummaries] = useState<RecommendationSummary[]>([]);
   const [selectedId, setSelectedId] = useState("");
-  const [detail, setDetail] = useState<RecommendationDetail | null>(null);
+  const [loadedDetail, setDetail] = useState<RecommendationDetail | null>(null);
+  const detail = loadedDetail?.id === selectedId ? loadedDetail : null;
+  const listRequest = useRef<AbortController | null>(null);
   const [listError, setListError] = useState("");
   const [detailError, setDetailError] = useState("");
   const detailRequest = useRef(0);
@@ -194,13 +204,11 @@ export default function RecommendationsPage() {
   const [promptDialogOpen, setPromptDialogOpen] = useState(false);
   const [promptPath, setPromptPath] = useState(requestedProject);
   const [selectedSkillIds, setSelectedSkillIds] = useState<Set<string>>(new Set());
-  const [installedSkillNames, setInstalledSkillNames] = useState<Set<string>>(new Set());
-  const [installedByKey, setInstalledByKey] = useState<Map<string, ScannedProjectSkill>>(new Map());
-  const [installedScanReadyFor, setInstalledScanReadyFor] = useState("");
-  const [extraScanDirs, setExtraScanDirs] = useState<string[]>([]);
+  const [scan, setScan] = useState(emptyScan);
+  const [extraScanDirs, setExtraScanDirs] = useState<Record<string, string[]>>({});
+  const [scanRevision, setScanRevision] = useState(0);
   const [installedIndex, setInstalledIndex] = useState<InstalledDiscoveryIndex>(EMPTY_INSTALLED);
   const [librarySkillsById, setLibrarySkillsById] = useState<Map<string, Skill>>(new Map());
-  const [facets, setFacets] = useState<Facets>({});
 
   const [installItems, setInstallItems] = useState<InstallTargetItem[] | null>(null);
   const [installDirectory, setInstallDirectory] = useState("");
@@ -208,6 +216,7 @@ export default function RecommendationsPage() {
   const [intakeSource, setIntakeSource] = useState<{ url: string; skillId?: string } | null>(null);
   const [intakeBusy, setIntakeBusy] = useState(false);
   const [intakeKey, setIntakeKey] = useState(0);
+  const facets = useLibraryFacets(libraryRevision, intakeKey);
 
   const initializedSelectionFor = useRef("");
   const { confirm, dialog: confirmDialog } = useConfirm();
@@ -232,12 +241,17 @@ export default function RecommendationsPage() {
   }, [setParams]);
 
   const loadList = useCallback(async (silent = false) => {
+    listRequest.current?.abort();
+    const controller = new AbortController();
+    listRequest.current = controller;
+    const { signal } = controller;
     if (!silent) setLoadingList(true);
     try {
       const [mcpRes, listRes] = await Promise.all([
-        getSkillhubMcp<{ supported?: boolean; running?: boolean }>({}).catch(() => ({ supported: false, running: false })),
-        listProjectRecommendations<{ recommendations?: RecommendationSummary[] }>({}),
+        getSkillhubMcp<{ supported?: boolean; running?: boolean }>({}, { signal }).catch(() => ({ supported: false, running: false })),
+        listProjectRecommendations<{ recommendations?: RecommendationSummary[] }>({}, { signal }),
       ]);
+      if (signal.aborted) return;
       setMcpSupported(Boolean(mcpRes.supported));
       setMcpRunning(Boolean(mcpRes.running));
       const rows = listRes.recommendations ?? [];
@@ -253,9 +267,9 @@ export default function RecommendationsPage() {
         return rows[0]?.id ?? "";
       });
     } catch (err) {
-      if (!silent) setListError(message(err));
+      if (!signal.aborted && !silent) setListError(message(err));
     } finally {
-      if (!silent) setLoadingList(false);
+      if (!signal.aborted) setLoadingList(false);
     }
   }, [requestedId, requestedProject]);
 
@@ -267,7 +281,10 @@ export default function RecommendationsPage() {
       setDetail(null);
       return;
     }
-    if (!silent) setLoadingDetail(true);
+    if (!silent) {
+      setDetailError("");
+      setLoadingDetail(true);
+    }
     try {
       const response = await getProjectRecommendation<{ recommendation?: RecommendationDetail }>({ recommendationId: id });
       if (request !== detailRequest.current) return;
@@ -285,22 +302,20 @@ export default function RecommendationsPage() {
 
   useEffect(() => {
     void loadList(false);
+    return () => listRequest.current?.abort();
   }, [loadList]);
 
   useEffect(() => {
     void loadDetail(selectedId, false);
+    return () => { detailRequest.current++; };
   }, [loadDetail, selectedId]);
 
   useEffect(() => {
     const controller = new AbortController();
-    void Promise.all([
-      fetchAllSkills(controller.signal),
-      cachedFetch("facets:all", () => listFacets<Facets>({}), { ttlMs: 60_000 }),
-    ]).then(([skills, loadedFacets]) => {
+    void fetchAllSkills(controller.signal).then((skills) => {
       if (controller.signal.aborted) return;
       setInstalledIndex(buildInstalledDiscoveryIndex(skills));
       setLibrarySkillsById(new Map(skills.map((skill) => [skill.id, skill])));
-      setFacets(loadedFacets);
     }).catch(() => {});
     return () => controller.abort();
   }, [libraryRevision, intakeKey]);
@@ -325,30 +340,36 @@ export default function RecommendationsPage() {
     return dirs;
   }, [detail?.projectPath, detail?.existingSkills]);
 
-  const scanTargetInstalled = useCallback(async (projectPath: string, extraDirs: string[] = []) => {
-    const normalized = normalizeProjectPath(projectPath);
-    if (!normalized) {
-      setInstalledSkillNames(new Set());
-      setInstalledByKey(new Map());
-      setInstalledScanReadyFor("");
-      return;
-    }
-    const dirs = projectSkillDirectories(normalized, extraDirs);
-    try {
-      const results = await Promise.all(
-        dirs.map(async (dir) => ({
-          dir,
-          scanned: await cachedFetch(
-            `scan:${dir}`,
-            () => scanProject<{ skills?: Candidate[] }>({ projectPath: dir }),
-            { ttlMs: 30_000 },
-          ).catch(() => ({ skills: [] as Candidate[] })),
-        })),
-      );
+  const projectPath = normalizeProjectPath(detail?.projectPath || "");
+  // Unchanged directory lists should not trigger another scan after a detail refresh.
+  const scanKey = JSON.stringify(projectSkillDirectories(projectPath, [
+    ...(matchedWorkspace?.path ? [matchedWorkspace.path] : []),
+    ...(extraScanDirs[projectPath] ?? []),
+    ...existingScanDirs,
+  ]));
+
+  const currentScan = scan.project === projectPath ? scan : emptyScan;
+  const { names: installedSkillNames, byKey: installedByKey } = currentScan;
+  const scanReadyForCurrent = currentScan.key === scanKey && currentScan.revision === scanRevision;
+
+  useEffect(() => {
+    if (!projectPath) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const dirs: string[] = JSON.parse(scanKey);
+    void Promise.all(dirs.map(async (dir) => {
+      const scanned = await scanProject<{ skills?: Candidate[] }>({ projectPath: dir }, { signal })
+        .catch(() => null);
+      return { dir, scanned };
+    })).then((results) => {
+      if (signal.aborted) return;
       const names = new Set<string>();
       const byKey = new Map<string, ScannedProjectSkill>();
+      const directories = new Set<string>();
       for (const { dir, scanned } of results) {
-        const relDir = relativeSkillDirectory(normalized, dir);
+        if (!scanned) continue;
+        const relDir = relativeSkillDirectory(projectPath, dir);
+        directories.add(existingSkillKey(relDir).toLowerCase());
         for (const item of scanned.skills ?? []) {
           const name = item.name?.trim() || "";
           const path = item.path?.trim() || name;
@@ -365,53 +386,32 @@ export default function RecommendationsPage() {
           if (name) byKey.set(existingSkillKey(relDir, name).toLowerCase(), entry);
         }
       }
-      setInstalledSkillNames(names);
-      setInstalledByKey(byKey);
-      setInstalledScanReadyFor(normalized);
-    } catch {
-      setInstalledSkillNames(new Set());
-      setInstalledByKey(new Map());
-      setInstalledScanReadyFor(normalized);
-    }
-  }, []);
+      setScan({ project: projectPath, key: scanKey, revision: scanRevision, names, byKey, directories });
+    });
+    return () => controller.abort();
+  }, [projectPath, scanKey, scanRevision]);
+
+  const rescanCurrentProject = useCallback(() => setScanRevision((value) => value + 1), []);
 
   useEffect(() => {
-    if (!detail?.projectPath) {
-      setInstalledSkillNames(new Set());
-      setInstalledByKey(new Map());
-      setInstalledScanReadyFor("");
-      return;
-    }
-    const extra = [
-      ...(matchedWorkspace?.path ? [matchedWorkspace.path] : []),
-      ...extraScanDirs,
-      ...existingScanDirs,
-    ];
-    void scanTargetInstalled(detail.projectPath, extra);
-  }, [detail?.projectPath, matchedWorkspace?.path, extraScanDirs, existingScanDirs, scanTargetInstalled]);
-
-  useEffect(() => {
+    let timer: number | undefined;
     const refresh = () => {
-      if (document.visibilityState === "visible") {
+      window.clearTimeout(timer);
+      if (document.visibilityState !== "visible" || loadingList || loadingDetail) return;
+      timer = window.setTimeout(() => {
         void loadList(true);
         if (selectedId) void loadDetail(selectedId, true);
-        if (detail?.projectPath) {
-          const extra = [
-            ...(matchedWorkspace?.path ? [matchedWorkspace.path] : []),
-            ...extraScanDirs,
-            ...existingScanDirs,
-          ];
-          void scanTargetInstalled(detail.projectPath, extra);
-        }
-      }
+        rescanCurrentProject();
+      }, 120);
     };
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
+      window.clearTimeout(timer);
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [loadList, loadDetail, selectedId, detail?.projectPath, matchedWorkspace?.path, extraScanDirs, existingScanDirs, scanTargetInstalled]);
+  }, [loadList, loadDetail, selectedId, loadingList, loadingDetail, rescanCurrentProject]);
 
   const findScannedExisting = useCallback((item: ExistingSkillAssessment): ScannedProjectSkill | undefined => {
     const key = existingSkillKey(item.directory, item.name).toLowerCase();
@@ -456,13 +456,12 @@ export default function RecommendationsPage() {
 
   useEffect(() => {
     const currentId = detail?.id || "";
-    const currentPath = normalizeProjectPath(detail?.projectPath || "");
     if (!currentId) {
       initializedSelectionFor.current = "";
       setSelectedSkillIds(new Set());
       return;
     }
-    if (installedScanReadyFor !== currentPath) return;
+    if (!scanReadyForCurrent) return;
 
     if (initializedSelectionFor.current !== currentId) {
       initializedSelectionFor.current = currentId;
@@ -487,7 +486,7 @@ export default function RecommendationsPage() {
       }
       return changed ? next : current;
     });
-  }, [detail?.id, detail?.projectPath, installedScanReadyFor, sortedLocalSkills, installedSkillNames, selectableSet]);
+  }, [detail?.id, scanReadyForCurrent, sortedLocalSkills, installedSkillNames, selectableSet]);
 
   const visibleExistingSkills = useMemo(() => sortedExistingSkills.filter((item) => {
     if (!showDismissed && item.dismissed) return false;
@@ -657,16 +656,6 @@ export default function RecommendationsPage() {
     }
   }
 
-  async function rescanCurrentProject(extraDirs: string[] = extraScanDirs) {
-    if (!detail?.projectPath) return;
-    const extra = [
-      ...(matchedWorkspace?.path ? [matchedWorkspace.path] : []),
-      ...extraDirs,
-      ...existingScanDirs,
-    ];
-    await scanTargetInstalled(detail.projectPath, extra);
-  }
-
   async function trashScannedSkill(entry: ScannedProjectSkill) {
     let expectedDigest = entry.contentDigest;
     if (!expectedDigest) {
@@ -686,7 +675,7 @@ export default function RecommendationsPage() {
   async function removeExistingItem(item: ExistingSkillAssessment) {
     const entry = findScannedExisting(item);
     if (!entry) {
-      await rescanCurrentProject();
+      rescanCurrentProject();
       return;
     }
     setBusyAction(true);
@@ -695,7 +684,7 @@ export default function RecommendationsPage() {
     setLastDismissed(null);
     try {
       await trashScannedSkill(entry);
-      await rescanCurrentProject();
+      rescanCurrentProject();
       setNotice(`已将「${item.name}」移入工作区回收站，可在工作区恢复。`);
     } catch (err) {
       setError(message(err));
@@ -727,11 +716,11 @@ export default function RecommendationsPage() {
         skillId: replacement.id,
         versionId,
       });
-      await rescanCurrentProject();
+      rescanCurrentProject();
       setLastInstalledTarget({ projectName: detail?.projectName || "", directory: entry.directory });
       setNotice(`已将「${item.name}」替换为「${replacement.name}」。`);
     } catch (err) {
-      await rescanCurrentProject();
+      rescanCurrentProject();
       setLastInstalledTarget(null);
       setError(message(err));
     } finally {
@@ -767,7 +756,7 @@ export default function RecommendationsPage() {
       }
     }
 
-    await rescanCurrentProject();
+    rescanCurrentProject();
     setBusyAction(false);
 
     if (failures.length === 0) {
@@ -811,7 +800,6 @@ export default function RecommendationsPage() {
 
   function refreshLibrary() {
     invalidateLibraryCache();
-    libraryNavigation.revision += 1;
     setIntakeKey((k) => k + 1);
   }
 
@@ -864,8 +852,8 @@ export default function RecommendationsPage() {
 
     setInstalling(true);
     setError("");
-    let okCount = 0;
     const failures: string[] = [];
+    const installedIds = new Set<string>();
 
     for (const item of installItems) {
       try {
@@ -875,25 +863,27 @@ export default function RecommendationsPage() {
           skillId: item.skillId,
           versionId: item.versionId,
         });
-        okCount++;
+        installedIds.add(item.skillId);
       } catch (err) {
         failures.push(`${item.name}：${message(err)}`);
       }
     }
 
+    const okCount = installedIds.size;
     setInstalling(false);
     setInstallItems(null);
     setSelectedSkillIds((current) => {
-      const installedIds = new Set(installItems.map((item) => item.skillId));
       const next = new Set<string>();
       for (const id of current) {
         if (!installedIds.has(id)) next.add(id);
       }
       return next;
     });
-    const nextExtraDirs = extraScanDirs.includes(targetDir) ? extraScanDirs : [...extraScanDirs, targetDir];
-    setExtraScanDirs(nextExtraDirs);
-    await rescanCurrentProject(nextExtraDirs);
+    setExtraScanDirs((previous) => {
+      const dirs = previous[projectPath] ?? [];
+      return dirs.includes(targetDir) ? previous : { ...previous, [projectPath]: [...dirs, targetDir] };
+    });
+    rescanCurrentProject();
 
     if (failures.length === 0) {
       setLastInstalledTarget({ projectName: detail.projectName, directory: targetDir });
@@ -946,7 +936,7 @@ export default function RecommendationsPage() {
   function refreshAll() {
     void loadList(false);
     if (selectedId) void loadDetail(selectedId, false);
-    void rescanCurrentProject();
+    rescanCurrentProject();
   }
 
   const currentSummary = summaries.find((item) => item.id === selectedId);
@@ -1136,7 +1126,6 @@ export default function RecommendationsPage() {
     + (showDiscovery ? dismissedDiscoveryCount : 0)
     + (showCustom ? dismissedCustomCount : 0);
   const selectedCount = selectableUninstalledIds.filter((id) => selectedSkillIds.has(id)).length;
-  const scanReadyForCurrent = detail ? installedScanReadyFor === normalizeProjectPath(detail.projectPath) : false;
 
   const selectAllBox = (
     <input
@@ -1307,7 +1296,7 @@ export default function RecommendationsPage() {
           {!loadingDetail && detail && (
             <section aria-label="推荐详情">
               <div className="recommendation-overview">
-                <p className="recommendation-path">
+                <div className="recommendation-path">
                   <details className="disclosure"><summary>项目位置</summary><code>{detail.projectPath}</code></details>
                   {detail.sourceClient && <span>来自 {detail.sourceClient}</span>}
                   {detail.updateTime && <span>更新于 {formatTime(detail.updateTime)}</span>}
@@ -1315,7 +1304,7 @@ export default function RecommendationsPage() {
                     <span>现有技能：适用 {activeExistingStats.keep} · 建议整理 {activeExistingStats.cleanup}</span>
                   )}
                   {activeLocalStats.total > 0 && <span>本地技能已安装 {activeLocalStats.installed}/{activeLocalStats.total}</span>}
-                </p>
+                </div>
                 {detail.summary && <p className="recommendation-summary">{detail.summary}</p>}
                 {(detail.projectTags ?? []).length > 0 && (
                   <div className="rec-chip-list">
@@ -1412,7 +1401,7 @@ export default function RecommendationsPage() {
                     {showExisting && visibleExistingSkills.map((item) => {
                       const key = existingSkillKey(item.directory, item.name);
                       const scanned = findScannedExisting(item);
-                      const alreadyRemoved = scanReadyForCurrent && !scanned;
+                      const checked = currentScan.directories.has(existingSkillKey(item.directory).toLowerCase());
                       const replacementSkill = item.replacementSkillId
                         ? librarySkillsById.get(item.replacementSkillId)
                         : undefined;
@@ -1445,7 +1434,11 @@ export default function RecommendationsPage() {
                           <td>
                             <strong className="entry-title">{item.name}</strong>
                             <code className="recommendation-existing-dir">{item.directory}</code>
-                            {alreadyRemoved && <span className="badge is-ok recommendation-state">已移出</span>}
+                            {scanReadyForCurrent && !scanned && (
+                              <span className={checked ? "badge is-ok recommendation-state" : "badge recommendation-state"}>
+                                {checked ? "已移出" : "未能核实"}
+                              </span>
+                            )}
                             {summaryText && <span className="entry-summary" title={summaryText}>{summaryText}</span>}
                           </td>
                           <td>

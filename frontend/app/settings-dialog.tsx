@@ -7,7 +7,6 @@ import { AppearanceSettings } from "./appearance-settings";
 import { downloadAppBackup, readAppBackup, type AppSettings } from "./app-backup";
 import { GitHubUpdateSettings } from "./github-update-settings";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
-import { libraryNavigation } from "./library-api";
 import LibraryBackup, { downloadLibraryBackup } from "./library-backup";
 import { Loading } from "./loading";
 import { ProxySettings } from "./proxy-settings";
@@ -157,7 +156,6 @@ export default function SettingsDialog({ githubCheck, initialSubview = "menu", o
                     }
                     setRestoreAppSettings(false);
                     back();
-                    libraryNavigation.revision += 1;
                     onImported();
                     const stats = `技能库恢复完成：新增 ${result.addedCount ?? 0} 项，合并 ${result.mergedCount ?? 0} 项，跳过 ${result.skippedCount ?? 0} 项。`;
                     operation.setNotice(`${stats}${(result.mergedCount ?? 0) > 0 && result.versions ? mergeSummaryText(result.versions) : ""}${settingsFailed ? " 部分设置恢复失败，请在设置中检查。" : ""}`);

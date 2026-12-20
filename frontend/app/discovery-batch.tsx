@@ -11,7 +11,7 @@ import {
 } from "./discovery-batch-state";
 import { chooseDiscoveryCandidate, matchDiscoveryCandidates } from "./discovery-candidates";
 import DiscoveryCompare from "./discovery-compare";
-import { fetchAllSkills, libraryNavigation, message, type Candidate, type ImportResult } from "./library-api";
+import { fetchAllSkills, invalidateLibraryCache, message, type Candidate, type ImportResult } from "./library-api";
 import { Loading } from "./loading";
 import { Dialog, SegmentedControl, useConfirm } from "./skill-ui";
 
@@ -209,7 +209,7 @@ export default function DiscoveryBatch({
               return failures.has(path) ? { ...item, error: failures.get(path) } : { ...item, done: true, error: undefined };
             }),
           }));
-          libraryNavigation.revision += 1;
+          invalidateLibraryCache();
           onComplete();
         } catch (error) {
           if (!request.signal.aborted) {

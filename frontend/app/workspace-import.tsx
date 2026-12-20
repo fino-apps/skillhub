@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { commitWorkspaceImport, compareSkills, getWorkspaceLink, previewWorkspaceImport, setWorkspaceLink } from "@/generated/api-client";
 import { isDesktop } from "@/lib/config";
 import { CompareResults, CompareSnapshot, type Change } from "./compare-panel";
-import { fetchAllSkills, libraryNavigation, message, type Skill } from "./library-api";
+import { fetchAllSkills, invalidateLibraryCache, message, type Skill } from "./library-api";
 import { Loading } from "./loading";
 import { Dialog, SkillTargetPicker } from "./skill-ui";
 
@@ -95,7 +95,7 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
           : await commitWorkspaceImport<{ created?: boolean; skillId?: string }>({ directory: row.directory, digest: row.preview.digest, revision: row.preview.revision, action, targetSkillId, project });
         if (result.skillId) await setWorkspaceLink({ directory: row.directory, skillId: result.skillId, expectedDigest: row.preview.digest });
         completed.push(row.directory);
-        libraryNavigation.revision += 1;
+        invalidateLibraryCache();
         setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, done: action === "link" || action === "other" ? "已关联" : result.created ? action === "new" ? "已收录并关联" : "已保存版本并关联" : "已关联已有版本" } : item));
       } catch (error) {
         setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, error: `${message(error)}。请重新预览后再试。` } : item));

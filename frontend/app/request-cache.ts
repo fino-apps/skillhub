@@ -27,10 +27,10 @@ export async function cachedFetch<T>(
 
   const request = fetcher()
     .then((data) => {
-      valueCache.set(key, {
-        data,
-        expiresAt: Date.now() + ttlMs,
-      });
+      // A newer refresh or invalidation may have detached this request.
+      if (inflightCache.get(key) === request) {
+        valueCache.set(key, { data, expiresAt: Date.now() + ttlMs });
+      }
       return data;
     })
     .finally(() => {
@@ -44,13 +44,13 @@ export async function cachedFetch<T>(
 }
 
 export function invalidateCache(prefix?: string) {
-  if (!prefix) {
-    valueCache.clear();
-    return;
-  }
-  for (const key of valueCache.keys()) {
-    if (key === prefix || key.startsWith(prefix)) {
-      valueCache.delete(key);
+  for (const cache of [valueCache, inflightCache]) {
+    if (!prefix) {
+      cache.clear();
+      continue;
+    }
+    for (const key of cache.keys()) {
+      if (key.startsWith(prefix)) cache.delete(key);
     }
   }
 }

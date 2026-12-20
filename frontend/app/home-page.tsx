@@ -1,13 +1,13 @@
 import { ArrowUp, ChevronDown, X } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
-import { batchDeleteSkills, deleteSkill, listFacets, listSkills, repairVersion } from "@/generated/api-client";
-import { cachedFetch } from "./request-cache";
+import { batchDeleteSkills, deleteSkill, listSkills, repairVersion } from "@/generated/api-client";
+import { useLibraryFacets } from "./use-library-facets";
 import GitHubIntake from "./github-intake";
 import SkillWizard from "./skill-wizard";
 import TeamSubscriptions from "./team-subscriptions";
 import { useGitHubUpdates, type GitHubUpdate } from "./github-update";
-import { libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
+import { invalidateLibraryCache, libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
 import { buildLibraryFilter, LIBRARY_PAGE_SIZE, readFilterSelection, setFilterSelection, toggleFilterValue } from "./library-filter";
 import LibraryBackup from "./library-backup";
 import { Loading } from "./loading";
@@ -281,11 +281,11 @@ export default function HomePage() {
   const [advanced, setAdvanced] = useState(() => params.has("sourceKey") || params.has("tag") || params.has("hasUpdate"));
   const [expandedTags, setExpandedTags] = useState<Record<string, boolean>>({});
   const [importUnderFilter, setImportUnderFilter] = useState(false);
-  const [facets, setFacets] = useState<Facets>({});
   const [panel, setPanel] = useState<Panel | null>(null);
   const [batchUpdate, setBatchUpdate] = useState<{ scope: string; progress: BatchUpdateProgress } | null>(null);
   const [panelBusy, setPanelBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const facets = useLibraryFacets(libraryRevision, refresh);
   const [pending, setPending] = useState(!initial.current);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [failure, setFailure] = useState<{ scope: string; pageToken: string; message: string } | null>(null);
@@ -359,14 +359,6 @@ export default function HomePage() {
     };
   }, [scope, refresh, libraryRevision]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    void cachedFetch("facets:all", () => listFacets<Facets>({}), { ttlMs: 60_000 }).then((result) => {
-      if (!controller.signal.aborted) setFacets(result);
-    }, () => {});
-    return () => controller.abort();
-  }, [refresh, libraryRevision]);
-
   async function load(pageToken: string, controller = new AbortController(), restoreCount = 0) {
     if (request.current !== controller) {
       request.current?.abort();
@@ -438,6 +430,7 @@ export default function HomePage() {
   }
 
   function reload() {
+    invalidateLibraryCache();
     setSelected([]);
     lastCheckedIndex.current = null;
     setRefresh((value) => value + 1);
@@ -492,7 +485,6 @@ export default function HomePage() {
     setImportUnderFilter(false);
     void operation.run(`delete-${skill.id}`, async () => {
       await deleteSkill({ skillId: skill.id });
-      libraryNavigation.revision += 1;
       reload();
       operation.setNotice(`已删除「${skill.name}」。`);
     });
@@ -511,7 +503,6 @@ export default function HomePage() {
     setImportUnderFilter(false);
     void operation.run("batch-delete", async () => {
       await batchDeleteSkills({ skillIds: targets });
-      libraryNavigation.revision += 1;
       reload();
       operation.setNotice(`已删除 ${targets.length} 项 Skill。`);
     });
@@ -1011,7 +1002,6 @@ export default function HomePage() {
             onBusyChange={setPanelBusy}
             onImported={(result) => {
               closePanel();
-              libraryNavigation.revision += 1;
               reload();
               const stats = `内置默认技能库导入完成：新增 ${result.addedCount ?? 0} 项，合并 ${result.mergedCount ?? 0} 项，跳过 ${result.skippedCount ?? 0} 项。`;
               operation.setNotice((result.mergedCount ?? 0) > 0 && result.versions ? `${stats}${mergeSummaryText(result.versions)}` : stats);
@@ -1059,7 +1049,6 @@ export default function HomePage() {
           onProgress={(progress) => setBatchUpdate({ scope, progress })}
           onClose={closePanel}
           onComplete={(updatedCount, madeDefault) => {
-            libraryNavigation.revision += 1;
             window.dispatchEvent(new Event("skillhub-update-checked"));
             reload();
             operation.setNotice(`已为 ${updatedCount} 项 Skill 保存新版本${madeDefault ? "并设为默认版本" : ""}。`);

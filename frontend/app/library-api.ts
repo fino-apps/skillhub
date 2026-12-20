@@ -106,6 +106,7 @@ export function tagsFrom(value: string) {
 }
 
 export function invalidateLibraryCache() {
+  libraryNavigation.revision += 1;
   invalidateCache("skills:all");
   invalidateCache("facets:all");
 }

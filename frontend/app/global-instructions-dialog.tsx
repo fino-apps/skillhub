@@ -9,7 +9,7 @@ import {
 import { TextDiffViewer } from "./compare-panel";
 import { message } from "./library-api";
 import { Loading } from "./loading";
-import { Dialog, OperationFeedback, SegmentedControl, useConfirm } from "./skill-ui";
+import { Dialog, LoadError, OperationFeedback, SegmentedControl, useConfirm } from "./skill-ui";
 
 type InstructionTarget = {
   client: string;
@@ -69,6 +69,7 @@ export function GlobalInstructionsDialog({
 }) {
   const { confirm, dialog: confirmDialog } = useConfirm();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<"edit" | "preview">("edit");
   const [mode, setMode] = useState<SyncMode>("managed_block");
@@ -78,10 +79,12 @@ export function GlobalInstructionsDialog({
   const [diffs, setDiffs] = useState<InstructionDiff[]>([]);
   const [feedback, setFeedback] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
-  const load = useCallback(async (keepSelection = false, preserveDraft = false) => {
+  const load = useCallback(async (keepSelection = false, preserveDraft = false, signal?: AbortSignal) => {
     setLoading(true);
+    setLoadError("");
     try {
-      const next = await getGlobalInstructions<InstructionState>();
+      const next = await getGlobalInstructions<InstructionState>({}, { signal });
+      if (signal?.aborted) return;
       setState(next);
       if (!preserveDraft) {
         setDraft(next.content ?? "");
@@ -94,14 +97,16 @@ export function GlobalInstructionsDialog({
       }
       setFeedback(null);
     } catch (error) {
-      setFeedback({ kind: "error", text: message(error) || "读取全局指令失败。" });
+      if (!signal?.aborted) setLoadError(message(error) || "读取全局指令失败。");
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    void load(false);
+    const controller = new AbortController();
+    void load(false, false, controller.signal);
+    return () => controller.abort();
   }, [load]);
 
   const targets = state.targets ?? [];
@@ -193,6 +198,7 @@ export function GlobalInstructionsDialog({
         mode,
         expectedRevision: state.revision ?? "",
       });
+      setDiffs([]);
       await load(true);
       setView("edit");
       setFeedback({ kind: "ok", text: `已备份并同步 ${writableDiffCount} 个目标文件。` });
@@ -239,9 +245,10 @@ export function GlobalInstructionsDialog({
       onClose={onClose}
     >
       <div className="form-stack">
-        <p className="hint">维护唯一一份个人全局指令主文本，仅同步至各平台用户目录；项目级 AGENTS.md 仍交由项目自身 Git 管理。</p>
+        <p className="hint">在这里统一编辑各助手的个人指令。同步不会修改项目中的 AGENTS.md。</p>
         <SegmentedControl
           label="全局指令视图"
+          disabled={loading || busy || !!loadError}
           value={view}
           onChange={(next) => {
             if (next === "preview" && diffs.length === 0) {
@@ -252,7 +259,7 @@ export function GlobalInstructionsDialog({
           }}
           items={[
             { value: "edit", label: "编辑与目标" },
-            { value: "preview", label: `同步预览${diffs.length ? ` (${writableDiffCount})` : ""}` },
+            { value: "preview", label: isDirty ? "保存并预览" : `同步预览${diffs.length ? ` (${writableDiffCount})` : ""}` },
           ]}
         />
 
@@ -266,6 +273,8 @@ export function GlobalInstructionsDialog({
 
         {loading ? (
           <Loading>正在读取全局指令…</Loading>
+        ) : loadError ? (
+          <LoadError title="无法读取全局指令" error={loadError} retry={() => void load(Boolean(state.revision), isDirty)} />
         ) : view === "edit" ? (
           <>
             <div className="field-group">
@@ -277,6 +286,7 @@ export function GlobalInstructionsDialog({
                 id="global-instructions-editor"
                 className="global-instructions-editor"
                 rows={10}
+                readOnly={busy}
                 value={draft}
                 placeholder="例如：&#10;- 使用中文回复&#10;- 修改代码后运行相关测试"
                 onChange={(event) => {
@@ -293,6 +303,7 @@ export function GlobalInstructionsDialog({
               </div>
               <SegmentedControl
                 label="同步模式"
+                disabled={busy}
                 value={mode}
                 onChange={(next) => {
                   setMode(next as SyncMode);
@@ -305,7 +316,7 @@ export function GlobalInstructionsDialog({
               />
               <p className="hint">
                 {mode === "managed_block"
-                  ? "仅替换 <!-- skillhub:global-instructions:start/end --> 块内内容，保留各平台块外手写规则。"
+                  ? "只更新由 skillhub 管理的段落，保留文件中的其他指令。"
                   : "以主文本覆盖目标文件全文（覆盖前自动备份）。"}
               </p>
             </div>
