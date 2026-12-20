@@ -69,7 +69,7 @@ func (s *Library) workspaceUpdate(id string) (WorkspaceUpdate, error) {
 		return WorkspaceUpdate{}, ErrInvalid
 	}
 
-	data, err := os.ReadFile(filepath.Join(s.snapshots, "workspace-history", id+".json"))
+	data, err := os.ReadFile(filepath.Join(s.snapshots, "workspace-history", id+".json")) // #nosec G304 -- id is a canonical UUID inside snapshots/workspace-history.
 	if err != nil {
 		return WorkspaceUpdate{}, invalid(errors.New("更新记录不存在或无法读取"))
 	}
@@ -142,7 +142,7 @@ func (s *Library) RestoreWorkspaceUpdate(ctx context.Context, path, id string) (
 		return WorkspaceLinkStatus{}, ErrConflict
 	}
 
-	data, err := os.ReadFile(filepath.Join(s.snapshots, "workspace-recovery", id+".zip"))
+	data, err := os.ReadFile(filepath.Join(s.snapshots, "workspace-recovery", id+".zip")) // #nosec G304 -- id is a canonical UUID inside snapshots/workspace-recovery.
 	if err != nil || validateBackupSnapshot(data, item.Before) != nil {
 		return WorkspaceLinkStatus{}, invalid(errors.New("更新前的备份缺失或损坏，未修改当前文件"))
 	}

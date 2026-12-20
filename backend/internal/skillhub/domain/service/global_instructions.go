@@ -256,7 +256,7 @@ func (s *GlobalInstructionsService) Restore(client, backupPath string) (GlobalIn
 		return GlobalInstructionTarget{}, err
 	}
 
-	data, err := os.ReadFile(resolvedBackup)
+	data, err := os.ReadFile(resolvedBackup) // #nosec G304 -- resolvedBackup is validated to reside directly inside backupDir for the target client.
 	if err != nil {
 		return GlobalInstructionTarget{}, err
 	}

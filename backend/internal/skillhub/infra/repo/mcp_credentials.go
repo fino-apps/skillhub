@@ -67,14 +67,14 @@ func loadOrCreateKeychainKey() ([]byte, error) {
 		return nil, err
 	}
 	encoded := hex.EncodeToString(key)
-	if err := exec.Command("security", "add-generic-password", "-U", "-s", "skillhub", "-a", "mcp-master-key", "-w", encoded).Run(); err != nil {
+	if err := exec.Command("security", "add-generic-password", "-U", "-s", "skillhub", "-a", "mcp-master-key", "-w", encoded).Run(); err != nil { // #nosec G204 -- encoded is a hex-encoded random key passed directly without a shell.
 		return nil, err
 	}
 	return key, nil
 }
 
 func loadOrCreateFileKey(path string) ([]byte, error) {
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304 -- path is the application-configured MCP master key file.
 	if err == nil {
 		raw, decErr := hex.DecodeString(strings.TrimSpace(string(data)))
 		if decErr == nil && len(raw) == 32 {
