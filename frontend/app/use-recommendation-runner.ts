@@ -151,10 +151,17 @@ export function useRecommendationRunner(onSucceeded?: (task: RecommendationTask)
 
   useEffect(() => {
     if (!hasRunning) return;
-    const timer = window.setInterval(() => {
-      void refresh();
-    }, 2000);
-    return () => window.clearInterval(timer);
+    const controller = new AbortController();
+    let timer: number;
+    const poll = async () => {
+      if (!document.hidden) await refresh(controller.signal);
+      if (!controller.signal.aborted) timer = window.setTimeout(poll, 2000);
+    };
+    timer = window.setTimeout(poll, 2000);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
   }, [hasRunning, refresh]);
 
   const selectedAgent = useMemo(() => {

@@ -5,6 +5,7 @@ type CacheEntry<T> = {
 
 const valueCache = new Map<string, CacheEntry<unknown>>();
 const inflightCache = new Map<string, Promise<unknown>>();
+const MAX_CACHE_ENTRIES = 100;
 
 export async function cachedFetch<T>(
   key: string,
@@ -17,8 +18,11 @@ export async function cachedFetch<T>(
   if (!force) {
     const cached = valueCache.get(key) as CacheEntry<T> | undefined;
     if (cached && cached.expiresAt > Date.now()) {
+      valueCache.delete(key);
+      valueCache.set(key, cached);
       return cached.data;
     }
+    if (cached) valueCache.delete(key);
     const inflight = inflightCache.get(key) as Promise<T> | undefined;
     if (inflight) {
       return inflight;
@@ -29,7 +33,11 @@ export async function cachedFetch<T>(
     .then((data) => {
       // A newer refresh or invalidation may have detached this request.
       if (inflightCache.get(key) === request) {
+        valueCache.delete(key);
         valueCache.set(key, { data, expiresAt: Date.now() + ttlMs });
+        if (valueCache.size > MAX_CACHE_ENTRIES) {
+          valueCache.delete(valueCache.keys().next().value!);
+        }
       }
       return data;
     })

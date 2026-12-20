@@ -51,3 +51,12 @@ test("clearing all entries prevents pending reads from repopulating the cache", 
   await first;
   assert.equal(await cachedFetch("clear", async () => "new"), "new");
 });
+
+test("the cache bounds retained entries and keeps recently used values", async () => {
+  invalidateCache();
+  for (let i = 0; i < 100; i++) await cachedFetch(`item:${i}`, async () => i);
+  await cachedFetch("item:0", async () => -1);
+  await cachedFetch("item:100", async () => 100);
+  assert.equal(await cachedFetch("item:0", async () => -1), 0);
+  assert.equal(await cachedFetch("item:1", async () => -1), -1);
+});

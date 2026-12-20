@@ -117,10 +117,15 @@ export async function fetchAllSkills(signal?: AbortSignal, force = false) {
     async () => {
       const items: Skill[] = [];
       let pageToken = "";
+      const seenTokens = new Set<string>();
       do {
         const result = await listSkills<LibraryPage>({ pageSize: 100, pageToken });
         items.push(...(result.skills ?? []));
         pageToken = result.nextPageToken ?? "";
+        if (pageToken && seenTokens.has(pageToken)) {
+          throw new Error("技能列表加载中断，请重试。");
+        }
+        if (pageToken) seenTokens.add(pageToken);
       } while (pageToken);
       return items;
     },
@@ -135,10 +140,15 @@ export async function fetchAllSkills(signal?: AbortSignal, force = false) {
 export async function fetchAllVersions(skillId: string, signal?: AbortSignal) {
   const versions: SkillVersion[] = [];
   let pageToken = "";
+  const seenTokens = new Set<string>();
   do {
     const result = await listVersions<{ versions?: SkillVersion[]; nextPageToken?: string }>({ skillId, pageSize: 100, pageToken }, { signal });
     versions.push(...(result.versions ?? []));
     pageToken = result.nextPageToken ?? "";
+    if (pageToken && seenTokens.has(pageToken)) {
+      throw new Error("版本列表加载中断，请重试。");
+    }
+    if (pageToken) seenTokens.add(pageToken);
   } while (pageToken);
   return versions;
 }
