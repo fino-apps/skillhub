@@ -18,6 +18,6 @@ labels: bug
 
 **运行环境 / Environment**
 - 运行方式：macOS 桌面版（DMG） / 本地源码运行
-- 版本（Tag / Commit）：例如 `v0.1.6`
+- 版本（Tag / Commit）：例如 `v0.2.0`
 - 系统版本：例如 `macOS 15.x (Apple Silicon / Intel)`
 - 相关日志（如桌面版可附 `~/Library/Logs/skillhub/app.log` 关键片段，注意脱敏）：

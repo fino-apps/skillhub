@@ -1,7 +1,7 @@
 {
   "name": "skillhub",
   "identifier": "io.fino.skillhub",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "main": "./cmd/skillhub-server",
   "out": "../.fino/desktop",
   "macos": {
