@@ -4847,6 +4847,7 @@ details.usage-status-card {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .stats-selected-date {
@@ -5258,15 +5259,25 @@ details.usage-status-card {
   font-size: 14px;
 }
 
-.stats-range-bar { margin-bottom: 4px; }
+.stats-range-bar {
+  align-items: flex-start;
+  margin-bottom: 4px;
+}
+
+.stats-range-label .stats-summary-sub {
+  min-height: 20px;
+  line-height: 20px;
+}
 
 .stats-day-detail {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px 16px;
   min-height: 20px;
   color: var(--muted);
   font-size: 12px;
+  line-height: 20px;
 }
 
 .stats-day-detail span {

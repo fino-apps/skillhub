@@ -611,18 +611,18 @@ export default function StatsPage() {
                 <div className="stats-range-bar">
                   <div className="stats-range-label">
                     <span className="stats-selected-date">{selectedDay ? `${selectedDay.dayKey} · ${selectedTotal} 次调用` : `区间总调用 ${totalCallsCount} 次`}</span>
-                    {!selectedDay && <span className="stats-summary-sub" title={comparisonTitle}>{previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus}</span>}
+                    {selectedDay ? (
+                      <div className="stats-day-detail" role="status">
+                        {(selectedDay.segments ?? []).length > 0
+                          ? selectedDay.segments.map((segment) => <span key={segment.key}><i style={{ backgroundColor: colorMap.get(segment.key) ?? "var(--accent)" }} aria-hidden="true" />{segment.label} {segment.calls} 次</span>)
+                          : <span>当天没有调用记录</span>}
+                      </div>
+                    ) : (
+                      <span className="stats-summary-sub" title={comparisonTitle}>{previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus}</span>
+                    )}
                   </div>
                   {committedDay && <button type="button" className="text-button" onClick={() => { setSelectedDayKey(""); setHoveredDayKey(""); chartRef.current?.focus(); }}>返回区间</button>}
                 </div>
-
-                {selectedDay && (
-                  <div className="stats-day-detail" role="status">
-                    {(selectedDay.segments ?? []).length > 0
-                      ? selectedDay.segments.map((segment) => <span key={segment.key}><i style={{ backgroundColor: colorMap.get(segment.key) ?? "var(--accent)" }} aria-hidden="true" />{segment.label} {segment.calls} 次</span>)
-                      : <span>当天没有调用记录</span>}
-                  </div>
-                )}
 
                 <div ref={chartRef} className="stats-chart" role="group" aria-label="按日期查看使用趋势" tabIndex={-1}>
                   <div className="stats-chart-bars" data-compact={days === "30" ? "true" : undefined} data-has-active={selectedDay ? "true" : undefined}>
