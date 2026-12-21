@@ -39,7 +39,6 @@ function hasAvailableUpdate(update?: GitHubUpdate) {
 }
 
 type FilterOption = { value: string; label: string };
-type ActiveChip = { param: "sourceKey" | "category" | "tag"; value: string; prefix: string; label: string };
 
 function SkillUpdateBadge({ skillId, library, update }: { skillId: string; library: string; update?: GitHubUpdate }) {
   if (!update) return null;
@@ -160,27 +159,6 @@ function LibraryToolbar({
     if (!sourceOptions.some((option) => option.value === value)) sourceOptions.push({ value, label: "已选来源" });
   }
 
-  const activeChips: ActiveChip[] = [
-    ...sources.map((value) => ({
-      param: "sourceKey" as const,
-      value,
-      prefix: "来源",
-      label: sourceOptions.find((option) => option.value === value)?.label ?? value,
-    })),
-    ...categories.map((value) => ({
-      param: "category" as const,
-      value,
-      prefix: "分类",
-      label: categoryOptions.find((option) => option.value === value)?.label ?? value.slice(2),
-    })),
-    ...tags.map((value) => ({
-      param: "tag" as const,
-      value,
-      prefix: "标签",
-      label: tagOptions.find((option) => option.value === value)?.label ?? value.slice(2),
-    })),
-  ];
-
   function set(name: string, value: string) {
     const next = new URLSearchParams(params);
     if (value) next.set(name, value);
@@ -190,12 +168,6 @@ function LibraryToolbar({
 
   function setSelection(name: string, values: string[], options: FilterOption[]) {
     onChange(setFilterSelection(params, name, values, options));
-  }
-
-  function removeChip(chip: ActiveChip) {
-    const options = chip.param === "sourceKey" ? sourceOptions : chip.param === "category" ? categoryOptions : tagOptions;
-    const current = readFilterSelection(params, chip.param);
-    setSelection(chip.param, current.filter((item) => item !== chip.value), options);
   }
 
   return (
@@ -245,23 +217,6 @@ function LibraryToolbar({
           )}
         </div>
       </div>
-      {activeChips.length > 0 && (
-        <div className="active-filter-bar" role="group" aria-label="已选筛选条件">
-          {activeChips.map((chip) => (
-            <button
-              key={`${chip.param}:${chip.value}`}
-              type="button"
-              className="active-filter-chip"
-              onClick={() => removeChip(chip)}
-              aria-label={`移除筛选 ${chip.prefix}：${chip.label}`}
-            >
-              <span className="active-filter-prefix">{chip.prefix}</span>
-              <span className="active-filter-label">{chip.label}</span>
-              <X size={12} strokeWidth={1.8} aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-      )}
     </>
   );
 }

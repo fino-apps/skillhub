@@ -9,7 +9,7 @@
 ```sh
 ./deploy/desktop/build.sh             # Intel，默认 amd64
 # ./deploy/desktop/build.sh arm64     # Apple Silicon
-open .fino/desktop/darwin-amd64/skillhub-0.1.0-amd64.dmg
+open .fino/desktop/darwin-amd64/skillhub-0.2.0-amd64.dmg
 ```
 
 脚本使用 `npm ci` 安装前端依赖并构建桌面资源，再使用 Go 1.27.5 和 MyGo v0.10.0 打包，并使用 Go 的 DMG 工具生成带安装说明的磁盘映像。应用配置和版本号位于 [backend/mygo.json](../../backend/mygo.json)。默认输出为：
