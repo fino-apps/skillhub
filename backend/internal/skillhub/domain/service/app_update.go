@@ -234,6 +234,9 @@ func (s *AppUpdateService) checkSelfUpdate(ctx context.Context) (AppUpdateCheckR
 
 	release, err := s.selfUpdater.Check(ctx)
 	if err != nil {
+		if isUpdateManifestNotFound(err) {
+			return s.checkGitHubRelease(ctx)
+		}
 		return AppUpdateCheckResult{}, fmt.Errorf("%w: %v", ErrUpdateCheckFailed, err)
 	}
 
@@ -449,6 +452,14 @@ func (s *AppUpdateService) checkGitHubRelease(ctx context.Context) (AppUpdateChe
 		CheckedAt:      checkedAt,
 		Mode:           UpdateModeManual,
 	}, nil
+}
+
+func isUpdateManifestNotFound(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := err.Error()
+	return strings.Contains(msg, "404 Not Found") || strings.Contains(msg, "status 404")
 }
 
 func normalizeVersion(raw string) string {

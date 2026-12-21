@@ -219,3 +219,42 @@ func TestAppUpdateServiceSelfUpdateUnsupported(t *testing.T) {
 		t.Fatalf("expected ErrSelfUpdateUnsupported, got %v", err)
 	}
 }
+
+func TestAppUpdateServiceSelfUpdateManifestNotFoundFallback(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{
+			"tag_name": "v0.2.0",
+			"html_url": "https://github.com/fino-apps/skillhub/releases/tag/v0.2.0"
+		}`))
+	}))
+	defer server.Close()
+
+	svc := NewAppUpdateService(AppUpdateServiceDeps{
+		Info: AppInfo{
+			Version:   "0.2.0",
+			Platform:  "darwin",
+			Arch:      "amd64",
+			IsDesktop: true,
+		},
+		LatestAPIURL: server.URL,
+		SelfUpdater: &fakeSelfUpdater{
+			enabled:  true,
+			checkErr: errors.New("mygo: checking for updates: GET https://example.com/update-darwin-amd64.json: 404 Not Found"),
+		},
+	})
+
+	res, err := svc.CheckUpdate(context.Background())
+	if err != nil {
+		t.Fatalf("expected fallback to succeed, got error: %v", err)
+	}
+	if res.Mode != UpdateModeManual {
+		t.Fatalf("expected manual fallback mode, got %q", res.Mode)
+	}
+	if res.HasUpdate {
+		t.Fatalf("expected HasUpdate=false for same version")
+	}
+	if res.LatestVersion != "0.2.0" {
+		t.Fatalf("expected latest 0.2.0, got %q", res.LatestVersion)
+	}
+}

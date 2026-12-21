@@ -30,7 +30,7 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
   const latestLabel = formatVersionLabel(update?.latestVersion);
   const releasesUrl = update?.releaseUrl || info?.releasesUrl || "https://github.com/fino-apps/skillhub/releases";
   const downloadUrl = update?.downloadUrl || releasesUrl;
-  const canSelfUpdate = !!info?.updateSupported;
+  const canSelfUpdate = !!info?.updateSupported && update?.mode !== "manual";
   const isInstalling = status.state === "checking" || status.state === "downloading";
   const isReady = status.state === "ready" && !!status.canRelaunch;
   const totalBytes = Number(status.totalBytes) || 0;
