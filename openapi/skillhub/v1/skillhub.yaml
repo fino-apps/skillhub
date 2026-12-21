@@ -3,6 +3,70 @@ info:
   title: SkillhubService
   version: 1.0.0
 paths:
+  /skillhub/v1/app/check-update:
+    post:
+      operationId: CheckAppUpdate
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.CheckAppUpdateRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.CheckAppUpdateResponse'
+  /skillhub/v1/app/info:
+    get:
+      operationId: GetAppInfo
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetAppInfoResponse'
+  /skillhub/v1/app/install-update:
+    post:
+      operationId: InstallAppUpdate
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.InstallAppUpdateRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.AppUpdateStatusResponse'
+  /skillhub/v1/app/relaunch:
+    post:
+      operationId: RelaunchApp
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.RelaunchAppRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+  /skillhub/v1/app/update-status:
+    get:
+      operationId: GetAppUpdateStatus
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.AppUpdateStatusResponse'
   /skillhub/v1/directories:select:
     post:
       operationId: SelectLocalDirectory
@@ -1700,6 +1764,24 @@ components:
           type: array
           items:
             type: object
+    skillhub.v1.AppUpdateStatusResponse:
+      title: skillhub.v1.AppUpdateStatusResponse
+      type: object
+      properties:
+        canRelaunch:
+          type: boolean
+        downloadedBytes:
+          type: string
+          format: int64
+        error:
+          type: string
+        state:
+          type: string
+        totalBytes:
+          type: string
+          format: int64
+        version:
+          type: string
     skillhub.v1.ApplyGlobalInstructionsSyncRequest:
       title: skillhub.v1.ApplyGlobalInstructionsSyncRequest
       type: object
@@ -1854,6 +1936,31 @@ components:
           maxLength: 1024
       required:
         - projectPath
+    skillhub.v1.CheckAppUpdateRequest:
+      title: skillhub.v1.CheckAppUpdateRequest
+      type: object
+    skillhub.v1.CheckAppUpdateResponse:
+      title: skillhub.v1.CheckAppUpdateResponse
+      type: object
+      properties:
+        checkedAt:
+          type: string
+        currentVersion:
+          type: string
+        downloadUrl:
+          type: string
+        hasUpdate:
+          type: boolean
+        latestVersion:
+          type: string
+        mode:
+          type: string
+        publishedAt:
+          type: string
+        releaseNotes:
+          type: string
+        releaseUrl:
+          type: string
     skillhub.v1.CheckGitHubUpdatesRequest:
       title: skillhub.v1.CheckGitHubUpdatesRequest
       type: object
@@ -2269,6 +2376,32 @@ components:
         skillId:
           description: 未找到时为空。
           type: string
+    skillhub.v1.GetAppInfoRequest:
+      title: skillhub.v1.GetAppInfoRequest
+      type: object
+    skillhub.v1.GetAppInfoResponse:
+      title: skillhub.v1.GetAppInfoResponse
+      type: object
+      properties:
+        arch:
+          type: string
+        buildTime:
+          type: string
+        gitHash:
+          type: string
+        isDesktop:
+          type: boolean
+        platform:
+          type: string
+        releasesUrl:
+          type: string
+        updateSupported:
+          type: boolean
+        version:
+          type: string
+    skillhub.v1.GetAppUpdateStatusRequest:
+      title: skillhub.v1.GetAppUpdateStatusRequest
+      type: object
     skillhub.v1.GetGitHubUpdateRequest:
       title: skillhub.v1.GetGitHubUpdateRequest
       type: object
@@ -2859,6 +2992,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.ImportFailure'
+    skillhub.v1.InstallAppUpdateRequest:
+      title: skillhub.v1.InstallAppUpdateRequest
+      type: object
     skillhub.v1.KeepMcpSyncConflictRequest:
       title: skillhub.v1.KeepMcpSyncConflictRequest
       type: object
@@ -3620,6 +3756,9 @@ components:
           type: string
         status:
           type: string
+    skillhub.v1.RelaunchAppRequest:
+      title: skillhub.v1.RelaunchAppRequest
+      type: object
     skillhub.v1.RepairVersionRequest:
       title: skillhub.v1.RepairVersionRequest
       type: object

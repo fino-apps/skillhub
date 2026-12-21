@@ -206,6 +206,36 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCDeleteMcpServerResponse,
 			serverOptions...,
 		),
+		getAppInfo: grpctransport.NewServer(
+			endpoints.GetAppInfoEndpoint,
+			DecodeGRPCGetAppInfoRequest,
+			EncodeGRPCGetAppInfoResponse,
+			serverOptions...,
+		),
+		checkAppUpdate: grpctransport.NewServer(
+			endpoints.CheckAppUpdateEndpoint,
+			DecodeGRPCCheckAppUpdateRequest,
+			EncodeGRPCCheckAppUpdateResponse,
+			serverOptions...,
+		),
+		installAppUpdate: grpctransport.NewServer(
+			endpoints.InstallAppUpdateEndpoint,
+			DecodeGRPCInstallAppUpdateRequest,
+			EncodeGRPCInstallAppUpdateResponse,
+			serverOptions...,
+		),
+		getAppUpdateStatus: grpctransport.NewServer(
+			endpoints.GetAppUpdateStatusEndpoint,
+			DecodeGRPCGetAppUpdateStatusRequest,
+			EncodeGRPCGetAppUpdateStatusResponse,
+			serverOptions...,
+		),
+		relaunchApp: grpctransport.NewServer(
+			endpoints.RelaunchAppEndpoint,
+			DecodeGRPCRelaunchAppRequest,
+			EncodeGRPCRelaunchAppResponse,
+			serverOptions...,
+		),
 		getGitHubUpdateSettings: grpctransport.NewServer(
 			endpoints.GetGitHubUpdateSettingsEndpoint,
 			DecodeGRPCGetGitHubUpdateSettingsRequest,
@@ -653,6 +683,11 @@ type grpcServer struct {
 	listMcpServers                   grpctransport.Handler
 	saveMcpServer                    grpctransport.Handler
 	deleteMcpServer                  grpctransport.Handler
+	getAppInfo                       grpctransport.Handler
+	checkAppUpdate                   grpctransport.Handler
+	installAppUpdate                 grpctransport.Handler
+	getAppUpdateStatus               grpctransport.Handler
+	relaunchApp                      grpctransport.Handler
 	getGitHubUpdateSettings          grpctransport.Handler
 	setGitHubUpdateSettings          grpctransport.Handler
 	getProxySettings                 grpctransport.Handler
@@ -928,6 +963,46 @@ func (s *grpcServer) SaveMcpServer(ctx context.Context, req *pb.SaveMcpServerReq
 
 func (s *grpcServer) DeleteMcpServer(ctx context.Context, req *pb.DeleteMcpServerRequest) (*core.Null, error) {
 	_, rep, err := s.deleteMcpServer.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*core.Null), nil
+}
+
+func (s *grpcServer) GetAppInfo(ctx context.Context, req *pb.GetAppInfoRequest) (*pb.GetAppInfoResponse, error) {
+	_, rep, err := s.getAppInfo.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.GetAppInfoResponse), nil
+}
+
+func (s *grpcServer) CheckAppUpdate(ctx context.Context, req *pb.CheckAppUpdateRequest) (*pb.CheckAppUpdateResponse, error) {
+	_, rep, err := s.checkAppUpdate.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.CheckAppUpdateResponse), nil
+}
+
+func (s *grpcServer) InstallAppUpdate(ctx context.Context, req *pb.InstallAppUpdateRequest) (*pb.AppUpdateStatusResponse, error) {
+	_, rep, err := s.installAppUpdate.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.AppUpdateStatusResponse), nil
+}
+
+func (s *grpcServer) GetAppUpdateStatus(ctx context.Context, req *pb.GetAppUpdateStatusRequest) (*pb.AppUpdateStatusResponse, error) {
+	_, rep, err := s.getAppUpdateStatus.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.AppUpdateStatusResponse), nil
+}
+
+func (s *grpcServer) RelaunchApp(ctx context.Context, req *pb.RelaunchAppRequest) (*core.Null, error) {
+	_, rep, err := s.relaunchApp.ServeGRPC(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -1670,6 +1745,41 @@ func DecodeGRPCDeleteMcpServerRequest(_ context.Context, grpcReq interface{}) (i
 	return req, nil
 }
 
+// DecodeGRPCGetAppInfoRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC GetAppInfo request to a user-domain GetAppInfo request. Primarily useful in a server.
+func DecodeGRPCGetAppInfoRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.GetAppInfoRequest)
+	return req, nil
+}
+
+// DecodeGRPCCheckAppUpdateRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC CheckAppUpdate request to a user-domain CheckAppUpdate request. Primarily useful in a server.
+func DecodeGRPCCheckAppUpdateRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.CheckAppUpdateRequest)
+	return req, nil
+}
+
+// DecodeGRPCInstallAppUpdateRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC InstallAppUpdate request to a user-domain InstallAppUpdate request. Primarily useful in a server.
+func DecodeGRPCInstallAppUpdateRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.InstallAppUpdateRequest)
+	return req, nil
+}
+
+// DecodeGRPCGetAppUpdateStatusRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC GetAppUpdateStatus request to a user-domain GetAppUpdateStatus request. Primarily useful in a server.
+func DecodeGRPCGetAppUpdateStatusRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.GetAppUpdateStatusRequest)
+	return req, nil
+}
+
+// DecodeGRPCRelaunchAppRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC RelaunchApp request to a user-domain RelaunchApp request. Primarily useful in a server.
+func DecodeGRPCRelaunchAppRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.RelaunchAppRequest)
+	return req, nil
+}
+
 // DecodeGRPCGetGitHubUpdateSettingsRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC GetGitHubUpdateSettings request to a user-domain GetGitHubUpdateSettings request. Primarily useful in a server.
 func DecodeGRPCGetGitHubUpdateSettingsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -2333,6 +2443,41 @@ func EncodeGRPCSaveMcpServerResponse(_ context.Context, response interface{}) (i
 // EncodeGRPCDeleteMcpServerResponse is a transport/grpc.EncodeResponseFunc that converts a
 // user-domain DeleteMcpServer response to a gRPC DeleteMcpServer reply. Primarily useful in a server.
 func EncodeGRPCDeleteMcpServerResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*core.Null)
+	return resp, nil
+}
+
+// EncodeGRPCGetAppInfoResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain GetAppInfo response to a gRPC GetAppInfo reply. Primarily useful in a server.
+func EncodeGRPCGetAppInfoResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.GetAppInfoResponse)
+	return resp, nil
+}
+
+// EncodeGRPCCheckAppUpdateResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain CheckAppUpdate response to a gRPC CheckAppUpdate reply. Primarily useful in a server.
+func EncodeGRPCCheckAppUpdateResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.CheckAppUpdateResponse)
+	return resp, nil
+}
+
+// EncodeGRPCInstallAppUpdateResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain InstallAppUpdate response to a gRPC InstallAppUpdate reply. Primarily useful in a server.
+func EncodeGRPCInstallAppUpdateResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.AppUpdateStatusResponse)
+	return resp, nil
+}
+
+// EncodeGRPCGetAppUpdateStatusResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain GetAppUpdateStatus response to a gRPC GetAppUpdateStatus reply. Primarily useful in a server.
+func EncodeGRPCGetAppUpdateStatusResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.AppUpdateStatusResponse)
+	return resp, nil
+}
+
+// EncodeGRPCRelaunchAppResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain RelaunchApp response to a gRPC RelaunchApp reply. Primarily useful in a server.
+func EncodeGRPCRelaunchAppResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*core.Null)
 	return resp, nil
 }

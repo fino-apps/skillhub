@@ -1,12 +1,14 @@
-import { ArrowLeft, BarChart3, ChevronRight, Download, Globe, ListTodo, Palette, RefreshCw, TerminalSquare } from "lucide-react";
+import { ArrowLeft, BarChart3, ChevronRight, Download, Globe, Info, ListTodo, Palette, RefreshCw, TerminalSquare } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { setGitHubUpdateSettings } from "@/generated/api-client";
 import { isDesktop } from "@/lib/config";
+import { AboutSettings } from "./about-settings";
 import { AppearanceSettings } from "./appearance-settings";
 import { downloadAppBackup, readAppBackup, type AppSettings } from "./app-backup";
 import { GitHubUpdateSettings } from "./github-update-settings";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
+import { formatVersionLabel, type AppUpdateState } from "./use-app-update";
 import LibraryBackup, { downloadLibraryBackup } from "./library-backup";
 import { Loading } from "./loading";
 import { ProxySettings } from "./proxy-settings";
@@ -14,7 +16,7 @@ import { mergeSummaryText } from "./skill-merge";
 import { Dialog, OperationFeedback, SegmentedControl, useSkillOperation } from "./skill-ui";
 import { UsageSettings } from "./usage-settings";
 
-type Subview = "menu" | "appearance" | "updates" | "proxy" | "usage" | "backup";
+type Subview = "menu" | "appearance" | "updates" | "proxy" | "usage" | "backup" | "about";
 
 const titles: Record<Subview, string> = {
   menu: "设置",
@@ -23,6 +25,7 @@ const titles: Record<Subview, string> = {
   proxy: "网络连接",
   usage: "统计设置",
   backup: "备份与恢复",
+  about: "关于与更新",
 };
 
 const preferences = [
@@ -31,9 +34,10 @@ const preferences = [
   ["usage", BarChart3, "选择要统计的助手"],
   ["backup", Download, "导出技能或迁移应用"],
   ["proxy", Globe, "代理设置与连接测试"],
+  ["about", Info, "版本号与软件更新"],
 ] as const;
 
-export default function SettingsDialog({ githubCheck, initialSubview = "menu", onClose, onImported }: { githubCheck: GitHubLibraryCheck; initialSubview?: Subview; onClose: () => void; onImported: () => void }) {
+export default function SettingsDialog({ appUpdate, githubCheck, initialSubview = "menu", onClose, onImported }: { appUpdate: AppUpdateState; githubCheck: GitHubLibraryCheck; initialSubview?: Subview; onClose: () => void; onImported: () => void }) {
   const [subview, setSubview] = useState<Subview>(initialSubview);
   const [returned, setReturned] = useState<Exclude<Subview, "menu">>();
   const [backupMode, setBackupMode] = useState<"library" | "app">(initialSubview === "backup" ? "library" : "app");
@@ -73,6 +77,7 @@ export default function SettingsDialog({ githubCheck, initialSubview = "menu", o
           {subview === "updates" && <GitHubUpdateSettings check={githubCheck} onBusyChange={setSubviewBusy} />}
           {subview === "proxy" && <ProxySettings onBusyChange={setSubviewBusy} />}
           {subview === "usage" && <UsageSettings onBusyChange={setSubviewBusy} showExclusions={usageExclusions} onShowExclusions={() => setUsageExclusions(true)} />}
+          {subview === "about" && <AboutSettings appUpdate={appUpdate} onBusyChange={setSubviewBusy} />}
           {subview === "backup" && (
             <>
               <SegmentedControl
@@ -169,27 +174,40 @@ export default function SettingsDialog({ githubCheck, initialSubview = "menu", o
       ) : (
         <>
           <div className="settings-menu">
-            {preferences.map(([key, Icon, description]) => (
-              <button
-                key={key}
-                type="button"
-                aria-label={titles[key]}
-                aria-describedby={`settings-${key}-hint`}
-                autoFocus={returned === key}
-                disabled={busy}
-                onClick={() => {
-                  operation.dismiss();
-                  setSubview(key);
-                }}
-              >
-                <Icon className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />
-                <span>
-                  <span>{titles[key]}</span>
-                  <small id={`settings-${key}-hint`}>{description}</small>
-                </span>
-                <ChevronRight className="settings-menu-chevron" size={16} strokeWidth={1.7} aria-hidden="true" />
-              </button>
-            ))}
+            {preferences.map(([key, Icon, description]) => {
+              const versionLabel = key === "about" ? formatVersionLabel(appUpdate.info?.version) : "";
+              const latestLabel = key === "about" ? formatVersionLabel(appUpdate.update?.latestVersion) : "";
+              const hintText = key === "about"
+                ? appUpdate.hasVisibleUpdate && latestLabel
+                  ? `发现新版本 ${latestLabel}（当前 ${versionLabel || "—"}）`
+                  : versionLabel ? `当前版本 ${versionLabel}` : description
+                : description;
+
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  aria-label={titles[key]}
+                  aria-describedby={`settings-${key}-hint`}
+                  autoFocus={returned === key}
+                  disabled={busy}
+                  onClick={() => {
+                    operation.dismiss();
+                    setSubview(key);
+                  }}
+                >
+                  <span className="settings-menu-icon-wrap">
+                    <Icon className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />
+                    {key === "about" && appUpdate.hasVisibleUpdate && <span className="update-dot" aria-hidden="true" />}
+                  </span>
+                  <span>
+                    <span>{titles[key]}</span>
+                    <small id={`settings-${key}-hint`}>{hintText}</small>
+                  </span>
+                  <ChevronRight className="settings-menu-chevron" size={16} strokeWidth={1.7} aria-hidden="true" />
+                </button>
+              );
+            })}
             {!isDesktop && import.meta.env.DEV && (
               <details className="settings-menu-tools disclosure">
                 <summary>开发者工具</summary>

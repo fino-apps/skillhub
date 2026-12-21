@@ -46,6 +46,11 @@ const (
 	SkillhubService_ListMcpServers_FullMethodName                   = "/skillhub.v1.SkillhubService/ListMcpServers"
 	SkillhubService_SaveMcpServer_FullMethodName                    = "/skillhub.v1.SkillhubService/SaveMcpServer"
 	SkillhubService_DeleteMcpServer_FullMethodName                  = "/skillhub.v1.SkillhubService/DeleteMcpServer"
+	SkillhubService_GetAppInfo_FullMethodName                       = "/skillhub.v1.SkillhubService/GetAppInfo"
+	SkillhubService_CheckAppUpdate_FullMethodName                   = "/skillhub.v1.SkillhubService/CheckAppUpdate"
+	SkillhubService_InstallAppUpdate_FullMethodName                 = "/skillhub.v1.SkillhubService/InstallAppUpdate"
+	SkillhubService_GetAppUpdateStatus_FullMethodName               = "/skillhub.v1.SkillhubService/GetAppUpdateStatus"
+	SkillhubService_RelaunchApp_FullMethodName                      = "/skillhub.v1.SkillhubService/RelaunchApp"
 	SkillhubService_GetGitHubUpdateSettings_FullMethodName          = "/skillhub.v1.SkillhubService/GetGitHubUpdateSettings"
 	SkillhubService_SetGitHubUpdateSettings_FullMethodName          = "/skillhub.v1.SkillhubService/SetGitHubUpdateSettings"
 	SkillhubService_GetProxySettings_FullMethodName                 = "/skillhub.v1.SkillhubService/GetProxySettings"
@@ -147,6 +152,11 @@ type SkillhubServiceClient interface {
 	ListMcpServers(ctx context.Context, in *ListMcpServersRequest, opts ...grpc.CallOption) (*ListMcpServersResponse, error)
 	SaveMcpServer(ctx context.Context, in *SaveMcpServerRequest, opts ...grpc.CallOption) (*SaveMcpServerResponse, error)
 	DeleteMcpServer(ctx context.Context, in *DeleteMcpServerRequest, opts ...grpc.CallOption) (*core.Null, error)
+	GetAppInfo(ctx context.Context, in *GetAppInfoRequest, opts ...grpc.CallOption) (*GetAppInfoResponse, error)
+	CheckAppUpdate(ctx context.Context, in *CheckAppUpdateRequest, opts ...grpc.CallOption) (*CheckAppUpdateResponse, error)
+	InstallAppUpdate(ctx context.Context, in *InstallAppUpdateRequest, opts ...grpc.CallOption) (*AppUpdateStatusResponse, error)
+	GetAppUpdateStatus(ctx context.Context, in *GetAppUpdateStatusRequest, opts ...grpc.CallOption) (*AppUpdateStatusResponse, error)
+	RelaunchApp(ctx context.Context, in *RelaunchAppRequest, opts ...grpc.CallOption) (*core.Null, error)
 	GetGitHubUpdateSettings(ctx context.Context, in *GetGitHubUpdateSettingsRequest, opts ...grpc.CallOption) (*GetGitHubUpdateSettingsResponse, error)
 	SetGitHubUpdateSettings(ctx context.Context, in *SetGitHubUpdateSettingsRequest, opts ...grpc.CallOption) (*GetGitHubUpdateSettingsResponse, error)
 	GetProxySettings(ctx context.Context, in *GetProxySettingsRequest, opts ...grpc.CallOption) (*GetProxySettingsResponse, error)
@@ -454,6 +464,51 @@ func (c *skillhubServiceClient) SaveMcpServer(ctx context.Context, in *SaveMcpSe
 func (c *skillhubServiceClient) DeleteMcpServer(ctx context.Context, in *DeleteMcpServerRequest, opts ...grpc.CallOption) (*core.Null, error) {
 	out := new(core.Null)
 	err := c.cc.Invoke(ctx, SkillhubService_DeleteMcpServer_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) GetAppInfo(ctx context.Context, in *GetAppInfoRequest, opts ...grpc.CallOption) (*GetAppInfoResponse, error) {
+	out := new(GetAppInfoResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_GetAppInfo_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) CheckAppUpdate(ctx context.Context, in *CheckAppUpdateRequest, opts ...grpc.CallOption) (*CheckAppUpdateResponse, error) {
+	out := new(CheckAppUpdateResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_CheckAppUpdate_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) InstallAppUpdate(ctx context.Context, in *InstallAppUpdateRequest, opts ...grpc.CallOption) (*AppUpdateStatusResponse, error) {
+	out := new(AppUpdateStatusResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_InstallAppUpdate_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) GetAppUpdateStatus(ctx context.Context, in *GetAppUpdateStatusRequest, opts ...grpc.CallOption) (*AppUpdateStatusResponse, error) {
+	out := new(AppUpdateStatusResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_GetAppUpdateStatus_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) RelaunchApp(ctx context.Context, in *RelaunchAppRequest, opts ...grpc.CallOption) (*core.Null, error) {
+	out := new(core.Null)
+	err := c.cc.Invoke(ctx, SkillhubService_RelaunchApp_FullMethodName, in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -1111,6 +1166,11 @@ type SkillhubServiceServer interface {
 	ListMcpServers(context.Context, *ListMcpServersRequest) (*ListMcpServersResponse, error)
 	SaveMcpServer(context.Context, *SaveMcpServerRequest) (*SaveMcpServerResponse, error)
 	DeleteMcpServer(context.Context, *DeleteMcpServerRequest) (*core.Null, error)
+	GetAppInfo(context.Context, *GetAppInfoRequest) (*GetAppInfoResponse, error)
+	CheckAppUpdate(context.Context, *CheckAppUpdateRequest) (*CheckAppUpdateResponse, error)
+	InstallAppUpdate(context.Context, *InstallAppUpdateRequest) (*AppUpdateStatusResponse, error)
+	GetAppUpdateStatus(context.Context, *GetAppUpdateStatusRequest) (*AppUpdateStatusResponse, error)
+	RelaunchApp(context.Context, *RelaunchAppRequest) (*core.Null, error)
 	GetGitHubUpdateSettings(context.Context, *GetGitHubUpdateSettingsRequest) (*GetGitHubUpdateSettingsResponse, error)
 	SetGitHubUpdateSettings(context.Context, *SetGitHubUpdateSettingsRequest) (*GetGitHubUpdateSettingsResponse, error)
 	GetProxySettings(context.Context, *GetProxySettingsRequest) (*GetProxySettingsResponse, error)
@@ -1264,6 +1324,21 @@ func (UnimplementedSkillhubServiceServer) SaveMcpServer(context.Context, *SaveMc
 }
 func (UnimplementedSkillhubServiceServer) DeleteMcpServer(context.Context, *DeleteMcpServerRequest) (*core.Null, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteMcpServer not implemented")
+}
+func (UnimplementedSkillhubServiceServer) GetAppInfo(context.Context, *GetAppInfoRequest) (*GetAppInfoResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetAppInfo not implemented")
+}
+func (UnimplementedSkillhubServiceServer) CheckAppUpdate(context.Context, *CheckAppUpdateRequest) (*CheckAppUpdateResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CheckAppUpdate not implemented")
+}
+func (UnimplementedSkillhubServiceServer) InstallAppUpdate(context.Context, *InstallAppUpdateRequest) (*AppUpdateStatusResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method InstallAppUpdate not implemented")
+}
+func (UnimplementedSkillhubServiceServer) GetAppUpdateStatus(context.Context, *GetAppUpdateStatusRequest) (*AppUpdateStatusResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetAppUpdateStatus not implemented")
+}
+func (UnimplementedSkillhubServiceServer) RelaunchApp(context.Context, *RelaunchAppRequest) (*core.Null, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RelaunchApp not implemented")
 }
 func (UnimplementedSkillhubServiceServer) GetGitHubUpdateSettings(context.Context, *GetGitHubUpdateSettingsRequest) (*GetGitHubUpdateSettingsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetGitHubUpdateSettings not implemented")
@@ -1949,6 +2024,96 @@ func _SkillhubService_DeleteMcpServer_Handler(srv interface{}, ctx context.Conte
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SkillhubServiceServer).DeleteMcpServer(ctx, req.(*DeleteMcpServerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_GetAppInfo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAppInfoRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).GetAppInfo(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_GetAppInfo_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).GetAppInfo(ctx, req.(*GetAppInfoRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_CheckAppUpdate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CheckAppUpdateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).CheckAppUpdate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_CheckAppUpdate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).CheckAppUpdate(ctx, req.(*CheckAppUpdateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_InstallAppUpdate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InstallAppUpdateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).InstallAppUpdate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_InstallAppUpdate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).InstallAppUpdate(ctx, req.(*InstallAppUpdateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_GetAppUpdateStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAppUpdateStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).GetAppUpdateStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_GetAppUpdateStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).GetAppUpdateStatus(ctx, req.(*GetAppUpdateStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_RelaunchApp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RelaunchAppRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).RelaunchApp(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_RelaunchApp_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).RelaunchApp(ctx, req.(*RelaunchAppRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -3305,6 +3470,26 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteMcpServer",
 			Handler:    _SkillhubService_DeleteMcpServer_Handler,
+		},
+		{
+			MethodName: "GetAppInfo",
+			Handler:    _SkillhubService_GetAppInfo_Handler,
+		},
+		{
+			MethodName: "CheckAppUpdate",
+			Handler:    _SkillhubService_CheckAppUpdate_Handler,
+		},
+		{
+			MethodName: "InstallAppUpdate",
+			Handler:    _SkillhubService_InstallAppUpdate_Handler,
+		},
+		{
+			MethodName: "GetAppUpdateStatus",
+			Handler:    _SkillhubService_GetAppUpdateStatus_Handler,
+		},
+		{
+			MethodName: "RelaunchApp",
+			Handler:    _SkillhubService_RelaunchApp_Handler,
 		},
 		{
 			MethodName: "GetGitHubUpdateSettings",

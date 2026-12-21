@@ -60,6 +60,11 @@ type Endpoints struct {
 	ListMcpServersEndpoint                   endpoint.Endpoint
 	SaveMcpServerEndpoint                    endpoint.Endpoint
 	DeleteMcpServerEndpoint                  endpoint.Endpoint
+	GetAppInfoEndpoint                       endpoint.Endpoint
+	CheckAppUpdateEndpoint                   endpoint.Endpoint
+	InstallAppUpdateEndpoint                 endpoint.Endpoint
+	GetAppUpdateStatusEndpoint               endpoint.Endpoint
+	RelaunchAppEndpoint                      endpoint.Endpoint
 	GetGitHubUpdateSettingsEndpoint          endpoint.Endpoint
 	SetGitHubUpdateSettingsEndpoint          endpoint.Endpoint
 	GetProxySettingsEndpoint                 endpoint.Endpoint
@@ -160,6 +165,11 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		ListMcpServersEndpoint:                   MakeListMcpServersEndpoint(service),
 		SaveMcpServerEndpoint:                    MakeSaveMcpServerEndpoint(service),
 		DeleteMcpServerEndpoint:                  MakeDeleteMcpServerEndpoint(service),
+		GetAppInfoEndpoint:                       MakeGetAppInfoEndpoint(service),
+		CheckAppUpdateEndpoint:                   MakeCheckAppUpdateEndpoint(service),
+		InstallAppUpdateEndpoint:                 MakeInstallAppUpdateEndpoint(service),
+		GetAppUpdateStatusEndpoint:               MakeGetAppUpdateStatusEndpoint(service),
+		RelaunchAppEndpoint:                      MakeRelaunchAppEndpoint(service),
 		GetGitHubUpdateSettingsEndpoint:          MakeGetGitHubUpdateSettingsEndpoint(service),
 		SetGitHubUpdateSettingsEndpoint:          MakeSetGitHubUpdateSettingsEndpoint(service),
 		GetProxySettingsEndpoint:                 MakeGetProxySettingsEndpoint(service),
@@ -669,6 +679,91 @@ func MakeDeleteMcpServerEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 			return nil, fmt.Errorf("unexpected DeleteMcpServer request type %T", request)
 		}
 		v, err := s.DeleteMcpServer(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeGetAppInfoEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint GetAppInfo")
+		}
+		req, ok := request.(*pb.GetAppInfoRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected GetAppInfo request type %T", request)
+		}
+		v, err := s.GetAppInfo(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeCheckAppUpdateEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint CheckAppUpdate")
+		}
+		req, ok := request.(*pb.CheckAppUpdateRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected CheckAppUpdate request type %T", request)
+		}
+		v, err := s.CheckAppUpdate(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeInstallAppUpdateEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint InstallAppUpdate")
+		}
+		req, ok := request.(*pb.InstallAppUpdateRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected InstallAppUpdate request type %T", request)
+		}
+		v, err := s.InstallAppUpdate(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeGetAppUpdateStatusEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint GetAppUpdateStatus")
+		}
+		req, ok := request.(*pb.GetAppUpdateStatusRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected GetAppUpdateStatus request type %T", request)
+		}
+		v, err := s.GetAppUpdateStatus(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeRelaunchAppEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint RelaunchApp")
+		}
+		req, ok := request.(*pb.RelaunchAppRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected RelaunchApp request type %T", request)
+		}
+		v, err := s.RelaunchApp(ctx, req)
 		if err != nil {
 			return nil, err
 		}
@@ -1880,6 +1975,11 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.ListMcpServersEndpoint = middleware(e.ListMcpServersEndpoint)
 	e.SaveMcpServerEndpoint = middleware(e.SaveMcpServerEndpoint)
 	e.DeleteMcpServerEndpoint = middleware(e.DeleteMcpServerEndpoint)
+	e.GetAppInfoEndpoint = middleware(e.GetAppInfoEndpoint)
+	e.CheckAppUpdateEndpoint = middleware(e.CheckAppUpdateEndpoint)
+	e.InstallAppUpdateEndpoint = middleware(e.InstallAppUpdateEndpoint)
+	e.GetAppUpdateStatusEndpoint = middleware(e.GetAppUpdateStatusEndpoint)
+	e.RelaunchAppEndpoint = middleware(e.RelaunchAppEndpoint)
 	e.GetGitHubUpdateSettingsEndpoint = middleware(e.GetGitHubUpdateSettingsEndpoint)
 	e.SetGitHubUpdateSettingsEndpoint = middleware(e.SetGitHubUpdateSettingsEndpoint)
 	e.GetProxySettingsEndpoint = middleware(e.GetProxySettingsEndpoint)
@@ -1985,6 +2085,11 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.ListMcpServersEndpoint = middleware("ListMcpServers", e.ListMcpServersEndpoint)
 	e.SaveMcpServerEndpoint = middleware("SaveMcpServer", e.SaveMcpServerEndpoint)
 	e.DeleteMcpServerEndpoint = middleware("DeleteMcpServer", e.DeleteMcpServerEndpoint)
+	e.GetAppInfoEndpoint = middleware("GetAppInfo", e.GetAppInfoEndpoint)
+	e.CheckAppUpdateEndpoint = middleware("CheckAppUpdate", e.CheckAppUpdateEndpoint)
+	e.InstallAppUpdateEndpoint = middleware("InstallAppUpdate", e.InstallAppUpdateEndpoint)
+	e.GetAppUpdateStatusEndpoint = middleware("GetAppUpdateStatus", e.GetAppUpdateStatusEndpoint)
+	e.RelaunchAppEndpoint = middleware("RelaunchApp", e.RelaunchAppEndpoint)
 	e.GetGitHubUpdateSettingsEndpoint = middleware("GetGitHubUpdateSettings", e.GetGitHubUpdateSettingsEndpoint)
 	e.SetGitHubUpdateSettingsEndpoint = middleware("SetGitHubUpdateSettings", e.SetGitHubUpdateSettingsEndpoint)
 	e.GetProxySettingsEndpoint = middleware("GetProxySettings", e.GetProxySettingsEndpoint)

@@ -33,6 +33,7 @@ type ServiceDeps struct {
 	McpConfig             McpConfigChecker
 	Usage                 *service.UsageService
 	GlobalInstructions    *service.GlobalInstructionsService
+	AppUpdate             *service.AppUpdateService
 	DefaultLibraryArchive []byte
 }
 
@@ -47,6 +48,7 @@ type skillhubServer struct {
 	mcpConfig             McpConfigChecker
 	usage                 *service.UsageService
 	globalInstructions    *service.GlobalInstructionsService
+	appUpdate             *service.AppUpdateService
 	defaultLibraryArchive []byte
 }
 
@@ -63,6 +65,7 @@ func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
 		mcpConfig:             deps.McpConfig,
 		usage:                 deps.Usage,
 		globalInstructions:    deps.GlobalInstructions,
+		appUpdate:             deps.AppUpdate,
 		defaultLibraryArchive: deps.DefaultLibraryArchive,
 	}
 }
@@ -2558,5 +2561,120 @@ func globalInstructionTarget(target service.GlobalInstructionTarget) *pb.GlobalI
 		Note:           target.Note,
 		Error:          target.Error,
 		CurrentContent: target.CurrentContent,
+	}
+}
+
+// GetAppInfo implements Interface. fino:req-fields
+func (s skillhubServer) GetAppInfo(ctx context.Context, in *pb.GetAppInfoRequest) (*pb.GetAppInfoResponse, error) {
+	logs.Ctx(ctx).Debugw("GetAppInfo")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid get_app_info request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	info := s.appUpdate.Info()
+	return &pb.GetAppInfoResponse{
+		Version:         info.Version,
+		GitHash:         info.GitHash,
+		BuildTime:       info.BuildTime,
+		Platform:        info.Platform,
+		Arch:            info.Arch,
+		IsDesktop:       info.IsDesktop,
+		UpdateSupported: info.UpdateSupported,
+		ReleasesUrl:     info.ReleasesURL,
+	}, nil
+}
+
+// CheckAppUpdate implements Interface. fino:req-fields
+func (s skillhubServer) CheckAppUpdate(ctx context.Context, in *pb.CheckAppUpdateRequest) (*pb.CheckAppUpdateResponse, error) {
+	logs.Ctx(ctx).Debugw("CheckAppUpdate")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid check_app_update request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+	if s.appUpdate == nil {
+		return nil, errcode.NewPlatformServiceUnavailable(errorx.WithExtraMessage("更新检查服务未初始化"))
+	}
+
+	result, err := s.appUpdate.CheckUpdate(ctx)
+	if err != nil {
+		if errors.Is(err, service.ErrUpdateRateLimited) {
+			return nil, errcode.WrapPlatformTooManyRequests(err, errorx.WithExtraMessage(err.Error()))
+		}
+		return nil, errcode.WrapPlatformBadGateway(err, errorx.WithExtraMessage(err.Error()))
+	}
+
+	return &pb.CheckAppUpdateResponse{
+		CurrentVersion: result.CurrentVersion,
+		LatestVersion:  result.LatestVersion,
+		HasUpdate:      result.HasUpdate,
+		ReleaseUrl:     result.ReleaseURL,
+		DownloadUrl:    result.DownloadURL,
+		ReleaseNotes:   result.ReleaseNotes,
+		PublishedAt:    result.PublishedAt,
+		CheckedAt:      result.CheckedAt,
+		Mode:           result.Mode,
+	}, nil
+}
+
+// InstallAppUpdate implements Interface. fino:req-fields
+func (s skillhubServer) InstallAppUpdate(ctx context.Context, in *pb.InstallAppUpdateRequest) (*pb.AppUpdateStatusResponse, error) {
+	logs.Ctx(ctx).Debugw("InstallAppUpdate")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid install_app_update request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+	if s.appUpdate == nil {
+		return nil, errcode.NewPlatformServiceUnavailable(errorx.WithExtraMessage("更新服务未初始化"))
+	}
+
+	status, err := s.appUpdate.StartInstall(ctx)
+	if err != nil {
+		if errors.Is(err, service.ErrSelfUpdateUnsupported) || errors.Is(err, service.ErrNoPendingUpdate) {
+			return nil, errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(err.Error()))
+		}
+		return nil, errcode.WrapPlatformBadGateway(err, errorx.WithExtraMessage(err.Error()))
+	}
+
+	return toAppUpdateStatusResponse(status), nil
+}
+
+// GetAppUpdateStatus implements Interface. fino:req-fields
+func (s skillhubServer) GetAppUpdateStatus(ctx context.Context, in *pb.GetAppUpdateStatusRequest) (*pb.AppUpdateStatusResponse, error) {
+	logs.Ctx(ctx).Debugw("GetAppUpdateStatus")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid get_app_update_status request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	return toAppUpdateStatusResponse(s.appUpdate.Status()), nil
+}
+
+// RelaunchApp implements Interface. fino:req-fields
+func (s skillhubServer) RelaunchApp(ctx context.Context, in *pb.RelaunchAppRequest) (*core.Null, error) {
+	logs.Ctx(ctx).Debugw("RelaunchApp")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid relaunch_app request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+	if s.appUpdate == nil {
+		return nil, errcode.NewPlatformServiceUnavailable(errorx.WithExtraMessage("更新服务未初始化"))
+	}
+
+	if err := s.appUpdate.Relaunch(); err != nil {
+		return nil, errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(err.Error()))
+	}
+
+	return &core.Null{}, nil
+}
+
+func toAppUpdateStatusResponse(status service.AppUpdateStatus) *pb.AppUpdateStatusResponse {
+	return &pb.AppUpdateStatusResponse{
+		State:           status.State,
+		Version:         status.Version,
+		DownloadedBytes: status.DownloadedBytes,
+		TotalBytes:      status.TotalBytes,
+		Error:           status.Error,
+		CanRelaunch:     status.CanRelaunch,
 	}
 }

@@ -740,6 +740,139 @@ DELETE /skillhub/v1/mcp-servers/{server_id}
 对象为空
 
 
+## Get App Info
+
+### 请求路径
+
+```http
+GET /skillhub/v1/app/info
+```
+
+### 请求参数
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `version` | `string` |  | 否 |  |  |
+| `gitHash` | `string` |  | 否 |  |  |
+| `buildTime` | `string` |  | 否 |  |  |
+| `platform` | `string` |  | 否 |  |  |
+| `arch` | `string` |  | 否 |  |  |
+| `isDesktop` | `boolean` |  | 否 |  |  |
+| `updateSupported` | `boolean` |  | 否 |  |  |
+| `releasesUrl` | `string` |  | 否 |  |  |
+
+
+## Check App Update
+
+### 请求路径
+
+```http
+POST /skillhub/v1/app/check-update
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `currentVersion` | `string` |  | 否 |  |  |
+| `latestVersion` | `string` |  | 否 |  |  |
+| `hasUpdate` | `boolean` |  | 否 |  |  |
+| `releaseUrl` | `string` |  | 否 |  |  |
+| `downloadUrl` | `string` |  | 否 |  |  |
+| `releaseNotes` | `string` |  | 否 |  |  |
+| `publishedAt` | `string` |  | 否 |  |  |
+| `checkedAt` | `string` |  | 否 |  |  |
+| `mode` | `string` |  | 否 |  |  |
+
+
+## Install App Update
+
+### 请求路径
+
+```http
+POST /skillhub/v1/app/install-update
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `state` | `string` |  | 否 |  |  |
+| `version` | `string` |  | 否 |  |  |
+| `downloadedBytes` | `integer` | `Int64` | 否 |  |  |
+| `totalBytes` | `integer` | `Int64` | 否 |  |  |
+| `error` | `string` |  | 否 |  |  |
+| `canRelaunch` | `boolean` |  | 否 |  |  |
+
+
+## Get App Update Status
+
+### 请求路径
+
+```http
+GET /skillhub/v1/app/update-status
+```
+
+### 请求参数
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `state` | `string` |  | 否 |  |  |
+| `version` | `string` |  | 否 |  |  |
+| `downloadedBytes` | `integer` | `Int64` | 否 |  |  |
+| `totalBytes` | `integer` | `Int64` | 否 |  |  |
+| `error` | `string` |  | 否 |  |  |
+| `canRelaunch` | `boolean` |  | 否 |  |  |
+
+
+## Relaunch App
+
+### 请求路径
+
+```http
+POST /skillhub/v1/app/relaunch
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+
+### 返回值
+
+#### 返回对象
+
+对象为空
+
+
 ## Get Git Hub Update Settings
 
 ### 请求路径

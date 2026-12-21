@@ -7,6 +7,7 @@ import { isDesktop } from "@/lib/config";
 import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import SettingsDialog from "./settings-dialog";
 import { ThemeToggle } from "./theme-toggle";
+import { formatVersionLabel, useAppUpdate } from "./use-app-update";
 import { useGitHubLibraryCheck } from "./use-github-library-check";
 import { ProjectIcon, projectIconColors } from "./workspace-icons";
 import { findUserPreset } from "./workspace-presets";
@@ -72,8 +73,9 @@ export default function AppLayout() {
   const [projectWorkspacesOpen, setProjectWorkspacesOpen] = useState(true);
   const [discoverOpen, setDiscoverOpen] = useState(true);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsSubview, setSettingsSubview] = useState<"menu" | "usage" | "backup">("menu");
+  const [settingsSubview, setSettingsSubview] = useState<"menu" | "usage" | "backup" | "about">("menu");
   const [libraryRevision, setLibraryRevision] = useState(0);
+  const appUpdate = useAppUpdate();
   const githubCheck = useGitHubLibraryCheck(pathname === "/" ? search : "");
 
   useEffect(() => {
@@ -349,8 +351,8 @@ export default function AppLayout() {
           <button
             className="desktop-nav-link desktop-nav-button"
             type="button"
-            title="设置"
-            aria-label="设置"
+            title={appUpdate.hasVisibleUpdate ? "设置（有新版本可用）" : "设置"}
+            aria-label={appUpdate.hasVisibleUpdate ? "设置，有新版本可用" : "设置"}
             aria-haspopup="dialog"
             aria-expanded={settingsOpen}
             onClick={() => {
@@ -358,8 +360,14 @@ export default function AppLayout() {
               setSettingsOpen(true);
             }}
           >
-            <span className="desktop-nav-icon" aria-hidden="true"><Settings size={18} strokeWidth={1.7} /></span>
+            <span className="desktop-nav-icon desktop-nav-icon-wrap" aria-hidden="true">
+              <Settings size={18} strokeWidth={1.7} />
+              {appUpdate.hasVisibleUpdate && <span className="update-dot" aria-hidden="true" />}
+            </span>
             <span className="desktop-nav-label">设置</span>
+            {formatVersionLabel(appUpdate.info?.version) && (
+              <span className="sidebar-version-tag" aria-hidden="true">{formatVersionLabel(appUpdate.info?.version)}</span>
+            )}
           </button>
         </nav>
         <div
@@ -393,6 +401,7 @@ export default function AppLayout() {
       </div>
       {settingsOpen && (
         <SettingsDialog
+          appUpdate={appUpdate}
           githubCheck={githubCheck}
           initialSubview={settingsSubview}
           onClose={() => {

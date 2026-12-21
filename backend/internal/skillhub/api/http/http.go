@@ -602,6 +602,106 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "GetAppInfo",
+			BindingName: "GetAppInfo",
+			Method:      "GET",
+			Path:        "/skillhub/v1/app/info",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.GetAppInfoEndpoint,
+					DecodeHTTPGetAppInfoRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "CheckAppUpdate",
+			BindingName: "CheckAppUpdate",
+			Method:      "POST",
+			Path:        "/skillhub/v1/app/check-update",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.CheckAppUpdateEndpoint,
+					DecodeHTTPCheckAppUpdateRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "InstallAppUpdate",
+			BindingName: "InstallAppUpdate",
+			Method:      "POST",
+			Path:        "/skillhub/v1/app/install-update",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.InstallAppUpdateEndpoint,
+					DecodeHTTPInstallAppUpdateRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "GetAppUpdateStatus",
+			BindingName: "GetAppUpdateStatus",
+			Method:      "GET",
+			Path:        "/skillhub/v1/app/update-status",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.GetAppUpdateStatusEndpoint,
+					DecodeHTTPGetAppUpdateStatusRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "RelaunchApp",
+			BindingName: "RelaunchApp",
+			Method:      "POST",
+			Path:        "/skillhub/v1/app/relaunch",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.RelaunchAppEndpoint,
+					DecodeHTTPRelaunchAppRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "GetGitHubUpdateSettings",
 			BindingName: "GetGitHubUpdateSettings",
 			Method:      "GET",
@@ -2798,6 +2898,118 @@ func DecodeHTTPDeleteMcpServerRequest(_ context.Context, r *http.Request) (inter
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the server_id path parameter")
 	}
 
+	return &req, nil
+}
+
+// DecodeHTTPGetAppInfoRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded getappinfo request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPGetAppInfoRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.GetAppInfoRequest
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPCheckAppUpdateRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded checkappupdate request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPCheckAppUpdateRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.CheckAppUpdateRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPInstallAppUpdateRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded installappupdate request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPInstallAppUpdateRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.InstallAppUpdateRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPGetAppUpdateStatusRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded getappupdatestatus request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPGetAppUpdateStatusRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.GetAppUpdateStatusRequest
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPRelaunchAppRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded relaunchapp request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPRelaunchAppRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.RelaunchAppRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
 	return &req, nil
 }
 

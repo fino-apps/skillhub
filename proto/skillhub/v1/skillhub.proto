@@ -115,6 +115,26 @@ service SkillhubService {
     option (google.api.http) = {delete: "/skillhub/v1/mcp-servers/{server_id}"};
   }
 
+  rpc GetAppInfo(GetAppInfoRequest) returns (GetAppInfoResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/app/info"};
+  }
+
+  rpc CheckAppUpdate(CheckAppUpdateRequest) returns (CheckAppUpdateResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/app/check-update" body: "*"};
+  }
+
+  rpc InstallAppUpdate(InstallAppUpdateRequest) returns (AppUpdateStatusResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/app/install-update" body: "*"};
+  }
+
+  rpc GetAppUpdateStatus(GetAppUpdateStatusRequest) returns (AppUpdateStatusResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/app/update-status"};
+  }
+
+  rpc RelaunchApp(RelaunchAppRequest) returns (fino.core.Null) {
+    option (google.api.http) = {post: "/skillhub/v1/app/relaunch" body: "*"};
+  }
+
   rpc GetGitHubUpdateSettings(GetGitHubUpdateSettingsRequest) returns (GetGitHubUpdateSettingsResponse) {
     option (google.api.http) = {get: "/skillhub/v1/github-updates/settings"};
   }
@@ -1616,3 +1636,45 @@ message RestoreGlobalInstructionsSyncRequest {
   string client = 1;
   string backup_path = 2;
 }
+
+message GetAppInfoRequest {}
+
+message GetAppInfoResponse {
+  string version = 1;
+  string git_hash = 2;
+  string build_time = 3;
+  string platform = 4;
+  string arch = 5;
+  bool is_desktop = 6;
+  bool update_supported = 7;
+  string releases_url = 8;
+}
+
+message CheckAppUpdateRequest {}
+
+message CheckAppUpdateResponse {
+  string current_version = 1;
+  string latest_version = 2;
+  bool has_update = 3;
+  string release_url = 4;
+  string download_url = 5;
+  string release_notes = 6;
+  string published_at = 7;
+  string checked_at = 8;
+  string mode = 9;
+}
+
+message InstallAppUpdateRequest {}
+
+message GetAppUpdateStatusRequest {}
+
+message AppUpdateStatusResponse {
+  string state = 1;
+  string version = 2;
+  int64 downloaded_bytes = 3;
+  int64 total_bytes = 4;
+  string error = 5;
+  bool can_relaunch = 6;
+}
+
+message RelaunchAppRequest {}

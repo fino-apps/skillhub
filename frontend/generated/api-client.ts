@@ -313,6 +313,26 @@ export function deleteMcpServer<TResponse = unknown>(payload: ApiRequest = {}, o
   return requestApi<TResponse>(apiRoutes.deleteMcpServer, payload, options);
 }
 
+export function getAppInfo<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.getAppInfo, payload, options);
+}
+
+export function checkAppUpdate<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.checkAppUpdate, payload, options);
+}
+
+export function installAppUpdate<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.installAppUpdate, payload, options);
+}
+
+export function getAppUpdateStatus<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.getAppUpdateStatus, payload, options);
+}
+
+export function relaunchApp<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.relaunchApp, payload, options);
+}
+
 export function getGitHubUpdateSettings<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.getGitHubUpdateSettings, payload, options);
 }

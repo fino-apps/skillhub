@@ -6,5 +6,9 @@
   "out": "../.fino/desktop",
   "macos": {
     "minimumSystemVersion": "13.0"
+  },
+  "updates": {
+    "publicKey": "ezxbwlqb2IIhQejQwlxqN7U5wXNiZdDwl0kH+SoWkTE=",
+    "github": "fino-apps/skillhub"
   }
 }
