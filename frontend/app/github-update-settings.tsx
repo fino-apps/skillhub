@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { getGitHubUpdateSettings, setGitHubUpdateSettings } from "@/generated/api-client";
 import { normalizeGitHubSettings, type GitHubSettings } from "./github-update-types";
-import { message } from "./library-api";
+import { message, withRequestTimeout } from "./library-api";
 import { Loading } from "./loading";
 import { OperationFeedback } from "./skill-ui";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
@@ -24,16 +24,21 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
     let timer: number;
     async function load() {
       try {
-        const result = await getGitHubUpdateSettings<GitHubSettings>({}, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) });
+        const result = await withRequestTimeout(
+          (signal) => getGitHubUpdateSettings<GitHubSettings>({}, { signal }),
+          10_000,
+          controller.signal,
+        );
         if (controller.signal.aborted) return;
         const current = normalizeGitHubSettings(result);
         setSettings(current);
         setSavedSettings(current);
         setError("");
         setLoading(false);
-      } catch {
+      } catch (err) {
         if (controller.signal.aborted) return;
-        setError("无法读取更新设置，正在重试。");
+        const detail = message(err);
+        setError(detail ? `无法读取更新设置（${detail}），正在重试。` : "无法读取更新设置，正在重试。");
         setLoading(false);
         timer = window.setTimeout(load, 5000);
       }
@@ -54,7 +59,9 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
     setSaving(true);
     setError("");
     try {
-      const current = normalizeGitHubSettings(await setGitHubUpdateSettings<GitHubSettings>(settings, { signal: AbortSignal.timeout(10_000) }));
+      const current = normalizeGitHubSettings(await withRequestTimeout(
+        (signal) => setGitHubUpdateSettings<GitHubSettings>(settings, { signal }),
+      ));
       setSettings(current);
       setSavedSettings(current);
       setSaved(true);

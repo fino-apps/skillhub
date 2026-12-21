@@ -60,6 +60,36 @@ export function message(error: unknown) {
   return text || "操作失败，请重试";
 }
 
+export async function withRequestTimeout<T>(
+  request: (signal: AbortSignal) => Promise<T>,
+  timeoutMs = 10_000,
+  parent?: AbortSignal,
+): Promise<T> {
+  const controller = new AbortController();
+  let timedOut = false;
+  const abort = () => controller.abort(parent?.reason);
+  const timer = window.setTimeout(() => {
+    timedOut = true;
+    controller.abort(new DOMException("The operation timed out.", "TimeoutError"));
+  }, timeoutMs);
+  if (parent?.aborted) {
+    abort();
+  } else {
+    parent?.addEventListener("abort", abort, { once: true });
+  }
+  try {
+    return await request(controller.signal);
+  } catch (err) {
+    if (timedOut && !parent?.aborted) {
+      throw new DOMException("The operation timed out.", "TimeoutError");
+    }
+    throw err;
+  } finally {
+    window.clearTimeout(timer);
+    parent?.removeEventListener("abort", abort);
+  }
+}
+
 const desktopPicker = import.meta.env.VITE_DESKTOP_DIRECTORY_PICKER;
 const loopbackHosts = ["localhost", "127.0.0.1", "[::1]"];
 

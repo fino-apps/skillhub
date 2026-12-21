@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { checkGitHubUpdates, getGitHubUpdate, listGitHubUpdates, setGitHubUpdate } from "@/generated/api-client";
-import { message } from "./library-api";
+import { message, withRequestTimeout } from "./library-api";
 import { Loading } from "./loading";
 import { Dialog, Failure } from "./skill-ui";
 
@@ -65,7 +65,11 @@ export function useGitHubUpdate(skillId: string, revision = 0) {
     const load = async () => {
       const current = ++sequence;
       try {
-        const result = await getGitHubUpdate<{ update: GitHubUpdate }>({ skillId }, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) });
+        const result = await withRequestTimeout(
+          (signal) => getGitHubUpdate<{ update: GitHubUpdate }>({ skillId }, { signal }),
+          10_000,
+          controller.signal,
+        );
         if (controller.signal.aborted || current !== sequence) return false;
         setUpdate(normalizeGitHubUpdate(result.update));
         setError("");
@@ -97,7 +101,11 @@ export function useGitHubUpdates(ids: string[]) {
       try {
         const groups = [];
         for (let offset = 0; offset < selected.length; offset += 100) {
-          groups.push(await listGitHubUpdates<{ updates?: GitHubUpdate[] }>({ skillIds: selected.slice(offset, offset + 100) }, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) }));
+          groups.push(await withRequestTimeout(
+            (signal) => listGitHubUpdates<{ updates?: GitHubUpdate[] }>({ skillIds: selected.slice(offset, offset + 100) }, { signal }),
+            10_000,
+            controller.signal,
+          ));
         }
         if (!controller.signal.aborted && current === sequence) {
           setUpdates(Object.fromEntries(groups.flatMap((group) => group.updates ?? []).map((update) => [update.skillId, normalizeGitHubUpdate(update)])));
@@ -216,7 +224,9 @@ export function GitHubUpdateAction({
     setBusy("save");
     setActionError("");
     try {
-      const result = await setGitHubUpdate<{ update: GitHubUpdate }>({ skillId, policy: draft.policy, sourceRef: draft.ref }, { signal: AbortSignal.timeout(10_000) });
+      const result = await withRequestTimeout(
+        (signal) => setGitHubUpdate<{ update: GitHubUpdate }>({ skillId, policy: draft.policy, sourceRef: draft.ref }, { signal }),
+      );
       const current = { policy: result.update.policy || "follow", ref: result.update.sourceRef || "" };
       setDraft(current);
       setSavedDraft(current);
@@ -234,7 +244,9 @@ export function GitHubUpdateAction({
     setBusy("check");
     setActionError("");
     try {
-      await checkGitHubUpdates({ skillId }, { signal: AbortSignal.timeout(10_000) });
+      await withRequestTimeout(
+        (signal) => checkGitHubUpdates({ skillId }, { signal }),
+      );
       await refreshNow();
     } catch (err) {
       setActionError(`无法启动检查或获取检查状态：${message(err)}`);
