@@ -1,4 +1,4 @@
-import { Check, CircleAlert, CircleCheck, Copy, Ellipsis, Inbox, Search, SearchX, X } from "lucide-react";
+import { ArrowUp, Check, CircleAlert, CircleCheck, Copy, Ellipsis, Inbox, Search, SearchX, X } from "lucide-react";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { exportVersionToDirectory } from "@/generated/api-client";
@@ -555,6 +555,34 @@ export function Failure({ error }: { error: string }) {
 
 export function OverlayStack({ children }: { children: ReactNode }) {
   return createPortal(<div className="overlay-stack">{children}</div>, document.querySelector(".desktop-app") ?? document.body);
+}
+
+export function BackToTop({ threshold = 420 }: { threshold?: number }) {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const update = () => setVisible(window.scrollY > threshold);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [threshold]);
+
+  if (!visible) return null;
+  return createPortal(
+    <button
+      type="button"
+      className="secondary back-to-top-button"
+      aria-label="回到顶部"
+      onClick={() => {
+        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+      }}
+    >
+      <ArrowUp size={15} strokeWidth={1.8} aria-hidden="true" />
+      <span>回到顶部</span>
+    </button>,
+    document.querySelector(".desktop-app") ?? document.body,
+  );
 }
 
 export function useSkillOperation(autoDismissMs = 4000) {

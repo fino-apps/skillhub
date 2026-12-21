@@ -578,18 +578,6 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
 .library-table thead .col-tags { width: 18%; }
 .library-table thead th:last-child { width: 152px; }
 
-.back-to-top-button {
-  position: fixed;
-  right: 20px;
-  bottom: 20px;
-  z-index: 40;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  pointer-events: auto;
-  box-shadow: var(--shadow-md, 0 8px 20px rgba(0, 0, 0, 0.16));
-}
-
 .table-empty-cell {
   color: var(--muted);
   opacity: 0.65;
@@ -2519,18 +2507,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 .skill-mobile-drawers {
   display: none;
-}
-
-.back-to-top {
-  position: fixed;
-  z-index: 7;
-  inset-inline-end: 24px;
-  inset-block-end: max(20px, env(safe-area-inset-bottom));
-  min-height: 34px;
-  padding: 0 12px;
-  border-radius: 999px;
-  box-shadow: var(--shadow-overlay);
-  font-size: 12px;
 }
 
 .skill-file-mobile {

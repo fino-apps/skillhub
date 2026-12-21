@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowUp, ChevronRight, FileText, Files, Folder, List } from "lucide-react";
+import { ArrowLeft, ChevronRight, FileText, Files, Folder, List } from "lucide-react";
 import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -7,7 +7,7 @@ import { canPickDirectory, message } from "./library-api";
 import { Loading } from "./loading";
 import SkillCode, { fileLanguage } from "./skill-code";
 import { createSlugger, extractHeadings, fileTree, markdownBody, resolveRelative, type FileTreeNode, type MarkdownHeading } from "./skill-content-utils";
-import { CopyButton, LoadError, PageState } from "./skill-ui";
+import { BackToTop, CopyButton, LoadError, PageState } from "./skill-ui";
 
 type Preview = { text?: string; size?: number; binary?: boolean; tooLarge?: boolean; imageData?: string; imageType?: string };
 type Contents = { description?: string; files?: string[] };
@@ -63,34 +63,6 @@ function HeadingList({ headings, onSelect }: { headings: MarkdownHeading[]; onSe
         </li>
       ))}
     </ul>
-  );
-}
-
-function BackToTop() {
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const update = () => setVisible(window.scrollY > 480);
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, []);
-
-  if (!visible) return null;
-  return (
-    <button
-      type="button"
-      className="secondary icon-button back-to-top"
-      aria-label="回到顶部"
-      title="回到顶部"
-      onClick={() => {
-        const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
-      }}
-    >
-      <ArrowUp size={15} strokeWidth={1.7} aria-hidden="true" />
-      <span>顶部</span>
-    </button>
   );
 }
 

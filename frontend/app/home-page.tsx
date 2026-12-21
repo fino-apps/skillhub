@@ -1,4 +1,4 @@
-import { ArrowUp, ChevronDown, X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, deleteSkill, listSkills, repairVersion } from "@/generated/api-client";
@@ -15,7 +15,7 @@ import { BatchUpdateCount, LibraryBatchUpdateDialog, type BatchUpdateProgress, t
 import { UploadIntake } from "./local-intake";
 import { mergeSummaryText } from "./skill-merge";
 import SkillMetadata, { BatchMetadata } from "./skill-metadata";
-import { PageState, Dialog, ExportVersionDialog, LoadError, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, SegmentedControl, useConfirm, useSkillOperation } from "./skill-ui";
+import { BackToTop, PageState, Dialog, ExportVersionDialog, LoadError, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, SegmentedControl, useConfirm, useSkillOperation } from "./skill-ui";
 import { commonTasks, skillGuide, taskKeyword } from "./skill-guide";
 import { WorkspaceInstall } from "./workspace-install";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
@@ -242,7 +242,6 @@ export default function HomePage() {
   const [refresh, setRefresh] = useState(0);
   const facets = useLibraryFacets(libraryRevision, refresh);
   const [pending, setPending] = useState(!initial.current);
-  const [showBackToTop, setShowBackToTop] = useState(false);
   const [failure, setFailure] = useState<{ scope: string; pageToken: string; message: string } | null>(null);
   const operation = useSkillOperation();
   const { confirm, dialog: confirmDialog } = useConfirm();
@@ -476,12 +475,6 @@ export default function HomePage() {
   }, [selected.length, allSelected, display]);
 
   const library = scope ? `/?${scope}` : "/";
-  useEffect(() => {
-    const onScroll = () => setShowBackToTop(window.scrollY > 420);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   const activeCategories = new Set(params.getAll("category"));
   const activeTags = new Set(params.getAll("tag"));
@@ -628,17 +621,7 @@ export default function HomePage() {
         )}
       </OverlayStack>
 
-      {showBackToTop && (
-        <button
-          type="button"
-          className="secondary back-to-top-button"
-          aria-label="回到顶部"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-        >
-          <ArrowUp size={15} strokeWidth={1.8} aria-hidden="true" />
-          <span>回到顶部</span>
-        </button>
-      )}
+      <BackToTop />
 
       {error && !error.pageToken && (
         <LoadError title="无法读取技能库" error={error.message} retry={() => void load("")} stale={!!skills.length} />

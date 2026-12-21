@@ -883,6 +883,18 @@
   pointer-events: auto;
 }
 
+.back-to-top-button {
+  position: fixed;
+  inset-inline-end: 20px;
+  inset-block-end: max(20px, env(safe-area-inset-bottom));
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  box-shadow: var(--shadow-overlay);
+}
+
 .selection-bar {
   max-width: 100%;
   padding: 8px 12px;
