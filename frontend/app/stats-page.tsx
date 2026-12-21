@@ -614,11 +614,11 @@ export default function StatsPage() {
                   <div className="stats-range-label">
                     <span className="stats-selected-date">{selectedDay ? `${selectedDay.dayKey} · ${selectedTotal} 次调用` : `区间总调用 ${totalCallsCount} 次`}</span>
                     {selectedDay ? (
-                      <div className="stats-day-detail" role="status">
-                        {(selectedDay.segments ?? []).length > 0
-                          ? selectedDay.segments.map((segment) => <span key={segment.key}><i style={{ backgroundColor: colorMap.get(segment.key) ?? "var(--accent)" }} aria-hidden="true" />{segment.label} {segment.calls} 次</span>)
-                          : <span>当天没有调用记录</span>}
-                      </div>
+                      <span className="stats-summary-sub" role="status">
+                        {selectedTotal > 0
+                          ? `占区间 ${formatPercent(totalCallsCount > 0 ? selectedTotal / totalCallsCount * 100 : 0)} · ${committedDay?.dayKey === selectedDay.dayKey ? "已固定" : "点击固定"}`
+                          : "当天没有调用记录"}
+                      </span>
                     ) : (
                       <span className="stats-summary-sub" title={comparisonTitle}>{previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus}</span>
                     )}

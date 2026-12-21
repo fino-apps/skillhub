@@ -5274,29 +5274,6 @@ details.usage-status-card {
   line-height: 20px;
 }
 
-.stats-day-detail {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 16px;
-  min-height: 20px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 20px;
-}
-
-.stats-day-detail span {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.stats-day-detail i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-
 .stats-chart { padding-top: 24px; }
 .stats-bar-track { height: 190px; }
 
