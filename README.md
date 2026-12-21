@@ -1,6 +1,12 @@
-# skillhub
+<p align="center">
+  <img src="docs/images/skillhub-icon.svg" width="120" alt="skillhub logo">
+</p>
 
-中文 | [English](README.en.md)
+<h1 align="center">skillhub</h1>
+
+<p align="center">本地 AI 技能管理器 —— 收集、对比，并同步到你的每个助手</p>
+
+<p align="center">中文 | <a href="README.en.md">English</a></p>
 
 **skillhub** 是一个本地优先的 AI Agent Skills 图形化管理工具。帮助你收集散落在本地、项目和 GitHub 上的技能，对比版本差异，并在多工作区中统一管理与复用。
 

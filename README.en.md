@@ -1,6 +1,12 @@
-# skillhub
+<p align="center">
+  <img src="docs/images/skillhub-icon.svg" width="120" alt="skillhub logo">
+</p>
 
-[中文](README.md) | English
+<h1 align="center">skillhub</h1>
+
+<p align="center">Local-first skill manager for AI agents — collect, compare, and sync skills to every assistant you use.</p>
+
+<p align="center"><a href="README.md">中文</a> | English</p>
 
 **skillhub** is a local-first graphical tool for managing AI agent skills. Collect skills from local folders, projects, and GitHub, compare versions, and manage and reuse them across workspaces.
 

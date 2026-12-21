@@ -144,8 +144,8 @@ export default function AppLayout() {
     <div className="desktop-app" style={{ "--sidebar-width": `${sidebarWidth}px` } as React.CSSProperties} data-resizing={resizingSidebar || undefined}>
       <aside className="desktop-sidebar">
         <Link className="desktop-brand" to="/" aria-label="skillhub 首页">
+          <img className="desktop-brand-mark" src="/skillhub-mark.svg?v=1" alt="" width={24} height={24} />
           <span>skillhub</span>
-          <span aria-hidden="true">s</span>
         </Link>
         <nav className="desktop-navigation" aria-label="主导航">
           <Link className="desktop-nav-link" to="/" aria-current={inLibrary ? "page" : undefined} title="技能库">

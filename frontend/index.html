@@ -3,15 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link id="fino-favicon" rel="icon" type="image/png" href="/fino-mark.png?v=4" />
+    <link rel="icon" type="image/svg+xml" href="/skillhub-mark.svg?v=1" />
     <title>skillhub | fino</title>
     <script>
-      function setFavicon(isDark) {
-        document.getElementById("fino-favicon").href = isDark
-          ? "/fino-mark-dark.png?v=4"
-          : "/fino-mark.png?v=4";
-      }
-
       document.documentElement.dataset.palette = "original";
       try {
         const theme = localStorage.getItem("fino-theme");
@@ -21,11 +15,9 @@
         else if (palette && validPalettes.includes(palette)) document.documentElement.dataset.palette = palette;
         const isDark = theme === "dark" || (!theme && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.dataset.theme = isDark ? "dark" : "light";
-        setFavicon(isDark);
       } catch {
         const isDark = matchMedia("(prefers-color-scheme: dark)").matches;
         document.documentElement.dataset.theme = isDark ? "dark" : "light";
-        setFavicon(isDark);
       }
     </script>
   </head>

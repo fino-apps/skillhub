@@ -3,13 +3,6 @@ import { useEffect, useState } from "react";
 
 type Theme = "light" | "dark";
 
-function setFavicon(theme: Theme) {
-  const favicon = document.querySelector<HTMLLinkElement>("#fino-favicon");
-  if (favicon) {
-    favicon.href = theme === "dark" ? "/fino-mark-dark.png?v=4" : "/fino-mark.png?v=4";
-  }
-}
-
 function preferredTheme(): Theme {
   try {
     const savedTheme = window.localStorage.getItem("fino-theme");
@@ -29,7 +22,6 @@ export function ThemeToggle() {
     const apply = () => {
       const nextTheme = preferredTheme();
       document.documentElement.dataset.theme = nextTheme;
-      setFavicon(nextTheme);
       setTheme(nextTheme);
     };
     apply();
@@ -44,7 +36,6 @@ export function ThemeToggle() {
   function toggleTheme() {
     const nextTheme = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = nextTheme;
-    setFavicon(nextTheme);
     try {
       window.localStorage.setItem("fino-theme", nextTheme);
     } catch {

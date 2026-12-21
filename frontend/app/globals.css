@@ -1172,16 +1172,20 @@ button.secondary.danger-text:hover:where(:not(:disabled)) {
 .desktop-brand {
   display: flex;
   align-items: center;
+  gap: 10px;
   height: 60px;
   padding: 0 10px;
   color: var(--text);
   font-size: 18px;
   font-weight: 700;
+  letter-spacing: -0.2px;
   text-decoration: none;
 }
 
-.desktop-brand span:last-child {
-  display: none;
+.desktop-brand-mark {
+  flex: none;
+  width: 24px;
+  height: 24px;
 }
 
 .desktop-navigation,
@@ -1469,13 +1473,9 @@ html[data-theme="dark"] .workspace-brand-monochrome { filter: invert(1); }
     padding: 0;
   }
 
-  .desktop-brand span:first-child,
+  .desktop-brand span,
   .desktop-nav-label {
     display: none;
-  }
-
-  .desktop-brand span:last-child {
-    display: inline;
   }
 
   .desktop-nav-link {
