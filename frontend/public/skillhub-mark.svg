@@ -1,16 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="100 100 824 824">
   <defs>
     <linearGradient id="skillhub-bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#33363F"/>
-      <stop offset="1" stop-color="#121317"/>
+      <stop offset="0" stop-color="#8F63F7"/>
+      <stop offset="1" stop-color="#5B21B6"/>
+    </linearGradient>
+    <linearGradient id="skillhub-tile-primary" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F3EEFF"/>
+    </linearGradient>
+    <linearGradient id="skillhub-tile-secondary" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.62"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.44"/>
     </linearGradient>
   </defs>
   <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#skillhub-bg)"/>
-  <rect x="104" y="104" width="816" height="816" rx="182" fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="8"/>
-  <g fill="#FFFFFF">
-    <rect x="292" y="292" width="196" height="196" rx="52"/>
-    <rect x="536" y="292" width="196" height="196" rx="52" opacity="0.42"/>
-    <rect x="292" y="536" width="196" height="196" rx="52" opacity="0.42"/>
-  </g>
-  <path fill="#FFB224" d="M634 512 C645 623 645 623 756 634 C645 645 645 645 634 756 C623 645 623 645 512 634 C623 623 623 623 634 512 Z"/>
+  <rect x="104" y="104" width="816" height="816" rx="182" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="8"/>
+  <rect x="292" y="292" width="196" height="196" rx="52" fill="url(#skillhub-tile-primary)"/>
+  <rect x="536" y="292" width="196" height="196" rx="52" fill="url(#skillhub-tile-secondary)"/>
+  <rect x="292" y="536" width="196" height="196" rx="52" fill="url(#skillhub-tile-secondary)"/>
+  <path fill="#FFD66B" d="M634 512 C645 623 645 623 756 634 C645 645 645 645 634 756 C623 645 623 645 512 634 C623 623 623 623 634 512 Z"/>
 </svg>
