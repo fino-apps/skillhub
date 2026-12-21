@@ -4975,6 +4975,11 @@ details.usage-status-card {
 .stats-bar-seg {
   width: 100%;
   display: block;
+  transition: opacity 0.12s ease;
+}
+
+.stats-bar-seg[data-series-dim="true"] {
+  opacity: 0.25;
 }
 
 .stats-bar-label {
@@ -5300,13 +5305,46 @@ details.usage-status-card {
   outline-offset: 2px;
 }
 
+.stats-distribution-summary {
+  margin-top: 4px;
+}
+
 .stats-legend-caption {
-  margin: 18px 0 0;
+  margin: 0;
   color: var(--muted);
   font-size: 12px;
 }
 
-.stats-legend { margin-top: 12px; }
+.stats-distribution-bar {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+  margin-top: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+
+.stats-distribution-seg {
+  flex-basis: 0;
+  min-width: 4px;
+  height: 100%;
+  transition: opacity 0.12s ease;
+}
+
+.stats-distribution-seg[data-dim="true"] {
+  opacity: 0.28;
+}
+
+.stats-legend-item {
+  transition: opacity 0.12s ease;
+}
+
+.stats-legend-item[data-dim="true"] {
+  opacity: 0.45;
+}
+
+.stats-legend { margin-top: 14px; }
 .stats-detail-chips { display: grid; gap: 0; }
 
 .stats-detail-item {

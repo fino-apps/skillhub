@@ -209,6 +209,7 @@ export default function StatsPage() {
   const [loadError, setLoadError] = useState("");
   const [selectedDayKey, setSelectedDayKey] = useState("");
   const [hoveredDayKey, setHoveredDayKey] = useState("");
+  const [hoveredSeriesKey, setHoveredSeriesKey] = useState("");
   const [refreshCount, setRefreshCount] = useState(0);
   const chartRef = useRef<HTMLDivElement>(null);
   const operation = useSkillOperation();
@@ -393,6 +394,7 @@ export default function StatsPage() {
   const selectedDay = daily.find((day) => day.dayKey === hoveredDayKey) ?? committedDay;
   const selectedTotal = selectedDay ? selectedDay.totalCalls ?? 0 : stats?.totalCalls ?? 0;
   const selectedSegments = new Map((selectedDay ? selectedDay.segments ?? [] : legend).map((segment) => [segment.key, segment.calls ?? 0]));
+  const activeSeriesKey = hoveredSeriesKey && legend.some((item) => item.key === hoveredSeriesKey) ? hoveredSeriesKey : "";
 
   const colorMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -660,6 +662,7 @@ export default function StatsPage() {
                                     <span
                                       key={seg.key}
                                       className="stats-bar-seg"
+                                      data-series-dim={activeSeriesKey && activeSeriesKey !== seg.key ? "true" : undefined}
                                       style={{
                                         flexGrow: seg.calls ?? 0,
                                         backgroundColor: colorMap.get(seg.key) ?? "var(--accent)",
@@ -678,20 +681,60 @@ export default function StatsPage() {
                 </div>
 
                 {legend.length > 0 ? (
-                  <>
-                  <p className="stats-legend-caption">{selectedDay ? "当天调用分布" : "区间调用分布"} · 占比按对应时间内的总调用计算</p>
-                  <div className="stats-legend">
-                    {legend.map((item) => (
-                      <div key={item.key} className="stats-legend-item">
-                        <span className="stats-legend-bar" style={{ backgroundColor: colorMap.get(item.key) ?? "var(--accent)" }} aria-hidden="true" />
-                        <div className="stats-legend-meta">
-                          <span className="stats-legend-name" title={item.label}>{item.label}</span>
-                          <span className="stats-legend-val">{formatPercent(selectedTotal > 0 ? (selectedSegments.get(item.key) ?? 0) / selectedTotal * 100 : 0)} · {selectedSegments.get(item.key) ?? 0} 次</span>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="stats-distribution-summary">
+                    <p className="stats-legend-caption">{selectedDay ? "当天调用分布" : "区间调用分布"} · 占比按对应时间内的总调用计算</p>
+                    <div
+                      className="stats-distribution-bar"
+                      role="img"
+                      aria-label={selectedTotal > 0
+                        ? legend
+                          .filter((item) => (selectedSegments.get(item.key) ?? 0) > 0)
+                          .map((item) => `${item.label} ${formatPercent((selectedSegments.get(item.key) ?? 0) / selectedTotal * 100)}`)
+                          .join("，")
+                        : "暂无调用记录"}
+                    >
+                      {selectedTotal > 0 && legend.map((item) => {
+                        const calls = selectedSegments.get(item.key) ?? 0;
+                        if (calls <= 0) return null;
+                        const pct = calls / selectedTotal * 100;
+                        return (
+                          <span
+                            key={item.key}
+                            className="stats-distribution-seg"
+                            data-dim={activeSeriesKey && activeSeriesKey !== item.key ? "true" : undefined}
+                            title={`${item.label} · ${formatPercent(pct)} · ${calls} 次`}
+                            style={{
+                              flexGrow: calls,
+                              backgroundColor: colorMap.get(item.key) ?? "var(--accent)",
+                            }}
+                            onPointerEnter={(event) => { if (event.pointerType === "mouse") setHoveredSeriesKey(item.key); }}
+                            onPointerLeave={() => setHoveredSeriesKey("")}
+                          />
+                        );
+                      })}
+                    </div>
+                    <div className="stats-legend">
+                      {legend.map((item) => {
+                        const calls = selectedSegments.get(item.key) ?? 0;
+                        const pct = selectedTotal > 0 ? calls / selectedTotal * 100 : 0;
+                        return (
+                          <div
+                            key={item.key}
+                            className="stats-legend-item"
+                            data-dim={activeSeriesKey && activeSeriesKey !== item.key ? "true" : undefined}
+                            onPointerEnter={(event) => { if (event.pointerType === "mouse") setHoveredSeriesKey(item.key); }}
+                            onPointerLeave={() => setHoveredSeriesKey("")}
+                          >
+                            <span className="stats-legend-bar" style={{ backgroundColor: colorMap.get(item.key) ?? "var(--accent)" }} aria-hidden="true" />
+                            <div className="stats-legend-meta">
+                              <span className="stats-legend-name" title={item.label}>{item.label}</span>
+                              <span className="stats-legend-val">{formatPercent(pct)} · {calls} 次</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                  </>
                 ) : (
                   <p className="stats-empty-note">当前时间段内暂无调用记录。</p>
                 )}
