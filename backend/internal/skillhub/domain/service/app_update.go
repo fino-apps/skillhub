@@ -404,7 +404,7 @@ func (s *AppUpdateService) checkGitHubRelease(ctx context.Context) (AppUpdateChe
 	if err != nil {
 		return AppUpdateCheckResult{}, fmt.Errorf("%w: %v", ErrUpdateCheckFailed, err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode == http.StatusNotFound {
 		return AppUpdateCheckResult{
