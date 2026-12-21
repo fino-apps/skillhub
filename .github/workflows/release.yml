@@ -102,6 +102,11 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
       - name: Download assets
         uses: actions/download-artifact@v8
         with:
@@ -124,22 +129,42 @@ jobs:
             exit 1
           fi
 
+      - name: Generate changelog
+        shell: bash
+        run: |
+          previous_tag="$(git describe --tags --abbrev=0 --match "v*" HEAD^ 2>/dev/null || true)"
+          echo "Generating changelog from ${previous_tag:-<root>} to HEAD"
+
+          {
+            echo "Changes in this release:"
+            echo
+            if [[ -z "$previous_tag" ]]; then
+              git log --no-merges --format="- %s (%h)"
+            else
+              git log --no-merges "${previous_tag}..HEAD" --format="- %s (%h)"
+              echo
+              echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${previous_tag}...${GITHUB_REF_NAME}"
+            fi
+            cat <<'EOF'
+
+          ### macOS 首次打开指引
+
+          当前构建尚未配置 Apple Developer ID 签名与公证，将 `skillhub.app` 拖入「应用程序」后若被系统拦截，可任选以下方式放行：
+
+          - **图形化**：前往「系统设置 → 隐私与安全性」点击 **“仍要打开”**
+          - **命令行**：在终端执行：
+            ```sh
+            xattr -cr /Applications/skillhub.app
+            ```
+            （用于清除下载隔离属性 `com.apple.quarantine`）
+          EOF
+          } > changelog.txt
+
       - name: Create release
         uses: softprops/action-gh-release@v3
         with:
           name: Release ${{ github.ref_name }}
-          generate_release_notes: true
+          body_path: changelog.txt
           fail_on_unmatched_files: true
-          body: |
-            ### macOS 首次打开指引
-
-            当前构建尚未配置 Apple Developer ID 签名与公证，将 `skillhub.app` 拖入「应用程序」后若被系统拦截，可任选以下方式放行：
-
-            - **图形化**：前往「系统设置 → 隐私与安全性」点击 **“仍要打开”**
-            - **命令行**：在终端执行：
-              ```sh
-              xattr -cr /Applications/skillhub.app
-              ```
-              （用于清除下载隔离属性 `com.apple.quarantine`）
           files: |
             dist/*
