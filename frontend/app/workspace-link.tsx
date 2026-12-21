@@ -129,9 +129,9 @@ export default function WorkspaceLink({
           {status?.linked ? (
             <p className="link-meta">
               <span className="linked-skill-name">
-                已关联：<Link to={`/skills/${status.skillId}`}>{status.skillName || "关联条目已失效"}</Link>
+                已关联：{status.skillName ? <Link to={`/skills/${status.skillId}`}>{status.skillName}</Link> : "关联条目已失效"}
               </span>
-              {status.skillId && <WorkspaceGitHubUpdate skillId={status.skillId} revision={revision} />}
+              {status.skillId && status.skillName && <WorkspaceGitHubUpdate skillId={status.skillId} revision={revision} />}
               {status.state !== "equal" && status.state !== "no_base" && (
                 <>
                   <span aria-hidden="true">·</span>

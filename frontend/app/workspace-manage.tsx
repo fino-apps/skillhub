@@ -16,6 +16,7 @@ export type WorkspaceLinkStatus = {
   skillName?: string;
   targetVersionId?: string;
   state?: string;
+  problem?: string;
   workspaceDigest?: string;
   libraryMatch?: string;
   librarySkillId?: string;

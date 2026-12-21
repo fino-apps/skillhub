@@ -1040,13 +1040,22 @@ function SkillList({
                       </Link>
                       {guide && <span className="skill-original-name">{skill.name}</span>}
                       {linkStatus?.linked && linkStatus.skillId && (
-                        <Link
-                          className={`badge entry-update-badge ${difference ? "is-accent" : "is-ok"}`}
-                          to={`/skills/${linkStatus.skillId}`}
-                          title={`查看已关联的技能库条目：${linkStatus.skillName || skill.name}`}
-                        >
-                          {difference || "已关联"}
-                        </Link>
+                        linkStatus.skillName ? (
+                          <Link
+                            className={`badge entry-update-badge ${difference ? "is-accent" : "is-ok"}`}
+                            to={`/skills/${linkStatus.skillId}`}
+                            title={linkStatus.problem || `查看已关联的技能库条目：${linkStatus.skillName}`}
+                          >
+                            {difference || "已关联"}
+                          </Link>
+                        ) : (
+                          <span
+                            className="badge entry-update-badge is-accent"
+                            title={linkStatus.problem || "关联的技能已不存在，请解除关联后重新选择。"}
+                          >
+                            关联已失效
+                          </span>
+                        )
                       )}
                       {linkStatus && !linkStatus.error && !linkStatus.linked && linkStatus.libraryMatch && linkStatus.librarySkillId && (
                         <Link
@@ -1057,7 +1066,7 @@ function SkillList({
                           {matchLabel}
                         </Link>
                       )}
-                      {update?.state === "available" && !update.checkError && !update.saveError && linkStatus?.skillId && (
+                      {update?.state === "available" && !update.checkError && !update.saveError && linkStatus?.skillId && linkStatus?.skillName && (
                         <Link className="badge is-accent entry-update-badge" to={`/skills/${linkStatus.skillId}?githubUpdate=1`}>
                           来源有更新
                         </Link>
