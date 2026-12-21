@@ -4,55 +4,198 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
 )
 
-func TestInstallDesktopBundlePreservesExistingApplication(t *testing.T) {
-	applications := t.TempDir()
-	destination := filepath.Join(applications, "skillhub.app")
-	if err := os.Mkdir(destination, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	marker := filepath.Join(destination, "existing")
-	if err := os.WriteFile(marker, []byte("old version"), 0o644); err != nil {
+func writeTestBundle(t *testing.T, dir, bundleID, version, payload string) {
+	t.Helper()
+
+	contentsDir := filepath.Join(dir, "Contents")
+	if err := os.MkdirAll(contentsDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
 
-	source := t.TempDir()
-	if err := os.WriteFile(filepath.Join(source, "new"), []byte("new version"), 0o644); err != nil {
+	if bundleID != "" {
+		plist := fmt.Sprintf(`<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleIdentifier</key>
+	<string>%s</string>
+	<key>CFBundleShortVersionString</key>
+	<string>%s</string>
+</dict>
+</plist>
+`, bundleID, version)
+		if err := os.WriteFile(filepath.Join(contentsDir, "Info.plist"), []byte(plist), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := os.WriteFile(filepath.Join(dir, "app"), []byte(payload), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := installDesktopBundleWith(source, applications, func(string) error {
-		t.Fatal("should not open a different application")
-		return nil
-	}); err == nil || !strings.Contains(err.Error(), "已有 skillhub") {
-		t.Fatalf("expected the existing application warning, got %v", err)
+}
+
+func TestInstallDesktopBundleReplacesExistingAfterConfirm(t *testing.T) {
+	applications := t.TempDir()
+	destination := filepath.Join(applications, "skillhub.app")
+	writeTestBundle(t, destination, "io.fino.skillhub", "0.1.0", "old version")
+
+	source := t.TempDir()
+	writeTestBundle(t, source, "io.fino.skillhub", "0.2.0", "new version")
+
+	var events []string
+	var confirmedOld, confirmedNew string
+	err := installDesktopBundleWith(source, applications, desktopInstallOps{
+		confirmReplace: func(existingVersion, newVersion string) (bool, error) {
+			events = append(events, "confirm")
+			confirmedOld = existingVersion
+			confirmedNew = newVersion
+			return true, nil
+		},
+		quitBundle: func(path string) error {
+			events = append(events, "quit")
+			if path != destination {
+				t.Errorf("unexpected quit path: %s", path)
+			}
+			return nil
+		},
+		openApp: func(path string) error {
+			events = append(events, "open")
+			if path != destination {
+				t.Errorf("unexpected open path: %s", path)
+			}
+			return nil
+		},
+	})
+	if err != nil {
+		t.Fatalf("replace existing application: %v", err)
 	}
-	if contents, err := os.ReadFile(marker); err != nil || string(contents) != "old version" {
+	if confirmedOld != "0.1.0" || confirmedNew != "0.2.0" {
+		t.Fatalf("unexpected confirm versions: old=%q new=%q", confirmedOld, confirmedNew)
+	}
+	if !reflect.DeepEqual(events, []string{"confirm", "quit", "open"}) {
+		t.Fatalf("unexpected event order: %v", events)
+	}
+	if contents, err := os.ReadFile(filepath.Join(destination, "app")); err != nil || string(contents) != "new version" {
+		t.Fatalf("replaced application: %q, %v", contents, err)
+	}
+}
+
+func TestInstallDesktopBundleCancelReplacePreservesExisting(t *testing.T) {
+	applications := t.TempDir()
+	destination := filepath.Join(applications, "skillhub.app")
+	writeTestBundle(t, destination, "io.fino.skillhub", "0.1.0", "old version")
+
+	source := t.TempDir()
+	writeTestBundle(t, source, "io.fino.skillhub", "0.2.0", "new version")
+
+	err := installDesktopBundleWith(source, applications, desktopInstallOps{
+		confirmReplace: func(string, string) (bool, error) {
+			return false, nil
+		},
+		quitBundle: func(string) error {
+			t.Fatal("should not quit when user cancels")
+			return nil
+		},
+		openApp: func(string) error {
+			t.Fatal("should not open when user cancels")
+			return nil
+		},
+	})
+	if err != nil {
+		t.Fatalf("expected nil on cancel, got %v", err)
+	}
+	if contents, err := os.ReadFile(filepath.Join(destination, "app")); err != nil || string(contents) != "old version" {
+		t.Fatalf("existing application changed: %q, %v", contents, err)
+	}
+}
+
+func TestInstallDesktopBundleRejectsForeignApplication(t *testing.T) {
+	applications := t.TempDir()
+	destination := filepath.Join(applications, "skillhub.app")
+	writeTestBundle(t, destination, "com.example.other", "1.0.0", "other app")
+
+	source := t.TempDir()
+	writeTestBundle(t, source, "io.fino.skillhub", "0.2.0", "new version")
+
+	err := installDesktopBundleWith(source, applications, desktopInstallOps{
+		confirmReplace: func(string, string) (bool, error) {
+			t.Fatal("should not confirm replacing a foreign app")
+			return true, nil
+		},
+		quitBundle: func(string) error {
+			t.Fatal("should not quit a foreign app")
+			return nil
+		},
+		openApp: func(string) error {
+			t.Fatal("should not open a foreign app")
+			return nil
+		},
+	})
+	if err == nil || !strings.Contains(err.Error(), "非 skillhub") {
+		t.Fatalf("expected foreign application error, got %v", err)
+	}
+	if contents, err := os.ReadFile(filepath.Join(destination, "app")); err != nil || string(contents) != "other app" {
+		t.Fatalf("foreign application changed: %q, %v", contents, err)
+	}
+}
+
+func TestInstallDesktopBundleQuitFailurePreservesExisting(t *testing.T) {
+	applications := t.TempDir()
+	destination := filepath.Join(applications, "skillhub.app")
+	writeTestBundle(t, destination, "io.fino.skillhub", "0.1.0", "old version")
+
+	source := t.TempDir()
+	writeTestBundle(t, source, "io.fino.skillhub", "0.2.0", "new version")
+
+	quitErr := errors.New("quit timed out")
+	err := installDesktopBundleWith(source, applications, desktopInstallOps{
+		confirmReplace: func(string, string) (bool, error) {
+			return true, nil
+		},
+		quitBundle: func(string) error {
+			return quitErr
+		},
+		openApp: func(string) error {
+			t.Fatal("should not open when quit fails")
+			return nil
+		},
+	})
+	if !errors.Is(err, quitErr) {
+		t.Fatalf("expected quit error, got %v", err)
+	}
+	if contents, err := os.ReadFile(filepath.Join(destination, "app")); err != nil || string(contents) != "old version" {
 		t.Fatalf("existing application changed: %q, %v", contents, err)
 	}
 }
 
 func TestInstallDesktopBundleOpenFailureCanRetry(t *testing.T) {
 	source := t.TempDir()
-	if err := os.WriteFile(filepath.Join(source, "app"), []byte("version"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeTestBundle(t, source, "io.fino.skillhub", "0.2.0", "version")
+
 	applications := t.TempDir()
 	launchErr := errors.New("launch failed")
-	err := installDesktopBundleWith(source, applications, func(string) error { return launchErr })
+	err := installDesktopBundleWith(source, applications, desktopInstallOps{
+		openApp: func(string) error { return launchErr },
+	})
 	if !errors.Is(err, launchErr) || !strings.Contains(err.Error(), "已安装") {
 		t.Fatalf("expected installed but failed to open: %v", err)
 	}
 
 	opened := false
-	err = installDesktopBundleWith(source, applications, func(string) error {
-		opened = true
-		return nil
+	err = installDesktopBundleWith(source, applications, desktopInstallOps{
+		openApp: func(string) error {
+			opened = true
+			return nil
+		},
 	})
 	if err != nil || !opened {
 		t.Fatalf("retry: opened=%v, err=%v", opened, err)
@@ -61,9 +204,8 @@ func TestInstallDesktopBundleOpenFailureCanRetry(t *testing.T) {
 
 func TestInstallDesktopBundleConcurrent(t *testing.T) {
 	source := t.TempDir()
-	if err := os.WriteFile(filepath.Join(source, "app"), []byte("version"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	writeTestBundle(t, source, "io.fino.skillhub", "0.2.0", "version")
+
 	applications := t.TempDir()
 	var wg sync.WaitGroup
 	results := make(chan error, 2)
@@ -71,11 +213,13 @@ func TestInstallDesktopBundleConcurrent(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			results <- installDesktopBundleWith(source, applications, func(path string) error {
-				if path != filepath.Join(applications, "skillhub.app") {
-					t.Errorf("unexpected application path: %s", path)
-				}
-				return nil
+			results <- installDesktopBundleWith(source, applications, desktopInstallOps{
+				openApp: func(path string) error {
+					if path != filepath.Join(applications, "skillhub.app") {
+						t.Errorf("unexpected application path: %s", path)
+					}
+					return nil
+				},
 			})
 		}()
 	}
@@ -88,6 +232,21 @@ func TestInstallDesktopBundleConcurrent(t *testing.T) {
 	}
 	if contents, err := os.ReadFile(filepath.Join(applications, "skillhub.app", "app")); err != nil || string(contents) != "version" {
 		t.Fatalf("installed application: %q, %v", contents, err)
+	}
+}
+
+func TestParseBundleProcessPIDs(t *testing.T) {
+	psOutput := strings.Join([]string{
+		"  101 /Applications/skillhub.app/Contents/MacOS/skillhub",
+		"  202 /Volumes/skillhub/skillhub.app/Contents/MacOS/skillhub",
+		"  303 /Applications/Other App.app/Contents/MacOS/Other App",
+		"  404 /Applications/skillhub.app/Contents/MacOS/helper",
+		"  505 /Applications/skillhub.app/Contents/MacOS/skillhub",
+	}, "\n")
+
+	pids := parseBundleProcessPIDs(psOutput, 505, "/Applications/skillhub.app/Contents/MacOS/")
+	if !reflect.DeepEqual(pids, []int{101, 404}) {
+		t.Fatalf("unexpected pids: %v", pids)
 	}
 }
 

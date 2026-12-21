@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log"
 	"net"
@@ -72,15 +73,16 @@ func configureDesktop(data, logPath string) error {
 }
 
 func serve(ctx context.Context, cfg nserver.Config) (err error) {
-	if handled, err := installDesktopFromImage(); handled || err != nil {
-		if err != nil {
-			mygo.App.WhenReady(func() {
-				mygo.Dialog.Error("skillhub 安装提示", err.Error())
-				mygo.App.Quit()
-			})
-			return mygo.App.Run()
-		}
-		return nil
+	bundle, fromImage, err := desktopImageBundle()
+	if err != nil {
+		mygo.App.WhenReady(func() {
+			mygo.Dialog.Error("skillhub 安装提示", err.Error())
+			mygo.App.Quit()
+		})
+		return mygo.App.Run()
+	}
+	if fromImage {
+		return runDesktopImageInstaller(ctx, bundle)
 	}
 
 	// Preserve existing desktop data and logs when the display name changes.
@@ -270,6 +272,47 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 		err = errors.Join(err, serveErr)
 	}
 	return err
+}
+
+func runDesktopImageInstaller(ctx context.Context, bundle string) error {
+	stop := context.AfterFunc(ctx, mygo.App.Quit)
+	defer stop()
+
+	mygo.App.WhenReady(func() {
+		go func() {
+			defer mygo.App.Quit()
+
+			if err := installDesktopBundle(bundle, "/Applications", confirmDesktopReplace); err != nil {
+				mygo.Dialog.Error("skillhub 安装提示", err.Error())
+			}
+		}()
+	})
+	return mygo.App.Run()
+}
+
+func confirmDesktopReplace(existingVersion, newVersion string) (bool, error) {
+	message := "「应用程序」中已存在不同版本的 skillhub，是否替换为当前版本？"
+	if existingVersion != "" && newVersion != "" && existingVersion != newVersion {
+		message = fmt.Sprintf(
+			"「应用程序」中已安装 skillhub（v%s），是否替换为 v%s？",
+			strings.TrimPrefix(existingVersion, "v"),
+			strings.TrimPrefix(newVersion, "v"),
+		)
+	}
+
+	result, err := mygo.Dialog.Message(mygo.MessageOptions{
+		Type:          mygo.MessageQuestion,
+		Title:         "更新 skillhub",
+		Message:       message,
+		Detail:        "替换前会自动退出正在运行的旧版本，本地技能库数据不会丢失。",
+		Buttons:       []string{"替换并打开", "取消"},
+		DefaultButton: 0,
+		CancelButton:  1,
+	})
+	if err != nil {
+		return false, err
+	}
+	return result.Button == 0, nil
 }
 
 func showDesktopStartupError(err error, logPath string) {
