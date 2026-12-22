@@ -1,10 +1,13 @@
-import { Check, ChevronRight, Pencil, RefreshCw } from "lucide-react";
+import { Check, ChevronRight, Pencil, RefreshCw, SlidersHorizontal } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { applySkillhubMcpConfig, getMcpAccess, getSkillhubMcp, previewSkillhubMcpConfig, setMcpAccess, setSkillhubMcp, testSkillhubMcp } from "@/generated/api-client";
 import { message } from "./library-api";
 import { TextDiffViewer } from "./compare-panel";
 import { CopyButton, Dialog, Failure, type ConfirmOptions } from "./skill-ui";
+import { userPresets } from "./workspace-presets";
+
+const clientPresetById = new Map<string, (typeof userPresets)[number]>(userPresets.map((preset) => [preset.id, preset]));
 
 export type ConnectedClient = {
   name: string;
@@ -172,21 +175,21 @@ const clientProfiles: readonly ClientProfile[] = [
     cliCommand: (url, token) => `codebuddy mcp add-json --scope user skillhub '{"type":"http","url":"${url}","headers":{"Authorization":"Bearer ${token}"}}'`,
   },
   {
-    id: "qwen",
-    label: "Qwen Code",
+    id: "trae",
+    label: "Trae",
+    isIde: true,
     supportsCheck: true,
-    defaultPath: "~/.qwen/settings.json",
-    fileName: "settings.json",
-    dirPlaceholder: "留空使用 ~/.qwen",
+    defaultPath: "~/Library/Application Support/Trae/User/mcp.json",
+    fileName: "mcp.json",
+    dirPlaceholder: "留空使用 ~/Library/Application Support/Trae/User",
     snippet: (url, token) => JSON.stringify({
       mcpServers: {
         skillhub: {
-          httpUrl: url,
+          url,
           headers: { Authorization: `Bearer ${token}` },
         },
       },
     }, null, 2),
-    cliCommand: (url, token) => `qwen mcp add --transport http --header "Authorization: Bearer ${token}" skillhub ${url}`,
   },
   {
     id: "qoder",
@@ -207,21 +210,21 @@ const clientProfiles: readonly ClientProfile[] = [
     }, null, 2),
   },
   {
-    id: "trae",
-    label: "Trae",
-    isIde: true,
+    id: "qwen",
+    label: "Qwen Code",
     supportsCheck: true,
-    defaultPath: "~/Library/Application Support/Trae/User/mcp.json",
-    fileName: "mcp.json",
-    dirPlaceholder: "留空使用 ~/Library/Application Support/Trae/User",
+    defaultPath: "~/.qwen/settings.json",
+    fileName: "settings.json",
+    dirPlaceholder: "留空使用 ~/.qwen",
     snippet: (url, token) => JSON.stringify({
       mcpServers: {
         skillhub: {
-          url,
+          httpUrl: url,
           headers: { Authorization: `Bearer ${token}` },
         },
       },
     }, null, 2),
+    cliCommand: (url, token) => `qwen mcp add --transport http --header "Authorization: Bearer ${token}" skillhub ${url}`,
   },
   {
     id: "cline",
@@ -943,20 +946,25 @@ export default function McpConnect({
               )}
             </div>
           </div>
-          <div className="mcp-client-picker" role="tablist" aria-label="选择 AI 助手">
-            {clientProfiles.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={client === item.id}
-                className={client === item.id ? "is-active" : undefined}
-                disabled={busy}
-                onClick={() => selectClient(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
+          <div className="preset-grid mcp-client-grid" role="tablist" aria-label="选择 AI 助手">
+            {clientProfiles.map((item) => {
+              const preset = clientPresetById.get(item.id);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={client === item.id}
+                  disabled={busy}
+                  onClick={() => selectClient(item.id)}
+                >
+                  {preset
+                    ? <img className={"monochrome" in preset ? "workspace-brand-monochrome" : undefined} src={preset.icon} alt="" />
+                    : <SlidersHorizontal size={18} strokeWidth={1.7} aria-hidden="true" />}
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
           </div>
           {profile.supportsCheck && mcpConnection && (
             <div className="assistant-setup">

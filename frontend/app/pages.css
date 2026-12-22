@@ -1570,7 +1570,8 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   background: var(--surface-muted);
 }
 
-.preset-grid button[aria-pressed="true"] {
+.preset-grid button[aria-pressed="true"],
+.preset-grid button[aria-selected="true"] {
   border-color: var(--accent);
   background: var(--surface-muted);
 }
@@ -3070,6 +3071,11 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   justify-content: flex-end;
   gap: 8px;
   margin-left: auto;
+}
+
+.mcp-client-grid {
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  margin-bottom: 14px;
 }
 
 .mcp-client-picker {
