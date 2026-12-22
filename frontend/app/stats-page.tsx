@@ -249,8 +249,10 @@ export default function StatsPage() {
   const stats = statsResult?.key === queryKey ? statsResult.data : null;
   const previous = previousResult?.key === queryKey ? previousResult.data : null;
   const isHourlyView = Boolean(hourlyDayKey);
-  const hourlyQueryKey = JSON.stringify([hourlyDayKey, effectiveGroupBy, workspacePath, workspaceScope]);
-  const hourlyStats = isHourlyView && hourlyResult?.key === hourlyQueryKey ? hourlyResult.data : null;
+  const activeDayKey = hourlyDayKey || selectedDayKey;
+  const isDayScoped = Boolean(activeDayKey);
+  const hourlyQueryKey = JSON.stringify([activeDayKey, effectiveGroupBy, workspacePath, workspaceScope]);
+  const hourlyStats = isDayScoped && hourlyResult?.key === hourlyQueryKey ? hourlyResult.data : null;
 
   function reloadStats() {
     setLoadAttempt((value) => value + 1);
@@ -302,7 +304,7 @@ export default function StatsPage() {
   }, [days, offset, effectiveGroupBy, workspacePath, workspaceScope, queryKey, loadAttempt]);
 
   useEffect(() => {
-    if (!hourlyDayKey) {
+    if (!activeDayKey) {
       setHourlyLoading(false);
       return;
     }
@@ -310,7 +312,7 @@ export default function StatsPage() {
     setHourlyLoading(true);
     setLoadError("");
     void getSkillUsageStats<UsageStatsResponse>({
-      dayKey: hourlyDayKey,
+      dayKey: activeDayKey,
       groupBy: effectiveGroupBy,
       workspacePath,
       workspaceScope,
@@ -328,7 +330,7 @@ export default function StatsPage() {
         }
       });
     return () => controller.abort();
-  }, [hourlyDayKey, effectiveGroupBy, workspacePath, workspaceScope, hourlyQueryKey, loadAttempt]);
+  }, [activeDayKey, effectiveGroupBy, workspacePath, workspaceScope, hourlyQueryKey, loadAttempt]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -453,13 +455,15 @@ export default function StatsPage() {
   const daily = stats?.daily ?? [];
   const hourly = hourlyStats?.hourly ?? [];
   const rangeRanking = stats?.ranking ?? [];
-  const ranking = isHourlyView ? hourlyStats?.ranking ?? [] : rangeRanking;
   const committedDay = daily.find((day) => day.dayKey === selectedDayKey);
+  const ranking = isDayScoped ? (hourlyStats ? hourlyStats.ranking ?? [] : rangeRanking) : rangeRanking;
   const hoveredDay = !isHourlyView ? daily.find((day) => day.dayKey === hoveredDayKey) : undefined;
   const selectedDay = committedDay;
   const committedHour = isHourlyView ? hourly.find((hour) => hour.dayKey === selectedHourKey) : undefined;
   const hoveredHour = isHourlyView ? hourly.find((hour) => hour.dayKey === hoveredHourKey) : undefined;
-  const activeTotalCalls = isHourlyView ? hourlyStats?.totalCalls ?? 0 : stats?.totalCalls ?? 0;
+  const activeTotalCalls = isDayScoped
+    ? (hourlyStats ? hourlyStats.totalCalls ?? 0 : (committedDay ? committedDay.totalCalls ?? 0 : stats?.totalCalls ?? 0))
+    : stats?.totalCalls ?? 0;
   const selectedTotal = isHourlyView
     ? (committedHour ? committedHour.totalCalls ?? 0 : activeTotalCalls)
     : (selectedDay ? selectedDay.totalCalls ?? 0 : stats?.totalCalls ?? 0);
@@ -1013,8 +1017,8 @@ export default function StatsPage() {
                   <div>
                     <h2 id="usage-ranking-heading">技能使用排行</h2>
                     <p className="stats-panel-desc">
-                      {isHourlyView
-                        ? `按 ${formatDayDisplay(hourlyDayKey)} 当天的调用次数排序，展开可查看平台、模型与工作区明细。`
+                      {isDayScoped
+                        ? `按 ${formatDayDisplay(activeDayKey)} 当天的调用次数排序，展开可查看平台、模型与工作区明细。`
                         : "按所选时间范围内的调用次数排序，展开可查看平台、模型与工作区明细。"}
                     </p>
                   </div>
@@ -1143,11 +1147,11 @@ export default function StatsPage() {
                 )}
               </section>
               <details className="stats-distribution" aria-labelledby="usage-distribution-heading">
-                <summary id="usage-distribution-heading">查看平台与工作区分布</summary>
+                <summary id="usage-distribution-heading">{isDayScoped ? `查看 ${formatDayDisplay(activeDayKey)} 平台与工作区分布` : "查看平台与工作区分布"}</summary>
                 <div className="stats-panel-head">
                   <div>
-                    <h2>区间调用分布</h2>
-                    <p className="stats-panel-desc">所选时间范围内各平台和工作区的调用占比。</p>
+                    <h2>{isDayScoped ? `${formatDayDisplay(activeDayKey)} 调用分布` : "区间调用分布"}</h2>
+                    <p className="stats-panel-desc">{isDayScoped ? `${formatDayDisplay(activeDayKey)} 当天各平台和工作区的调用占比。` : "所选时间范围内各平台和工作区的调用占比。"}</p>
                   </div>
                 </div>
                 <div className="stats-distribution-grid">
