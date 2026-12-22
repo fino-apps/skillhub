@@ -406,6 +406,7 @@ export default function McpConnect({
   const [writeEnabled, setWriteEnabled] = useState<boolean | null>(null);
   const [showSnippet, setShowSnippet] = useState(false);
   const [showDirectory, setShowDirectory] = useState(false);
+  const [manualOpen, setManualOpen] = useState(false);
   const [directoryDraft, setDirectoryDraft] = useState("");
   const [configPreview, setConfigPreview] = useState<{
     client: ClientId;
@@ -447,6 +448,7 @@ export default function McpConnect({
   const mcpUrl = mcpConnection ? `http://127.0.0.1:${mcpConnection.port}/mcp` : "";
   const configSnippet = mcpConnection ? profile.snippet(mcpUrl, mcpConnection.token) : "";
   const cliCommand = mcpConnection && profile.cliCommand ? profile.cliCommand(mcpUrl, mcpConnection.token) : "";
+  const maskedCliCommand = mcpConnection && profile.cliCommand ? profile.cliCommand(mcpUrl, "••••••••") : "";
 
   const connectedClients = mcpConnection?.connectedClients ?? [];
   const matchedConnected = connectedClients.find((item) => (
@@ -975,7 +977,15 @@ export default function McpConnect({
                   : <>无法读取 <code>{configFilePath}</code>，请检查文件路径和权限。</>}
             </p>
           )}
-          <details className="disclosure assistant-manual" key={client} open={!profile.supportsCheck || directoryInvalid || undefined}>
+          <details
+            className="disclosure assistant-manual"
+            open={manualOpen || !profile.supportsCheck || directoryInvalid}
+            onToggle={(event) => {
+              if (profile.supportsCheck && !directoryInvalid) {
+                setManualOpen(event.currentTarget.open);
+              }
+            }}
+          >
             <summary>{profile.supportsCheck ? "手动配置与文件位置" : "手动连接其他助手"}</summary>
             {!profile.supportsCheck && <p className="hint">适用于支持 Streamable HTTP 的客户端。请按助手要求填写服务地址与连接密钥。</p>}
             <div className="mcp-snippet-card">
@@ -1093,6 +1103,12 @@ export default function McpConnect({
               )}
               {showSnippet && mcpConnection?.token && (
                 <pre className="copy-command mcp-snippet-code" tabIndex={0}><code>{configSnippet}</code></pre>
+              )}
+              {maskedCliCommand && mcpConnection?.token && (
+                <div className="mcp-cli-preview">
+                  <p className="hint">CLI 添加命令（密钥已脱敏，点上方按钮复制完整命令）：</p>
+                  <pre className="copy-command mcp-snippet-code" tabIndex={0}><code>{maskedCliCommand}</code></pre>
+                </div>
               )}
             </div>
             <p className="hint">配置包含连接密钥，请勿发送给他人或粘贴到对话中。</p>

@@ -405,7 +405,7 @@ export default function McpServers({
                 <button type="button" className="secondary" onClick={() => void load()}>重试</button>
               </div>
             ) : servers.length === 0 ? (
-              <p className="hint">暂无服务，可从客户端导入或添加。</p>
+              <p className="hint">暂无服务，可从客户端导入或添加。支持扫描与同步 {supportedSyncClients.length} 个客户端（{supportedSyncClients.map((client) => clientLabels[client] ?? client).join("、")}）。</p>
             ) : visibleServers.length === 0 ? (
               <p className="hint">没有匹配的服务，请尝试其他关键词。</p>
             ) : (
@@ -604,7 +604,7 @@ export default function McpServers({
       {sources && (
         <Dialog title="从客户端导入" workflow disableClose={busy || scanning} onClose={() => { setSources(null); setDialogError(""); }}>
           <div className="form-stack">
-            <p className="hint">以下服务来自本机客户端配置。选择后可导入 skillhub；扫描不会启动服务。</p>
+            <p className="hint">以下服务来自本机 {supportedSyncClients.length} 个客户端配置（{supportedSyncClients.map((client) => clientLabels[client] ?? client).join("、")}）。选择后可导入 skillhub；扫描不会启动服务。</p>
             <Failure error={dialogError} />
             {importable.length === 0 ? (
               <p className="mcp-import-empty">没有可直接导入的服务。</p>

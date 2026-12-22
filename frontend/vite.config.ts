@@ -24,7 +24,7 @@ export default defineConfig(({ command, mode }) => {
     plugins: [react()],
     server: {
       proxy: {
-        ...(backendTarget ? { "/skillhub": { target: backendTarget } } : {}),
+        ...(backendTarget ? { "/skillhub/": { target: backendTarget } } : {}),
         "/monitor": {
           target: "http://127.0.0.1:3000",
           changeOrigin: true,
