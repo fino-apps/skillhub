@@ -4859,8 +4859,39 @@ details.usage-status-card {
 .stats-range-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-shrink: 0;
+}
+
+.stats-range-action-btn {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.stats-range-back {
+  min-height: 28px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.stats-range-back:hover:not(:disabled) {
+  background: transparent;
+  color: var(--text);
+}
+
+.stats-selected-total {
+  color: var(--text);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 
 .stats-selected-date {
@@ -4888,6 +4919,28 @@ details.usage-status-card {
   container: stats-chart / inline-size;
 }
 
+.stats-chart-frame {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.stats-y-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-bottom: 22px;
+  padding-top: 4px;
+  min-width: 24px;
+  text-align: right;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
 .stats-chart-bars {
   position: relative;
   display: grid;
@@ -4901,10 +4954,10 @@ details.usage-status-card {
   position: absolute;
   left: 0;
   right: 0;
-  top: 0;
+  top: 4px;
   bottom: 22px;
   border-bottom: 1px solid var(--line);
-  background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 50px);
+  background: linear-gradient(to bottom, var(--line) 0 1px, transparent 1px) 0 0 / 100% 33.3333% repeat-y;
   pointer-events: none;
 }
 
@@ -4993,13 +5046,84 @@ details.usage-status-card {
   min-height: 4px;
 }
 
-.stats-chart-bars[data-has-active="true"] .stats-bar-col:not([data-active="true"]) .stats-bar-stack {
-  opacity: 0.4;
+.stats-chart-bars[data-has-active="true"] .stats-bar-col:not([data-active="true"]):not([data-hovered="true"]) .stats-bar-stack {
+  opacity: 0.35;
+}
+
+.stats-bar-col[data-hovered="true"] {
+  z-index: 4;
+}
+
+.stats-bar-col[data-hovered="true"] .stats-bar-stack {
+  filter: brightness(1.12);
 }
 
 .stats-bar-col[data-active="true"] .stats-bar-label {
   color: var(--text);
   font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+}
+
+.stats-bar-tooltip {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 112px;
+  padding: 7px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  text-align: left;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.stats-bar-tooltip[data-align="start"] {
+  left: 0;
+  transform: none;
+}
+
+.stats-bar-tooltip[data-align="end"] {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.stats-bar-tooltip-title {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-bar-tooltip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-bar-tooltip-list span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stats-bar-tooltip-list i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .stats-bar-seg {
@@ -5019,6 +5143,28 @@ details.usage-status-card {
   height: 16px;
   line-height: 16px;
   visibility: hidden;
+}
+
+.stats-chart-bars[data-hourly="true"] .stats-bar-label {
+  position: relative;
+  padding-top: 2px;
+  visibility: visible;
+}
+
+.stats-chart-bars[data-hourly="true"] .stats-bar-label::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 1px;
+  height: 4px;
+  background: var(--line-strong);
+  transform: translateX(-50%);
+  visibility: visible;
+}
+
+.stats-chart-bars[data-hourly="true"] .stats-bar-col[data-active="true"] .stats-bar-label::before {
+  background: var(--text);
 }
 
 .stats-bar-label[data-major] {
@@ -5306,11 +5452,6 @@ details.usage-status-card {
 
 .stats-chart { padding-top: 24px; }
 .stats-bar-track { height: 190px; }
-
-.stats-bar-col[aria-pressed="true"] .stats-bar-stack {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
-}
 
 .stats-distribution-summary {
   margin-top: 4px;

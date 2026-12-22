@@ -193,6 +193,17 @@ function formatDayDisplay(dayKey: string) {
   return `${parts[0]}/${Number(parts[1])}/${Number(parts[2])}`;
 }
 
+function calcChartScale(maxValue: number) {
+  if (maxValue <= 0) return { ceiling: 3, ticks: [3, 2, 1, 0] };
+  const rawStep = maxValue / 3;
+  const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+  const normalized = rawStep / magnitude;
+  const factor = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 2.5 ? 2.5 : normalized <= 5 ? 5 : normalized <= 8 ? 8 : 10;
+  const step = Math.max(1, Math.ceil(factor * magnitude));
+  const ceiling = step * 3;
+  return { ceiling, ticks: [ceiling, step * 2, step, 0] };
+}
+
 export default function StatsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { state: workspaceState } = useOutletContext<WorkspaceContext>();
@@ -443,16 +454,17 @@ export default function StatsPage() {
   const rangeRanking = stats?.ranking ?? [];
   const ranking = isHourlyView ? hourlyStats?.ranking ?? [] : rangeRanking;
   const committedDay = daily.find((day) => day.dayKey === selectedDayKey);
-  const selectedDay = daily.find((day) => day.dayKey === hoveredDayKey) ?? committedDay;
+  const hoveredDay = !isHourlyView ? daily.find((day) => day.dayKey === hoveredDayKey) : undefined;
+  const selectedDay = committedDay;
   const committedHour = isHourlyView ? hourly.find((hour) => hour.dayKey === selectedHourKey) : undefined;
-  const hoveredHour = isHourlyView ? (hourly.find((hour) => hour.dayKey === hoveredHourKey) ?? committedHour) : undefined;
+  const hoveredHour = isHourlyView ? hourly.find((hour) => hour.dayKey === hoveredHourKey) : undefined;
   const activeTotalCalls = isHourlyView ? hourlyStats?.totalCalls ?? 0 : stats?.totalCalls ?? 0;
   const selectedTotal = isHourlyView
-    ? (hoveredHour ? hoveredHour.totalCalls ?? 0 : activeTotalCalls)
+    ? (committedHour ? committedHour.totalCalls ?? 0 : activeTotalCalls)
     : (selectedDay ? selectedDay.totalCalls ?? 0 : stats?.totalCalls ?? 0);
   const selectedSegments = new Map(
     (isHourlyView
-      ? (hoveredHour ? hoveredHour.segments ?? [] : legend)
+      ? (committedHour ? committedHour.segments ?? [] : legend)
       : (selectedDay ? selectedDay.segments ?? [] : legend)
     ).map((segment) => [segment.key, segment.calls ?? 0]),
   );
@@ -483,6 +495,11 @@ export default function StatsPage() {
     }
     return max;
   }, [hourly]);
+
+  const chartScale = useMemo(
+    () => calcChartScale(isHourlyView ? maxHourlyCalls : maxDailyCalls),
+    [isHourlyView, maxHourlyCalls, maxDailyCalls],
+  );
 
   const filteredRanking = useMemo(() => {
     const q = rankQuery.trim().toLowerCase();
@@ -692,32 +709,28 @@ export default function StatsPage() {
                   <div className="stats-range-label">
                     {isHourlyView ? (
                       <>
-                        <span className="stats-selected-date">
-                          {hoveredHour
-                            ? `${formatDayDisplay(hourlyDayKey)} ${hoveredHour.label}:00–${hoveredHour.label}:59 · ${hoveredHour.totalCalls ?? 0} 次调用`
-                            : `${formatDayDisplay(hourlyDayKey)} · 24 小时 · ${activeTotalCallsCount} 次调用`}
-                        </span>
+                        <span className="stats-selected-total">{selectedTotal.toLocaleString()} 次</span>
                         <span className="stats-summary-sub" role="status">
                           {hourlyLoading && !hourlyStats
                             ? "正在加载时段数据…"
-                            : hoveredHour
-                              ? (hoveredHour.totalCalls ?? 0) > 0
-                                ? `占当天 ${formatPercent(activeTotalCallsCount > 0 ? (hoveredHour.totalCalls ?? 0) / activeTotalCallsCount * 100 : 0)} · ${committedHour?.dayKey === hoveredHour.dayKey ? "已固定" : "点击固定"}`
-                                : "该时段没有调用记录"
-                              : "点击或悬停柱状图查看单小时明细"}
+                            : committedHour
+                              ? `${formatDayDisplay(hourlyDayKey)} ${committedHour.label}:00–${committedHour.label}:59 · 占当天 ${formatPercent(activeTotalCallsCount > 0 ? selectedTotal / activeTotalCallsCount * 100 : 0)} · 已固定`
+                              : `${formatDayDisplay(hourlyDayKey)} · 24 小时 · 点击柱体固定时段`}
                         </span>
                       </>
                     ) : (
                       <>
-                        <span className="stats-selected-date">{selectedDay ? `${formatDayDisplay(selectedDay.dayKey)} · ${selectedTotal} 次调用` : `区间总调用 ${totalCallsCount} 次`}</span>
-                        {selectedDay ? (
+                        <span className="stats-selected-total">{selectedTotal.toLocaleString()} 次</span>
+                        {committedDay ? (
                           <span className="stats-summary-sub" role="status">
                             {selectedTotal > 0
-                              ? `占区间 ${formatPercent(totalCallsCount > 0 ? selectedTotal / totalCallsCount * 100 : 0)} · ${committedDay?.dayKey === selectedDay.dayKey ? "已固定" : "点击固定"}`
-                              : "当天没有调用记录"}
+                              ? `${formatDayDisplay(committedDay.dayKey)} · 占区间 ${formatPercent(totalCallsCount > 0 ? selectedTotal / totalCallsCount * 100 : 0)} · 已固定`
+                              : `${formatDayDisplay(committedDay.dayKey)} · 当天没有调用记录`}
                           </span>
                         ) : (
-                          <span className="stats-summary-sub" title={comparisonTitle}>{previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus}</span>
+                          <span className="stats-summary-sub" title={comparisonTitle}>
+                            区间总调用 · {previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus}
+                          </span>
                         )}
                       </>
                     )}
@@ -728,7 +741,7 @@ export default function StatsPage() {
                         {committedHour && (
                           <button
                             type="button"
-                            className="text-button"
+                            className="stats-range-back"
                             onClick={() => {
                               setSelectedHourKey("");
                               setHoveredHourKey("");
@@ -740,7 +753,7 @@ export default function StatsPage() {
                         )}
                         <button
                           type="button"
-                          className="text-button"
+                          className="secondary stats-range-action-btn"
                           onClick={() => {
                             setHourlyDayKey("");
                             setSelectedHourKey("");
@@ -757,7 +770,7 @@ export default function StatsPage() {
                           {(committedDay.totalCalls ?? 0) > 0 && (
                             <button
                               type="button"
-                              className="text-button"
+                              className="secondary stats-range-action-btn"
                               onClick={() => {
                                 setHourlyDayKey(committedDay.dayKey);
                                 setSelectedHourKey("");
@@ -769,7 +782,7 @@ export default function StatsPage() {
                               查看 24 小时
                             </button>
                           )}
-                          <button type="button" className="text-button" onClick={() => { setSelectedDayKey(""); setHoveredDayKey(""); chartRef.current?.focus(); }}>返回区间</button>
+                          <button type="button" className="stats-range-back" onClick={() => { setSelectedDayKey(""); setHoveredDayKey(""); chartRef.current?.focus(); }}>取消固定</button>
                         </>
                       )
                     )}
@@ -777,119 +790,159 @@ export default function StatsPage() {
                 </div>
 
                 <div ref={chartRef} className="stats-chart" role="group" aria-label={isHourlyView ? `${formatDayDisplay(hourlyDayKey)} 24 小时使用分布` : "按日期查看使用趋势"} tabIndex={-1}>
-                  {isHourlyView ? (
-                    <div className="stats-chart-bars" data-compact="true" data-hourly="true" data-has-active={hoveredHour ? "true" : undefined}>
-                      {hourly.map((hour, idx) => {
-                        const totalCalls = hour.totalCalls ?? 0;
-                        const segments = hour.segments ?? [];
-                        const heightPct = maxHourlyCalls > 0 ? Math.max(totalCalls > 0 ? 4 : 0, Math.round((totalCalls / maxHourlyCalls) * 100)) : 0;
-                        const majorLabel = idx === 0 || idx === 12 || idx === 23;
-                        const mediumLabel = idx === 6 || idx === 18;
-                        const wideLabel = idx === 4 || idx === 8 || idx === 16 || idx === 20;
-                        const tooltip = totalCalls === 0
-                          ? `${hour.label}:00–${hour.label}:59: 0 次`
-                          : `${hour.label}:00–${hour.label}:59: 共 ${totalCalls} 次 (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})`;
-                        const isPeak = maxHourlyCalls > 0 && totalCalls === maxHourlyCalls;
-                        return (
-                          <button
-                            key={hour.dayKey}
-                            type="button"
-                            className="stats-bar-col"
-                            data-active={hoveredHour?.dayKey === hour.dayKey ? "true" : undefined}
-                            aria-pressed={committedHour?.dayKey === hour.dayKey}
-                            aria-label={tooltip}
-                            title={tooltip}
-                            onClick={() => setSelectedHourKey((current) => current === hour.dayKey ? "" : hour.dayKey)}
-                            onPointerEnter={(event) => { if (event.pointerType === "mouse") setHoveredHourKey(hour.dayKey); }}
-                            onPointerLeave={() => setHoveredHourKey("")}
-                            onFocus={() => setHoveredHourKey(hour.dayKey)}
-                            onBlur={() => setHoveredHourKey("")}
-                          >
-                            <div className="stats-bar-track">
-                              {totalCalls > 0 ? (
-                                <div className="stats-bar-stack-wrap" style={{ height: `${heightPct}%` }}>
-                                  {isPeak && <span className="stats-bar-count">{totalCalls}</span>}
-                                  <div className="stats-bar-stack">
-                                    {segments.map((seg) => (
-                                      <span
-                                        key={seg.key}
-                                        className="stats-bar-seg"
-                                        data-series-dim={activeSeriesKey && activeSeriesKey !== seg.key ? "true" : undefined}
-                                        style={{
-                                          flexGrow: seg.calls ?? 0,
-                                          backgroundColor: colorMap.get(seg.key) ?? "var(--accent)",
-                                        }}
-                                      />
-                                    ))}
-                                  </div>
-                                </div>
-                              ) : (
-                                <span className="stats-bar-zero" aria-hidden="true" />
-                              )}
-                            </div>
-                            <span className="stats-bar-label" data-major={majorLabel || undefined} data-medium={mediumLabel || undefined} data-wide={wideLabel || undefined} aria-hidden="true">{hour.label}</span>
-                          </button>
-                        );
-                      })}
+                  <div className="stats-chart-frame">
+                    <div className="stats-y-axis" aria-hidden="true">
+                      {chartScale.ticks.map((tick) => (
+                        <span key={tick}>{tick}</span>
+                      ))}
                     </div>
-                  ) : (
-                    <div className="stats-chart-bars" data-compact={days === "30" ? "true" : undefined} data-has-active={selectedDay ? "true" : undefined}>
-                      {daily.map((day, idx) => {
-                        const totalCalls = day.totalCalls ?? 0;
-                        const segments = day.segments ?? [];
-                        const heightPct = maxDailyCalls > 0 ? Math.max(totalCalls > 0 ? 4 : 0, Math.round((totalCalls / maxDailyCalls) * 100)) : 0;
-                        const majorLabel = idx === 0 || idx === daily.length - 1 || idx === Math.floor(daily.length / 2);
-                        const mediumLabel = days === "7" || idx === 7 || idx === 22;
-                        const wideLabel = days === "30" && idx % 5 === 0;
-                        const tooltip = totalCalls === 0
-                          ? `${day.label}: 0 次`
-                          : `${day.label}: 共 ${totalCalls} 次 (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})`;
-                        return (
-                          <button
-                            key={day.dayKey}
-                            type="button"
-                            className="stats-bar-col"
-                            data-active={selectedDay?.dayKey === day.dayKey ? "true" : undefined}
-                            aria-pressed={committedDay?.dayKey === day.dayKey}
-                            aria-label={tooltip}
-                            title={tooltip}
-                            onClick={() => setSelectedDayKey((current) => current === day.dayKey ? "" : day.dayKey)}
-                            onPointerEnter={(event) => { if (event.pointerType === "mouse") setHoveredDayKey(day.dayKey); }}
-                            onPointerLeave={() => setHoveredDayKey("")}
-                            onFocus={() => setHoveredDayKey(day.dayKey)}
-                            onBlur={() => setHoveredDayKey("")}
-                          >
-                            <div className="stats-bar-track">
-                              {totalCalls > 0 && (
-                                <div className="stats-bar-stack-wrap" style={{ height: `${heightPct}%` }}>
-                                  {days === "7" && <span className="stats-bar-count">{totalCalls}</span>}
-                                  <div className="stats-bar-stack">
-                                    {segments.map((seg) => (
-                                      <span
-                                        key={seg.key}
-                                        className="stats-bar-seg"
-                                        data-series-dim={activeSeriesKey && activeSeriesKey !== seg.key ? "true" : undefined}
-                                        style={{
-                                          flexGrow: seg.calls ?? 0,
-                                          backgroundColor: colorMap.get(seg.key) ?? "var(--accent)",
-                                        }}
-                                      />
-                                    ))}
-                                  </div>
+                    {isHourlyView ? (
+                      <div className="stats-chart-bars" data-compact="true" data-hourly="true" data-has-active={committedHour ? "true" : undefined}>
+                        {hourly.map((hour, idx) => {
+                          const totalCalls = hour.totalCalls ?? 0;
+                          const segments = hour.segments ?? [];
+                          const heightPct = chartScale.ceiling > 0 ? Math.max(totalCalls > 0 ? 3 : 0, (totalCalls / chartScale.ceiling) * 100) : 0;
+                          const majorLabel = true;
+                          const mediumLabel = false;
+                          const wideLabel = false;
+                          const isHovered = hoveredHour?.dayKey === hour.dayKey;
+                          const isPinned = committedHour?.dayKey === hour.dayKey;
+                          const ariaLabel = totalCalls === 0
+                            ? `${hour.label}:00–${hour.label}:59: 0 次`
+                            : `${hour.label}:00–${hour.label}:59: 共 ${totalCalls} 次 (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})`;
+                          const alignEdge = idx <= 2 ? "start" : idx >= 21 ? "end" : "center";
+                          return (
+                            <button
+                              key={hour.dayKey}
+                              type="button"
+                              className="stats-bar-col"
+                              data-active={isPinned ? "true" : undefined}
+                              data-hovered={isHovered ? "true" : undefined}
+                              aria-pressed={isPinned}
+                              aria-label={ariaLabel}
+                              onClick={() => setSelectedHourKey((current) => current === hour.dayKey ? "" : hour.dayKey)}
+                              onPointerEnter={(event) => { if (event.pointerType === "mouse") setHoveredHourKey(hour.dayKey); }}
+                              onPointerLeave={() => setHoveredHourKey("")}
+                              onFocus={() => setHoveredHourKey(hour.dayKey)}
+                              onBlur={() => setHoveredHourKey("")}
+                            >
+                              {isHovered && (
+                                <div className="stats-bar-tooltip" data-align={alignEdge} role="tooltip">
+                                  <div className="stats-bar-tooltip-title">{hour.label}:00–{hour.label}:59 · {totalCalls} 次</div>
+                                  {segments.length > 0 && (
+                                    <div className="stats-bar-tooltip-list">
+                                      {segments.map((seg) => (
+                                        <span key={seg.key}>
+                                          <i style={{ backgroundColor: colorMap.get(seg.key) ?? "var(--accent)" }} />
+                                          {seg.label} {seg.calls ?? 0}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
                                 </div>
                               )}
-                            </div>
-                            <span className="stats-bar-label" data-major={majorLabel || undefined} data-medium={mediumLabel || undefined} data-wide={wideLabel || undefined} aria-hidden="true">{day.label}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                              <div className="stats-bar-track">
+                                {totalCalls > 0 ? (
+                                  <div className="stats-bar-stack-wrap" style={{ height: `${heightPct}%` }}>
+                                    <div className="stats-bar-stack">
+                                      {segments.map((seg) => (
+                                        <span
+                                          key={seg.key}
+                                          className="stats-bar-seg"
+                                          data-series-dim={activeSeriesKey && activeSeriesKey !== seg.key ? "true" : undefined}
+                                          style={{
+                                            flexGrow: seg.calls ?? 0,
+                                            backgroundColor: colorMap.get(seg.key) ?? "var(--accent)",
+                                          }}
+                                        />
+                                      ))}
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <span className="stats-bar-zero" aria-hidden="true" />
+                                )}
+                              </div>
+                              <span className="stats-bar-label" data-major={majorLabel || undefined} data-medium={mediumLabel || undefined} data-wide={wideLabel || undefined} aria-hidden="true">{hour.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="stats-chart-bars" data-compact={days === "30" ? "true" : undefined} data-has-active={committedDay ? "true" : undefined}>
+                        {daily.map((day, idx) => {
+                          const totalCalls = day.totalCalls ?? 0;
+                          const segments = day.segments ?? [];
+                          const heightPct = chartScale.ceiling > 0 ? Math.max(totalCalls > 0 ? 3 : 0, (totalCalls / chartScale.ceiling) * 100) : 0;
+                          const majorLabel = idx === 0 || idx === daily.length - 1 || idx === Math.floor(daily.length / 2);
+                          const mediumLabel = days === "7" || idx === 7 || idx === 22;
+                          const wideLabel = days === "30" && idx % 5 === 0;
+                          const isHovered = hoveredDay?.dayKey === day.dayKey;
+                          const isPinned = committedDay?.dayKey === day.dayKey;
+                          const ariaLabel = totalCalls === 0
+                            ? `${day.label}: 0 次`
+                            : `${day.label}: 共 ${totalCalls} 次 (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})`;
+                          const alignEdge = idx === 0 || (days === "30" && idx <= 2) ? "start" : idx === daily.length - 1 || (days === "30" && idx >= daily.length - 3) ? "end" : "center";
+                          return (
+                            <button
+                              key={day.dayKey}
+                              type="button"
+                              className="stats-bar-col"
+                              data-active={isPinned ? "true" : undefined}
+                              data-hovered={isHovered ? "true" : undefined}
+                              aria-pressed={isPinned}
+                              aria-label={ariaLabel}
+                              onClick={() => setSelectedDayKey((current) => current === day.dayKey ? "" : day.dayKey)}
+                              onPointerEnter={(event) => { if (event.pointerType === "mouse") setHoveredDayKey(day.dayKey); }}
+                              onPointerLeave={() => setHoveredDayKey("")}
+                              onFocus={() => setHoveredDayKey(day.dayKey)}
+                              onBlur={() => setHoveredDayKey("")}
+                            >
+                              {isHovered && (
+                                <div className="stats-bar-tooltip" data-align={alignEdge} role="tooltip">
+                                  <div className="stats-bar-tooltip-title">{formatDayDisplay(day.dayKey)} · {totalCalls} 次</div>
+                                  {segments.length > 0 && (
+                                    <div className="stats-bar-tooltip-list">
+                                      {segments.map((seg) => (
+                                        <span key={seg.key}>
+                                          <i style={{ backgroundColor: colorMap.get(seg.key) ?? "var(--accent)" }} />
+                                          {seg.label} {seg.calls ?? 0}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                              <div className="stats-bar-track">
+                                {totalCalls > 0 && (
+                                  <div className="stats-bar-stack-wrap" style={{ height: `${heightPct}%` }}>
+                                    <div className="stats-bar-stack">
+                                      {segments.map((seg) => (
+                                        <span
+                                          key={seg.key}
+                                          className="stats-bar-seg"
+                                          data-series-dim={activeSeriesKey && activeSeriesKey !== seg.key ? "true" : undefined}
+                                          style={{
+                                            flexGrow: seg.calls ?? 0,
+                                            backgroundColor: colorMap.get(seg.key) ?? "var(--accent)",
+                                          }}
+                                        />
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                              <span className="stats-bar-label" data-major={majorLabel || undefined} data-medium={mediumLabel || undefined} data-wide={wideLabel || undefined} aria-hidden="true">{day.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 {legend.length > 0 ? (
                   <div className="stats-distribution-summary">
-                    <p className="stats-legend-caption">{isHourlyView ? (hoveredHour ? "该时段调用分布" : "当天调用分布") : (selectedDay ? "当天调用分布" : "区间调用分布")} · 占比按对应时间内的总调用计算</p>
+                    <p className="stats-legend-caption">{isHourlyView ? (committedHour ? "该时段调用分布" : "当天调用分布") : (committedDay ? "当天调用分布" : "区间调用分布")} · 占比按对应时间内的总调用计算</p>
                     <div
                       className="stats-distribution-bar"
                       role="img"
