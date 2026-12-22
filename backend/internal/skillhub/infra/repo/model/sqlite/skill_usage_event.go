@@ -22,6 +22,9 @@ type SkillUsageEvent struct {
 	OccurredAt     int64                         `gorm:"type:integer;not null;index;comment:调用发生时间 Unix 秒"`
 	ProjectPath    string                        `gorm:"type:text;not null;default:'';index;comment:调用发生的工作目录"`
 	DayKey         string                        `gorm:"type:text;not null;index;comment:本地日期 YYYY-MM-DD"`
+	Model          string                        `gorm:"type:text;not null;default:'';index;comment:调用时的模型名称"`
+	Effort         string                        `gorm:"type:text;not null;default:'';comment:推理强度"`
+	Source         string                        `gorm:"type:text;not null;default:'';comment:调用来源端（如 Codex Desktop、vscode、cli）"`
 }
 
 func (SkillUsageEvent) TableName() string {

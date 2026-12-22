@@ -27,6 +27,9 @@ SkillUsageCursor 保存本地会话日志文件的增量读取游标。
 | `byteOffset` | `integer` | `Int64` | 否 |  | 已读取字节偏移 |
 | `sessionId` | `string` |  | 否 | '' | 会话标识 |
 | `activeProjectPath` | `string` |  | 否 | '' | 会话当前工作目录 |
+| `activeModel` | `string` |  | 否 | '' | 会话当前模型 |
+| `activeEffort` | `string` |  | 否 | '' | 会话当前推理强度 |
+| `activeSource` | `string` |  | 否 | '' | 会话来源端 |
 
 
 ## `skillhub.SkillUsageEvent`
@@ -47,3 +50,6 @@ SkillUsageEvent 保存去重后的单次 Skill 调用事件。
 | `occurredAt` | `integer` | `Int64` | 否 |  | 调用发生时间 Unix 秒 |
 | `projectPath` | `string` |  | 否 | '' | 调用发生的工作目录 |
 | `dayKey` | `string` |  | 否 |  | 本地日期 YYYY-MM-DD |
+| `model` | `string` |  | 否 | '' | 调用时的模型名称 |
+| `effort` | `string` |  | 否 | '' | 推理强度 |
+| `source` | `string` |  | 否 | '' | 调用来源端（如 Codex Desktop、vscode、cli） |

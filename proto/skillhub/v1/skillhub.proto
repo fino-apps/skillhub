@@ -1553,6 +1553,7 @@ message UsageSkillRankItem {
   int64 last_used_at = 5;
   repeated UsageBreakdownItem by_client = 6;
   repeated UsageBreakdownItem by_project = 7;
+  repeated UsageBreakdownItem by_model = 8;
 }
 
 message UsageWorkspaceOption {

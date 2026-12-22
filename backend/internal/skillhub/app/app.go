@@ -2180,6 +2180,7 @@ func usageStatsToProto(stats service.UsageStatsView) *pb.GetSkillUsageStatsRespo
 			LastUsedAt: item.LastUsedAt,
 			ByClient:   usageBreakdownsToProto(item.ByClient),
 			ByProject:  usageBreakdownsToProto(item.ByProject),
+			ByModel:    usageBreakdownsToProto(item.ByModel),
 		})
 	}
 

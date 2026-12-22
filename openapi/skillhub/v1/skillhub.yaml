@@ -4388,6 +4388,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.UsageBreakdownItem'
+        byModel:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.UsageBreakdownItem'
         byProject:
           type: array
           items:

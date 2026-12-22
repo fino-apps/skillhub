@@ -23,7 +23,28 @@ const (
 	sharedUserSkillsRelDir  = ".agents/skills"
 )
 
-type usageLineParser func(line, sessionID, activeProject string) ([]rawUsageHit, string, string)
+type usageParseState struct {
+	SessionID string
+	Project   string
+	Model     string
+	Effort    string
+	Source    string
+}
+
+func (s usageParseState) hit(skillName, filePath string, occurredAt int64) rawUsageHit {
+	return rawUsageHit{
+		SkillName:     skillName,
+		SkillFilePath: filePath,
+		OccurredAt:    occurredAt,
+		SessionID:     s.SessionID,
+		ProjectPath:   s.Project,
+		Model:         s.Model,
+		Effort:        s.Effort,
+		Source:        s.Source,
+	}
+}
+
+type usageLineParser func(line string, state *usageParseState) []rawUsageHit
 
 type usagePlatformSpec struct {
 	ID            string
@@ -154,32 +175,34 @@ type rawUsageHit struct {
 	OccurredAt    int64
 	SessionID     string
 	ProjectPath   string
+	Model         string
+	Effort        string
+	Source        string
 }
 
 func scanLogFile(
 	spec usagePlatformSpec,
 	path string,
 	offset int64,
-	sessionID string,
-	activeProject string,
+	state usageParseState,
 	resolver *skillResolver,
-) ([]repo.UsageEventRecord, int64, string, string, error) {
+) ([]repo.UsageEventRecord, int64, usageParseState, error) {
 	file, err := os.Open(path) // #nosec G304 -- path is discovered under the local user's configured agent log directory.
 	if err != nil {
-		return nil, offset, sessionID, activeProject, err
+		return nil, offset, state, err
 	}
 	defer func() { _ = file.Close() }()
 
 	if offset > 0 {
 		if _, err := file.Seek(offset, io.SeekStart); err != nil {
-			return nil, offset, sessionID, activeProject, err
+			return nil, offset, state, err
 		}
 	}
 
-	if sessionID == "" {
-		sessionID = strings.TrimSuffix(filepath.Base(path), ".jsonl")
+	if state.SessionID == "" {
+		state.SessionID = strings.TrimSuffix(filepath.Base(path), ".jsonl")
 		if spec.LogFileName != "" {
-			sessionID = filepath.Base(filepath.Dir(path))
+			state.SessionID = filepath.Base(filepath.Dir(path))
 		}
 	}
 
@@ -199,8 +222,7 @@ func scanLogFile(
 
 			trimmed := strings.TrimSpace(line)
 			if trimmed != "" && shouldInspectUsageLine(trimmed) {
-				var hits []rawUsageHit
-				hits, sessionID, activeProject = spec.Parser(trimmed, sessionID, activeProject)
+				hits := spec.Parser(trimmed, &state)
 				for _, hit := range hits {
 					if ev, ok := buildUsageEvent(spec.ID, hit, resolver); ok {
 						events = append(events, ev)
@@ -213,11 +235,11 @@ func scanLogFile(
 			if errors.Is(readErr, io.EOF) {
 				break
 			}
-			return events, currentOffset, sessionID, activeProject, readErr
+			return events, currentOffset, state, readErr
 		}
 	}
 
-	return events, currentOffset, sessionID, activeProject, nil
+	return events, currentOffset, state, nil
 }
 
 func shouldInspectUsageLine(line string) bool {
@@ -227,10 +249,12 @@ func shouldInspectUsageLine(line string) bool {
 		strings.Contains(line, `"Skill"`) ||
 		strings.Contains(line, `"session_meta"`) ||
 		strings.Contains(line, `"turn_context"`) ||
+		strings.Contains(line, `"token_usage_record"`) ||
+		strings.Contains(line, `"model_change"`) ||
 		strings.Contains(line, `"cwd"`)
 }
 
-func parseCopilotUsageLine(line, sessionID, activeProject string) ([]rawUsageHit, string, string) {
+func parseCopilotUsageLine(line string, state *usageParseState) []rawUsageHit {
 	var entry struct {
 		Type      string `json:"type"`
 		Timestamp string `json:"timestamp"`
@@ -238,65 +262,67 @@ func parseCopilotUsageLine(line, sessionID, activeProject string) ([]rawUsageHit
 			SessionID string `json:"sessionId"`
 			Name      string `json:"name"`
 			Path      string `json:"path"`
+			Model     string `json:"model"`
 			Context   struct {
 				Cwd string `json:"cwd"`
 			} `json:"context"`
 		} `json:"data"`
 	}
 	if json.Unmarshal([]byte(line), &entry) != nil {
-		return nil, sessionID, activeProject
+		return nil
+	}
+	if m := strings.TrimSpace(entry.Data.Model); m != "" {
+		state.Model = m
 	}
 	if entry.Type == "session.start" {
 		if entry.Data.SessionID != "" {
-			sessionID = entry.Data.SessionID
+			state.SessionID = entry.Data.SessionID
 		}
 		if entry.Data.Context.Cwd != "" {
-			activeProject = filepath.Clean(entry.Data.Context.Cwd)
+			state.Project = filepath.Clean(entry.Data.Context.Cwd)
 		}
-		return nil, sessionID, activeProject
+		return nil
 	}
 	if entry.Type != "skill.invoked" || strings.TrimSpace(entry.Data.Name) == "" {
-		return nil, sessionID, activeProject
+		return nil
 	}
 
 	path := strings.TrimSpace(entry.Data.Path)
 	if path != "" && !isSkillMarkdownPath(path) {
 		path = ""
-	} else if path != "" && !filepath.IsAbs(path) && activeProject != "" {
-		path = filepath.Join(activeProject, path)
+	} else if path != "" && !filepath.IsAbs(path) && state.Project != "" {
+		path = filepath.Join(state.Project, path)
 	}
-	return []rawUsageHit{{
-		SkillName:     entry.Data.Name,
-		SkillFilePath: path,
-		OccurredAt:    parseLogTimestamp(entry.Timestamp),
-		SessionID:     sessionID,
-		ProjectPath:   activeProject,
-	}}, sessionID, activeProject
+	return []rawUsageHit{state.hit(entry.Data.Name, path, parseLogTimestamp(entry.Timestamp))}
 }
 
-func parseCodeBuddyUsageLine(line, sessionID, activeProject string) ([]rawUsageHit, string, string) {
+func parseCodeBuddyUsageLine(line string, state *usageParseState) []rawUsageHit {
 	var entry struct {
 		Type      string          `json:"type"`
 		Name      string          `json:"name"`
 		Cwd       string          `json:"cwd"`
+		Model     string          `json:"model"`
 		Timestamp int64           `json:"timestamp"`
 		Arguments json.RawMessage `json:"arguments"`
 	}
 	if json.Unmarshal([]byte(line), &entry) != nil {
-		return nil, sessionID, activeProject
+		return nil
 	}
 	if entry.Cwd != "" {
-		activeProject = filepath.Clean(entry.Cwd)
+		state.Project = filepath.Clean(entry.Cwd)
+	}
+	if m := strings.TrimSpace(entry.Model); m != "" {
+		state.Model = m
 	}
 	if entry.Type != "function_call" || entry.Timestamp <= 0 {
-		return nil, sessionID, activeProject
+		return nil
 	}
 
 	var args map[string]interface{}
 	if json.Unmarshal(entry.Arguments, &args) != nil {
 		var encoded string
 		if json.Unmarshal(entry.Arguments, &encoded) != nil || json.Unmarshal([]byte(encoded), &args) != nil {
-			return nil, sessionID, activeProject
+			return nil
 		}
 	}
 	var paths []string
@@ -311,27 +337,16 @@ func parseCodeBuddyUsageLine(line, sessionID, activeProject string) ([]rawUsageH
 	}
 	stamp := entry.Timestamp / 1000
 	if name != "" {
-		return []rawUsageHit{{
-			SkillName:   name,
-			OccurredAt:  stamp,
-			SessionID:   sessionID,
-			ProjectPath: activeProject,
-		}}, sessionID, activeProject
+		return []rawUsageHit{state.hit(name, "", stamp)}
 	}
 	var hits []rawUsageHit
 	for _, path := range paths {
-		if !filepath.IsAbs(path) && activeProject != "" {
-			path = filepath.Join(activeProject, path)
+		if !filepath.IsAbs(path) && state.Project != "" {
+			path = filepath.Join(state.Project, path)
 		}
-		hits = append(hits, rawUsageHit{
-			SkillName:     skillNameFromPath(path),
-			SkillFilePath: path,
-			OccurredAt:    stamp,
-			SessionID:     sessionID,
-			ProjectPath:   activeProject,
-		})
+		hits = append(hits, state.hit(skillNameFromPath(path), path, stamp))
 	}
-	return hits, sessionID, activeProject
+	return hits
 }
 
 type claudeLogEntry struct {
@@ -339,6 +354,7 @@ type claudeLogEntry struct {
 	Cwd       string `json:"cwd"`
 	Timestamp string `json:"timestamp"`
 	Message   struct {
+		Model   string          `json:"model"`
 		Content json.RawMessage `json:"content"`
 	} `json:"message"`
 }
@@ -349,26 +365,29 @@ type claudeContentBlock struct {
 	Input map[string]interface{} `json:"input"`
 }
 
-func parseClaudeUsageLine(line, sessionID, activeProject string) ([]rawUsageHit, string, string) {
+func parseClaudeUsageLine(line string, state *usageParseState) []rawUsageHit {
 	var entry claudeLogEntry
 	if err := json.Unmarshal([]byte(line), &entry); err != nil {
-		return nil, sessionID, activeProject
+		return nil
 	}
 
 	if sid := strings.TrimSpace(entry.SessionID); sid != "" {
-		sessionID = sid
+		state.SessionID = sid
 	}
 	if cwd := strings.TrimSpace(entry.Cwd); cwd != "" {
-		activeProject = filepath.Clean(cwd)
+		state.Project = filepath.Clean(cwd)
+	}
+	if m := strings.TrimSpace(entry.Message.Model); m != "" {
+		state.Model = m
 	}
 
 	if !strings.Contains(line, "SKILL.md") && !strings.Contains(line, `"Skill"`) {
-		return nil, sessionID, activeProject
+		return nil
 	}
 
 	var blocks []claudeContentBlock
 	if len(entry.Message.Content) == 0 || json.Unmarshal(entry.Message.Content, &blocks) != nil {
-		return nil, sessionID, activeProject
+		return nil
 	}
 
 	occurredAt := parseLogTimestamp(entry.Timestamp)
@@ -381,37 +400,20 @@ func parseClaudeUsageLine(line, sessionID, activeProject string) ([]rawUsageHit,
 		switch block.Name {
 		case "Skill":
 			if name := stringFromMap(block.Input, "skill", "name"); name != "" {
-				hits = append(hits, rawUsageHit{
-					SkillName:   name,
-					OccurredAt:  occurredAt,
-					SessionID:   sessionID,
-					ProjectPath: activeProject,
-				})
+				hits = append(hits, state.hit(name, "", occurredAt))
 			}
 		case "Read", "read_file":
 			if fp := stringFromMap(block.Input, "file_path", "path"); isSkillMarkdownPath(fp) {
-				hits = append(hits, rawUsageHit{
-					SkillName:     skillNameFromPath(fp),
-					SkillFilePath: fp,
-					OccurredAt:    occurredAt,
-					SessionID:     sessionID,
-					ProjectPath:   activeProject,
-				})
+				hits = append(hits, state.hit(skillNameFromPath(fp), fp, occurredAt))
 			}
 		case "Bash":
 			for _, p := range extractSkillPaths(stringFromMap(block.Input, "command")) {
-				hits = append(hits, rawUsageHit{
-					SkillName:     skillNameFromPath(p),
-					SkillFilePath: p,
-					OccurredAt:    occurredAt,
-					SessionID:     sessionID,
-					ProjectPath:   activeProject,
-				})
+				hits = append(hits, state.hit(skillNameFromPath(p), p, occurredAt))
 			}
 		}
 	}
 
-	return hits, sessionID, activeProject
+	return hits
 }
 
 type codexLogEntry struct {
@@ -421,16 +423,21 @@ type codexLogEntry struct {
 }
 
 type codexPayload struct {
-	ID        string `json:"id"`
-	Cwd       string `json:"cwd"`
-	Arguments string `json:"arguments"`
-	Input     string `json:"input"`
+	ID         string `json:"id"`
+	SessionID  string `json:"session_id"`
+	Cwd        string `json:"cwd"`
+	Model      string `json:"model"`
+	Effort     string `json:"effort"`
+	Originator string `json:"originator"`
+	Source     string `json:"source"`
+	Arguments  string `json:"arguments"`
+	Input      string `json:"input"`
 }
 
-func parseCodexUsageLine(line, sessionID, activeProject string) ([]rawUsageHit, string, string) {
+func parseCodexUsageLine(line string, state *usageParseState) []rawUsageHit {
 	var entry codexLogEntry
 	if err := json.Unmarshal([]byte(line), &entry); err != nil {
-		return nil, sessionID, activeProject
+		return nil
 	}
 
 	var payload codexPayload
@@ -438,22 +445,35 @@ func parseCodexUsageLine(line, sessionID, activeProject string) ([]rawUsageHit, 
 		_ = json.Unmarshal(entry.Payload, &payload)
 	}
 
-	if entry.Type == "session_meta" {
-		if sid := strings.TrimSpace(payload.ID); sid != "" {
-			sessionID = sid
-		}
-		if cwd := strings.TrimSpace(payload.Cwd); cwd != "" {
-			activeProject = filepath.Clean(cwd)
-		}
-		return nil, sessionID, activeProject
+	if cwd := strings.TrimSpace(payload.Cwd); cwd != "" {
+		state.Project = filepath.Clean(cwd)
+	}
+	if m := strings.TrimSpace(payload.Model); m != "" {
+		state.Model = m
+	}
+	if eff := strings.TrimSpace(payload.Effort); eff != "" {
+		state.Effort = eff
 	}
 
-	if cwd := strings.TrimSpace(payload.Cwd); cwd != "" {
-		activeProject = filepath.Clean(cwd)
+	switch entry.Type {
+	case "session_meta":
+		if sid := strings.TrimSpace(payload.SessionID); sid != "" {
+			state.SessionID = sid
+		} else if sid := strings.TrimSpace(payload.ID); sid != "" {
+			state.SessionID = sid
+		}
+		if src := strings.TrimSpace(payload.Originator); src != "" {
+			state.Source = src
+		} else if src := strings.TrimSpace(payload.Source); src != "" {
+			state.Source = src
+		}
+		return nil
+	case "turn_context", "token_usage_record":
+		return nil
 	}
 
 	if !strings.Contains(line, "SKILL.md") {
-		return nil, sessionID, activeProject
+		return nil
 	}
 
 	var candidatePaths []string
@@ -486,43 +506,51 @@ func parseCodexUsageLine(line, sessionID, activeProject string) ([]rawUsageHit, 
 			continue
 		}
 		seen[clean] = struct{}{}
-		hits = append(hits, rawUsageHit{
-			SkillName:     skillNameFromPath(clean),
-			SkillFilePath: clean,
-			OccurredAt:    occurredAt,
-			SessionID:     sessionID,
-			ProjectPath:   activeProject,
-		})
+		hits = append(hits, state.hit(skillNameFromPath(clean), clean, occurredAt))
 	}
 
-	return hits, sessionID, activeProject
+	return hits
 }
 
-func parsePiUsageLine(line, sessionID, activeProject string) ([]rawUsageHit, string, string) {
+func parsePiUsageLine(line string, state *usageParseState) []rawUsageHit {
 	var entry struct {
 		Type      string `json:"type"`
 		ID        string `json:"id"`
 		Cwd       string `json:"cwd"`
+		Model     string `json:"model"`
+		ModelID   string `json:"modelId"`
 		Timestamp string `json:"timestamp"`
 		Message   struct {
 			Role    string          `json:"role"`
+			Model   string          `json:"model"`
 			Content json.RawMessage `json:"content"`
 		} `json:"message"`
 	}
 	if json.Unmarshal([]byte(line), &entry) != nil {
-		return nil, sessionID, activeProject
+		return nil
 	}
 	if entry.Type == "session" {
 		if entry.ID != "" {
-			sessionID = entry.ID
+			state.SessionID = entry.ID
 		}
 		if entry.Cwd != "" {
-			activeProject = filepath.Clean(entry.Cwd)
+			state.Project = filepath.Clean(entry.Cwd)
 		}
-		return nil, sessionID, activeProject
+		return nil
+	}
+	if entry.Type == "model_change" {
+		if m := strings.TrimSpace(entry.ModelID); m != "" {
+			state.Model = m
+		} else if m := strings.TrimSpace(entry.Model); m != "" {
+			state.Model = m
+		}
+		return nil
+	}
+	if m := strings.TrimSpace(entry.Message.Model); m != "" {
+		state.Model = m
 	}
 	if entry.Type != "message" || entry.Message.Role != "assistant" {
-		return nil, sessionID, activeProject
+		return nil
 	}
 
 	var blocks []struct {
@@ -531,7 +559,7 @@ func parsePiUsageLine(line, sessionID, activeProject string) ([]rawUsageHit, str
 		Arguments map[string]interface{} `json:"arguments"`
 	}
 	if json.Unmarshal(entry.Message.Content, &blocks) != nil {
-		return nil, sessionID, activeProject
+		return nil
 	}
 
 	var hits []rawUsageHit
@@ -543,18 +571,12 @@ func parsePiUsageLine(line, sessionID, activeProject string) ([]rawUsageHit, str
 		if !isSkillMarkdownPath(path) {
 			continue
 		}
-		if !filepath.IsAbs(path) && activeProject != "" {
-			path = filepath.Join(activeProject, path)
+		if !filepath.IsAbs(path) && state.Project != "" {
+			path = filepath.Join(state.Project, path)
 		}
-		hits = append(hits, rawUsageHit{
-			SkillName:     skillNameFromPath(path),
-			SkillFilePath: path,
-			OccurredAt:    parseLogTimestamp(entry.Timestamp),
-			SessionID:     sessionID,
-			ProjectPath:   activeProject,
-		})
+		hits = append(hits, state.hit(skillNameFromPath(path), path, parseLogTimestamp(entry.Timestamp)))
 	}
-	return hits, sessionID, activeProject
+	return hits
 }
 
 func buildUsageEvent(client string, hit rawUsageHit, resolver *skillResolver) (repo.UsageEventRecord, bool) {
@@ -590,6 +612,9 @@ func buildUsageEvent(client string, hit rawUsageHit, resolver *skillResolver) (r
 		SkillFilePath:  hit.SkillFilePath,
 		OccurredAt:     hit.OccurredAt,
 		DayKey:         dayKey,
+		Model:          strings.TrimSpace(hit.Model),
+		Effort:         strings.TrimSpace(hit.Effort),
+		Source:         strings.TrimSpace(hit.Source),
 	}, true
 }
 
@@ -650,8 +675,29 @@ func mergeUsageEvent(target map[string]repo.UsageEventRecord, ev repo.UsageEvent
 	}
 
 	if repo.UsageScopePriority(ev.WorkspaceScope) > repo.UsageScopePriority(existing.WorkspaceScope) {
+		if ev.Model == "" {
+			ev.Model = existing.Model
+		}
+		if ev.Effort == "" {
+			ev.Effort = existing.Effort
+		}
+		if ev.Source == "" {
+			ev.Source = existing.Source
+		}
 		target[ev.ID] = ev
+		return
 	}
+
+	if existing.Model == "" && ev.Model != "" {
+		existing.Model = ev.Model
+	}
+	if existing.Effort == "" && ev.Effort != "" {
+		existing.Effort = ev.Effort
+	}
+	if existing.Source == "" && ev.Source != "" {
+		existing.Source = ev.Source
+	}
+	target[ev.ID] = existing
 }
 
 func parseLogTimestamp(raw string) int64 {

@@ -3218,6 +3218,7 @@ POST /skillhub/v1/global-instructions:restore-sync
 | `lastUsedAt` | `integer` | `Int64` | 否 |  |  |
 | `byClient` | `Array<skillhub.v1.UsageBreakdownItem>` |  | 否 |  |  |
 | `byProject` | `Array<skillhub.v1.UsageBreakdownItem>` |  | 否 |  |  |
+| `byModel` | `Array<skillhub.v1.UsageBreakdownItem>` |  | 否 |  |  |
 
 ### `skillhub.v1.UsageWorkspaceOption`
 

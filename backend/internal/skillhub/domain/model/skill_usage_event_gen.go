@@ -26,6 +26,9 @@ type CreateSkillUsageEventInput struct {
 	OccurredAt     int64
 	ProjectPath    string
 	DayKey         string
+	Model          string
+	Effort         string
+	Source         string
 }
 
 type UpdateSkillUsageEventInput struct {
@@ -40,6 +43,9 @@ type UpdateSkillUsageEventInput struct {
 	OccurredAt     int64
 	ProjectPath    string
 	DayKey         string
+	Model          string
+	Effort         string
+	Source         string
 	UpdateMask     []string
 }
 
@@ -65,6 +71,9 @@ type SkillUsageEventSnapshot struct {
 	OccurredAt     int64
 	ProjectPath    string
 	DayKey         string
+	Model          string
+	Effort         string
+	Source         string
 }
 
 type SkillUsageEvent struct {
@@ -80,6 +89,9 @@ type SkillUsageEvent struct {
 	occurredAt     int64
 	projectPath    string
 	dayKey         string
+	model          string
+	effort         string
+	source         string
 }
 
 func NewSkillUsageEvent(input CreateSkillUsageEventInput) (*SkillUsageEvent, error) {
@@ -101,6 +113,9 @@ func NewSkillUsageEvent(input CreateSkillUsageEventInput) (*SkillUsageEvent, err
 		occurredAt:     input.OccurredAt,
 		projectPath:    input.ProjectPath,
 		dayKey:         input.DayKey,
+		model:          input.Model,
+		effort:         input.Effort,
+		source:         input.Source,
 	}, nil
 }
 
@@ -118,6 +133,9 @@ func RebuildSkillUsageEvent(snapshot SkillUsageEventSnapshot) *SkillUsageEvent {
 		occurredAt:     snapshot.OccurredAt,
 		projectPath:    snapshot.ProjectPath,
 		dayKey:         snapshot.DayKey,
+		model:          snapshot.Model,
+		effort:         snapshot.Effort,
+		source:         snapshot.Source,
 	}
 }
 
@@ -155,6 +173,12 @@ func (e *SkillUsageEvent) ApplyUpdate(input UpdateSkillUsageEventInput) error {
 			updated.projectPath = input.ProjectPath
 		case "dayKey":
 			updated.dayKey = input.DayKey
+		case "model":
+			updated.model = input.Model
+		case "effort":
+			updated.effort = input.Effort
+		case "source":
+			updated.source = input.Source
 		default:
 			return fmt.Errorf("unsupported skill_usage_event update field %q", path)
 		}
@@ -182,6 +206,9 @@ func (e *SkillUsageEvent) Snapshot() SkillUsageEventSnapshot {
 		OccurredAt:     e.occurredAt,
 		ProjectPath:    e.projectPath,
 		DayKey:         e.dayKey,
+		Model:          e.model,
+		Effort:         e.effort,
+		Source:         e.source,
 	}
 }
 
@@ -279,4 +306,28 @@ func (e *SkillUsageEvent) DayKey() string {
 		return zero
 	}
 	return e.dayKey
+}
+
+func (e *SkillUsageEvent) Model() string {
+	if e == nil {
+		var zero string
+		return zero
+	}
+	return e.model
+}
+
+func (e *SkillUsageEvent) Effort() string {
+	if e == nil {
+		var zero string
+		return zero
+	}
+	return e.effort
+}
+
+func (e *SkillUsageEvent) Source() string {
+	if e == nil {
+		var zero string
+		return zero
+	}
+	return e.source
 }

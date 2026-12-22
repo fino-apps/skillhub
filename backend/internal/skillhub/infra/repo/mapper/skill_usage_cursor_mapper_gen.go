@@ -25,6 +25,9 @@ func SkillUsageCursorToRecord(entity *model.SkillUsageCursor) *pmodel.SkillUsage
 		ByteOffset:        snapshot.ByteOffset,
 		SessionId:         snapshot.SessionId,
 		ActiveProjectPath: snapshot.ActiveProjectPath,
+		ActiveModel:       snapshot.ActiveModel,
+		ActiveEffort:      snapshot.ActiveEffort,
+		ActiveSource:      snapshot.ActiveSource,
 	}
 }
 
@@ -42,6 +45,9 @@ func RecordToSkillUsageCursor(record *pmodel.SkillUsageCursor) *model.SkillUsage
 		ByteOffset:        record.ByteOffset,
 		SessionId:         record.SessionId,
 		ActiveProjectPath: record.ActiveProjectPath,
+		ActiveModel:       record.ActiveModel,
+		ActiveEffort:      record.ActiveEffort,
+		ActiveSource:      record.ActiveSource,
 	})
 }
 
@@ -76,6 +82,12 @@ func SkillUsageCursorFields(snapshot model.SkillUsageCursorSnapshot, updateMask 
 			fields["session_id"] = snapshot.SessionId
 		case "activeProjectPath":
 			fields["active_project_path"] = snapshot.ActiveProjectPath
+		case "activeModel":
+			fields["active_model"] = snapshot.ActiveModel
+		case "activeEffort":
+			fields["active_effort"] = snapshot.ActiveEffort
+		case "activeSource":
+			fields["active_source"] = snapshot.ActiveSource
 		}
 	}
 

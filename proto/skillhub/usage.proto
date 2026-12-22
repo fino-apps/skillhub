@@ -31,6 +31,9 @@ message SkillUsageCursor {
   int64 byte_offset = 6 [(fino.db) = {comment: "已读取字节偏移"}];
   string session_id = 7 [(fino.db) = {len: 128 default: "''" comment: "会话标识"}];
   string active_project_path = 8 [(fino.db) = {len: 2048 default: "''" comment: "会话当前工作目录"}];
+  string active_model = 9 [(fino.db) = {len: 128 default: "''" comment: "会话当前模型"}];
+  string active_effort = 10 [(fino.db) = {len: 32 default: "''" comment: "会话当前推理强度"}];
+  string active_source = 11 [(fino.db) = {len: 64 default: "''" comment: "会话来源端"}];
 }
 
 // SkillUsageEvent 保存去重后的单次 Skill 调用事件。
@@ -49,4 +52,7 @@ message SkillUsageEvent {
   int64 occurred_at = 10 [(fino.db) = {index: "" comment: "调用发生时间 Unix 秒"}];
   string project_path = 12 [(fino.db) = {len: 2048 default: "''" index: "" comment: "调用发生的工作目录"}];
   string day_key = 11 [(fino.db) = {len: 10 index: "" comment: "本地日期 YYYY-MM-DD"}];
+  string model = 13 [(fino.db) = {len: 128 default: "''" index: "" comment: "调用时的模型名称"}];
+  string effort = 14 [(fino.db) = {len: 32 default: "''" comment: "推理强度"}];
+  string source = 15 [(fino.db) = {len: 64 default: "''" comment: "调用来源端（如 Codex Desktop、vscode、cli）"}];
 }

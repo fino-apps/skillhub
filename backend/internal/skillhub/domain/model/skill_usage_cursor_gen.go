@@ -22,6 +22,9 @@ type CreateSkillUsageCursorInput struct {
 	ByteOffset        int64
 	SessionId         string
 	ActiveProjectPath string
+	ActiveModel       string
+	ActiveEffort      string
+	ActiveSource      string
 }
 
 type UpdateSkillUsageCursorInput struct {
@@ -32,6 +35,9 @@ type UpdateSkillUsageCursorInput struct {
 	ByteOffset        int64
 	SessionId         string
 	ActiveProjectPath string
+	ActiveModel       string
+	ActiveEffort      string
+	ActiveSource      string
 	UpdateMask        []string
 }
 
@@ -53,6 +59,9 @@ type SkillUsageCursorSnapshot struct {
 	ByteOffset        int64
 	SessionId         string
 	ActiveProjectPath string
+	ActiveModel       string
+	ActiveEffort      string
+	ActiveSource      string
 }
 
 type SkillUsageCursor struct {
@@ -64,6 +73,9 @@ type SkillUsageCursor struct {
 	byteOffset        int64
 	sessionId         string
 	activeProjectPath string
+	activeModel       string
+	activeEffort      string
+	activeSource      string
 }
 
 func NewSkillUsageCursor(input CreateSkillUsageCursorInput) (*SkillUsageCursor, error) {
@@ -81,6 +93,9 @@ func NewSkillUsageCursor(input CreateSkillUsageCursorInput) (*SkillUsageCursor, 
 		byteOffset:        input.ByteOffset,
 		sessionId:         input.SessionId,
 		activeProjectPath: input.ActiveProjectPath,
+		activeModel:       input.ActiveModel,
+		activeEffort:      input.ActiveEffort,
+		activeSource:      input.ActiveSource,
 	}, nil
 }
 
@@ -94,6 +109,9 @@ func RebuildSkillUsageCursor(snapshot SkillUsageCursorSnapshot) *SkillUsageCurso
 		byteOffset:        snapshot.ByteOffset,
 		sessionId:         snapshot.SessionId,
 		activeProjectPath: snapshot.ActiveProjectPath,
+		activeModel:       snapshot.ActiveModel,
+		activeEffort:      snapshot.ActiveEffort,
+		activeSource:      snapshot.ActiveSource,
 	}
 }
 
@@ -123,6 +141,12 @@ func (e *SkillUsageCursor) ApplyUpdate(input UpdateSkillUsageCursorInput) error 
 			updated.sessionId = input.SessionId
 		case "activeProjectPath":
 			updated.activeProjectPath = input.ActiveProjectPath
+		case "activeModel":
+			updated.activeModel = input.ActiveModel
+		case "activeEffort":
+			updated.activeEffort = input.ActiveEffort
+		case "activeSource":
+			updated.activeSource = input.ActiveSource
 		default:
 			return fmt.Errorf("unsupported skill_usage_cursor update field %q", path)
 		}
@@ -146,6 +170,9 @@ func (e *SkillUsageCursor) Snapshot() SkillUsageCursorSnapshot {
 		ByteOffset:        e.byteOffset,
 		SessionId:         e.sessionId,
 		ActiveProjectPath: e.activeProjectPath,
+		ActiveModel:       e.activeModel,
+		ActiveEffort:      e.activeEffort,
+		ActiveSource:      e.activeSource,
 	}
 }
 
@@ -211,4 +238,28 @@ func (e *SkillUsageCursor) ActiveProjectPath() string {
 		return zero
 	}
 	return e.activeProjectPath
+}
+
+func (e *SkillUsageCursor) ActiveModel() string {
+	if e == nil {
+		var zero string
+		return zero
+	}
+	return e.activeModel
+}
+
+func (e *SkillUsageCursor) ActiveEffort() string {
+	if e == nil {
+		var zero string
+		return zero
+	}
+	return e.activeEffort
+}
+
+func (e *SkillUsageCursor) ActiveSource() string {
+	if e == nil {
+		var zero string
+		return zero
+	}
+	return e.activeSource
 }

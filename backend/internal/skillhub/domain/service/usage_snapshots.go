@@ -519,7 +519,7 @@ func (s *UsageService) scanOpenCodeSessions(ctx context.Context, cutoff time.Tim
 		if err := rows.Scan(&sessionID, &project, &created, &data); err != nil {
 			return 0, err
 		}
-		collectOpenCodeTool(json.RawMessage(data), sessionID, project, created, cutoff, resolver, events)
+		collectOpenCodeTool(json.RawMessage(data), sessionID, project, "", created, cutoff, resolver, events)
 	}
 	if err := rows.Err(); err != nil {
 		return 0, err
@@ -530,6 +530,7 @@ func (s *UsageService) scanOpenCodeSessions(ctx context.Context, cutoff time.Tim
 func collectOpenCodeMessage(kind, data, sessionID, project string, created int64, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) {
 	var message struct {
 		Name    string            `json:"name"`
+		ModelID string            `json:"modelID"`
 		Content []json.RawMessage `json:"content"`
 		Time    struct {
 			Created int64 `json:"created"`
@@ -541,16 +542,17 @@ func collectOpenCodeMessage(kind, data, sessionID, project string, created int64
 	if message.Time.Created > 0 {
 		created = message.Time.Created
 	}
+	model := strings.TrimSpace(message.ModelID)
 	if kind == "skill" {
-		collectOpenCodeHit(message.Name, sessionID, project, created, cutoff, resolver, events)
+		collectOpenCodeHit(message.Name, sessionID, project, model, created, cutoff, resolver, events)
 		return
 	}
 	for _, content := range message.Content {
-		collectOpenCodeTool(content, sessionID, project, created, cutoff, resolver, events)
+		collectOpenCodeTool(content, sessionID, project, model, created, cutoff, resolver, events)
 	}
 }
 
-func collectOpenCodeTool(data json.RawMessage, sessionID, project string, created int64, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) {
+func collectOpenCodeTool(data json.RawMessage, sessionID, project, model string, created int64, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) {
 	var tool struct {
 		Type  string `json:"type"`
 		Name  string `json:"name"`
@@ -570,15 +572,16 @@ func collectOpenCodeTool(data json.RawMessage, sessionID, project string, create
 	if tool.Time.Created > 0 {
 		created = tool.Time.Created
 	}
-	collectOpenCodeHit(tool.State.Input.Name, sessionID, project, created, cutoff, resolver, events)
+	collectOpenCodeHit(tool.State.Input.Name, sessionID, project, model, created, cutoff, resolver, events)
 }
 
-func collectOpenCodeHit(name, sessionID, project string, created int64, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) {
+func collectOpenCodeHit(name, sessionID, project, model string, created int64, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) {
 	hit := rawUsageHit{
 		SkillName:   name,
 		OccurredAt:  created / 1000,
 		SessionID:   sessionID,
 		ProjectPath: project,
+		Model:       model,
 	}
 	if hit.OccurredAt >= cutoff.Unix() {
 		if event, ok := buildUsageEvent("opencode", hit, resolver); ok {

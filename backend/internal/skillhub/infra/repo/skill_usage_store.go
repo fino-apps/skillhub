@@ -98,6 +98,9 @@ func (s *SkillUsageStore) ListCursors(ctx context.Context) ([]port.UsageCursorRe
 			ByteOffset:        row.ByteOffset,
 			SessionID:         row.SessionId,
 			ActiveProjectPath: row.ActiveProjectPath,
+			ActiveModel:       row.ActiveModel,
+			ActiveEffort:      row.ActiveEffort,
+			ActiveSource:      row.ActiveSource,
 		})
 	}
 	return out, nil
@@ -113,6 +116,9 @@ func (s *SkillUsageStore) UpsertCursor(ctx context.Context, record port.UsageCur
 		ByteOffset:        record.ByteOffset,
 		SessionId:         record.SessionID,
 		ActiveProjectPath: record.ActiveProjectPath,
+		ActiveModel:       record.ActiveModel,
+		ActiveEffort:      record.ActiveEffort,
+		ActiveSource:      record.ActiveSource,
 	}
 
 	return s.session(ctx).Clauses(clause.OnConflict{UpdateAll: true}).Create(&row).Error
@@ -169,12 +175,30 @@ func (s *SkillUsageStore) UpsertEvents(ctx context.Context, events []port.UsageE
 						SkillFilePath:  ev.SkillFilePath,
 						OccurredAt:     ev.OccurredAt,
 						DayKey:         ev.DayKey,
+						Model:          ev.Model,
+						Effort:         ev.Effort,
+						Source:         ev.Source,
 					})
 					continue
 				}
 
 				if ev.ProjectPath != "" {
 					if err := tx.Model(&model.SkillUsageEvent{}).Where("id = ? AND project_path = ?", ev.ID, "").Update("project_path", ev.ProjectPath).Error; err != nil {
+						return err
+					}
+				}
+				if ev.Model != "" || ev.Effort != "" || ev.Source != "" {
+					updates := map[string]interface{}{}
+					if ev.Model != "" {
+						updates["model"] = ev.Model
+					}
+					if ev.Effort != "" {
+						updates["effort"] = ev.Effort
+					}
+					if ev.Source != "" {
+						updates["source"] = ev.Source
+					}
+					if err := tx.Model(&model.SkillUsageEvent{}).Where("id = ?", ev.ID).Updates(updates).Error; err != nil {
 						return err
 					}
 				}
@@ -250,6 +274,9 @@ func (s *SkillUsageStore) ListEvents(ctx context.Context, query port.UsageEventQ
 			SkillFilePath:  row.SkillFilePath,
 			OccurredAt:     row.OccurredAt,
 			DayKey:         row.DayKey,
+			Model:          row.Model,
+			Effort:         row.Effort,
+			Source:         row.Source,
 		})
 	}
 	return out, nil

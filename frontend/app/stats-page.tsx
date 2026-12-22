@@ -37,6 +37,7 @@ type UsageSkillRankItem = {
   lastUsedAt: number;
   byClient?: UsageBreakdownItem[];
   byProject?: UsageBreakdownItem[];
+  byModel?: UsageBreakdownItem[];
 };
 
 type UsageWorkspaceOption = {
@@ -213,7 +214,7 @@ export default function StatsPage() {
 
   const [days, setDays] = useState<"7" | "30">("7");
   const [offset, setOffset] = useState(0);
-  const [groupBy, setGroupBy] = useState<"client" | "project" | "skill">("client");
+  const [groupBy, setGroupBy] = useState<"client" | "project" | "skill" | "model">("client");
   const [statsResult, setStatsResult] = useState<{ key: string; data: UsageStatsResponse } | null>(null);
   const [previousResult, setPreviousResult] = useState<{ key: string; data: UsageStatsResponse | null } | null>(null);
   const [settings, setSettings] = useState<UsageSettingsData>();
@@ -544,9 +545,10 @@ export default function StatsPage() {
           <StatsSelect
             label="分组维度"
             value={effectiveGroupBy}
-            onChange={(value) => setGroupBy(value as "client" | "project" | "skill")}
+            onChange={(value) => setGroupBy(value as "client" | "project" | "skill" | "model")}
             options={[
               { value: "client", label: "按平台" },
+              { value: "model", label: "按模型" },
               ...(!isWorkspaceScoped ? [{ value: "project", label: "按项目" }] : []),
               { value: "skill", label: "按技能" },
             ]}
@@ -1104,6 +1106,16 @@ export default function StatsPage() {
                                             ))}
                                           </div>
                                         </div>
+                                        {(item.byModel?.length ?? 0) > 0 && (
+                                          <div>
+                                            <span className="stats-detail-title">按模型分布</span>
+                                            <div className="stats-detail-chips">
+                                              {(item.byModel ?? []).map((m) => (
+                                                <div key={m.key} className="stats-detail-item"><span>{m.label}</span><span>{m.calls} 次 · {formatPercent(m.percentage)}</span></div>
+                                              ))}
+                                            </div>
+                                          </div>
+                                        )}
                                       </div>
                                     </td>
                                   </tr>

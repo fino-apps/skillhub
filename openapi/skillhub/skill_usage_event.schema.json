@@ -9,7 +9,13 @@
     "dayKey": {
       "type": "string"
     },
+    "effort": {
+      "type": "string"
+    },
     "id": {
+      "type": "string"
+    },
+    "model": {
       "type": "string"
     },
     "occurredAt": {
@@ -29,6 +35,9 @@
       "type": "string"
     },
     "skillName": {
+      "type": "string"
+    },
+    "source": {
       "type": "string"
     },
     "workspaceLabel": {

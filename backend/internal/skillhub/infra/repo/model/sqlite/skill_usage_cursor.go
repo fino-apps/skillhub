@@ -18,6 +18,9 @@ type SkillUsageCursor struct {
 	ByteOffset        int64                          `gorm:"type:integer;not null;comment:已读取字节偏移"`
 	SessionId         string                         `gorm:"type:text;not null;default:'';comment:会话标识"`
 	ActiveProjectPath string                         `gorm:"type:text;not null;default:'';comment:会话当前工作目录"`
+	ActiveModel       string                         `gorm:"type:text;not null;default:'';comment:会话当前模型"`
+	ActiveEffort      string                         `gorm:"type:text;not null;default:'';comment:会话当前推理强度"`
+	ActiveSource      string                         `gorm:"type:text;not null;default:'';comment:会话来源端"`
 }
 
 func (SkillUsageCursor) TableName() string {

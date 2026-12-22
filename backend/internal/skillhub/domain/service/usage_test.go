@@ -805,3 +805,63 @@ func TestUsageStatsHourly(t *testing.T) {
 		t.Fatalf("expected ErrInvalid for bad dayKey, got %v", err)
 	}
 }
+
+func TestCodexUsageModelEffortSource(t *testing.T) {
+	home := t.TempDir()
+	now := time.Now().Truncate(time.Second)
+	project := filepath.Join(home, "project")
+	logDir := filepath.Join(home, ".codex", "sessions", "2026", "12", "22")
+	if err := os.MkdirAll(logDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	ts := now.UTC().Format(time.RFC3339)
+	skillFile := filepath.Join(project, ".codex", "skills", "fino", "SKILL.md")
+	lines := `{"type":"session_meta","timestamp":"` + ts + `","payload":{"id":"sess-codex-1","cwd":"` + project + `","originator":"Codex Desktop","source":"vscode"}}` + "\n" +
+		`{"type":"turn_context","timestamp":"` + ts + `","payload":{"cwd":"` + project + `","model":"gpt-6.3-astra","effort":"medium"}}` + "\n" +
+		`{"type":"response_item","timestamp":"` + ts + `","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"cat ` + skillFile + `\"}"}}` + "\n"
+	if err := os.WriteFile(filepath.Join(logDir, "rollout.jsonl"), []byte(lines), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	store := newMemoryUsageStore()
+	svc := NewUsageService(UsageServiceDeps{
+		Store:   store,
+		HomeDir: home,
+		Now:     func() time.Time { return now },
+	})
+	ctx := context.Background()
+	if _, err := svc.UpdateSettings(ctx, true, []string{"codex"}, 30); err != nil {
+		t.Fatal(err)
+	}
+	res, err := svc.Scan(ctx, false)
+	if err != nil {
+		t.Fatalf("Scan failed: %v", err)
+	}
+	if res.NewEvents != 1 {
+		t.Fatalf("expected 1 event, got %d", res.NewEvents)
+	}
+
+	events, err := store.ListEvents(ctx, repo.UsageEventQuery{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev := events[0]
+	if ev.Model != "gpt-6.3-astra" || ev.Effort != "medium" || ev.Source != "Codex Desktop" {
+		t.Fatalf("unexpected metadata: model=%q effort=%q source=%q", ev.Model, ev.Effort, ev.Source)
+	}
+
+	stats, err := svc.Stats(ctx, UsageStatsQuery{
+		Days:    7,
+		GroupBy: "model",
+	})
+	if err != nil {
+		t.Fatalf("Stats by model failed: %v", err)
+	}
+	if len(stats.SeriesLegend) != 1 || stats.SeriesLegend[0].Key != "gpt-6.3-astra" {
+		t.Fatalf("unexpected model legend: %+v", stats.SeriesLegend)
+	}
+	if len(stats.Ranking) != 1 || len(stats.Ranking[0].ByModel) != 1 || stats.Ranking[0].ByModel[0].Key != "gpt-6.3-astra" {
+		t.Fatalf("unexpected ranking by model: %+v", stats.Ranking)
+	}
+}

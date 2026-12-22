@@ -3,7 +3,16 @@
   "description": "SkillUsageCursor 保存本地会话日志文件的增量读取游标。",
   "type": "object",
   "properties": {
+    "activeEffort": {
+      "type": "string"
+    },
+    "activeModel": {
+      "type": "string"
+    },
     "activeProjectPath": {
+      "type": "string"
+    },
+    "activeSource": {
       "type": "string"
     },
     "byteOffset": {

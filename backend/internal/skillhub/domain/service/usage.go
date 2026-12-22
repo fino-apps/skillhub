@@ -70,6 +70,7 @@ type UsageSkillRank struct {
 	LastUsedAt int64
 	ByClient   []UsageBreakdown
 	ByProject  []UsageBreakdown
+	ByModel    []UsageBreakdown
 }
 
 type UsageWorkspaceOption struct {
@@ -426,7 +427,18 @@ func (s *UsageService) scanPlatformLogs(
 			offset = 0
 		}
 
-		parsed, nextOffset, nextSession, nextProject, parseErr := scanLogFile(spec, path, offset, cursor.SessionID, cursor.ActiveProjectPath, resolver)
+		state := usageParseState{
+			SessionID: cursor.SessionID,
+			Project:   cursor.ActiveProjectPath,
+			Model:     cursor.ActiveModel,
+			Effort:    cursor.ActiveEffort,
+			Source:    cursor.ActiveSource,
+		}
+		if force || !exists || size < offset {
+			state = usageParseState{}
+		}
+
+		parsed, nextOffset, nextState, parseErr := scanLogFile(spec, path, offset, state, resolver)
 		if parseErr != nil {
 			continue
 		}
@@ -443,8 +455,11 @@ func (s *UsageService) scanPlatformLogs(
 			FileMtime:         mtimeNano,
 			FileSize:          size,
 			ByteOffset:        nextOffset,
-			SessionID:         nextSession,
-			ActiveProjectPath: nextProject,
+			SessionID:         nextState.SessionID,
+			ActiveProjectPath: nextState.Project,
+			ActiveModel:       nextState.Model,
+			ActiveEffort:      nextState.Effort,
+			ActiveSource:      nextState.Source,
 		}); err != nil {
 			return scanned, err
 		}
@@ -470,7 +485,7 @@ func (s *UsageService) Stats(ctx context.Context, query UsageStatsQuery) (UsageS
 	switch groupBy {
 	case "", "client":
 		groupBy = "client"
-	case "project", "skill":
+	case "project", "skill", "model":
 	default:
 		return UsageStatsView{}, fmt.Errorf("%w: 不支持的分组维度 %s", ErrInvalid, groupBy)
 	}
@@ -836,6 +851,8 @@ func buildUsageRanking(events []repo.UsageEventRecord, totalCalls int64) []Usage
 		clientLabels map[string]string
 		projCounts   map[string]int64
 		projLabels   map[string]string
+		modelCounts  map[string]int64
+		modelLabels  map[string]string
 	}
 
 	bySkill := make(map[string]*agg)
@@ -854,6 +871,8 @@ func buildUsageRanking(events []repo.UsageEventRecord, totalCalls int64) []Usage
 				clientLabels: make(map[string]string),
 				projCounts:   make(map[string]int64),
 				projLabels:   make(map[string]string),
+				modelCounts:  make(map[string]int64),
+				modelLabels:  make(map[string]string),
 			}
 			bySkill[key] = item
 		}
@@ -870,6 +889,10 @@ func buildUsageRanking(events []repo.UsageEventRecord, totalCalls int64) []Usage
 		pKey, pLabel := eventGroupKeyLabel("project", ev)
 		item.projCounts[pKey]++
 		item.projLabels[pKey] = pLabel
+
+		mKey, mLabel := eventGroupKeyLabel("model", ev)
+		item.modelCounts[mKey]++
+		item.modelLabels[mKey] = mLabel
 	}
 
 	ranking := make([]UsageSkillRank, 0, len(bySkill))
@@ -882,6 +905,7 @@ func buildUsageRanking(events []repo.UsageEventRecord, totalCalls int64) []Usage
 			LastUsedAt: item.lastUsedAt,
 			ByClient:   sortBreakdowns(item.clientCounts, item.clientLabels, item.calls, 0),
 			ByProject:  sortBreakdowns(item.projCounts, item.projLabels, item.calls, 0),
+			ByModel:    sortBreakdowns(item.modelCounts, item.modelLabels, item.calls, 0),
 		})
 	}
 
@@ -949,6 +973,11 @@ func eventGroupKeyLabel(groupBy string, ev repo.UsageEventRecord) (string, strin
 			return ev.SkillID, ev.SkillName
 		}
 		return "name:" + strings.ToLower(ev.SkillName), ev.SkillName
+	case "model":
+		if m := strings.TrimSpace(ev.Model); m != "" {
+			return m, m
+		}
+		return "__unknown__", "未知模型"
 	default:
 		if spec, ok := platformByID[ev.Client]; ok {
 			return spec.ID, spec.Label

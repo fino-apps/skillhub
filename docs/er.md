@@ -278,6 +278,9 @@ erDiagram
 | `byte_offset` | `int64` |  | 已读取字节偏移 |
 | `session_id` | `string` | 长度 128；默认值 `''` | 会话标识 |
 | `active_project_path` | `string` | 长度 2048；默认值 `''` | 会话当前工作目录 |
+| `active_model` | `string` | 长度 128；默认值 `''` | 会话当前模型 |
+| `active_effort` | `string` | 长度 32；默认值 `''` | 会话当前推理强度 |
+| `active_source` | `string` | 长度 64；默认值 `''` | 会话来源端 |
 
 ### `skillhub.SkillUsageEvent`
 
@@ -297,6 +300,9 @@ erDiagram
 | `occurred_at` | `int64` | 索引 （自动命名） | 调用发生时间 Unix 秒 |
 | `project_path` | `string` | 长度 2048；索引 （自动命名）；默认值 `''` | 调用发生的工作目录 |
 | `day_key` | `string` | 长度 10；索引 （自动命名） | 本地日期 YYYY-MM-DD |
+| `model` | `string` | 长度 128；索引 （自动命名）；默认值 `''` | 调用时的模型名称 |
+| `effort` | `string` | 长度 32；默认值 `''` | 推理强度 |
+| `source` | `string` | 长度 64；默认值 `''` | 调用来源端（如 Codex Desktop、vscode、cli） |
 
 ### `skillhub.SkillUsageSettings`
 

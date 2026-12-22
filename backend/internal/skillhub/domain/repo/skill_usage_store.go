@@ -25,6 +25,9 @@ type UsageCursorRecord struct {
 	ByteOffset        int64
 	SessionID         string
 	ActiveProjectPath string
+	ActiveModel       string
+	ActiveEffort      string
+	ActiveSource      string
 }
 
 type UsageEventRecord struct {
@@ -40,6 +43,9 @@ type UsageEventRecord struct {
 	SkillFilePath  string
 	OccurredAt     int64
 	DayKey         string
+	Model          string
+	Effort         string
+	Source         string
 }
 
 type UsageEventQuery struct {
