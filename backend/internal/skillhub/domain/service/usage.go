@@ -844,17 +844,18 @@ func buildUsageHourlySeries(groupBy string, events []repo.UsageEventRecord) ([]U
 
 func buildUsageRanking(events []repo.UsageEventRecord, totalCalls int64) []UsageSkillRank {
 	type agg struct {
-		skillID       string
-		skillName     string
-		skillFilePath string
-		calls         int64
-		lastUsedAt    int64
-		clientCounts  map[string]int64
-		clientLabels  map[string]string
-		projCounts    map[string]int64
-		projLabels    map[string]string
-		modelCounts   map[string]int64
-		modelLabels   map[string]string
+		skillID         string
+		skillName       string
+		skillFilePath   string
+		skillFilePathAt int64
+		calls           int64
+		lastUsedAt      int64
+		clientCounts    map[string]int64
+		clientLabels    map[string]string
+		projCounts      map[string]int64
+		projLabels      map[string]string
+		modelCounts     map[string]int64
+		modelLabels     map[string]string
 	}
 
 	bySkill := make(map[string]*agg)
@@ -880,8 +881,13 @@ func buildUsageRanking(events []repo.UsageEventRecord, totalCalls int64) []Usage
 		}
 
 		item.calls++
-		if fp := strings.TrimSpace(ev.SkillFilePath); fp != "" && (ev.OccurredAt >= item.lastUsedAt || item.skillFilePath == "") {
-			item.skillFilePath = fp
+		if item.skillID == "" {
+			if fp := strings.TrimSpace(ev.SkillFilePath); fp != "" && filepath.IsAbs(fp) && (ev.OccurredAt >= item.skillFilePathAt || item.skillFilePath == "") {
+				if _, err := os.Stat(fp); err == nil {
+					item.skillFilePath = fp
+					item.skillFilePathAt = ev.OccurredAt
+				}
+			}
 		}
 		if ev.OccurredAt > item.lastUsedAt {
 			item.lastUsedAt = ev.OccurredAt
@@ -902,16 +908,10 @@ func buildUsageRanking(events []repo.UsageEventRecord, totalCalls int64) []Usage
 
 	ranking := make([]UsageSkillRank, 0, len(bySkill))
 	for _, item := range bySkill {
-		skillFilePath := item.skillFilePath
-		if item.skillID == "" && skillFilePath != "" {
-			if _, err := os.Stat(skillFilePath); err != nil {
-				skillFilePath = ""
-			}
-		}
 		ranking = append(ranking, UsageSkillRank{
 			SkillID:       item.skillID,
 			SkillName:     item.skillName,
-			SkillFilePath: skillFilePath,
+			SkillFilePath: item.skillFilePath,
 			Calls:         item.calls,
 			Percentage:    calcPercentage(item.calls, totalCalls),
 			LastUsedAt:    item.lastUsedAt,
