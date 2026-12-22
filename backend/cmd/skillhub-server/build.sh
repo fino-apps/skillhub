@@ -8,7 +8,7 @@ cd "$PROJECT_ROOT/backend"
 
 goos="${1:-$(go env GOOS)}"
 case "$goos" in
-linux | darwin | "") ;;
+linux | darwin | windows | "") ;;
 *) echo "illegal os: $goos" && exit 1 ;;
 esac
 
@@ -26,9 +26,14 @@ git_hash=$(git rev-parse --short HEAD)
 git_branch=$(git rev-parse --abbrev-ref HEAD)
 build_time=$(date '+%Y-%m-%d %H:%M:%S %Z')
 
+output="$OUTPUT_DIR/$SERVICE"
+if [ "$goos" = "windows" ]; then
+  output="$output.exe"
+fi
+
 env GOOS="$goos" GOARCH="$goarch" \
   go build \
-  -o "$OUTPUT_DIR/$SERVICE" \
+  -o "$output" \
   -buildvcs=false \
   -ldflags "-s -w -X 'main.gitHash=$git_hash' -X 'main.gitBranch=$git_branch' -X 'main.buildTime=$build_time'" \
   "./cmd/$SERVICE"

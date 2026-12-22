@@ -38,7 +38,7 @@ func lockJournal(dir string) (func(), error) {
 	}
 
 	pathInfo, err := os.Lstat(path)
-	if err != nil || !info.Mode().IsRegular() || !os.SameFile(info, pathInfo) || hasMultipleLinks(info) {
+	if err != nil || !info.Mode().IsRegular() || !os.SameFile(info, pathInfo) || hasMultipleLinks(file, info) {
 		return fail(ErrInvalid)
 	}
 

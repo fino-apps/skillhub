@@ -1,4 +1,4 @@
-//go:build !darwin || !skillhub_desktop
+//go:build (!darwin && !windows) || !skillhub_desktop
 
 package main
 

@@ -515,12 +515,21 @@ func parseSemverCore(raw string) ([3]int, bool) {
 }
 
 func selectReleaseDownloadURL(assets []githubReleaseAsset, platform, arch string) string {
-	if platform != "darwin" || arch == "" {
+	var ext string
+	switch platform {
+	case "darwin":
+		ext = ".dmg"
+	case "windows":
+		ext = ".exe"
+	default:
+		return ""
+	}
+	if arch == "" {
 		return ""
 	}
 
-	suffix := fmt.Sprintf("-darwin-%s.dmg", arch)
-	fallbackSuffix := fmt.Sprintf("-%s.dmg", arch)
+	suffix := fmt.Sprintf("-%s-%s%s", platform, arch, ext)
+	fallbackSuffix := fmt.Sprintf("-%s%s", arch, ext)
 	var fallback string
 	for _, asset := range assets {
 		url := strings.TrimSpace(asset.BrowserDownloadURL)

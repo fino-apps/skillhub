@@ -95,9 +95,98 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  build-windows:
+    name: Build Windows amd64
+    runs-on: windows-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: |
+            go/go.sum
+            backend/go.sum
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Set release version
+        shell: pwsh
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
+            Write-Error "Release tags must use the format v1.2.3."
+            exit 1
+          }
+          $path = "backend/mygo.json"
+          $config = Get-Content $path -Raw | ConvertFrom-Json
+          $config.version = $version
+          $config | ConvertTo-Json -Depth 10 | Set-Content $path -NoNewline
+
+      - name: Build Windows desktop
+        env:
+          MYGO_UPDATER_PRIVATE_KEY: ${{ secrets.MYGO_UPDATER_PRIVATE_KEY }}
+        shell: pwsh
+        run: ./deploy/desktop/build.ps1 -Arch amd64
+
+      - name: Verify and prepare assets
+        shell: pwsh
+        run: |
+          $out = ".fino/desktop/windows-amd64"
+          $dist = "dist"
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+
+          $installers = @(Get-ChildItem -Path $out -File -Filter "*-setup-*-amd64.exe")
+          if ($installers.Count -gt 1) {
+            Write-Error "Multiple Windows installers found in ${out}: $($installers.Name -join ', ')"
+            exit 1
+          }
+
+          $primaryExe = if ($installers.Count -eq 1) {
+            $installers[0]
+          } else {
+            $standalone = Join-Path $out "skillhub.exe"
+            if (-not (Test-Path $standalone)) {
+              Write-Error "Neither Windows installer (*-setup-*-amd64.exe) nor skillhub.exe found in $out"
+              exit 1
+            }
+            Get-Item $standalone
+          }
+
+          $destName = "skillhub-$($env:GITHUB_REF_NAME)-windows-amd64.exe"
+          $dest = Join-Path $dist $destName
+          Copy-Item $primaryExe.FullName $dest -Force
+          $hash = (Get-FileHash $dest -Algorithm SHA256).Hash.ToLower()
+          "$hash  $destName" | Set-Content "$dest.sha256"
+
+          $updates = Get-ChildItem -Path $out -File | Where-Object {
+            $_.Name -eq "update-windows-amd64.json" -or
+            $_.Name -like "*.tar.gz" -or
+            $_.Name -like "*.delta"
+          }
+          foreach ($file in $updates) {
+            Copy-Item $file.FullName (Join-Path $dist $file.Name) -Force
+          }
+
+      - name: Upload assets
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-amd64
+          path: dist/*
+          if-no-files-found: error
+
   release:
-    name: Publish macOS release
-    needs: build
+    name: Publish release
+    needs:
+      - build
+      - build-windows
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -107,10 +196,17 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Download assets
+      - name: Download macOS assets
         uses: actions/download-artifact@v8
         with:
           pattern: macos-*
+          path: dist
+          merge-multiple: true
+
+      - name: Download Windows assets
+        uses: actions/download-artifact@v8
+        with:
+          pattern: windows-*
           path: dist
           merge-multiple: true
 

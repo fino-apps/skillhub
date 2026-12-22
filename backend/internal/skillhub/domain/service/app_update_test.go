@@ -85,6 +85,27 @@ func TestAppUpdateServiceCheckUpdateNewerVersion(t *testing.T) {
 	}
 }
 
+func TestSelectReleaseDownloadURLWindowsAMD64(t *testing.T) {
+	assets := []githubReleaseAsset{
+		{
+			Name:               "skillhub-v0.3.0-darwin-amd64.dmg",
+			BrowserDownloadURL: "https://example.com/skillhub-v0.3.0-darwin-amd64.dmg",
+		},
+		{
+			Name:               "skillhub-v0.3.0-windows-amd64.exe",
+			BrowserDownloadURL: "https://example.com/skillhub-v0.3.0-windows-amd64.exe",
+		},
+	}
+
+	got := selectReleaseDownloadURL(assets, "windows", "amd64")
+	if got != "https://example.com/skillhub-v0.3.0-windows-amd64.exe" {
+		t.Fatalf("unexpected windows download url: %q", got)
+	}
+	if got := selectReleaseDownloadURL(assets, "windows", "arm64"); got != "" {
+		t.Fatalf("expected empty url for missing windows arm64 asset, got %q", got)
+	}
+}
+
 func TestAppUpdateServiceCheckUpdateUpToDateAndDev(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

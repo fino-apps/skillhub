@@ -1,4 +1,4 @@
-//go:build darwin && skillhub_desktop
+//go:build (darwin || windows) && skillhub_desktop
 
 package main
 
@@ -9,7 +9,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io/fs"
 	"log"
 	"net"
@@ -17,6 +16,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -42,18 +42,43 @@ func loadConfig() (nserver.Config, error) {
 	return nserver.Config{HttpAddr: "127.0.0.1:0"}, nil
 }
 
-func configureDesktop(data, logPath string) error {
+func sqliteDSN(data string) string {
+	path := filepath.ToSlash(filepath.Join(data, "catalog.db"))
+	if !strings.HasPrefix(path, "/") {
+		path = "/" + path
+	}
 	dsn := url.URL{
 		Scheme:   "file",
-		Path:     filepath.Join(data, "catalog.db"),
+		Path:     path,
 		RawQuery: "_journal_mode=WAL&_busy_timeout=5000&_foreign_keys=on",
 	}
+	return dsn.String()
+}
+
+func desktopLogDir(data string) (string, string, error) {
+	if runtime.GOOS == "windows" {
+		if cacheDir, err := os.UserCacheDir(); err == nil && cacheDir != "" {
+			dir := filepath.Join(cacheDir, "skillhub", "Logs")
+			return dir, filepath.Join(dir, "app.log"), nil
+		}
+		dir := filepath.Join(data, "logs")
+		return dir, filepath.Join(dir, "app.log"), nil
+	}
+
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", "", err
+	}
+	return filepath.Join(home, "Library", "Logs", "skillhub"), "~/Library/Logs/skillhub/app.log", nil
+}
+
+func configureDesktop(data, logPath string) error {
 	var paginationKey [32]byte
 	rand.Read(paginationKey[:])
 	settings, err := json.Marshal(map[string]any{
 		"db": map[string]string{
 			"driver": "sqlite",
-			"dsn":    dsn.String(),
+			"dsn":    sqliteDSN(data),
 		},
 		"pagination": map[string]string{"encodedKey": base64.StdEncoding.EncodeToString(paginationKey[:])},
 		"logs": map[string]any{
@@ -91,18 +116,18 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 		return err
 	}
 
-	home, err := os.UserHomeDir()
+	dataDir := filepath.Join(configDir, "skillhub")
+	defaultLogDir, logPath, err := desktopLogDir(dataDir)
 	if err != nil {
 		return err
 	}
 
-	mygo.App.SetPath(mygo.PathUserData, filepath.Join(configDir, "skillhub"))
-	mygo.App.SetPath(mygo.PathLogs, filepath.Join(home, "Library", "Logs", "skillhub"))
+	mygo.App.SetPath(mygo.PathUserData, dataDir)
+	mygo.App.SetPath(mygo.PathLogs, defaultLogDir)
 	if !mygo.App.RequestSingleInstanceLock() {
 		return nil
 	}
 
-	logPath := "~/Library/Logs/skillhub/app.log"
 	running, logsConfigured := false, false
 	defer func() {
 		if err != nil && !running {
@@ -272,47 +297,6 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 		err = errors.Join(err, serveErr)
 	}
 	return err
-}
-
-func runDesktopImageInstaller(ctx context.Context, bundle string) error {
-	stop := context.AfterFunc(ctx, mygo.App.Quit)
-	defer stop()
-
-	mygo.App.WhenReady(func() {
-		go func() {
-			defer mygo.App.Quit()
-
-			if err := installDesktopBundle(bundle, "/Applications", confirmDesktopReplace); err != nil {
-				mygo.Dialog.Error("skillhub 安装提示", err.Error())
-			}
-		}()
-	})
-	return mygo.App.Run()
-}
-
-func confirmDesktopReplace(existingVersion, newVersion string) (bool, error) {
-	message := "「应用程序」中已存在不同版本的 skillhub，是否替换为当前版本？"
-	if existingVersion != "" && newVersion != "" && existingVersion != newVersion {
-		message = fmt.Sprintf(
-			"「应用程序」中已安装 skillhub（v%s），是否替换为 v%s？",
-			strings.TrimPrefix(existingVersion, "v"),
-			strings.TrimPrefix(newVersion, "v"),
-		)
-	}
-
-	result, err := mygo.Dialog.Message(mygo.MessageOptions{
-		Type:          mygo.MessageQuestion,
-		Title:         "更新 skillhub",
-		Message:       message,
-		Detail:        "替换前会自动退出正在运行的旧版本，本地技能库数据不会丢失。",
-		Buttons:       []string{"替换并打开", "取消"},
-		DefaultButton: 0,
-		CancelButton:  1,
-	})
-	if err != nil {
-		return false, err
-	}
-	return result.Button == 0, nil
 }
 
 func showDesktopStartupError(err error, logPath string) {

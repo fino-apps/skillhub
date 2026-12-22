@@ -84,7 +84,7 @@ func readTarget(path string) ([]byte, os.FileMode, bool, error) {
 	if err != nil {
 		return nil, 0, false, err
 	}
-	if !info.Mode().IsRegular() || !os.SameFile(pathInfo, info) || hasMultipleLinks(info) {
+	if !info.Mode().IsRegular() || !os.SameFile(pathInfo, info) || hasMultipleLinks(file, info) {
 		return nil, 0, false, ErrInvalid
 	}
 	data, err := io.ReadAll(io.LimitReader(file, maxConfigBytes+1))
