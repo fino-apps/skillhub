@@ -285,7 +285,7 @@ export default function DiscoverPage() {
   return (
     <main className="page-shell">
       <div className="page-toolbar">
-        <h1 className="page-heading">发现{!searching && board !== "all-time" && <span className="discover-current-board"> · {boardLabel}</span>}</h1>
+        <h1 className="page-heading">{searching ? "发现" : boardLabel}</h1>
         <div className="action-row">
           {savedBatch && savedBatchSummary && (
             <button

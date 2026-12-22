@@ -499,7 +499,7 @@ export default function WorkspacePage() {
   return (
     <main className="page-shell">
       <div className="page-toolbar">
-        <h1 className="page-heading">已安装 / {selected.name}</h1>
+        <h1 className="page-heading">{selected.name}</h1>
       </div>
       {storageError && <p className="inline-alert" role="alert">无法保存工作区记录，请检查浏览器存储权限。</p>}
       <div className="workspace-mobile-switch">
