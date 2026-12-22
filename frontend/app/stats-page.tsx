@@ -1146,11 +1146,10 @@ export default function StatsPage() {
                   </>
                 )}
               </section>
-              <details className="stats-distribution" aria-labelledby="usage-distribution-heading">
-                <summary id="usage-distribution-heading">{isDayScoped ? `查看 ${formatDayDisplay(activeDayKey)} 平台与工作区分布` : "查看平台与工作区分布"}</summary>
+              <section className="section-panel stats-distribution-panel" aria-labelledby="usage-distribution-heading">
                 <div className="stats-panel-head">
                   <div>
-                    <h2>{isDayScoped ? `${formatDayDisplay(activeDayKey)} 调用分布` : "区间调用分布"}</h2>
+                    <h2 id="usage-distribution-heading">{isDayScoped ? `${formatDayDisplay(activeDayKey)} 平台与工作区分布` : "平台与工作区分布"}</h2>
                     <p className="stats-panel-desc">{isDayScoped ? `${formatDayDisplay(activeDayKey)} 当天各平台和工作区的调用占比。` : "所选时间范围内各平台和工作区的调用占比。"}</p>
                   </div>
                 </div>
@@ -1182,7 +1181,7 @@ export default function StatsPage() {
                     {showAllDistributions ? "收起分布" : "显示全部分布"}
                   </button>
                 )}
-              </details>
+              </section>
             </div>
           )}
         </>

@@ -4745,7 +4745,7 @@ details.usage-status-card {
 .stats-sections {
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: 14px;
 }
 
 .stats-summary-grid {
@@ -4795,11 +4795,17 @@ details.usage-status-card {
 }
 
 .stats-history-panel,
-.stats-ranking-panel {
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
+.stats-ranking-panel,
+.stats-distribution-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 18px;
+}
+
+.stats-ranking-panel,
+.stats-distribution-panel {
+  gap: 12px;
 }
 
 .stats-panel-head {
@@ -4815,6 +4821,7 @@ details.usage-status-card {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
+  line-height: 1.4;
 }
 
 .stats-panel-desc {
@@ -4834,6 +4841,10 @@ details.usage-status-card {
 .stats-controls select {
   width: auto;
   min-width: 112px;
+}
+
+.stats-ranking-panel > .stats-panel-head {
+  margin-bottom: 0;
 }
 
 .stats-rank-search {
@@ -5248,8 +5259,12 @@ details.usage-status-card {
 }
 
 .stats-distribution-group h3 {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
   font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
 }
 
 .stats-distribution-item + .stats-distribution-item {
@@ -5298,6 +5313,11 @@ details.usage-status-card {
 
 .stats-ranking-table {
   min-width: 560px;
+  margin-top: 0;
+}
+
+.stats-ranking-table tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 .stats-ranking-table th:first-child {
@@ -5505,9 +5525,9 @@ details.usage-status-card {
 
 .stats-detail-item span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .stats-detail-item span:last-child { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
-.stats-distribution { border-top: 1px solid var(--line); }
-.stats-distribution > summary { padding: 16px 0; color: var(--text); font-weight: 600; cursor: pointer; }
-.stats-distribution > .stats-panel-head { margin-top: 4px; }
+.stats-distribution-panel > .stats-panel-head {
+  margin-bottom: 4px;
+}
 
 .inline-input-action {
   display: flex;
