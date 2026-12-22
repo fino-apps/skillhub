@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"path/filepath"
 
 	domain "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 	port "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
@@ -187,7 +188,7 @@ func (s *SkillUsageStore) UpsertEvents(ctx context.Context, events []port.UsageE
 						return err
 					}
 				}
-				if ev.Model != "" || ev.Effort != "" || ev.Source != "" {
+				if ev.Model != "" || ev.Effort != "" || ev.Source != "" || filepath.IsAbs(ev.SkillFilePath) {
 					updates := map[string]interface{}{}
 					if ev.Model != "" {
 						updates["model"] = ev.Model
@@ -197,6 +198,9 @@ func (s *SkillUsageStore) UpsertEvents(ctx context.Context, events []port.UsageE
 					}
 					if ev.Source != "" {
 						updates["source"] = ev.Source
+					}
+					if filepath.IsAbs(ev.SkillFilePath) {
+						updates["skill_file_path"] = ev.SkillFilePath
 					}
 					if err := tx.Model(&model.SkillUsageEvent{}).Where("id = ?", ev.ID).Updates(updates).Error; err != nil {
 						return err

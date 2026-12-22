@@ -38,7 +38,9 @@ function Detail({ skillId }: { skillId: string }) {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const back = typeof location.state?.library === "string" && location.state.library.startsWith("/?") ? location.state.library : "/";
+  const hasBackTo = typeof location.state?.backTo === "string" && location.state.backTo.startsWith("/") && !location.state.backTo.startsWith("//");
+  const back = hasBackTo ? location.state.backTo : typeof location.state?.library === "string" && location.state.library.startsWith("/?") ? location.state.library : "/";
+  const backLabel = hasBackTo && typeof location.state?.backLabel === "string" && location.state.backLabel.trim() ? location.state.backLabel : "技能库";
   const [skill, setSkill] = useState<Skill | null>(null);
   const [versions, setVersions] = useState<SkillVersion[]>([]);
   const [refresh, setRefresh] = useState(0);
@@ -266,7 +268,7 @@ function Detail({ skillId }: { skillId: string }) {
   return (
     <main className="page-detail-shell">
       <Link className="detail-back" to={back}>
-        <ArrowLeft size={14} strokeWidth={1.7} aria-hidden="true" /> 技能库
+        <ArrowLeft size={14} strokeWidth={1.7} aria-hidden="true" /> {backLabel}
       </Link>
       {error && <LoadError title="无法读取技能" error={error} retry={reload} stale={!!skill} />}
       {!skill && !error && <p role="status" className="empty-state"><Loading>读取中…</Loading></p>}

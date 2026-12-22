@@ -865,3 +865,38 @@ func TestCodexUsageModelEffortSource(t *testing.T) {
 		t.Fatalf("unexpected ranking by model: %+v", stats.Ranking)
 	}
 }
+
+func TestUsageEventRelativePathAndPlaceholderFilter(t *testing.T) {
+	now := time.Now().Unix()
+	resolver := &skillResolver{
+		byLinkDir:   make(map[string]skillMeta),
+		byLocalPath: make(map[string]skillMeta),
+		byLowerName: make(map[string]skillMeta),
+	}
+
+	for _, bad := range []string{"", ".", "..", "${name}", "${slug}", "{fino,fino-frontend}", "foo*"} {
+		if _, ok := buildUsageEvent("codex", rawUsageHit{
+			SkillName:  bad,
+			OccurredAt: now,
+			SessionID:  "s1",
+		}, resolver); ok {
+			t.Fatalf("expected placeholder skill name %q to be filtered out", bad)
+		}
+	}
+
+	project := "/tmp/my-project"
+	ev, ok := buildUsageEvent("codex", rawUsageHit{
+		SkillName:     "cloud-desktop",
+		SkillFilePath: "r3/cloud-desktop/SKILL.md",
+		OccurredAt:    now,
+		SessionID:     "s1",
+		ProjectPath:   project,
+	}, resolver)
+	if !ok {
+		t.Fatal("expected valid relative-path skill event to succeed")
+	}
+	want := filepath.Join(project, "r3", "cloud-desktop", "SKILL.md")
+	if ev.SkillFilePath != want {
+		t.Fatalf("expected resolved path %q, got %q", want, ev.SkillFilePath)
+	}
+}

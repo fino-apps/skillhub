@@ -1,12 +1,13 @@
 import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, RefreshCw } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useOutletContext, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
 import { deleteSkillUsageWorkspace, setSkillUsageExclusion, getSkillUsageSettings, getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
 import { normalizeSettings, UsageClients, type UsageSettingsData } from "./usage-settings";
 import { message } from "./library-api";
 import { Loading } from "./loading";
 import { workspaceProjectRoot } from "./recommendation-prompt";
 import type { WorkspaceContext } from "./workspace-state";
+import WorkspaceImport from "./workspace-import";
 import { PageState, LoadError, Menu, OperationFeedback, Popover, SearchInput, SegmentedControl, useConfirm, useSkillOperation } from "./skill-ui";
 
 type UsageBreakdownItem = {
@@ -32,6 +33,7 @@ type UsageDailyBucket = {
 type UsageSkillRankItem = {
   skillId: string;
   skillName: string;
+  skillFilePath?: string;
   calls: number;
   percentage: number;
   lastUsedAt: number;
@@ -194,6 +196,13 @@ function formatDayDisplay(dayKey: string) {
   return `${parts[0]}/${Number(parts[1])}/${Number(parts[2])}`;
 }
 
+function skillDirFromFilePath(filePath?: string) {
+  const trimmed = filePath?.trim() ?? "";
+  if (!trimmed) return "";
+  const dir = trimmed.replace(/[/\\]SKILL\.md$/i, "");
+  return dir.startsWith("/") || /^[A-Za-z]:[/\\]/.test(dir) ? dir : "";
+}
+
 function calcChartScale(maxValue: number) {
   if (maxValue <= 0) return { ceiling: 3, ticks: [3, 2, 1, 0] };
   const rawStep = maxValue / 3;
@@ -206,6 +215,7 @@ function calcChartScale(maxValue: number) {
 }
 
 export default function StatsPage() {
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { state: workspaceState } = useOutletContext<WorkspaceContext>();
   const workspacePath = searchParams.get("workspacePath") || "";
@@ -222,6 +232,7 @@ export default function StatsPage() {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const [importDir, setImportDir] = useState("");
   const [showAllRows, setShowAllRows] = useState(false);
   const [showAllDistributions, setShowAllDistributions] = useState(false);
   const [rankQuery, setRankQuery] = useState("");
@@ -587,6 +598,19 @@ export default function StatsPage() {
   return (
     <main className="page-shell stats-page">
       {confirmDialog}
+      {importDir && (
+        <WorkspaceImport
+          directories={[importDir]}
+          onClose={() => setImportDir("")}
+          onComplete={(completed) => {
+            setImportDir("");
+            if (completed.length > 0) {
+              reloadStats();
+              operation.setNotice("已收录并关联该技能，如需回填历史统计请在统计设置中全量重扫。");
+            }
+          }}
+        />
+      )}
       <header className="stats-header">
         <div className="page-toolbar">
           <h1 className="page-heading">使用情况</h1>
@@ -1057,6 +1081,7 @@ export default function StatsPage() {
                           {visibleRanking.map((item) => {
                             const rowKey = item.skillId || item.skillName;
                             const isOpen = Boolean(expanded[rowKey]);
+                            const skillDir = !item.skillId ? skillDirFromFilePath(item.skillFilePath) : "";
                             return (
                               <Fragment key={rowKey}>
                                 <tr
@@ -1078,11 +1103,29 @@ export default function StatsPage() {
                                         {isOpen ? <ChevronDown size={14} strokeWidth={1.7} /> : <ChevronRight size={14} strokeWidth={1.7} />}
                                       </button>
                                       <span className="stats-skill-name">{item.skillName}</span>
-                                      {!item.skillId && <span className="badge stats-untracked-badge">未入库</span>}
+                                      {!item.skillId && (
+                                        <>
+                                          <span className="badge stats-untracked-badge" title="技能库中未匹配到同名或关联目录的技能">未入库</span>
+                                          {skillDir && (
+                                            <button
+                                              type="button"
+                                              className="text-button stats-import-btn"
+                                              title={`从 ${skillDir} 导入`}
+                                              onClick={(event) => {
+                                                event.stopPropagation();
+                                                setImportDir(skillDir);
+                                              }}
+                                            >
+                                              导入
+                                            </button>
+                                          )}
+                                        </>
+                                      )}
                                       {item.skillId && (
                                         <Link
                                           className="stats-skill-link"
                                           to={`/skills/${encodeURIComponent(item.skillId)}`}
+                                          state={{ backTo: `${location.pathname}${location.search}`, backLabel: "使用情况" }}
                                           title="查看技能详情"
                                           aria-label={`查看 ${item.skillName} 详情`}
                                           onClick={(event) => event.stopPropagation()}
@@ -1127,6 +1170,12 @@ export default function StatsPage() {
                                           </div>
                                         )}
                                       </div>
+                                      {skillDir && (
+                                        <div className="stats-source-path">
+                                          <span className="stats-detail-title">来源路径</span>
+                                          <code title={skillDir}>{skillDir}</code>
+                                        </div>
+                                      )}
                                     </td>
                                   </tr>
                                 )}

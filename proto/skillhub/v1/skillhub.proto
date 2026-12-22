@@ -1554,6 +1554,7 @@ message UsageSkillRankItem {
   repeated UsageBreakdownItem by_client = 6;
   repeated UsageBreakdownItem by_project = 7;
   repeated UsageBreakdownItem by_model = 8;
+  string skill_file_path = 9;
 }
 
 message UsageWorkspaceOption {

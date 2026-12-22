@@ -3219,6 +3219,7 @@ POST /skillhub/v1/global-instructions:restore-sync
 | `byClient` | `Array<skillhub.v1.UsageBreakdownItem>` |  | 否 |  |  |
 | `byProject` | `Array<skillhub.v1.UsageBreakdownItem>` |  | 否 |  |  |
 | `byModel` | `Array<skillhub.v1.UsageBreakdownItem>` |  | 否 |  |  |
+| `skillFilePath` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.UsageWorkspaceOption`
 

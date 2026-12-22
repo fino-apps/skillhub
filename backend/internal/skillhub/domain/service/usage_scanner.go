@@ -586,9 +586,21 @@ func parsePiUsageLine(line string, state *usageParseState) []rawUsageHit {
 	return hits
 }
 
+func isValidUsageSkillName(name string) bool {
+	trimmed := strings.TrimSpace(name)
+	if trimmed == "" || trimmed == "." || trimmed == ".." {
+		return false
+	}
+	return !strings.ContainsAny(trimmed, "${}*?")
+}
+
 func buildUsageEvent(client string, hit rawUsageHit, resolver *skillResolver) (repo.UsageEventRecord, bool) {
-	if hit.OccurredAt <= 0 || strings.TrimSpace(hit.SkillName) == "" {
+	if hit.OccurredAt <= 0 || !isValidUsageSkillName(hit.SkillName) {
 		return repo.UsageEventRecord{}, false
+	}
+
+	if fp := strings.TrimSpace(hit.SkillFilePath); fp != "" && !filepath.IsAbs(fp) && strings.TrimSpace(hit.ProjectPath) != "" {
+		hit.SkillFilePath = filepath.Clean(filepath.Join(hit.ProjectPath, fp))
 	}
 
 	scope, wsPath, skillDir := classifyUsageWorkspace(hit, resolver)

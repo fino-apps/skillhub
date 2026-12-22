@@ -5320,6 +5320,11 @@ details.usage-status-card {
   border-bottom: 0;
 }
 
+.stats-ranking-panel > .load-more {
+  margin-top: 0;
+  padding-top: 2px;
+}
+
 .stats-ranking-table th:first-child {
   width: 43%;
 }
@@ -5363,6 +5368,35 @@ details.usage-status-card {
   padding: 1px 6px;
   flex-shrink: 0;
   white-space: nowrap;
+}
+
+.stats-import-btn {
+  min-height: 0;
+  padding: 1px 4px;
+  font-size: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.stats-source-path {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+
+.stats-source-path .stats-detail-title {
+  margin: 0;
+  flex: none;
+}
+
+.stats-source-path code {
+  min-width: 0;
+  color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .stats-skill-link {

@@ -2173,14 +2173,15 @@ func usageStatsToProto(stats service.UsageStatsView) *pb.GetSkillUsageStatsRespo
 	ranking := make([]*pb.UsageSkillRankItem, 0, len(stats.Ranking))
 	for _, item := range stats.Ranking {
 		ranking = append(ranking, &pb.UsageSkillRankItem{
-			SkillId:    item.SkillID,
-			SkillName:  item.SkillName,
-			Calls:      item.Calls,
-			Percentage: item.Percentage,
-			LastUsedAt: item.LastUsedAt,
-			ByClient:   usageBreakdownsToProto(item.ByClient),
-			ByProject:  usageBreakdownsToProto(item.ByProject),
-			ByModel:    usageBreakdownsToProto(item.ByModel),
+			SkillId:       item.SkillID,
+			SkillName:     item.SkillName,
+			SkillFilePath: item.SkillFilePath,
+			Calls:         item.Calls,
+			Percentage:    item.Percentage,
+			LastUsedAt:    item.LastUsedAt,
+			ByClient:      usageBreakdownsToProto(item.ByClient),
+			ByProject:     usageBreakdownsToProto(item.ByProject),
+			ByModel:       usageBreakdownsToProto(item.ByModel),
 		})
 	}
 

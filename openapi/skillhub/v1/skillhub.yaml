@@ -4405,6 +4405,8 @@ components:
         percentage:
           type: number
           format: double
+        skillFilePath:
+          type: string
         skillId:
           type: string
         skillName:
