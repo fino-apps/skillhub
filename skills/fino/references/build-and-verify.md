@@ -79,6 +79,15 @@ Nacos API 地址填写 `host:port`，SDK 的 gRPC 端口为 API 端口加 1000�
 
 组合改动组合检查，复用现有测试/Make 目标，最后运行 `git diff --check`；报告实际结果及未验证边界。
 
+## 发布前验证
+
+仅在用户明确要求发布前准备、发版、提 PR 或全量检查时执行，日常开发不自动升级到此流程。
+
+1. **`backend/`**：若 `backend/Makefile` 含 `verify` 目标（如 `test-full`、`vet`、`lint`、`sec`、`vuln`），直接执行 `make verify`；否则执行 `go test ./...`、`go vet ./...`，按项目已有工具补跑 `golangci-lint`、`gosec`、`govulncheck`。
+2. **`go/`**：若 `go/Makefile` 含 `verify` 目标则复用；否则执行 `go test ./...` 与 `go vet ./...`（项目已配置 lint 或漏洞扫描时一并执行）。
+3. **按需检查**：涉及前端改动时在 `frontend/` 执行 `npm run build`；涉及契约或生成行为变化时补充[生成漂移](#生成漂移按需)与[已发布契约的兼容性](#已发布契约的兼容性)检查。
+4. **收尾与报告**：执行 `git diff --check`。若 `govulncheck` 或本地回环测试受网络/沙箱限制，如实列出未验证项和原因，不静默跳过；报告中逐项给出实际结果。
+
 ## 首个失败点
 
 | 失败层 | 首要动作 |

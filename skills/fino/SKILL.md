@@ -11,7 +11,7 @@ description: 实现、调试和维护 Fino 生成的项目，涵盖 Proto 数据
 
 1. 先读项目 `AGENTS.md` 和工作区 diff。运行方式和接口示例查 `README.md`。根据 `proto/`、Go 模块布局、`package.yaml` 和已有的 `fino.yaml` 判断项目类型，再选择目标。
 2. 按下表读取相关参考，定位责任源后修改。审查先收集证据；只改实现时不重新生成。
-3. 契约或生成行为变化时刷新已有且受影响的目标，检查 diff 并适配项目代码。本次新增、修改或移动了手写 Go 代码时，完成实现和生成适配后，执行一轮独立的 [Go 排版复查](references/go-style.md#交付前排版复查)，再按[最小验证](references/build-and-verify.md#最小验证)检查受影响范围。验证后若修了 Go 代码，对再次变动的部分重做排版复查。
+3. 契约或生成行为变化时刷新已有且受影响的目标，检查 diff 并适配项目代码。本次新增、修改或移动了手写 Go 代码时，完成实现和生成适配后，执行一轮独立的 [Go 排版复查](references/go-style.md#交付前排版复查)，再按[最小验证](references/build-and-verify.md#最小验证)检查受影响范围。验证后若修了 Go 代码，对再次变动的部分重做排版复查。仅在用户明确要求发布前准备、发版、提 PR 或全量检查时，才执行[发布前验证](references/build-and-verify.md#发布前验证)。
 4. 报告改动、验证结果和未验证边界。失败时先定位首个失败层，在授权范围内修复。
 
 | 范围 | 参考 |
@@ -20,7 +20,7 @@ description: 实现、调试和维护 Fino 生成的项目，涵盖 Proto 数据
 | RPC、领域、仓储、映射、认证、错误处理、下游调用 | [后端实现](references/implementation-patterns.md) |
 | Go 代码排版规则、正反例与交付前排版复查 | [Go 代码排版](references/go-style.md) |
 | 页面、路由、状态、API 集成 | [前端实现](references/frontend-implementation.md) |
-| 生成、Go 依赖、工具链、启动、发布、漂移与兼容性验证 | [构建与验证](references/build-and-verify.md) |
+| 生成、Go 依赖、工具链、启动、发布前验证、漂移与兼容性验证 | [构建与验证](references/build-and-verify.md) |
 
 只读本次涉及的参考。需要布局设计时使用可用的 `frontend-design`；浏览器自动化仅在用户明确要求时使用 `playwright`；安全审查按需使用匹配的 skill。
 
