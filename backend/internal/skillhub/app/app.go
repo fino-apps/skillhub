@@ -2076,7 +2076,7 @@ func (s skillhubServer) ClearSkillUsage(ctx context.Context, in *pb.ClearSkillUs
 	return usageSettingsToProto(view), nil
 }
 
-// GetSkillUsageStats implements Interface. fino:req-fields 1=Days,2=Offset,3=GroupBy,4=WorkspacePath,5=WorkspaceScope
+// GetSkillUsageStats implements Interface. fino:req-fields 1=Days,2=Offset,3=GroupBy,4=WorkspacePath,5=WorkspaceScope,6=DayKey
 func (s skillhubServer) GetSkillUsageStats(ctx context.Context, in *pb.GetSkillUsageStatsRequest) (*pb.GetSkillUsageStatsResponse, error) {
 	logs.Ctx(ctx).Debugw("GetSkillUsageStats")
 	if in == nil {
@@ -2093,6 +2093,7 @@ func (s skillhubServer) GetSkillUsageStats(ctx context.Context, in *pb.GetSkillU
 		GroupBy:        in.GetGroupBy(),
 		WorkspacePath:  in.GetWorkspacePath(),
 		WorkspaceScope: in.GetWorkspaceScope(),
+		DayKey:         in.GetDayKey(),
 	})
 	if err != nil {
 		return nil, rpcError(ctx, "GetSkillUsageStats", err)
@@ -2144,24 +2145,30 @@ func usageBreakdownsToProto(items []service.UsageBreakdown) []*pb.UsageBreakdown
 	return out
 }
 
-func usageStatsToProto(stats service.UsageStatsView) *pb.GetSkillUsageStatsResponse {
-	daily := make([]*pb.UsageDailyBucket, 0, len(stats.Daily))
-	for _, day := range stats.Daily {
-		segments := make([]*pb.UsageDaySegment, 0, len(day.Segments))
-		for _, seg := range day.Segments {
+func usageBucketsToProto(items []service.UsageDailyBucket) []*pb.UsageDailyBucket {
+	out := make([]*pb.UsageDailyBucket, 0, len(items))
+	for _, item := range items {
+		segments := make([]*pb.UsageDaySegment, 0, len(item.Segments))
+		for _, seg := range item.Segments {
 			segments = append(segments, &pb.UsageDaySegment{
 				Key:   seg.Key,
 				Label: seg.Label,
 				Calls: seg.Calls,
 			})
 		}
-		daily = append(daily, &pb.UsageDailyBucket{
-			DayKey:     day.DayKey,
-			Label:      day.Label,
-			TotalCalls: day.TotalCalls,
+		out = append(out, &pb.UsageDailyBucket{
+			DayKey:     item.DayKey,
+			Label:      item.Label,
+			TotalCalls: item.TotalCalls,
 			Segments:   segments,
 		})
 	}
+	return out
+}
+
+func usageStatsToProto(stats service.UsageStatsView) *pb.GetSkillUsageStatsResponse {
+	daily := usageBucketsToProto(stats.Daily)
+	hourly := usageBucketsToProto(stats.Hourly)
 
 	ranking := make([]*pb.UsageSkillRankItem, 0, len(stats.Ranking))
 	for _, item := range stats.Ranking {
@@ -2196,6 +2203,7 @@ func usageStatsToProto(stats service.UsageStatsView) *pb.GetSkillUsageStatsRespo
 		GroupBy:       stats.GroupBy,
 		SeriesLegend:  usageBreakdownsToProto(stats.SeriesLegend),
 		Daily:         daily,
+		Hourly:        hourly,
 		Ranking:       ranking,
 		Workspaces:    workspaces,
 	}

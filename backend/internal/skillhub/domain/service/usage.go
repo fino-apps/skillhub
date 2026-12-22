@@ -85,6 +85,7 @@ type UsageStatsQuery struct {
 	GroupBy        string
 	WorkspacePath  string
 	WorkspaceScope string
+	DayKey         string
 }
 
 type UsageStatsView struct {
@@ -97,6 +98,7 @@ type UsageStatsView struct {
 	GroupBy       string
 	SeriesLegend  []UsageBreakdown
 	Daily         []UsageDailyBucket
+	Hourly        []UsageDailyBucket
 	Ranking       []UsageSkillRank
 	Workspaces    []UsageWorkspaceOption
 }
@@ -474,8 +476,22 @@ func (s *UsageService) Stats(ctx context.Context, query UsageStatsQuery) (UsageS
 	}
 
 	now := s.now()
-	endDay := startOfLocalDay(now).AddDate(0, 0, -offset*days)
-	startDay := endDay.AddDate(0, 0, -(days - 1))
+	dayKey := strings.TrimSpace(query.DayKey)
+	var startDay time.Time
+	var endDay time.Time
+	if dayKey != "" {
+		parsed, parseErr := time.ParseInLocation("2006-01-02", dayKey, time.Local)
+		if parseErr != nil {
+			return UsageStatsView{}, fmt.Errorf("%w: 日期格式应为 YYYY-MM-DD", ErrInvalid)
+		}
+
+		startDay = startOfLocalDay(parsed)
+		endDay = startDay
+		days = 1
+	} else {
+		endDay = startOfLocalDay(now).AddDate(0, 0, -offset*days)
+		startDay = endDay.AddDate(0, 0, -(days - 1))
+	}
 
 	events, err := s.store.ListEvents(ctx, repo.UsageEventQuery{
 		StartUnix:      startDay.Unix(),
@@ -506,7 +522,14 @@ func (s *UsageService) Stats(ctx context.Context, query UsageStatsQuery) (UsageS
 	}
 
 	totalCalls := int64(len(events))
-	legend, daily := buildUsageSeries(startDay, days, groupBy, events)
+	var legend []UsageBreakdown
+	var daily []UsageDailyBucket
+	var hourly []UsageDailyBucket
+	if dayKey != "" {
+		legend, hourly = buildUsageHourlySeries(groupBy, events)
+	} else {
+		legend, daily = buildUsageSeries(startDay, days, groupBy, events)
+	}
 	ranking := buildUsageRanking(events, totalCalls)
 
 	return UsageStatsView{
@@ -519,6 +542,7 @@ func (s *UsageService) Stats(ctx context.Context, query UsageStatsQuery) (UsageS
 		GroupBy:       groupBy,
 		SeriesLegend:  legend,
 		Daily:         daily,
+		Hourly:        hourly,
 		Ranking:       ranking,
 		Workspaces:    workspaces,
 	}, nil
@@ -729,6 +753,77 @@ func buildUsageSeries(startDay time.Time, days int, groupBy string, events []rep
 	}
 
 	return legend, daily
+}
+
+func buildUsageHourlySeries(groupBy string, events []repo.UsageEventRecord) ([]UsageBreakdown, []UsageDailyBucket) {
+	groupTotals := make(map[string]int64)
+	groupLabels := make(map[string]string)
+	var hourGroupCounts [24]map[string]int64
+
+	for _, ev := range events {
+		key, label := eventGroupKeyLabel(groupBy, ev)
+		groupTotals[key]++
+		groupLabels[key] = label
+
+		hour := time.Unix(ev.OccurredAt, 0).In(time.Local).Hour()
+		if hourGroupCounts[hour] == nil {
+			hourGroupCounts[hour] = make(map[string]int64)
+		}
+		hourGroupCounts[hour][key]++
+	}
+
+	totalCalls := int64(len(events))
+	legend := sortBreakdowns(groupTotals, groupLabels, totalCalls, 5)
+	topKeys := make([]string, 0, len(legend))
+	for _, item := range legend {
+		if item.Key != "__other__" {
+			topKeys = append(topKeys, item.Key)
+		}
+	}
+
+	hourly := make([]UsageDailyBucket, 0, 24)
+	for hour := 0; hour < 24; hour++ {
+		counts := hourGroupCounts[hour]
+		var hourTotal int64
+		var segments []UsageDaySegment
+		var otherCalls int64
+
+		for _, k := range topKeys {
+			c := counts[k]
+			hourTotal += c
+			if c > 0 {
+				segments = append(segments, UsageDaySegment{
+					Key:   k,
+					Label: groupLabels[k],
+					Calls: c,
+				})
+			}
+		}
+
+		for k, c := range counts {
+			if !slices.Contains(topKeys, k) {
+				hourTotal += c
+				otherCalls += c
+			}
+		}
+		if otherCalls > 0 {
+			segments = append(segments, UsageDaySegment{
+				Key:   "__other__",
+				Label: "其他",
+				Calls: otherCalls,
+			})
+		}
+
+		hourLabel := fmt.Sprintf("%02d", hour)
+		hourly = append(hourly, UsageDailyBucket{
+			DayKey:     hourLabel,
+			Label:      hourLabel,
+			TotalCalls: hourTotal,
+			Segments:   segments,
+		})
+	}
+
+	return legend, hourly
 }
 
 func buildUsageRanking(events []repo.UsageEventRecord, totalCalls int64) []UsageSkillRank {

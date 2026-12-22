@@ -4856,6 +4856,13 @@ details.usage-status-card {
   min-width: 0;
 }
 
+.stats-range-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
 .stats-selected-date {
   color: var(--text);
   font-size: 14px;
@@ -4907,6 +4914,11 @@ details.usage-status-card {
   margin-inline: min(26px, 5%);
 }
 
+.stats-chart-bars[data-hourly="true"] {
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  gap: 6px;
+}
+
 .stats-bar-col {
   position: relative;
   z-index: 1;
@@ -4916,7 +4928,7 @@ details.usage-status-card {
   gap: 6px;
   min-width: 0;
   min-height: 0;
-  padding: 0;
+  padding: 4px 0 0;
   border: 0;
   border-radius: 4px;
   background: transparent;
@@ -4942,6 +4954,10 @@ details.usage-status-card {
   max-width: 16px;
 }
 
+.stats-chart-bars[data-hourly="true"] .stats-bar-track {
+  max-width: 20px;
+}
+
 .stats-bar-stack-wrap {
   width: 100%;
   display: flex;
@@ -4957,6 +4973,14 @@ details.usage-status-card {
   color: var(--muted);
   margin-bottom: 4px;
   font-variant-numeric: tabular-nums;
+}
+
+.stats-bar-zero {
+  width: 100%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--line);
+  opacity: 0.55;
 }
 
 .stats-bar-stack {

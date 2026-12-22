@@ -1522,6 +1522,7 @@ message GetSkillUsageStatsRequest {
   string group_by = 3 [(fino.validate) = {omitempty: true max: 16}];
   string workspace_path = 4 [(fino.validate) = {omitempty: true max: 2048}];
   string workspace_scope = 5 [(fino.validate) = {omitempty: true max: 16}];
+  string day_key = 6 [(fino.validate) = {omitempty: true max: 10}];
 }
 
 message UsageBreakdownItem {
@@ -1573,6 +1574,7 @@ message GetSkillUsageStatsResponse {
   repeated UsageDailyBucket daily = 9;
   repeated UsageSkillRankItem ranking = 10;
   repeated UsageWorkspaceOption workspaces = 11;
+  repeated UsageDailyBucket hourly = 12;
 }
 
 message GlobalInstructionTarget {

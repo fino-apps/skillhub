@@ -1499,6 +1499,11 @@ paths:
           schema:
             type: string
             maxLength: 16
+        - name: dayKey
+          in: query
+          schema:
+            type: string
+            maxLength: 10
       responses:
         "200":
           description: OK
@@ -2572,6 +2577,9 @@ components:
       title: skillhub.v1.GetSkillUsageStatsRequest
       type: object
       properties:
+        dayKey:
+          type: string
+          maxLength: 10
         days:
           type: integer
           format: int32
@@ -2603,6 +2611,10 @@ components:
           type: boolean
         groupBy:
           type: string
+        hourly:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.UsageDailyBucket'
         lastScanError:
           type: string
         lastScannedAt:

@@ -306,6 +306,10 @@ func validateGetSkillUsageStatsRequest(req *pb.GetSkillUsageStatsRequest) error 
 		return newRequestValidationError("workspace_scope", err)
 	}
 
+	if err := requestValidator.Var(req.GetDayKey(), "omitempty,max=10"); err != nil {
+		return newRequestValidationError("day_key", err)
+	}
+
 	return nil
 }
 

@@ -582,7 +582,7 @@ export const apiRoutes = {
     method: "GET",
     path: "/skillhub/v1/usage/stats",
     pathParams: [],
-    queryParams: ["days", "groupBy", "offset", "workspacePath", "workspaceScope"],
+    queryParams: ["dayKey", "days", "groupBy", "offset", "workspacePath", "workspaceScope"],
     body: "",
     defaultPayload: {
       days: 0,
@@ -590,6 +590,7 @@ export const apiRoutes = {
       groupBy: "",
       workspacePath: "",
       workspaceScope: "",
+      dayKey: "",
     },
   },
   getGitHubUpdate: {

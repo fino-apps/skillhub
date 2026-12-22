@@ -715,3 +715,93 @@ func TestUsageServiceIncrementalScanAndStats(t *testing.T) {
 		t.Fatalf("expected 1 new event after log truncation, got new=%d files=%d", res3.NewEvents, res3.ScannedFiles)
 	}
 }
+
+func TestUsageStatsHourly(t *testing.T) {
+	day := time.Date(2026, 12, 22, 0, 0, 0, 0, time.Local)
+	dayKey := day.Format("2006-01-02")
+	store := newMemoryUsageStore()
+	ctx := context.Background()
+
+	events := []repo.UsageEventRecord{
+		{
+			ID:             "ev-1",
+			SkillName:      "fino",
+			Client:         "claude",
+			SessionID:      "s1",
+			WorkspaceScope: "project",
+			WorkspacePath:  "/tmp/proj",
+			WorkspaceLabel: "proj",
+			OccurredAt:     day.Add(9*time.Hour + 15*time.Minute).Unix(),
+			DayKey:         dayKey,
+		},
+		{
+			ID:             "ev-2",
+			SkillName:      "playwright",
+			Client:         "codex",
+			SessionID:      "s2",
+			WorkspaceScope: "project",
+			WorkspacePath:  "/tmp/proj",
+			WorkspaceLabel: "proj",
+			OccurredAt:     day.Add(9*time.Hour + 40*time.Minute).Unix(),
+			DayKey:         dayKey,
+		},
+		{
+			ID:             "ev-3",
+			SkillName:      "fino",
+			Client:         "claude",
+			SessionID:      "s3",
+			WorkspaceScope: "project",
+			WorkspacePath:  "/tmp/proj",
+			WorkspaceLabel: "proj",
+			OccurredAt:     day.Add(14*time.Hour + 5*time.Minute).Unix(),
+			DayKey:         dayKey,
+		},
+		{
+			ID:             "ev-prev-day",
+			SkillName:      "fino",
+			Client:         "claude",
+			SessionID:      "s0",
+			WorkspaceScope: "project",
+			WorkspacePath:  "/tmp/proj",
+			WorkspaceLabel: "proj",
+			OccurredAt:     day.Add(-1 * time.Hour).Unix(),
+			DayKey:         day.AddDate(0, 0, -1).Format("2006-01-02"),
+		},
+	}
+	if _, err := store.UpsertEvents(ctx, events); err != nil {
+		t.Fatal(err)
+	}
+
+	svc := NewUsageService(UsageServiceDeps{
+		Store:   store,
+		HomeDir: t.TempDir(),
+		Now:     func() time.Time { return day.Add(18 * time.Hour) },
+	})
+
+	stats, err := svc.Stats(ctx, UsageStatsQuery{
+		DayKey:  dayKey,
+		GroupBy: "client",
+	})
+	if err != nil {
+		t.Fatalf("hourly Stats failed: %v", err)
+	}
+	if stats.RangeStart != "2026/12/22" || stats.RangeEnd != "2026/12/22" {
+		t.Fatalf("unexpected range: %s - %s", stats.RangeStart, stats.RangeEnd)
+	}
+	if stats.TotalCalls != 3 || len(stats.Daily) != 0 || len(stats.Hourly) != 24 {
+		t.Fatalf("unexpected hourly summary: total=%d daily=%d hourly=%d", stats.TotalCalls, len(stats.Daily), len(stats.Hourly))
+	}
+	if stats.Hourly[0].Label != "00" || stats.Hourly[0].TotalCalls != 0 {
+		t.Fatalf("expected empty 00 bucket, got %+v", stats.Hourly[0])
+	}
+	if stats.Hourly[9].TotalCalls != 2 || len(stats.Hourly[9].Segments) != 2 {
+		t.Fatalf("expected 2 calls and 2 segments at 09, got %+v", stats.Hourly[9])
+	}
+	if stats.Hourly[14].TotalCalls != 1 || stats.Hourly[14].Segments[0].Key != "claude" {
+		t.Fatalf("expected 1 claude call at 14, got %+v", stats.Hourly[14])
+	}
+
+	if _, err := svc.Stats(ctx, UsageStatsQuery{DayKey: "2026-99-99"}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("expected ErrInvalid for bad dayKey, got %v", err)
+	}
+}

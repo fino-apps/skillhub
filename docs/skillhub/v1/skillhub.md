@@ -1214,6 +1214,7 @@ GET /skillhub/v1/usage/stats
 | `groupBy` | `string` |  | 否 |  | 最大长度为 16 |
 | `workspacePath` | `string` |  | 否 |  | 最大长度为 2048 |
 | `workspaceScope` | `string` |  | 否 |  | 最大长度为 16 |
+| `dayKey` | `string` |  | 否 |  | 最大长度为 10 |
 
 ### 返回值
 
@@ -1232,6 +1233,7 @@ GET /skillhub/v1/usage/stats
 | `daily` | `Array<skillhub.v1.UsageDailyBucket>` |  | 否 |  |  |
 | `ranking` | `Array<skillhub.v1.UsageSkillRankItem>` |  | 否 |  |  |
 | `workspaces` | `Array<skillhub.v1.UsageWorkspaceOption>` |  | 否 |  |  |
+| `hourly` | `Array<skillhub.v1.UsageDailyBucket>` |  | 否 |  |  |
 
 
 ## Get Git Hub Update

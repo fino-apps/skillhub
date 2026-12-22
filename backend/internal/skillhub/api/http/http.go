@@ -3324,6 +3324,11 @@ func DecodeHTTPGetSkillUsageStatsRequest(_ context.Context, r *http.Request) (in
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the workspaceScope query parameter")
 	}
 
+	err = unmarshalQueryParam(queryParams, &req.DayKey, "dayKey")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the dayKey query parameter")
+	}
+
 	return &req, nil
 }
 

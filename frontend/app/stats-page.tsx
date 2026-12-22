@@ -56,6 +56,7 @@ type UsageStatsResponse = {
   groupBy: string;
   seriesLegend?: UsageBreakdownItem[];
   daily?: UsageDailyBucket[];
+  hourly?: UsageDailyBucket[];
   ranking?: UsageSkillRankItem[];
   workspaces?: UsageWorkspaceOption[];
 };
@@ -186,6 +187,12 @@ function formatRelativeTime(unix: number) {
   return new Date(unix * 1000).toLocaleDateString("zh-CN");
 }
 
+function formatDayDisplay(dayKey: string) {
+  const parts = dayKey.split("-");
+  if (parts.length !== 3) return dayKey;
+  return `${parts[0]}/${Number(parts[1])}/${Number(parts[2])}`;
+}
+
 export default function StatsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { state: workspaceState } = useOutletContext<WorkspaceContext>();
@@ -209,6 +216,11 @@ export default function StatsPage() {
   const [loadError, setLoadError] = useState("");
   const [selectedDayKey, setSelectedDayKey] = useState("");
   const [hoveredDayKey, setHoveredDayKey] = useState("");
+  const [hourlyDayKey, setHourlyDayKey] = useState("");
+  const [selectedHourKey, setSelectedHourKey] = useState("");
+  const [hoveredHourKey, setHoveredHourKey] = useState("");
+  const [hourlyResult, setHourlyResult] = useState<{ key: string; data: UsageStatsResponse } | null>(null);
+  const [hourlyLoading, setHourlyLoading] = useState(false);
   const [hoveredSeriesKey, setHoveredSeriesKey] = useState("");
   const [refreshCount, setRefreshCount] = useState(0);
   const chartRef = useRef<HTMLDivElement>(null);
@@ -224,6 +236,9 @@ export default function StatsPage() {
   const queryKey = JSON.stringify([days, offset, effectiveGroupBy, workspacePath, workspaceScope]);
   const stats = statsResult?.key === queryKey ? statsResult.data : null;
   const previous = previousResult?.key === queryKey ? previousResult.data : null;
+  const isHourlyView = Boolean(hourlyDayKey);
+  const hourlyQueryKey = JSON.stringify([hourlyDayKey, effectiveGroupBy, workspacePath, workspaceScope]);
+  const hourlyStats = isHourlyView && hourlyResult?.key === hourlyQueryKey ? hourlyResult.data : null;
 
   function reloadStats() {
     setLoadAttempt((value) => value + 1);
@@ -273,6 +288,35 @@ export default function StatsPage() {
       });
     return () => controller.abort();
   }, [days, offset, effectiveGroupBy, workspacePath, workspaceScope, queryKey, loadAttempt]);
+
+  useEffect(() => {
+    if (!hourlyDayKey) {
+      setHourlyLoading(false);
+      return;
+    }
+    const controller = new AbortController();
+    setHourlyLoading(true);
+    setLoadError("");
+    void getSkillUsageStats<UsageStatsResponse>({
+      dayKey: hourlyDayKey,
+      groupBy: effectiveGroupBy,
+      workspacePath,
+      workspaceScope,
+    }, { signal: controller.signal })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setHourlyResult({ key: hourlyQueryKey, data });
+          setHourlyLoading(false);
+        }
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setLoadError(message(err));
+          setHourlyLoading(false);
+        }
+      });
+    return () => controller.abort();
+  }, [hourlyDayKey, effectiveGroupBy, workspacePath, workspaceScope, hourlyQueryKey, loadAttempt]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -371,6 +415,9 @@ export default function StatsPage() {
     setOffset(0);
     setSelectedDayKey("");
     setHoveredDayKey("");
+    setHourlyDayKey("");
+    setSelectedHourKey("");
+    setHoveredHourKey("");
     setExpanded({});
     setSearchParams(next, { replace: true });
   }
@@ -380,6 +427,9 @@ export default function StatsPage() {
     setOffset(nextOffset);
     setSelectedDayKey("");
     setHoveredDayKey("");
+    setHourlyDayKey("");
+    setSelectedHourKey("");
+    setHoveredHourKey("");
     setExpanded({});
   }
 
@@ -387,13 +437,25 @@ export default function StatsPage() {
     setExpanded((prev) => ({ ...prev, [rowKey]: !prev[rowKey] }));
   }
 
-  const legend = stats?.seriesLegend ?? [];
+  const legend = isHourlyView ? hourlyStats?.seriesLegend ?? [] : stats?.seriesLegend ?? [];
   const daily = stats?.daily ?? [];
-  const ranking = stats?.ranking ?? [];
+  const hourly = hourlyStats?.hourly ?? [];
+  const rangeRanking = stats?.ranking ?? [];
+  const ranking = isHourlyView ? hourlyStats?.ranking ?? [] : rangeRanking;
   const committedDay = daily.find((day) => day.dayKey === selectedDayKey);
   const selectedDay = daily.find((day) => day.dayKey === hoveredDayKey) ?? committedDay;
-  const selectedTotal = selectedDay ? selectedDay.totalCalls ?? 0 : stats?.totalCalls ?? 0;
-  const selectedSegments = new Map((selectedDay ? selectedDay.segments ?? [] : legend).map((segment) => [segment.key, segment.calls ?? 0]));
+  const committedHour = isHourlyView ? hourly.find((hour) => hour.dayKey === selectedHourKey) : undefined;
+  const hoveredHour = isHourlyView ? (hourly.find((hour) => hour.dayKey === hoveredHourKey) ?? committedHour) : undefined;
+  const activeTotalCalls = isHourlyView ? hourlyStats?.totalCalls ?? 0 : stats?.totalCalls ?? 0;
+  const selectedTotal = isHourlyView
+    ? (hoveredHour ? hoveredHour.totalCalls ?? 0 : activeTotalCalls)
+    : (selectedDay ? selectedDay.totalCalls ?? 0 : stats?.totalCalls ?? 0);
+  const selectedSegments = new Map(
+    (isHourlyView
+      ? (hoveredHour ? hoveredHour.segments ?? [] : legend)
+      : (selectedDay ? selectedDay.segments ?? [] : legend)
+    ).map((segment) => [segment.key, segment.calls ?? 0]),
+  );
   const activeSeriesKey = hoveredSeriesKey && legend.some((item) => item.key === hoveredSeriesKey) ? hoveredSeriesKey : "";
 
   const colorMap = useMemo(() => {
@@ -413,6 +475,15 @@ export default function StatsPage() {
     return max;
   }, [daily]);
 
+  const maxHourlyCalls = useMemo(() => {
+    let max = 0;
+    for (const hour of hourly) {
+      const calls = hour.totalCalls ?? 0;
+      if (calls > max) max = calls;
+    }
+    return max;
+  }, [hourly]);
+
   const filteredRanking = useMemo(() => {
     const q = rankQuery.trim().toLowerCase();
     if (!q) return ranking;
@@ -421,8 +492,9 @@ export default function StatsPage() {
 
   const visibleRanking = rankQuery.trim() || showAllRows ? filteredRanking : filteredRanking.slice(0, 10);
   const totalCallsCount = Number(stats?.totalCalls ?? 0);
-  const clientBreakdown = useMemo(() => aggregateBreakdown(ranking, "byClient", totalCallsCount), [ranking, totalCallsCount]);
-  const projectBreakdown = useMemo(() => aggregateBreakdown(ranking, "byProject", totalCallsCount), [ranking, totalCallsCount]);
+  const activeTotalCallsCount = Number(activeTotalCalls);
+  const clientBreakdown = useMemo(() => aggregateBreakdown(ranking, "byClient", activeTotalCallsCount), [ranking, activeTotalCallsCount]);
+  const projectBreakdown = useMemo(() => aggregateBreakdown(ranking, "byProject", activeTotalCallsCount), [ranking, activeTotalCallsCount]);
   const comparisonStatus = previousResult?.key !== queryKey ? "正在加载上一区间…" : "上一区间数据加载失败";
   const comparisonTitle = previous ? `对比 ${previous.rangeStart} – ${previous.rangeEnd}` : undefined;
   const currentScopeValue = workspacePath ? `${workspaceScope}:${workspacePath}` : "";
@@ -465,7 +537,11 @@ export default function StatsPage() {
         </div>}
       </div>
       <div className="stats-period-range-row">
-        <span className="stats-period-range" aria-live="polite">{stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : "正在加载时间段…"}</span>
+        <span className="stats-period-range" aria-live="polite">
+          {isHourlyView
+            ? `${formatDayDisplay(hourlyDayKey)} · 24 小时视图`
+            : stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : "正在加载时间段…"}
+        </span>
         <div className="stats-period-navigation">
           <button type="button" className="secondary stats-nav-btn" aria-label="上一时间段" onClick={() => changePeriod(days, offset + 1)}>
             <ChevronLeft size={15} strokeWidth={1.7} aria-hidden="true" />
@@ -592,18 +668,20 @@ export default function StatsPage() {
                 </div>
                 <div className="stats-summary-card">
                   <span className="stats-summary-label">有使用记录</span>
-                  <strong className="stats-summary-value">{ranking.length} 个技能</strong>
+                  <strong className="stats-summary-value">{rangeRanking.length} 个技能</strong>
                 </div>
                 <div className="stats-summary-card">
                   <span className="stats-summary-label">最常使用</span>
-                  <strong className="stats-summary-value stats-summary-name" title={ranking[0]?.skillName}>{ranking[0]?.skillName || "暂无记录"}</strong>
+                  <strong className="stats-summary-value stats-summary-name" title={rangeRanking[0]?.skillName}>{rangeRanking[0]?.skillName || "暂无记录"}</strong>
                 </div>
               </div>
               <section className="section-panel stats-history-panel" aria-labelledby="usage-history-heading">
                 <div className="stats-panel-head">
                   <div>
                     <h2 id="usage-history-heading">使用趋势</h2>
-                    <p className="stats-panel-desc">选择日期查看当天的使用分布。</p>
+                    <p className="stats-panel-desc">
+                      {isHourlyView ? `查看 ${formatDayDisplay(hourlyDayKey)} 各小时的调用分布。` : "选择日期查看当天的使用分布。"}
+                    </p>
                   </div>
                   <Link className="text-button" to="/workspace">管理已安装技能 →</Link>
                 </div>
@@ -612,77 +690,206 @@ export default function StatsPage() {
 
                 <div className="stats-range-bar">
                   <div className="stats-range-label">
-                    <span className="stats-selected-date">{selectedDay ? `${selectedDay.dayKey} · ${selectedTotal} 次调用` : `区间总调用 ${totalCallsCount} 次`}</span>
-                    {selectedDay ? (
-                      <span className="stats-summary-sub" role="status">
-                        {selectedTotal > 0
-                          ? `占区间 ${formatPercent(totalCallsCount > 0 ? selectedTotal / totalCallsCount * 100 : 0)} · ${committedDay?.dayKey === selectedDay.dayKey ? "已固定" : "点击固定"}`
-                          : "当天没有调用记录"}
-                      </span>
+                    {isHourlyView ? (
+                      <>
+                        <span className="stats-selected-date">
+                          {hoveredHour
+                            ? `${formatDayDisplay(hourlyDayKey)} ${hoveredHour.label}:00–${hoveredHour.label}:59 · ${hoveredHour.totalCalls ?? 0} 次调用`
+                            : `${formatDayDisplay(hourlyDayKey)} · 24 小时 · ${activeTotalCallsCount} 次调用`}
+                        </span>
+                        <span className="stats-summary-sub" role="status">
+                          {hourlyLoading && !hourlyStats
+                            ? "正在加载时段数据…"
+                            : hoveredHour
+                              ? (hoveredHour.totalCalls ?? 0) > 0
+                                ? `占当天 ${formatPercent(activeTotalCallsCount > 0 ? (hoveredHour.totalCalls ?? 0) / activeTotalCallsCount * 100 : 0)} · ${committedHour?.dayKey === hoveredHour.dayKey ? "已固定" : "点击固定"}`
+                                : "该时段没有调用记录"
+                              : "点击或悬停柱状图查看单小时明细"}
+                        </span>
+                      </>
                     ) : (
-                      <span className="stats-summary-sub" title={comparisonTitle}>{previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus}</span>
+                      <>
+                        <span className="stats-selected-date">{selectedDay ? `${formatDayDisplay(selectedDay.dayKey)} · ${selectedTotal} 次调用` : `区间总调用 ${totalCallsCount} 次`}</span>
+                        {selectedDay ? (
+                          <span className="stats-summary-sub" role="status">
+                            {selectedTotal > 0
+                              ? `占区间 ${formatPercent(totalCallsCount > 0 ? selectedTotal / totalCallsCount * 100 : 0)} · ${committedDay?.dayKey === selectedDay.dayKey ? "已固定" : "点击固定"}`
+                              : "当天没有调用记录"}
+                          </span>
+                        ) : (
+                          <span className="stats-summary-sub" title={comparisonTitle}>{previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus}</span>
+                        )}
+                      </>
                     )}
                   </div>
-                  {committedDay && <button type="button" className="text-button" onClick={() => { setSelectedDayKey(""); setHoveredDayKey(""); chartRef.current?.focus(); }}>返回区间</button>}
+                  <div className="stats-range-actions">
+                    {isHourlyView ? (
+                      <>
+                        {committedHour && (
+                          <button
+                            type="button"
+                            className="text-button"
+                            onClick={() => {
+                              setSelectedHourKey("");
+                              setHoveredHourKey("");
+                              chartRef.current?.focus();
+                            }}
+                          >
+                            返回当天
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => {
+                            setHourlyDayKey("");
+                            setSelectedHourKey("");
+                            setHoveredHourKey("");
+                            chartRef.current?.focus();
+                          }}
+                        >
+                          返回 {days} 天
+                        </button>
+                      </>
+                    ) : (
+                      committedDay && (
+                        <>
+                          {(committedDay.totalCalls ?? 0) > 0 && (
+                            <button
+                              type="button"
+                              className="text-button"
+                              onClick={() => {
+                                setHourlyDayKey(committedDay.dayKey);
+                                setSelectedHourKey("");
+                                setHoveredHourKey("");
+                                setHoveredDayKey("");
+                                chartRef.current?.focus();
+                              }}
+                            >
+                              查看 24 小时
+                            </button>
+                          )}
+                          <button type="button" className="text-button" onClick={() => { setSelectedDayKey(""); setHoveredDayKey(""); chartRef.current?.focus(); }}>返回区间</button>
+                        </>
+                      )
+                    )}
+                  </div>
                 </div>
 
-                <div ref={chartRef} className="stats-chart" role="group" aria-label="按日期查看使用趋势" tabIndex={-1}>
-                  <div className="stats-chart-bars" data-compact={days === "30" ? "true" : undefined} data-has-active={selectedDay ? "true" : undefined}>
-                    {daily.map((day, idx) => {
-                      const totalCalls = day.totalCalls ?? 0;
-                      const segments = day.segments ?? [];
-                      const heightPct = maxDailyCalls > 0 ? Math.max(totalCalls > 0 ? 4 : 0, Math.round((totalCalls / maxDailyCalls) * 100)) : 0;
-                      const majorLabel = idx === 0 || idx === daily.length - 1 || idx === Math.floor(daily.length / 2);
-                      const mediumLabel = days === "7" || idx === 7 || idx === 22;
-                      const wideLabel = days === "30" && idx % 5 === 0;
-                      const tooltip = totalCalls === 0
-                        ? `${day.label}: 0 次`
-                        : `${day.label}: 共 ${totalCalls} 次 (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})`;
-                      return (
-                        <button
-                          key={day.dayKey}
-                          type="button"
-                          className="stats-bar-col"
-                          data-active={selectedDay?.dayKey === day.dayKey ? "true" : undefined}
-                          aria-pressed={committedDay?.dayKey === day.dayKey}
-                          aria-label={tooltip}
-                          title={tooltip}
-                          onClick={() => setSelectedDayKey((current) => current === day.dayKey ? "" : day.dayKey)}
-                          onPointerEnter={(event) => { if (event.pointerType === "mouse") setHoveredDayKey(day.dayKey); }}
-                          onPointerLeave={() => setHoveredDayKey("")}
-                          onFocus={() => setHoveredDayKey(day.dayKey)}
-                          onBlur={() => setHoveredDayKey("")}
-                        >
-                          <div className="stats-bar-track">
-                            {totalCalls > 0 && (
-                              <div className="stats-bar-stack-wrap" style={{ height: `${heightPct}%` }}>
-                                {days === "7" && <span className="stats-bar-count">{totalCalls}</span>}
-                                <div className="stats-bar-stack">
-                                  {segments.map((seg) => (
-                                    <span
-                                      key={seg.key}
-                                      className="stats-bar-seg"
-                                      data-series-dim={activeSeriesKey && activeSeriesKey !== seg.key ? "true" : undefined}
-                                      style={{
-                                        flexGrow: seg.calls ?? 0,
-                                        backgroundColor: colorMap.get(seg.key) ?? "var(--accent)",
-                                      }}
-                                    />
-                                  ))}
+                <div ref={chartRef} className="stats-chart" role="group" aria-label={isHourlyView ? `${formatDayDisplay(hourlyDayKey)} 24 小时使用分布` : "按日期查看使用趋势"} tabIndex={-1}>
+                  {isHourlyView ? (
+                    <div className="stats-chart-bars" data-compact="true" data-hourly="true" data-has-active={hoveredHour ? "true" : undefined}>
+                      {hourly.map((hour, idx) => {
+                        const totalCalls = hour.totalCalls ?? 0;
+                        const segments = hour.segments ?? [];
+                        const heightPct = maxHourlyCalls > 0 ? Math.max(totalCalls > 0 ? 4 : 0, Math.round((totalCalls / maxHourlyCalls) * 100)) : 0;
+                        const majorLabel = idx === 0 || idx === 12 || idx === 23;
+                        const mediumLabel = idx === 6 || idx === 18;
+                        const wideLabel = idx === 4 || idx === 8 || idx === 16 || idx === 20;
+                        const tooltip = totalCalls === 0
+                          ? `${hour.label}:00–${hour.label}:59: 0 次`
+                          : `${hour.label}:00–${hour.label}:59: 共 ${totalCalls} 次 (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})`;
+                        const isPeak = maxHourlyCalls > 0 && totalCalls === maxHourlyCalls;
+                        return (
+                          <button
+                            key={hour.dayKey}
+                            type="button"
+                            className="stats-bar-col"
+                            data-active={hoveredHour?.dayKey === hour.dayKey ? "true" : undefined}
+                            aria-pressed={committedHour?.dayKey === hour.dayKey}
+                            aria-label={tooltip}
+                            title={tooltip}
+                            onClick={() => setSelectedHourKey((current) => current === hour.dayKey ? "" : hour.dayKey)}
+                            onPointerEnter={(event) => { if (event.pointerType === "mouse") setHoveredHourKey(hour.dayKey); }}
+                            onPointerLeave={() => setHoveredHourKey("")}
+                            onFocus={() => setHoveredHourKey(hour.dayKey)}
+                            onBlur={() => setHoveredHourKey("")}
+                          >
+                            <div className="stats-bar-track">
+                              {totalCalls > 0 ? (
+                                <div className="stats-bar-stack-wrap" style={{ height: `${heightPct}%` }}>
+                                  {isPeak && <span className="stats-bar-count">{totalCalls}</span>}
+                                  <div className="stats-bar-stack">
+                                    {segments.map((seg) => (
+                                      <span
+                                        key={seg.key}
+                                        className="stats-bar-seg"
+                                        data-series-dim={activeSeriesKey && activeSeriesKey !== seg.key ? "true" : undefined}
+                                        style={{
+                                          flexGrow: seg.calls ?? 0,
+                                          backgroundColor: colorMap.get(seg.key) ?? "var(--accent)",
+                                        }}
+                                      />
+                                    ))}
+                                  </div>
                                 </div>
-                              </div>
-                            )}
-                          </div>
-                          <span className="stats-bar-label" data-major={majorLabel || undefined} data-medium={mediumLabel || undefined} data-wide={wideLabel || undefined} aria-hidden="true">{day.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                              ) : (
+                                <span className="stats-bar-zero" aria-hidden="true" />
+                              )}
+                            </div>
+                            <span className="stats-bar-label" data-major={majorLabel || undefined} data-medium={mediumLabel || undefined} data-wide={wideLabel || undefined} aria-hidden="true">{hour.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="stats-chart-bars" data-compact={days === "30" ? "true" : undefined} data-has-active={selectedDay ? "true" : undefined}>
+                      {daily.map((day, idx) => {
+                        const totalCalls = day.totalCalls ?? 0;
+                        const segments = day.segments ?? [];
+                        const heightPct = maxDailyCalls > 0 ? Math.max(totalCalls > 0 ? 4 : 0, Math.round((totalCalls / maxDailyCalls) * 100)) : 0;
+                        const majorLabel = idx === 0 || idx === daily.length - 1 || idx === Math.floor(daily.length / 2);
+                        const mediumLabel = days === "7" || idx === 7 || idx === 22;
+                        const wideLabel = days === "30" && idx % 5 === 0;
+                        const tooltip = totalCalls === 0
+                          ? `${day.label}: 0 次`
+                          : `${day.label}: 共 ${totalCalls} 次 (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})`;
+                        return (
+                          <button
+                            key={day.dayKey}
+                            type="button"
+                            className="stats-bar-col"
+                            data-active={selectedDay?.dayKey === day.dayKey ? "true" : undefined}
+                            aria-pressed={committedDay?.dayKey === day.dayKey}
+                            aria-label={tooltip}
+                            title={tooltip}
+                            onClick={() => setSelectedDayKey((current) => current === day.dayKey ? "" : day.dayKey)}
+                            onPointerEnter={(event) => { if (event.pointerType === "mouse") setHoveredDayKey(day.dayKey); }}
+                            onPointerLeave={() => setHoveredDayKey("")}
+                            onFocus={() => setHoveredDayKey(day.dayKey)}
+                            onBlur={() => setHoveredDayKey("")}
+                          >
+                            <div className="stats-bar-track">
+                              {totalCalls > 0 && (
+                                <div className="stats-bar-stack-wrap" style={{ height: `${heightPct}%` }}>
+                                  {days === "7" && <span className="stats-bar-count">{totalCalls}</span>}
+                                  <div className="stats-bar-stack">
+                                    {segments.map((seg) => (
+                                      <span
+                                        key={seg.key}
+                                        className="stats-bar-seg"
+                                        data-series-dim={activeSeriesKey && activeSeriesKey !== seg.key ? "true" : undefined}
+                                        style={{
+                                          flexGrow: seg.calls ?? 0,
+                                          backgroundColor: colorMap.get(seg.key) ?? "var(--accent)",
+                                        }}
+                                      />
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                            <span className="stats-bar-label" data-major={majorLabel || undefined} data-medium={mediumLabel || undefined} data-wide={wideLabel || undefined} aria-hidden="true">{day.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 {legend.length > 0 ? (
                   <div className="stats-distribution-summary">
-                    <p className="stats-legend-caption">{selectedDay ? "当天调用分布" : "区间调用分布"} · 占比按对应时间内的总调用计算</p>
+                    <p className="stats-legend-caption">{isHourlyView ? (hoveredHour ? "该时段调用分布" : "当天调用分布") : (selectedDay ? "当天调用分布" : "区间调用分布")} · 占比按对应时间内的总调用计算</p>
                     <div
                       className="stats-distribution-bar"
                       role="img"
@@ -744,7 +951,11 @@ export default function StatsPage() {
                 <div className="stats-panel-head">
                   <div>
                     <h2 id="usage-ranking-heading">技能使用排行</h2>
-                    <p className="stats-panel-desc">按所选时间范围内的调用次数排序，展开可查看平台与工作区明细。</p>
+                    <p className="stats-panel-desc">
+                      {isHourlyView
+                        ? `按 ${formatDayDisplay(hourlyDayKey)} 当天的调用次数排序，展开可查看平台与工作区明细。`
+                        : "按所选时间范围内的调用次数排序，展开可查看平台与工作区明细。"}
+                    </p>
                   </div>
                   {ranking.length > 0 && (
                     <div className="stats-rank-search">
