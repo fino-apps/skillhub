@@ -80,6 +80,31 @@ func scanUserWorkspaces(home string, sharedOnly bool) []UserWorkspace {
 			Name: "Pi",
 			Path: filepath.Join(home, ".pi", "agent", "skills"),
 		},
+		{
+			ID:   "user-trae",
+			Name: "Trae",
+			Path: filepath.Join(home, ".trae", "skills"),
+		},
+		{
+			ID:   "user-qoder",
+			Name: "Qoder",
+			Path: filepath.Join(home, ".qoder", "skills"),
+		},
+		{
+			ID:   "user-qwen",
+			Name: "Qwen Code",
+			Path: filepath.Join(home, ".qwen", "skills"),
+		},
+		{
+			ID:   "user-cline",
+			Name: "Cline",
+			Path: filepath.Join(home, ".cline", "skills"),
+		},
+		{
+			ID:   "user-roo",
+			Name: "Roo Code",
+			Path: filepath.Join(home, ".roo", "skills"),
+		},
 	}
 	if sharedOnly {
 		items = items[:1]

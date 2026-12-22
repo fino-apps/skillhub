@@ -91,3 +91,60 @@ func TestRenderJSONAppendsFormattedMcpServers(t *testing.T) {
 		t.Fatalf("unexpected formatted output:\n%s\nwant:\n%s", updated, expected)
 	}
 }
+
+func TestRenderJSONOpenCodeRoundTripAndRejectsV1Mix(t *testing.T) {
+	token := "Bearer secret"
+	input := service.McpInput{
+		Name:      "skillhub",
+		Transport: "http",
+		URL:       "http://127.0.0.1:31201/mcp",
+		Headers: []service.McpVariable{
+			{
+				Name:  "Authorization",
+				Value: &token,
+			},
+		},
+	}
+
+	// Refuse mixing v2 mcp.servers into an existing v1 mcp object.
+	v1 := []byte(`{"mcp":{"other":{"type":"remote","url":"https://example.test/mcp"}}}`)
+	if _, err := RenderJSON("opencode", v1, "skillhub", &input); err != ErrInvalid {
+		t.Fatalf("expected ErrInvalid for OpenCode v1 config, got: %v", err)
+	}
+
+	// Round-trip create, update, and remove on v2 config.
+	created, err := RenderJSON("opencode", nil, "skillhub", &input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidates, err := Parse("opencode", created)
+	if err != nil || len(candidates) != 1 || candidates[0].Input.URL != input.URL || len(candidates[0].Unsupported) != 0 {
+		t.Fatalf("opencode roundtrip parse failed: %#v %v", candidates, err)
+	}
+
+	updatedToken := "Bearer rotated"
+	updatedInput := input
+	updatedInput.Headers = []service.McpVariable{
+		{
+			Name:  "Authorization",
+			Value: &updatedToken,
+		},
+	}
+	updated, err := RenderJSON("opencode", created, "skillhub", &updatedInput)
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidates, err = Parse("opencode", updated)
+	if err != nil || len(candidates) != 1 || len(candidates[0].Input.Headers) != 1 || *candidates[0].Input.Headers[0].Value != updatedToken {
+		t.Fatalf("opencode update parse failed: %#v %v", candidates, err)
+	}
+
+	removed, err := RenderJSON("opencode", updated, "skillhub", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidates, err = Parse("opencode", removed)
+	if err != nil || len(candidates) != 0 {
+		t.Fatalf("expected empty servers after remove, got: %#v %v", candidates, err)
+	}
+}

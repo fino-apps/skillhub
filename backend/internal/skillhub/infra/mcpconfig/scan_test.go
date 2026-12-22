@@ -20,10 +20,10 @@ func TestScanResolveChecksSourceAndHidesSecrets(t *testing.T) {
 	}
 	scanner := NewScanner(home)
 	results, err := scanner.Scan()
-	if err != nil || len(results) != 3 || results[0].Status != "missing" || results[2].Status != "ok" || len(results[2].Candidates) != 1 {
+	if err != nil || len(results) != 13 || results[0].Status != "missing" || results[4].Client != "cursor" || results[4].Status != "ok" || len(results[4].Candidates) != 1 {
 		t.Fatalf("scan: %#v %v", results, err)
 	}
-	preview := results[2].Candidates[0]
+	preview := results[4].Candidates[0]
 	serialized, err := json.Marshal(preview)
 	if err != nil || preview.Token == "" || strings.Contains(string(serialized), "private-value") {
 		t.Fatalf("unsafe preview: %s %v", serialized, err)
@@ -42,7 +42,7 @@ func TestScanResolveChecksSourceAndHidesSecrets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	token := results[2].Candidates[0].Token
+	token := results[4].Candidates[0].Token
 	if err := os.WriteFile(file, []byte(content+" "), 0600); err != nil {
 		t.Fatal(err)
 	}

@@ -21,8 +21,23 @@ func TestUserWorkspacesScanIndependentDirectories(t *testing.T) {
 		}
 	}
 	items := scanUserWorkspaces(home, false)
-	if len(items) != 11 || len(items[0].Skills) != 1 || items[0].Skills[0].Name != "shared" || len(items[1].Skills) != 1 || items[1].Skills[0].Name != "codex" || !items[2].Missing {
+	if len(items) != 16 || len(items[0].Skills) != 1 || items[0].Skills[0].Name != "shared" || len(items[1].Skills) != 1 || items[1].Skills[0].Name != "codex" || !items[2].Missing {
 		t.Fatalf("unexpected workspaces: %#v", items)
+	}
+	if items[11].ID != "user-trae" || items[11].Path != filepath.Join(home, ".trae", "skills") {
+		t.Fatalf("unexpected trae workspace: %#v", items[11])
+	}
+	if items[12].ID != "user-qoder" || items[12].Path != filepath.Join(home, ".qoder", "skills") {
+		t.Fatalf("unexpected qoder workspace: %#v", items[12])
+	}
+	if items[13].ID != "user-qwen" || items[13].Path != filepath.Join(home, ".qwen", "skills") {
+		t.Fatalf("unexpected qwen workspace: %#v", items[13])
+	}
+	if items[14].ID != "user-cline" || items[14].Path != filepath.Join(home, ".cline", "skills") {
+		t.Fatalf("unexpected cline workspace: %#v", items[14])
+	}
+	if items[15].ID != "user-roo" || items[15].Path != filepath.Join(home, ".roo", "skills") {
+		t.Fatalf("unexpected roo workspace: %#v", items[15])
 	}
 	if items[3].ID != "user-gemini" || items[3].Path != filepath.Join(home, ".gemini", "skills") {
 		t.Fatalf("unexpected gemini workspace: %#v", items[3])

@@ -1,5 +1,6 @@
 import antigravityIcon from "@lobehub/icons-static-svg/icons/antigravity-color.svg";
 import claudeIcon from "@lobehub/icons-static-svg/icons/claudecode-color.svg";
+import clineIcon from "@lobehub/icons-static-svg/icons/cline.svg";
 import codebuddyIcon from "@lobehub/icons-static-svg/icons/codebuddy-color.svg";
 import codexIcon from "@lobehub/icons-static-svg/icons/codex-color.svg";
 import copilotIcon from "@lobehub/icons-static-svg/icons/githubcopilot.svg";
@@ -8,6 +9,10 @@ import geminiIcon from "@lobehub/icons-static-svg/icons/geminicli-color.svg";
 import junieIcon from "@lobehub/icons-static-svg/icons/junie-color.svg";
 import opencodeIcon from "@lobehub/icons-static-svg/icons/opencode.svg";
 import piIcon from "@lobehub/icons-static-svg/icons/pi.svg";
+import qoderIcon from "@lobehub/icons-static-svg/icons/qoder-color.svg";
+import qwenIcon from "@lobehub/icons-static-svg/icons/qwen-color.svg";
+import rooIcon from "@lobehub/icons-static-svg/icons/roocode.svg";
+import traeIcon from "@lobehub/icons-static-svg/icons/trae-color.svg";
 
 export const userPresets = [
   { id: "codex", name: "Codex", path: ".codex/skills", icon: codexIcon },
@@ -20,6 +25,11 @@ export const userPresets = [
   { id: "codebuddy", name: "CodeBuddy", path: ".codebuddy/skills", icon: codebuddyIcon },
   { id: "junie", name: "Junie", path: ".junie/skills", icon: junieIcon },
   { id: "pi", name: "Pi", path: ".pi/agent/skills", icon: piIcon, monochrome: true },
+  { id: "trae", name: "Trae", path: ".trae/skills", icon: traeIcon },
+  { id: "qoder", name: "Qoder", path: ".qoder/skills", icon: qoderIcon },
+  { id: "qwen", name: "Qwen Code", path: ".qwen/skills", icon: qwenIcon },
+  { id: "cline", name: "Cline", path: ".cline/skills", icon: clineIcon, monochrome: true },
+  { id: "roo", name: "Roo Code", path: ".roo/skills", icon: rooIcon, monochrome: true },
 ] as const;
 
 export function findUserPreset(item: { name: string; path: string }) {

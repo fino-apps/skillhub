@@ -139,7 +139,7 @@ func (s *Scanner) planSkillhubWrite(client, directory, url, token, backupDir str
 	switch client {
 	case "codex":
 		nextData, renderErr = RenderTOML(data, "skillhub", &input)
-	case "claude", "gemini", "antigravity", "cursor":
+	case "claude", "gemini", "antigravity", "cursor", "copilot", "opencode", "codebuddy", "qwen", "qoder", "trae", "cline", "roo":
 		nextData, renderErr = RenderJSON(client, data, "skillhub", &input)
 	default:
 		return preview, nil, existed

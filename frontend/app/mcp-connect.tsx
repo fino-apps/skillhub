@@ -23,7 +23,7 @@ export type McpConnection = {
   connectedClients?: ConnectedClient[];
 };
 
-type ClientId = "codex" | "claude" | "gemini" | "antigravity" | "cursor" | "other";
+type ClientId = "codex" | "claude" | "gemini" | "antigravity" | "cursor" | "copilot" | "opencode" | "codebuddy" | "qwen" | "qoder" | "trae" | "cline" | "roo" | "other";
 
 type ClientProfile = {
   id: ClientId;
@@ -109,6 +109,150 @@ const clientProfiles: readonly ClientProfile[] = [
     snippet: (url, token) => JSON.stringify({
       mcpServers: {
         skillhub: {
+          url,
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      },
+    }, null, 2),
+  },
+  {
+    id: "copilot",
+    label: "GitHub Copilot",
+    supportsCheck: true,
+    defaultPath: "~/.copilot/mcp-config.json",
+    fileName: "mcp-config.json",
+    dirPlaceholder: "留空使用 ~/.copilot",
+    snippet: (url, token) => JSON.stringify({
+      mcpServers: {
+        skillhub: {
+          type: "http",
+          url,
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      },
+    }, null, 2),
+  },
+  {
+    id: "opencode",
+    label: "OpenCode",
+    supportsCheck: true,
+    defaultPath: "~/.config/opencode/opencode.json",
+    fileName: "opencode.json",
+    dirPlaceholder: "留空使用 ~/.config/opencode",
+    snippet: (url, token) => JSON.stringify({
+      mcp: {
+        servers: {
+          skillhub: {
+            type: "remote",
+            url,
+            oauth: false,
+            headers: { Authorization: `Bearer ${token}` },
+          },
+        },
+      },
+    }, null, 2),
+    cliCommand: (url, token) => `opencode mcp add skillhub --url ${url} --header "Authorization=Bearer ${token}"`,
+  },
+  {
+    id: "codebuddy",
+    label: "CodeBuddy",
+    supportsCheck: true,
+    defaultPath: "~/.codebuddy/.mcp.json",
+    fileName: ".mcp.json",
+    dirPlaceholder: "留空使用 ~/.codebuddy",
+    snippet: (url, token) => JSON.stringify({
+      mcpServers: {
+        skillhub: {
+          type: "http",
+          url,
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      },
+    }, null, 2),
+    cliCommand: (url, token) => `codebuddy mcp add-json --scope user skillhub '{"type":"http","url":"${url}","headers":{"Authorization":"Bearer ${token}"}}'`,
+  },
+  {
+    id: "qwen",
+    label: "Qwen Code",
+    supportsCheck: true,
+    defaultPath: "~/.qwen/settings.json",
+    fileName: "settings.json",
+    dirPlaceholder: "留空使用 ~/.qwen",
+    snippet: (url, token) => JSON.stringify({
+      mcpServers: {
+        skillhub: {
+          httpUrl: url,
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      },
+    }, null, 2),
+    cliCommand: (url, token) => `qwen mcp add --transport http --header "Authorization: Bearer ${token}" skillhub ${url}`,
+  },
+  {
+    id: "qoder",
+    label: "Qoder",
+    isIde: true,
+    supportsCheck: true,
+    defaultPath: "~/.qoder/settings.json",
+    fileName: "settings.json",
+    dirPlaceholder: "留空使用 ~/.qoder",
+    snippet: (url, token) => JSON.stringify({
+      mcpServers: {
+        skillhub: {
+          type: "http",
+          url,
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      },
+    }, null, 2),
+  },
+  {
+    id: "trae",
+    label: "Trae",
+    isIde: true,
+    supportsCheck: true,
+    defaultPath: "~/Library/Application Support/Trae/User/mcp.json",
+    fileName: "mcp.json",
+    dirPlaceholder: "留空使用 ~/Library/Application Support/Trae/User",
+    snippet: (url, token) => JSON.stringify({
+      mcpServers: {
+        skillhub: {
+          url,
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      },
+    }, null, 2),
+  },
+  {
+    id: "cline",
+    label: "Cline",
+    isIde: true,
+    supportsCheck: true,
+    defaultPath: "~/.cline/data/settings/cline_mcp_settings.json",
+    fileName: "cline_mcp_settings.json",
+    dirPlaceholder: "留空使用 ~/.cline/data/settings",
+    snippet: (url, token) => JSON.stringify({
+      mcpServers: {
+        skillhub: {
+          type: "streamableHttp",
+          url,
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      },
+    }, null, 2),
+  },
+  {
+    id: "roo",
+    label: "Roo Code",
+    isIde: true,
+    supportsCheck: true,
+    defaultPath: "~/Library/Application Support/Code/User/globalStorage/rooveterinaryinc.roo-cline/settings/mcp_settings.json",
+    fileName: "mcp_settings.json",
+    dirPlaceholder: "留空使用 VS Code Roo Code 全局目录",
+    snippet: (url, token) => JSON.stringify({
+      mcpServers: {
+        skillhub: {
+          type: "streamable-http",
           url,
           headers: { Authorization: `Bearer ${token}` },
         },

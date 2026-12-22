@@ -114,6 +114,30 @@ func clientConfigPath(home, client, directory string) (string, bool) {
 	case "cursor":
 		fileName = "mcp.json"
 		defaultPath = filepath.Join(home, ".cursor", fileName)
+	case "copilot":
+		fileName = "mcp-config.json"
+		defaultPath = filepath.Join(home, ".copilot", fileName)
+	case "opencode":
+		fileName = "opencode.json"
+		defaultPath = filepath.Join(home, ".config", "opencode", fileName)
+	case "codebuddy":
+		fileName = ".mcp.json"
+		defaultPath = filepath.Join(home, ".codebuddy", fileName)
+	case "qwen":
+		fileName = "settings.json"
+		defaultPath = filepath.Join(home, ".qwen", fileName)
+	case "qoder":
+		fileName = "settings.json"
+		defaultPath = filepath.Join(home, ".qoder", fileName)
+	case "trae":
+		fileName = "mcp.json"
+		defaultPath = filepath.Join(home, "Library", "Application Support", "Trae", "User", fileName)
+	case "cline":
+		fileName = "cline_mcp_settings.json"
+		defaultPath = filepath.Join(home, ".cline", "data", "settings", fileName)
+	case "roo":
+		fileName = "mcp_settings.json"
+		defaultPath = filepath.Join(home, "Library", "Application Support", "Code", "User", "globalStorage", "rooveterinaryinc.roo-cline", "settings", fileName)
 	default:
 		return "", false
 	}

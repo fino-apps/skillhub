@@ -27,6 +27,38 @@ const unsupportedLabels: Record<string, string> = {
   env_http_headers: "通过环境变量读取请求头", env_vars: "继承指定环境变量", startup_timeout_sec: "自定义启动超时",
   transport: "连接类型", "transport fields": "连接配置", args: "命令参数", url: "服务地址",
 };
+const supportedSyncClients = [
+  "codex",
+  "claude",
+  "gemini",
+  "antigravity",
+  "cursor",
+  "copilot",
+  "opencode",
+  "codebuddy",
+  "qwen",
+  "qoder",
+  "trae",
+  "cline",
+  "roo",
+] as const;
+
+const clientLabels: Record<string, string> = {
+  codex: "Codex",
+  claude: "Claude Code",
+  gemini: "Gemini CLI",
+  antigravity: "Antigravity",
+  cursor: "Cursor",
+  copilot: "GitHub Copilot",
+  opencode: "OpenCode",
+  codebuddy: "CodeBuddy",
+  qwen: "Qwen Code",
+  qoder: "Qoder",
+  trae: "Trae",
+  cline: "Cline",
+  roo: "Roo Code",
+};
+
 const emptyDraft = (): Draft => ({ id: "", name: "", transport: "stdio", command: "", args: "", url: "", description: "", variables: [] });
 
 export default function McpServers({
@@ -435,7 +467,7 @@ export default function McpServers({
                   <div className="field-group" role="group" aria-label="选择客户端">
                     <span className="field-label">选择客户端</span>
                     <div className="action-row">
-                      {["codex", "claude", "cursor"].map((client) => (
+                      {supportedSyncClients.map((client) => (
                         <label className="checkbox-row" key={client}>
                           <input
                             type="checkbox"
@@ -447,7 +479,7 @@ export default function McpServers({
                               setSyncPlan({ ...syncPlan, token: undefined, targets: [], results: undefined });
                             }}
                           />
-                          <span>{client}</span>
+                          <span>{clientLabels[client] ?? client}</span>
                         </label>
                       ))}
                       <button type="button" className="secondary" disabled={busy || !syncClients.length} onClick={() => void previewSync(syncPlan.server, [], syncPlan.remove)}>重新预览</button>
@@ -456,7 +488,7 @@ export default function McpServers({
                   <ul>
                     {syncPlan.targets.map((target) => (
                       <li key={target.client}>
-                        <strong>{target.client}</strong> · {syncLabels[target.status] ?? target.status} <small>{target.path}</small>
+                        <strong>{clientLabels[target.client] ?? target.client}</strong> · {syncLabels[target.status] ?? target.status} <small>{target.path}</small>
                         {!!target.changedFields?.length && <span> · 变更字段：{target.changedFields.map((field) => syncFields[field] ?? field).join("、")}（值已隐藏）</span>}
                         {!syncPlan.remove && (target.status === "unmanaged" || target.status === "modified") && !syncPlan.results && (
                           <button
