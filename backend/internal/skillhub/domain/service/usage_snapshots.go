@@ -197,9 +197,11 @@ func scanAntigravityTranscript(path, sessionID string, cutoff time.Time, resolve
 	scanner := bufio.NewScanner(file)
 	scanner.Buffer(make([]byte, 4096), 32*1024*1024)
 	project := ""
+	model := ""
 	for scanner.Scan() {
 		var step struct {
 			Timestamp string `json:"created_at"`
+			Model     string `json:"model"`
 			ToolCalls []struct {
 				Name string          `json:"name"`
 				Args json.RawMessage `json:"args"`
@@ -207,6 +209,9 @@ func scanAntigravityTranscript(path, sessionID string, cutoff time.Time, resolve
 		}
 		if json.Unmarshal(scanner.Bytes(), &step) != nil {
 			continue
+		}
+		if m := strings.TrimSpace(step.Model); m != "" {
+			model = m
 		}
 		for _, call := range step.ToolCalls {
 			var args map[string]interface{}
@@ -235,6 +240,7 @@ func scanAntigravityTranscript(path, sessionID string, cutoff time.Time, resolve
 				OccurredAt:    parseLogTimestamp(step.Timestamp),
 				SessionID:     sessionID,
 				ProjectPath:   project,
+				Model:         model,
 			}
 			if hit.OccurredAt >= cutoff.Unix() {
 				if event, ok := buildUsageEvent("antigravity", hit, resolver); ok {

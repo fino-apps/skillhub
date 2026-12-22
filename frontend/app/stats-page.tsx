@@ -473,8 +473,14 @@ export default function StatsPage() {
 
   const colorMap = useMemo(() => {
     const map = new Map<string, string>();
-    legend.forEach((item, idx) => {
-      map.set(item.key, item.key === "__other__" ? "var(--muted)" : chartPalette[idx % (chartPalette.length - 1)]);
+    let colorIdx = 0;
+    legend.forEach((item) => {
+      if (item.key === "__other__" || item.key === "__unknown__") {
+        map.set(item.key, "var(--muted)");
+      } else {
+        map.set(item.key, chartPalette[colorIdx % (chartPalette.length - 1)]);
+        colorIdx++;
+      }
     });
     return map;
   }, [legend]);
@@ -1008,8 +1014,8 @@ export default function StatsPage() {
                     <h2 id="usage-ranking-heading">技能使用排行</h2>
                     <p className="stats-panel-desc">
                       {isHourlyView
-                        ? `按 ${formatDayDisplay(hourlyDayKey)} 当天的调用次数排序，展开可查看平台与工作区明细。`
-                        : "按所选时间范围内的调用次数排序，展开可查看平台与工作区明细。"}
+                        ? `按 ${formatDayDisplay(hourlyDayKey)} 当天的调用次数排序，展开可查看平台、模型与工作区明细。`
+                        : "按所选时间范围内的调用次数排序，展开可查看平台、模型与工作区明细。"}
                     </p>
                   </div>
                   {ranking.length > 0 && (

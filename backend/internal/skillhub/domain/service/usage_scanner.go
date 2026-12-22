@@ -423,15 +423,20 @@ type codexLogEntry struct {
 }
 
 type codexPayload struct {
-	ID         string `json:"id"`
-	SessionID  string `json:"session_id"`
-	Cwd        string `json:"cwd"`
-	Model      string `json:"model"`
-	Effort     string `json:"effort"`
-	Originator string `json:"originator"`
-	Source     string `json:"source"`
-	Arguments  string `json:"arguments"`
-	Input      string `json:"input"`
+	ID               string `json:"id"`
+	SessionID        string `json:"session_id"`
+	Cwd              string `json:"cwd"`
+	Model            string `json:"model"`
+	Effort           string `json:"effort"`
+	Originator       string `json:"originator"`
+	Source           string `json:"source"`
+	Arguments        string `json:"arguments"`
+	Input            string `json:"input"`
+	BaseInstructions struct {
+		Provenance struct {
+			Model string `json:"model"`
+		} `json:"provenance"`
+	} `json:"base_instructions"`
 }
 
 func parseCodexUsageLine(line string, state *usageParseState) []rawUsageHit {
@@ -449,6 +454,8 @@ func parseCodexUsageLine(line string, state *usageParseState) []rawUsageHit {
 		state.Project = filepath.Clean(cwd)
 	}
 	if m := strings.TrimSpace(payload.Model); m != "" {
+		state.Model = m
+	} else if m := strings.TrimSpace(payload.BaseInstructions.Provenance.Model); m != "" && state.Model == "" {
 		state.Model = m
 	}
 	if eff := strings.TrimSpace(payload.Effort); eff != "" {
