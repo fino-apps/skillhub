@@ -137,7 +137,7 @@ func TestSkillUsageHTTPFlow(t *testing.T) {
 		t.Fatalf("unexpected stats payload: %s", statsResp.Body.String())
 	}
 
-	// 3.1 同一 5 分钟窗口追加一条 user 级读取，再执行强制重扫：不应重复计数，且不应把 project 降级覆盖为 user。
+	// 3.1 追加一次独立的用户级读取，重建后应保留两次调用。
 	userSkillDir := filepath.Join(home, ".agents", "skills", "fino")
 	if err := os.MkdirAll(userSkillDir, 0o755); err != nil {
 		t.Fatal(err)
@@ -170,8 +170,8 @@ func TestSkillUsageHTTPFlow(t *testing.T) {
 	if err := json.Unmarshal(forceScanResp.Body.Bytes(), &forcePayload); err != nil {
 		t.Fatal(err)
 	}
-	if forcePayload.NewEvents != 0 {
-		t.Fatalf("expected 0 new events on idempotent force rescan, got %d", forcePayload.NewEvents)
+	if forcePayload.NewEvents != 2 {
+		t.Fatalf("expected 2 rebuilt events, got %d", forcePayload.NewEvents)
 	}
 
 	projectStatsReq := httptest.NewRequest(http.MethodGet, "http://127.0.0.1/skillhub/v1/usage/stats?days=7&groupBy=client&workspaceScope=project", nil)
@@ -193,7 +193,7 @@ func TestSkillUsageHTTPFlow(t *testing.T) {
 	// 删除指定工作区时保留其他作用域的记录和扫描游标。
 	store := infrarepo.NewSkillUsageStore(provider)
 	_, err = store.UpsertEvents(context.Background(), []domainrepo.UsageEventRecord{{
-		ID:             "other-scope",
+		ID:             domainrepo.UsageEventIDPrefix + "other-scope",
 		SkillName:      "other",
 		Client:         "claude",
 		SessionID:      "other",
@@ -222,7 +222,7 @@ func TestSkillUsageHTTPFlow(t *testing.T) {
 	var deleted struct {
 		DeletedCount int64 `json:"deletedCount"`
 	}
-	if err := json.Unmarshal(deleteResp.Body.Bytes(), &deleted); err != nil || deleted.DeletedCount != 1 {
+	if err := json.Unmarshal(deleteResp.Body.Bytes(), &deleted); err != nil || deleted.DeletedCount != 2 {
 		t.Fatalf("delete response=%s err=%v", deleteResp.Body.String(), err)
 	}
 	remaining, err := store.ListEvents(context.Background(), domainrepo.UsageEventQuery{})
@@ -236,7 +236,7 @@ func TestSkillUsageHTTPFlow(t *testing.T) {
 
 	// 用户级技能在项目中调用时，可通过会话工作目录查询。
 	_, err = store.UpsertEvents(context.Background(), []domainrepo.UsageEventRecord{{
-		ID:             "global-in-project",
+		ID:             domainrepo.UsageEventIDPrefix + "global-in-project",
 		SkillName:      "global",
 		Client:         "claude",
 		SessionID:      "global-session",
@@ -253,7 +253,7 @@ func TestSkillUsageHTTPFlow(t *testing.T) {
 		WorkspacePath:  projectDir,
 		WorkspaceScope: "project",
 	})
-	if err != nil || len(projectEvents) != 1 || projectEvents[0].ID != "global-in-project" {
+	if err != nil || len(projectEvents) != 1 || projectEvents[0].ID != domainrepo.UsageEventIDPrefix+"global-in-project" {
 		t.Fatalf("project events=%+v err=%v", projectEvents, err)
 	}
 
@@ -289,8 +289,29 @@ func TestSkillUsageHTTPFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 	scanResult, err = usageService.Scan(context.Background(), true)
-	if err != nil || scanResult.NewEvents != 1 {
+	if err != nil || scanResult.NewEvents != 2 {
 		t.Fatalf("restored force scan=%+v err=%v", scanResult, err)
+	}
+
+	// 让重建在清除旧行之后写入失败，确认事务回滚保留旧事件与游标。
+	ctx := context.Background()
+	before, err := usageService.Settings(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	session := provider.NewSession(ctx)
+	if err := session.Exec(`CREATE TRIGGER fail_usage_insert BEFORE INSERT ON skill_usage_event BEGIN SELECT RAISE(ABORT, 'test rebuild rollback'); END`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if _, err := usageService.Scan(ctx, true); err == nil {
+		t.Fatal("expected rebuild failure")
+	}
+	after, err := usageService.Settings(ctx)
+	if err != nil || after.TotalEvents != before.TotalEvents || after.TrackedFiles != before.TrackedFiles || after.LastScannedAt != before.LastScannedAt {
+		t.Fatalf("rebuild changed persisted state: before=%+v after=%+v err=%v", before, after, err)
+	}
+	if err := session.Exec("DROP TRIGGER fail_usage_insert").Error; err != nil {
+		t.Fatal(err)
 	}
 
 	// 4. 清空统计

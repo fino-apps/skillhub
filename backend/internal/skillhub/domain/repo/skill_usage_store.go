@@ -62,12 +62,14 @@ type UsageWorkspaceSummary struct {
 	Calls          int64
 }
 
+const UsageEventIDPrefix = "v2:"
+
 type UsageStore interface {
 	GetSettings(ctx context.Context) (UsageSettingsRecord, error)
 	SaveSettings(ctx context.Context, record UsageSettingsRecord) error
 	ListCursors(ctx context.Context) ([]UsageCursorRecord, error)
-	UpsertCursor(ctx context.Context, record UsageCursorRecord) error
-	UpsertEvents(ctx context.Context, events []UsageEventRecord) (int, error)
+	HasLegacyEvents(ctx context.Context, clients []string) (bool, error)
+	SaveScan(ctx context.Context, settings UsageSettingsRecord, events []UsageEventRecord, cursors []UsageCursorRecord, rebuild bool) (int, error)
 	ListEvents(ctx context.Context, query UsageEventQuery) ([]UsageEventRecord, error)
 	ListWorkspaceSummary(ctx context.Context) ([]UsageWorkspaceSummary, error)
 	StatsMeta(ctx context.Context) (totalEvents int64, trackedFiles int64, err error)

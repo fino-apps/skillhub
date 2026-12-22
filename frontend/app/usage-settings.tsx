@@ -159,6 +159,15 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
   }
 
   async function runScan(force: boolean) {
+    if (force) {
+      const confirmed = await confirm({
+        title: "重建历史统计",
+        message: `将用近 ${settings?.lookbackDays ?? 30} 天内可读取的日志替换已选助手的统计。超出回溯范围或原日志已丢失的记录无法重建。`,
+        confirmLabel: "重建历史统计",
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
     setLoadError("");
     await operation.run("扫描会话日志", async () => {
       try {
@@ -166,7 +175,7 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
         if (res.settings) {
           setSettings(normalizeSettings(res.settings));
         }
-        operation.setNotice(`扫描完成，新增 ${res.newEvents ?? 0} 条调用记录。`);
+        operation.setNotice(force ? `历史重建完成，已重建 ${res.newEvents ?? 0} 条记录。` : `扫描完成，写入 ${res.newEvents ?? 0} 条记录。`);
       } finally {
         window.dispatchEvent(new Event("skillhub-usage-changed"));
       }
@@ -210,7 +219,7 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
   if (showExclusions) {
     return (
       <div className="usage-exclusions">
-        <p className="usage-settings-hint">恢复后将统计新记录。如需补回旧记录，请返回统计设置重新读取历史记录。</p>
+        <p className="usage-settings-hint">恢复后将统计新记录。如需补回旧记录，请返回统计设置重建历史统计。</p>
         {settings.exclusions.length > 0 ? (
           <div className="usage-exclusion-list" role="region" aria-label="已排除的目录" tabIndex={0}>
             {settings.exclusions.map((item) => (
@@ -289,12 +298,13 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
             {scanning ? "正在扫描…" : "更新使用记录"}
           </button>
           <button type="button" className="secondary" disabled={!canScan} onClick={() => void runScan(true)}>
-            重新读取历史记录
+            重建历史统计
           </button>
           <button type="button" className="secondary danger-text" disabled={busy || (settings.totalEvents === 0 && settings.trackedFiles === 0)} onClick={() => void handleClear()}>
             清空统计
           </button>
         </div>
+        <p className="hint">重建会依据回溯天数内可读取的日志，替换已选助手的历史统计。</p>
       </details>
 
       <OperationFeedback {...operation} />

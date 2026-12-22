@@ -16,6 +16,8 @@ import (
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 )
 
+var ErrUsageRebuildRequired = errors.New("所选助手有旧版统计，请在统计设置中手动重建历史统计")
+
 const defaultUsageLookback = 30
 
 type UsageClientOption struct {
@@ -290,7 +292,7 @@ func (s *UsageService) Clear(ctx context.Context) (UsageSettingsView, error) {
 	return s.Settings(ctx)
 }
 
-// Scan 增量扫描本地会话日志并提取 Skill 调用事件。
+// Scan 增量读取会话日志，或在完整读取成功后重建已选平台的统计。
 func (s *UsageService) Scan(ctx context.Context, force bool) (_ UsageScanResult, scanErr error) {
 	s.scanMu.Lock()
 	defer s.scanMu.Unlock()
@@ -315,6 +317,16 @@ func (s *UsageService) Scan(ctx context.Context, force bool) (_ UsageScanResult,
 		}
 	}()
 
+	if !force {
+		legacy, err := s.store.HasLegacyEvents(ctx, cfg.Clients)
+		if err != nil {
+			return UsageScanResult{}, err
+		}
+		if legacy {
+			return UsageScanResult{}, ErrUsageRebuildRequired
+		}
+	}
+
 	cursors, err := s.store.ListCursors(ctx)
 	if err != nil {
 		return UsageScanResult{}, err
@@ -332,6 +344,7 @@ func (s *UsageService) Scan(ctx context.Context, force bool) (_ UsageScanResult,
 	now := s.now()
 	cutoff := now.AddDate(0, 0, -int(cfg.LookbackDays))
 	mergedEvents := make(map[string]repo.UsageEventRecord)
+	var updatedCursors []repo.UsageCursorRecord
 	scannedFiles := 0
 
 	for _, clientID := range cfg.Clients {
@@ -344,7 +357,7 @@ func (s *UsageService) Scan(ctx context.Context, force bool) (_ UsageScanResult,
 		if spec.Snapshot {
 			count, err = s.scanUsageSnapshot(ctx, spec.ID, cutoff, resolver, mergedEvents)
 		} else {
-			count, err = s.scanPlatformLogs(ctx, spec, cutoff, force, cursorByPath, resolver, mergedEvents)
+			count, err = s.scanPlatformLogs(ctx, spec, cutoff, force, cursorByPath, resolver, mergedEvents, &updatedCursors)
 		}
 		if err != nil {
 			return UsageScanResult{}, err
@@ -359,14 +372,11 @@ func (s *UsageService) Scan(ctx context.Context, force bool) (_ UsageScanResult,
 		}
 	}
 
-	inserted, err := s.store.UpsertEvents(ctx, eventsToSave)
+	nextSettings := cfg
+	nextSettings.LastScannedAt = now.Unix()
+	nextSettings.LastScanError = ""
+	inserted, err := s.store.SaveScan(ctx, nextSettings, eventsToSave, updatedCursors, force)
 	if err != nil {
-		return UsageScanResult{}, err
-	}
-
-	cfg.LastScannedAt = now.Unix()
-	cfg.LastScanError = ""
-	if err := s.store.SaveSettings(ctx, cfg); err != nil {
 		return UsageScanResult{}, err
 	}
 
@@ -390,6 +400,7 @@ func (s *UsageService) scanPlatformLogs(
 	cursorByPath map[string]repo.UsageCursorRecord,
 	resolver *skillResolver,
 	mergedEvents map[string]repo.UsageEventRecord,
+	updatedCursors *[]repo.UsageCursorRecord,
 ) (int, error) {
 	if s.homeDir == "" || spec.LogRootRel == "" {
 		return 0, nil
@@ -399,12 +410,20 @@ func (s *UsageService) scanPlatformLogs(
 	scanned := 0
 
 	var files []string
-	_ = filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err == nil && d != nil && !d.IsDir() && strings.HasSuffix(d.Name(), ".jsonl") && (spec.LogFileName == "" || d.Name() == spec.LogFileName) {
+	if err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() && strings.HasSuffix(d.Name(), ".jsonl") && (spec.LogFileName == "" || d.Name() == spec.LogFileName) {
 			files = append(files, path)
 		}
 		return nil
-	})
+	}); err != nil {
+		return 0, err
+	}
 
 	for _, path := range files {
 		if err := ctx.Err(); err != nil {
@@ -412,7 +431,13 @@ func (s *UsageService) scanPlatformLogs(
 		}
 
 		info, statErr := os.Stat(path)
-		if statErr != nil || info.IsDir() || info.ModTime().Before(cutoff) {
+		if errors.Is(statErr, os.ErrNotExist) {
+			continue
+		}
+		if statErr != nil {
+			return scanned, statErr
+		}
+		if info.IsDir() || info.ModTime().Before(cutoff) {
 			continue
 		}
 
@@ -424,7 +449,9 @@ func (s *UsageService) scanPlatformLogs(
 		}
 
 		offset := cursor.ByteOffset
-		if force || !exists || size < offset {
+		// Codex script reads are confirmed by a later tool result, which may be appended after an earlier scan.
+		reset := force || !exists || size < offset || spec.ID == "codex"
+		if reset {
 			offset = 0
 		}
 
@@ -435,21 +462,24 @@ func (s *UsageService) scanPlatformLogs(
 			Effort:    cursor.ActiveEffort,
 			Source:    cursor.ActiveSource,
 		}
-		if force || !exists || size < offset {
+		if reset {
 			state = usageParseState{}
 		}
 
+		state.HomeDir = s.homeDir
 		parsed, nextOffset, nextState, parseErr := scanLogFile(spec, path, offset, state, resolver)
 		if parseErr != nil {
-			continue
+			return scanned, parseErr
 		}
 
 		scanned++
 		for _, ev := range parsed {
-			mergeUsageEvent(mergedEvents, ev)
+			if ev.OccurredAt >= cutoff.Unix() {
+				mergeUsageEvent(mergedEvents, ev)
+			}
 		}
 
-		if err := s.store.UpsertCursor(ctx, repo.UsageCursorRecord{
+		*updatedCursors = append(*updatedCursors, repo.UsageCursorRecord{
 			ID:                digestUsageKey(path),
 			Client:            spec.ID,
 			FilePath:          path,
@@ -461,9 +491,7 @@ func (s *UsageService) scanPlatformLogs(
 			ActiveModel:       nextState.Model,
 			ActiveEffort:      nextState.Effort,
 			ActiveSource:      nextState.Source,
-		}); err != nil {
-			return scanned, err
-		}
+		})
 	}
 
 	return scanned, nil

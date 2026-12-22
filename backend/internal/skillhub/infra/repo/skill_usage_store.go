@@ -18,6 +18,7 @@ const skillUsageSettingsRecordID = domain.SkillUsageSettingsID("default")
 
 type SkillUsageStore struct {
 	provider db.Provider
+	tx       *gorm.DB
 }
 
 func NewSkillUsageStore(provider db.Provider) *SkillUsageStore {
@@ -25,7 +26,7 @@ func NewSkillUsageStore(provider db.Provider) *SkillUsageStore {
 }
 
 func (s *SkillUsageStore) session(ctx context.Context) *gorm.DB {
-	return s.provider.NewSession(ctx)
+	return s.provider.NewSession(ctx, db.WithTransaction(s.tx))
 }
 
 func (s *SkillUsageStore) GetSettings(ctx context.Context) (port.UsageSettingsRecord, error) {
@@ -236,6 +237,48 @@ func (s *SkillUsageStore) UpsertEvents(ctx context.Context, events []port.UsageE
 		return 0, err
 	}
 
+	return inserted, nil
+}
+
+func (s *SkillUsageStore) HasLegacyEvents(ctx context.Context, clients []string) (bool, error) {
+	var count int64
+	err := s.session(ctx).Model(&model.SkillUsageEvent{}).
+		Where("client IN ? AND id NOT LIKE ?", clients, port.UsageEventIDPrefix+"%").
+		Limit(1).Count(&count).Error
+	return count > 0, err
+}
+
+func (s *SkillUsageStore) SaveScan(ctx context.Context, settings port.UsageSettingsRecord, events []port.UsageEventRecord, cursors []port.UsageCursorRecord, rebuild bool) (int, error) {
+	var inserted int
+	err := s.session(ctx).Transaction(func(tx *gorm.DB) error {
+		store := &SkillUsageStore{
+			provider: s.provider,
+			tx:       tx,
+		}
+		if rebuild {
+			if err := tx.Where("client IN ?", settings.Clients).Delete(&model.SkillUsageEvent{}).Error; err != nil {
+				return err
+			}
+			if err := tx.Where("client IN ?", settings.Clients).Delete(&model.SkillUsageCursor{}).Error; err != nil {
+				return err
+			}
+		}
+
+		var err error
+		inserted, err = store.UpsertEvents(ctx, events)
+		if err != nil {
+			return err
+		}
+		for _, cursor := range cursors {
+			if err := store.UpsertCursor(ctx, cursor); err != nil {
+				return err
+			}
+		}
+		return store.SaveSettings(ctx, settings)
+	})
+	if err != nil {
+		return 0, err
+	}
 	return inserted, nil
 }
 

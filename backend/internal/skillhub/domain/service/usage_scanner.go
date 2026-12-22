@@ -18,17 +18,17 @@ import (
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 )
 
-const (
-	usageDedupeWindowSecond = 300
-	sharedUserSkillsRelDir  = ".agents/skills"
-)
+const sharedUserSkillsRelDir = ".agents/skills"
 
 type usageParseState struct {
-	SessionID string
-	Project   string
-	Model     string
-	Effort    string
-	Source    string
+	HomeDir         string
+	codexCalls      map[string]*codexCall
+	codexExecutions map[string]codexExecution
+	SessionID       string
+	Project         string
+	Model           string
+	Effort          string
+	Source          string
 }
 
 func (s usageParseState) hit(skillName, filePath string, occurredAt int64) rawUsageHit {
@@ -170,6 +170,7 @@ func defaultEnabledUsageClients() []string {
 }
 
 type rawUsageHit struct {
+	EventKey      string
 	SkillName     string
 	SkillFilePath string
 	OccurredAt    int64
@@ -210,7 +211,19 @@ func scanLogFile(
 	currentOffset := offset
 	var events []repo.UsageEventRecord
 
+	appendHits := func(hits []rawUsageHit, lineKey string) {
+		for index, hit := range hits {
+			if hit.EventKey == "" {
+				hit.EventKey = fmt.Sprintf("%s:%d", lineKey, index)
+			}
+			if ev, ok := buildUsageEvent(spec.ID, hit, resolver); ok {
+				events = append(events, ev)
+			}
+		}
+	}
+
 	for {
+		lineOffset := currentOffset
 		line, readErr := reader.ReadString('\n')
 		if len(line) > 0 {
 			if strings.HasSuffix(line, "\n") {
@@ -221,12 +234,10 @@ func scanLogFile(
 			}
 
 			trimmed := strings.TrimSpace(line)
-			if trimmed != "" && shouldInspectUsageLine(trimmed) {
+			if trimmed != "" && (shouldInspectUsageLine(trimmed) || (spec.ID == "codex" && isCodexToolTraffic(trimmed))) {
 				hits := spec.Parser(trimmed, &state)
-				for _, hit := range hits {
-					if ev, ok := buildUsageEvent(spec.ID, hit, resolver); ok {
-						events = append(events, ev)
-					}
+				if len(hits) > 0 {
+					appendHits(hits, fmt.Sprintf("line:%d:%s", lineOffset, digestUsageKey(trimmed)))
 				}
 			}
 		}
@@ -239,6 +250,9 @@ func scanLogFile(
 		}
 	}
 
+	if spec.ID == "codex" {
+		appendHits(state.codexReconciledHits(), "")
+	}
 	return events, currentOffset, state, nil
 }
 
@@ -257,6 +271,7 @@ func shouldInspectUsageLine(line string) bool {
 func parseCopilotUsageLine(line string, state *usageParseState) []rawUsageHit {
 	var entry struct {
 		Type      string `json:"type"`
+		ID        string `json:"id"`
 		Timestamp string `json:"timestamp"`
 		Data      struct {
 			SessionID string `json:"sessionId"`
@@ -293,13 +308,16 @@ func parseCopilotUsageLine(line string, state *usageParseState) []rawUsageHit {
 	} else if path != "" && !filepath.IsAbs(path) && state.Project != "" {
 		path = filepath.Join(state.Project, path)
 	}
-	return []rawUsageHit{state.hit(entry.Data.Name, path, parseLogTimestamp(entry.Timestamp))}
+	hit := state.hit(entry.Data.Name, path, parseLogTimestamp(entry.Timestamp))
+	hit.EventKey = entry.ID
+	return []rawUsageHit{hit}
 }
 
 func parseCodeBuddyUsageLine(line string, state *usageParseState) []rawUsageHit {
 	var entry struct {
 		Type      string          `json:"type"`
 		Name      string          `json:"name"`
+		CallID    string          `json:"call_id"`
 		Cwd       string          `json:"cwd"`
 		Model     string          `json:"model"`
 		Timestamp int64           `json:"timestamp"`
@@ -337,14 +355,18 @@ func parseCodeBuddyUsageLine(line string, state *usageParseState) []rawUsageHit 
 	}
 	stamp := entry.Timestamp / 1000
 	if name != "" {
-		return []rawUsageHit{state.hit(name, "", stamp)}
+		hit := state.hit(name, "", stamp)
+		hit.EventKey = entry.CallID
+		return []rawUsageHit{hit}
 	}
 	var hits []rawUsageHit
 	for _, path := range paths {
 		if !filepath.IsAbs(path) && state.Project != "" {
 			path = filepath.Join(state.Project, path)
 		}
-		hits = append(hits, state.hit(skillNameFromPath(path), path, stamp))
+		hit := state.hit(skillNameFromPath(path), path, stamp)
+		hit.EventKey = entry.CallID
+		hits = append(hits, hit)
 	}
 	return hits
 }
@@ -360,6 +382,7 @@ type claudeLogEntry struct {
 }
 
 type claudeContentBlock struct {
+	ID    string                 `json:"id"`
 	Type  string                 `json:"type"`
 	Name  string                 `json:"name"`
 	Input map[string]interface{} `json:"input"`
@@ -397,6 +420,7 @@ func parseClaudeUsageLine(line string, state *usageParseState) []rawUsageHit {
 			continue
 		}
 
+		start := len(hits)
 		switch block.Name {
 		case "Skill":
 			if name := stringFromMap(block.Input, "skill", "name"); name != "" {
@@ -411,109 +435,9 @@ func parseClaudeUsageLine(line string, state *usageParseState) []rawUsageHit {
 				hits = append(hits, state.hit(skillNameFromPath(p), p, occurredAt))
 			}
 		}
-	}
-
-	return hits
-}
-
-type codexLogEntry struct {
-	Type      string          `json:"type"`
-	Timestamp string          `json:"timestamp"`
-	Payload   json.RawMessage `json:"payload"`
-}
-
-type codexPayload struct {
-	ID               string `json:"id"`
-	SessionID        string `json:"session_id"`
-	Cwd              string `json:"cwd"`
-	Model            string `json:"model"`
-	Effort           string `json:"effort"`
-	Originator       string `json:"originator"`
-	Source           string `json:"source"`
-	Arguments        string `json:"arguments"`
-	Input            string `json:"input"`
-	BaseInstructions struct {
-		Provenance struct {
-			Model string `json:"model"`
-		} `json:"provenance"`
-	} `json:"base_instructions"`
-}
-
-func parseCodexUsageLine(line string, state *usageParseState) []rawUsageHit {
-	var entry codexLogEntry
-	if err := json.Unmarshal([]byte(line), &entry); err != nil {
-		return nil
-	}
-
-	var payload codexPayload
-	if len(entry.Payload) > 0 {
-		_ = json.Unmarshal(entry.Payload, &payload)
-	}
-
-	if cwd := strings.TrimSpace(payload.Cwd); cwd != "" {
-		state.Project = filepath.Clean(cwd)
-	}
-	if m := strings.TrimSpace(payload.Model); m != "" {
-		state.Model = m
-	} else if m := strings.TrimSpace(payload.BaseInstructions.Provenance.Model); m != "" && state.Model == "" {
-		state.Model = m
-	}
-	if eff := strings.TrimSpace(payload.Effort); eff != "" {
-		state.Effort = eff
-	}
-
-	switch entry.Type {
-	case "session_meta":
-		if sid := strings.TrimSpace(payload.SessionID); sid != "" {
-			state.SessionID = sid
-		} else if sid := strings.TrimSpace(payload.ID); sid != "" {
-			state.SessionID = sid
+		for i := start; i < len(hits); i++ {
+			hits[i].EventKey = block.ID
 		}
-		if src := strings.TrimSpace(payload.Originator); src != "" {
-			state.Source = src
-		} else if src := strings.TrimSpace(payload.Source); src != "" {
-			state.Source = src
-		}
-		return nil
-	case "turn_context", "token_usage_record":
-		return nil
-	}
-
-	if !strings.Contains(line, "SKILL.md") {
-		return nil
-	}
-
-	var candidatePaths []string
-	if payload.Arguments != "" {
-		var argMap map[string]interface{}
-		if json.Unmarshal([]byte(payload.Arguments), &argMap) == nil {
-			if fp := stringFromMap(argMap, "file_path", "path", "target_file"); isSkillMarkdownPath(fp) {
-				candidatePaths = append(candidatePaths, fp)
-			}
-			if cmd := stringFromMap(argMap, "cmd", "command"); cmd != "" {
-				candidatePaths = append(candidatePaths, extractSkillPaths(cmd)...)
-			}
-		} else {
-			candidatePaths = append(candidatePaths, extractSkillPaths(payload.Arguments)...)
-		}
-	}
-	if payload.Input != "" {
-		candidatePaths = append(candidatePaths, extractSkillPaths(payload.Input)...)
-	}
-	if len(candidatePaths) == 0 {
-		candidatePaths = extractSkillPaths(line)
-	}
-
-	occurredAt := parseLogTimestamp(entry.Timestamp)
-	seen := make(map[string]struct{}, len(candidatePaths))
-	var hits []rawUsageHit
-	for _, p := range candidatePaths {
-		clean := filepath.Clean(p)
-		if _, ok := seen[clean]; ok {
-			continue
-		}
-		seen[clean] = struct{}{}
-		hits = append(hits, state.hit(skillNameFromPath(clean), clean, occurredAt))
 	}
 
 	return hits
@@ -562,6 +486,7 @@ func parsePiUsageLine(line string, state *usageParseState) []rawUsageHit {
 
 	var blocks []struct {
 		Type      string                 `json:"type"`
+		ID        string                 `json:"id"`
 		Name      string                 `json:"name"`
 		Arguments map[string]interface{} `json:"arguments"`
 	}
@@ -581,7 +506,9 @@ func parsePiUsageLine(line string, state *usageParseState) []rawUsageHit {
 		if !filepath.IsAbs(path) && state.Project != "" {
 			path = filepath.Join(state.Project, path)
 		}
-		hits = append(hits, state.hit(skillNameFromPath(path), path, parseLogTimestamp(entry.Timestamp)))
+		hit := state.hit(skillNameFromPath(path), path, parseLogTimestamp(entry.Timestamp))
+		hit.EventKey = block.ID
+		hits = append(hits, hit)
 	}
 	return hits
 }
@@ -609,13 +536,12 @@ func buildUsageEvent(client string, hit rawUsageHit, resolver *skillResolver) (r
 		resolvedName = hit.SkillName
 	}
 
-	skillKey := skillID
-	if skillKey == "" {
-		skillKey = strings.ToLower(strings.TrimSpace(resolvedName))
+	skillKey := strings.ToLower(strings.TrimSpace(hit.SkillName))
+	if hit.SkillFilePath != "" {
+		skillKey = filepath.Clean(hit.SkillFilePath)
 	}
+	eventID := repo.UsageEventIDPrefix + digestUsageKey(fmt.Sprintf("%q:%q:%q:%q", client, hit.SessionID, hit.EventKey, skillKey))
 
-	windowBucket := hit.OccurredAt / usageDedupeWindowSecond
-	eventID := digestUsageKey(fmt.Sprintf("%s|%s|%s|%d", client, hit.SessionID, skillKey, windowBucket))
 	dayKey := time.Unix(hit.OccurredAt, 0).In(time.Local).Format("2006-01-02")
 
 	return repo.UsageEventRecord{

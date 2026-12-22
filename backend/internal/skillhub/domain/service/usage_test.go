@@ -3,10 +3,13 @@ package service
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -154,7 +157,7 @@ func TestUsageSnapshots(t *testing.T) {
 	if _, err := db.Exec(`INSERT INTO session_v2 VALUES (?, ?)`, "opencode-session", project); err != nil {
 		t.Fatal(err)
 	}
-	for _, status := range []string{"completed", "error"} {
+	for _, status := range []string{"completed", "completed", "error"} {
 		data := fmt.Sprintf(`{"name":"skill","state":{"status":%q,"input":{"name":"opencode-skill"}}}`, status)
 		if _, err := db.Exec(`INSERT INTO session_part VALUES (?, ?, ?, ?, ?)`, "opencode-session", "tool", now.UnixMilli(), now.UnixMilli(), data); err != nil {
 			t.Fatal(err)
@@ -179,7 +182,7 @@ func TestUsageSnapshots(t *testing.T) {
 		t.Fatal(err)
 	}
 	result, err := svc.Scan(ctx, false)
-	if err != nil || result.NewEvents != 7 {
+	if err != nil || result.NewEvents != 8 {
 		t.Fatalf("first scan: result=%+v err=%v", result, err)
 	}
 	for _, event := range store.events {
@@ -214,6 +217,14 @@ func (s *blockingUsageStore) ListCursors(ctx context.Context) ([]repo.UsageCurso
 
 type failingUsageStore struct {
 	*memoryUsageStore
+}
+
+type failingUsageEventsStore struct {
+	*memoryUsageStore
+}
+
+func (s *failingUsageEventsStore) SaveScan(context.Context, repo.UsageSettingsRecord, []repo.UsageEventRecord, []repo.UsageCursorRecord, bool) (int, error) {
+	return 0, errors.New("保存调用记录失败")
 }
 
 func (s *failingUsageStore) ListCursors(context.Context) ([]repo.UsageCursorRecord, error) {
@@ -282,6 +293,34 @@ func TestUsageScanRecordsFailure(t *testing.T) {
 	settings, err := svc.Settings(ctx)
 	if err != nil || settings.LastScanError != "读取扫描游标失败" {
 		t.Fatalf("scan error not saved: %+v, err=%v", settings, err)
+	}
+}
+
+func TestUsageScanKeepsCursorWhenSavingEventsFails(t *testing.T) {
+	home := t.TempDir()
+	logDir := filepath.Join(home, ".pi", "agent", "sessions", "project")
+	if err := os.MkdirAll(logDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	line := `{"type":"message","timestamp":"` + time.Now().UTC().Format(time.RFC3339) + `","message":{"role":"assistant","content":[{"type":"toolCall","name":"read","arguments":{"path":"/tmp/example/SKILL.md"}}]}}` + "\n"
+	if err := os.WriteFile(filepath.Join(logDir, "session.jsonl"), []byte(line), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	store := &failingUsageEventsStore{memoryUsageStore: newMemoryUsageStore()}
+	svc := NewUsageService(UsageServiceDeps{
+		Store:   store,
+		HomeDir: home,
+	})
+	ctx := context.Background()
+	if _, err := svc.UpdateSettings(ctx, true, []string{"pi"}, 30); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Scan(ctx, false); err == nil {
+		t.Fatal("expected event persistence failure")
+	}
+	if len(store.cursors) != 0 {
+		t.Fatal("cursor advanced despite event persistence failure")
 	}
 }
 
@@ -381,6 +420,38 @@ func (m *memoryUsageStore) UpsertEvents(_ context.Context, events []repo.UsageEv
 		}
 	}
 	return inserted, nil
+}
+
+func (m *memoryUsageStore) HasLegacyEvents(_ context.Context, clients []string) (bool, error) {
+	for _, event := range m.events {
+		if slices.Contains(clients, event.Client) && !strings.HasPrefix(event.ID, repo.UsageEventIDPrefix) {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+func (m *memoryUsageStore) SaveScan(ctx context.Context, settings repo.UsageSettingsRecord, events []repo.UsageEventRecord, cursors []repo.UsageCursorRecord, rebuild bool) (int, error) {
+	if rebuild {
+		for id, event := range m.events {
+			if slices.Contains(settings.Clients, event.Client) {
+				delete(m.events, id)
+			}
+		}
+		for id, cursor := range m.cursors {
+			if slices.Contains(settings.Clients, cursor.Client) {
+				delete(m.cursors, id)
+			}
+		}
+	}
+	inserted, err := m.UpsertEvents(ctx, events)
+	if err != nil {
+		return 0, err
+	}
+	for _, cursor := range cursors {
+		_ = m.UpsertCursor(ctx, cursor)
+	}
+	return inserted, m.SaveSettings(ctx, settings)
 }
 
 func (m *memoryUsageStore) ListEvents(_ context.Context, query repo.UsageEventQuery) ([]repo.UsageEventRecord, error) {
@@ -628,7 +699,8 @@ func TestUsageServiceIncrementalScanAndStats(t *testing.T) {
 	codexLogPath := filepath.Join(codexLogDir, "rollout-1.jsonl")
 	codexLines := "" +
 		`{"type":"session_meta","timestamp":"` + ts3 + `","payload":{"id":"codex-1","cwd":"` + projectA + `"}}` + "\n" +
-		`{"type":"response_item","timestamp":"` + ts3 + `","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"cat ` + filepath.Join(userSkills, "playwright", "SKILL.md") + `\"}"}}` + "\n"
+		`{"type":"response_item","timestamp":"` + ts3 + `","payload":{"type":"function_call","name":"exec_command","call_id":"read-playwright","arguments":"{\"cmd\":\"cat ` + filepath.Join(userSkills, "playwright", "SKILL.md") + `\"}"}}` + "\n" +
+		`{"type":"response_item","timestamp":"` + ts3 + `","payload":{"type":"function_call_output","call_id":"read-playwright","output":"Process exited with code 0"}}` + "\n"
 	if err := os.WriteFile(codexLogPath, []byte(codexLines), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -649,11 +721,11 @@ func TestUsageServiceIncrementalScanAndStats(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Scan failed: %v", err)
 	}
-	if res.NewEvents != 2 {
-		t.Fatalf("expected 2 deduplicated events, got %d", res.NewEvents)
+	if res.NewEvents != 3 {
+		t.Fatalf("expected three distinct events, got %d", res.NewEvents)
 	}
 
-	// 同窗口内既有 Skill("fino") 命中项目级，又有 Read(user/fino)，应合并为项目级。
+	// 两个独立工具调用即使时间接近也应保留。
 	statsProject, err := svc.Stats(ctx, UsageStatsQuery{
 		Days:           7,
 		GroupBy:        "client",
@@ -667,7 +739,7 @@ func TestUsageServiceIncrementalScanAndStats(t *testing.T) {
 		t.Fatalf("unexpected project stats: %+v", statsProject)
 	}
 
-	// 用户级工作区仅包含 playwright。
+	// 用户级工作区包含两个工具读取。
 	statsUser, err := svc.Stats(ctx, UsageStatsQuery{
 		Days:           7,
 		GroupBy:        "skill",
@@ -677,7 +749,7 @@ func TestUsageServiceIncrementalScanAndStats(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Stats user failed: %v", err)
 	}
-	if statsUser.TotalCalls != 1 || len(statsUser.Ranking) != 1 || statsUser.Ranking[0].SkillName != "playwright" {
+	if statsUser.TotalCalls != 2 || len(statsUser.Ranking) != 2 {
 		t.Fatalf("unexpected user stats: %+v", statsUser)
 	}
 
@@ -806,6 +878,82 @@ func TestUsageStatsHourly(t *testing.T) {
 	}
 }
 
+func TestCodexUsageIgnoresMessagesAndToolOutput(t *testing.T) {
+	state := usageParseState{SessionID: "session"}
+	lines := []string{
+		`{"type":"response_item","timestamp":"2026-12-22T01:00:00Z","payload":{"type":"message","role":"user","content":[{"text":"/tmp/example/SKILL.md"}]}}`,
+		`{"type":"response_item","timestamp":"2026-12-22T01:00:00Z","payload":{"type":"function_call_output","output":"/tmp/example/SKILL.md"}}`,
+		`{"type":"event_msg","timestamp":"2026-12-22T01:00:00Z","payload":{"type":"item_completed","text":"/tmp/example/SKILL.md"}}`,
+	}
+	for _, line := range lines {
+		if hits := parseCodexUsageLine(line, &state); len(hits) != 0 {
+			t.Fatalf("non-tool record produced usage hits: %+v", hits)
+		}
+	}
+}
+
+func TestCodexUsageRebuildSeparatesCallsAndDeduplicatesReplay(t *testing.T) {
+	home := t.TempDir()
+	logDir := filepath.Join(home, ".codex", "sessions")
+	if err := os.MkdirAll(logDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	call := func(id, command string) string {
+		args, err := json.Marshal(map[string]string{"cmd": command})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fmt.Sprintf(`{"type":"response_item","timestamp":%q,"payload":{"type":"function_call","name":"exec_command","call_id":%q,"arguments":%q}}`+"\n",
+			now.UTC().Format(time.RFC3339Nano), id, string(args))
+	}
+	output := func(id, text string) string {
+		return fmt.Sprintf(`{"type":"response_item","timestamp":%q,"payload":{"type":"function_call_output","call_id":%q,"output":%q}}`+"\n",
+			now.UTC().Format(time.RFC3339Nano), id, text)
+	}
+	first := call("first", "cat '/tmp/with spaces/example/SKILL.md'") + output("first", "Process exited with code 0")
+	lines := first + first + call("second", "sed -n '1,10p' '/tmp/with spaces/example/SKILL.md'") +
+		output("second", "---\nname: example\ndescription: Example.\n---\n") +
+		call("mention", "echo '/tmp/noise/SKILL.md'") + output("mention", "Process exited with code 0")
+	if err := os.WriteFile(filepath.Join(logDir, "session.jsonl"), []byte(lines), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	ctx := context.Background()
+	store := newMemoryUsageStore()
+	svc := NewUsageService(UsageServiceDeps{
+		Store:   store,
+		HomeDir: home,
+		Now:     func() time.Time { return now },
+	})
+	if _, err := svc.UpdateSettings(ctx, true, []string{"codex"}, 30); err != nil {
+		t.Fatal(err)
+	}
+	store.events["legacy"] = repo.UsageEventRecord{
+		ID:         "legacy",
+		Client:     "codex",
+		OccurredAt: now.AddDate(0, 0, -60).Unix(),
+	}
+
+	if _, err := svc.Scan(ctx, false); !errors.Is(err, ErrUsageRebuildRequired) {
+		t.Fatalf("incremental scan should require an explicit rebuild: %v", err)
+	}
+	if len(store.events) != 1 || store.events["legacy"].ID != "legacy" || len(store.cursors) != 0 {
+		t.Fatal("incremental scan changed legacy data")
+	}
+
+	for _, force := range []bool{true, false} {
+		result, err := svc.Scan(ctx, force)
+		if err != nil || result.Settings.TotalEvents != 2 {
+			t.Fatalf("scan force=%t: %+v, %v", force, result, err)
+		}
+	}
+	stats, err := svc.Stats(ctx, UsageStatsQuery{})
+	if err != nil || stats.TotalCalls != 2 || len(stats.Ranking) != 1 || stats.Ranking[0].SkillName != "example" {
+		t.Fatalf("unexpected stats: %+v, %v", stats, err)
+	}
+}
+
 func TestCodexUsageModelEffortSource(t *testing.T) {
 	home := t.TempDir()
 	now := time.Now().Truncate(time.Second)
@@ -819,7 +967,8 @@ func TestCodexUsageModelEffortSource(t *testing.T) {
 	skillFile := filepath.Join(project, ".codex", "skills", "fino", "SKILL.md")
 	lines := `{"type":"session_meta","timestamp":"` + ts + `","payload":{"id":"sess-codex-1","cwd":"` + project + `","originator":"Codex Desktop","source":"vscode"}}` + "\n" +
 		`{"type":"turn_context","timestamp":"` + ts + `","payload":{"cwd":"` + project + `","model":"gpt-6.3-astra","effort":"medium"}}` + "\n" +
-		`{"type":"response_item","timestamp":"` + ts + `","payload":{"type":"function_call","name":"exec_command","arguments":"{\"cmd\":\"cat ` + skillFile + `\"}"}}` + "\n"
+		`{"type":"response_item","timestamp":"` + ts + `","payload":{"type":"function_call","name":"exec_command","call_id":"read-fino","arguments":"{\"cmd\":\"cat ` + skillFile + `\"}"}}` + "\n" +
+		`{"type":"response_item","timestamp":"` + ts + `","payload":{"type":"function_call_output","call_id":"read-fino","output":"Process exited with code 0"}}` + "\n"
 	if err := os.WriteFile(filepath.Join(logDir, "rollout.jsonl"), []byte(lines), 0o644); err != nil {
 		t.Fatal(err)
 	}

@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"net/url"
 	"os"
@@ -20,6 +21,7 @@ import (
 )
 
 type geminiToolCall struct {
+	ID        string `json:"id"`
 	Name      string `json:"name"`
 	Status    string `json:"status"`
 	Timestamp string `json:"timestamp"`
@@ -115,11 +117,11 @@ func (s *UsageService) scanGeminiSessions(ctx context.Context, cutoff time.Time,
 		if session.SessionID == "" {
 			return nil
 		}
-		for _, message := range session.Messages {
+		for messageIndex, message := range session.Messages {
 			if message.Type != "gemini" {
 				continue
 			}
-			for _, call := range message.ToolCalls {
+			for callIndex, call := range message.ToolCalls {
 				if call.Name != "activate_skill" || call.Status != "success" {
 					continue
 				}
@@ -127,7 +129,12 @@ func (s *UsageService) scanGeminiSessions(ctx context.Context, cutoff time.Time,
 				if stamp == 0 {
 					stamp = parseLogTimestamp(message.Timestamp)
 				}
+				eventKey := call.ID
+				if eventKey == "" {
+					eventKey = fmt.Sprintf("message:%d:%d", messageIndex, callIndex)
+				}
 				hit := rawUsageHit{
+					EventKey:    eventKey,
 					SkillName:   call.Args.Name,
 					OccurredAt:  stamp,
 					SessionID:   session.SessionID,
@@ -198,9 +205,11 @@ func scanAntigravityTranscript(path, sessionID string, cutoff time.Time, resolve
 	scanner.Buffer(make([]byte, 4096), 32*1024*1024)
 	project := ""
 	model := ""
-	for scanner.Scan() {
+	for line := 1; scanner.Scan(); line++ {
 		var step struct {
 			Timestamp string `json:"created_at"`
+			StepIndex *int   `json:"step_index"`
+			Status    string `json:"status"`
 			Model     string `json:"model"`
 			ToolCalls []struct {
 				Name string          `json:"name"`
@@ -213,7 +222,7 @@ func scanAntigravityTranscript(path, sessionID string, cutoff time.Time, resolve
 		if m := strings.TrimSpace(step.Model); m != "" {
 			model = m
 		}
-		for _, call := range step.ToolCalls {
+		for callIndex, call := range step.ToolCalls {
 			var args map[string]interface{}
 			if json.Unmarshal(call.Args, &args) != nil {
 				var encoded string
@@ -224,7 +233,7 @@ func scanAntigravityTranscript(path, sessionID string, cutoff time.Time, resolve
 			if cwd := stringFromMap(args, "Cwd", "cwd"); cwd != "" {
 				project = filepath.Clean(cwd)
 			}
-			if call.Name != "view_file" && call.Name != "read_file" {
+			if (call.Name != "view_file" && call.Name != "read_file") || (step.Status != "" && !strings.EqualFold(step.Status, "done")) {
 				continue
 			}
 			skillPath := stringFromMap(args, "AbsolutePath", "Path", "path", "file_path")
@@ -234,7 +243,12 @@ func scanAntigravityTranscript(path, sessionID string, cutoff time.Time, resolve
 			if !filepath.IsAbs(skillPath) && project != "" {
 				skillPath = filepath.Join(project, skillPath)
 			}
+			stepKey := fmt.Sprintf("line:%d", line)
+			if step.StepIndex != nil {
+				stepKey = fmt.Sprintf("step:%d", *step.StepIndex)
+			}
 			hit := rawUsageHit{
+				EventKey:      fmt.Sprintf("%s:%d", stepKey, callIndex),
 				SkillName:     skillNameFromPath(skillPath),
 				SkillFilePath: skillPath,
 				OccurredAt:    parseLogTimestamp(step.Timestamp),
@@ -318,12 +332,13 @@ func scanCursorTranscript(path string, cutoff time.Time, resolver *skillResolver
 	var promptTime int64
 	scanner := bufio.NewScanner(file)
 	scanner.Buffer(make([]byte, 4096), 32*1024*1024)
-	for scanner.Scan() {
+	for line := 1; scanner.Scan(); line++ {
 		var entry struct {
 			Role    string `json:"role"`
 			Message struct {
 				Content []struct {
 					Type  string                 `json:"type"`
+					ID    string                 `json:"id"`
 					Text  string                 `json:"text"`
 					Name  string                 `json:"name"`
 					Input map[string]interface{} `json:"input"`
@@ -348,7 +363,7 @@ func scanCursorTranscript(path string, cutoff time.Time, resolver *skillResolver
 		if entry.Role != "assistant" || promptTime < cutoff.Unix() {
 			continue
 		}
-		for _, block := range entry.Message.Content {
+		for blockIndex, block := range entry.Message.Content {
 			if block.Type != "tool_use" || block.Name != "Read" {
 				continue
 			}
@@ -356,7 +371,12 @@ func scanCursorTranscript(path string, cutoff time.Time, resolver *skillResolver
 			if !filepath.IsAbs(skillPath) || !isSkillMarkdownPath(skillPath) {
 				continue
 			}
+			eventKey := block.ID
+			if eventKey == "" {
+				eventKey = fmt.Sprintf("line:%d:%d", line, blockIndex)
+			}
 			hit := rawUsageHit{
+				EventKey:      eventKey,
 				SkillName:     skillNameFromPath(skillPath),
 				SkillFilePath: skillPath,
 				OccurredAt:    promptTime,
@@ -448,6 +468,7 @@ func scanJunieTranscript(path, sessionID string, cutoff time.Time, resolver *ski
 				continue
 			}
 			hit := rawUsageHit{
+				EventKey:      stepID,
 				SkillName:     skillNameFromPath(file.Path),
 				SkillFilePath: file.Path,
 				OccurredAt:    entry.Timestamp / 1000,
@@ -488,18 +509,22 @@ func (s *UsageService) scanOpenCodeSessions(ctx context.Context, cutoff time.Tim
 	if !hasV2 {
 		return 0, nil
 	}
-	rows, err := db.QueryContext(ctx, `SELECT m.session_id, s.directory, m.time_created, m.type, m.data FROM session_message m JOIN session_v2 s ON s.id = m.session_id WHERE m.type IN ('skill', 'assistant') AND m.time_updated >= ?`, cutoff.UnixMilli())
+	rows, err := db.QueryContext(ctx, `SELECT m.session_id, s.directory, m.time_created, m.type, m.data,
+		ROW_NUMBER() OVER (PARTITION BY m.session_id, m.time_created, m.type, m.data)
+		FROM session_message m JOIN session_v2 s ON s.id = m.session_id
+		WHERE m.type IN ('skill', 'assistant') AND m.time_updated >= ?`, cutoff.UnixMilli())
 	if err != nil {
 		return 0, err
 	}
 	for rows.Next() {
 		var sessionID, project, kind, data string
-		var created int64
-		if err := rows.Scan(&sessionID, &project, &created, &kind, &data); err != nil {
+		var created, occurrence int64
+		if err := rows.Scan(&sessionID, &project, &created, &kind, &data, &occurrence); err != nil {
 			_ = rows.Close()
 			return 0, err
 		}
-		collectOpenCodeMessage(kind, data, sessionID, project, created, cutoff, resolver, events)
+		key := fmt.Sprintf("message:%s:%d:%s:%d", kind, created, digestUsageKey(data), occurrence)
+		collectOpenCodeMessage(kind, data, key, sessionID, project, created, cutoff, resolver, events)
 	}
 	if err := rows.Err(); err != nil {
 		_ = rows.Close()
@@ -514,18 +539,22 @@ func (s *UsageService) scanOpenCodeSessions(ctx context.Context, cutoff time.Tim
 	if !hasParts {
 		return 1, nil
 	}
-	rows, err = db.QueryContext(ctx, `SELECT p.session_id, s.directory, p.time_created, p.data FROM session_part p JOIN session_v2 s ON s.id = p.session_id WHERE p.type = 'tool' AND p.time_updated >= ?`, cutoff.UnixMilli())
+	rows, err = db.QueryContext(ctx, `SELECT p.session_id, s.directory, p.time_created, p.data,
+		ROW_NUMBER() OVER (PARTITION BY p.session_id, p.time_created, p.data)
+		FROM session_part p JOIN session_v2 s ON s.id = p.session_id
+		WHERE p.type = 'tool' AND p.time_updated >= ?`, cutoff.UnixMilli())
 	if err != nil {
 		return 0, err
 	}
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var sessionID, project, data string
-		var created int64
-		if err := rows.Scan(&sessionID, &project, &created, &data); err != nil {
+		var created, occurrence int64
+		if err := rows.Scan(&sessionID, &project, &created, &data, &occurrence); err != nil {
 			return 0, err
 		}
-		collectOpenCodeTool(json.RawMessage(data), sessionID, project, "", created, cutoff, resolver, events)
+		key := fmt.Sprintf("part:%d:%s:%d", created, digestUsageKey(data), occurrence)
+		collectOpenCodeTool(json.RawMessage(data), key, sessionID, project, "", created, cutoff, resolver, events)
 	}
 	if err := rows.Err(); err != nil {
 		return 0, err
@@ -533,8 +562,9 @@ func (s *UsageService) scanOpenCodeSessions(ctx context.Context, cutoff time.Tim
 	return 1, nil
 }
 
-func collectOpenCodeMessage(kind, data, sessionID, project string, created int64, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) {
+func collectOpenCodeMessage(kind, data, fallbackKey, sessionID, project string, created int64, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) {
 	var message struct {
+		ID      string            `json:"id"`
 		Name    string            `json:"name"`
 		ModelID string            `json:"modelID"`
 		Content []json.RawMessage `json:"content"`
@@ -549,20 +579,26 @@ func collectOpenCodeMessage(kind, data, sessionID, project string, created int64
 		created = message.Time.Created
 	}
 	model := strings.TrimSpace(message.ModelID)
+	key := fallbackKey
+	if message.ID != "" {
+		key = "message:" + message.ID
+	}
 	if kind == "skill" {
-		collectOpenCodeHit(message.Name, sessionID, project, model, created, cutoff, resolver, events)
+		collectOpenCodeHit(message.Name, key, sessionID, project, model, created, cutoff, resolver, events)
 		return
 	}
-	for _, content := range message.Content {
-		collectOpenCodeTool(content, sessionID, project, model, created, cutoff, resolver, events)
+	for index, content := range message.Content {
+		collectOpenCodeTool(content, fmt.Sprintf("inline:%s:%d", key, index), sessionID, project, model, created, cutoff, resolver, events)
 	}
 }
 
-func collectOpenCodeTool(data json.RawMessage, sessionID, project, model string, created int64, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) {
+func collectOpenCodeTool(data json.RawMessage, fallbackKey, sessionID, project, model string, created int64, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) {
 	var tool struct {
-		Type  string `json:"type"`
-		Name  string `json:"name"`
-		State struct {
+		ID     string `json:"id"`
+		CallID string `json:"callID"`
+		Type   string `json:"type"`
+		Name   string `json:"name"`
+		State  struct {
 			Status string `json:"status"`
 			Input  struct {
 				Name string `json:"name"`
@@ -578,11 +614,19 @@ func collectOpenCodeTool(data json.RawMessage, sessionID, project, model string,
 	if tool.Time.Created > 0 {
 		created = tool.Time.Created
 	}
-	collectOpenCodeHit(tool.State.Input.Name, sessionID, project, model, created, cutoff, resolver, events)
+	key := tool.CallID
+	if key == "" {
+		key = tool.ID
+	}
+	if key == "" {
+		key = fallbackKey
+	}
+	collectOpenCodeHit(tool.State.Input.Name, key, sessionID, project, model, created, cutoff, resolver, events)
 }
 
-func collectOpenCodeHit(name, sessionID, project, model string, created int64, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) {
+func collectOpenCodeHit(name, eventKey, sessionID, project, model string, created int64, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) {
 	hit := rawUsageHit{
+		EventKey:    eventKey,
 		SkillName:   name,
 		OccurredAt:  created / 1000,
 		SessionID:   sessionID,
