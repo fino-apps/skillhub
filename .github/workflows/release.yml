@@ -253,6 +253,10 @@ jobs:
             xattr -cr /Applications/skillhub.app
             ```
             （用于清除下载隔离属性 `com.apple.quarantine`）
+
+          ### Windows 首次打开指引
+
+          当前构建尚未配置代码签名，下载的 `windows-amd64.exe` 若触发 SmartScreen 拦截，可点击 **“更多信息 → 仍要运行”**；桌面窗口依赖系统 WebView2 Runtime（Windows 10/11 通常已自带）。
           EOF
           } > changelog.txt
 
