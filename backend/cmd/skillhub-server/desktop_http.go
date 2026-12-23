@@ -4,13 +4,14 @@ package main
 
 import (
 	"crypto/subtle"
+	"encoding/json"
 	"io/fs"
 	"net/http"
 	"strings"
 	"sync/atomic"
 )
 
-func desktopHandler(host, launchPath, session string, assets fs.FS, api http.Handler) http.Handler {
+func desktopHandler(host, launchPath, session string, assets fs.FS, api http.Handler, onTheme func(string)) http.Handler {
 	var launched atomic.Bool
 	static := http.FileServerFS(assets)
 	var crossOrigin http.CrossOriginProtection
@@ -43,6 +44,32 @@ func desktopHandler(host, launchPath, session string, assets fs.FS, api http.Han
 
 		if err := crossOrigin.Check(r); err != nil {
 			http.Error(w, "Cross-origin request denied", http.StatusForbidden)
+			return
+		}
+
+		if r.URL.Path == "/__desktop/theme" {
+			if r.Method != http.MethodPost {
+				http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+				return
+			}
+
+			var payload struct {
+				Theme string `json:"theme"`
+			}
+			if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 256)).Decode(&payload); err != nil {
+				http.Error(w, "Invalid theme payload", http.StatusBadRequest)
+				return
+			}
+
+			if payload.Theme != "light" && payload.Theme != "dark" {
+				http.Error(w, "Invalid theme", http.StatusBadRequest)
+				return
+			}
+
+			if onTheme != nil {
+				onTheme(payload.Theme)
+			}
+			w.WriteHeader(http.StatusNoContent)
 			return
 		}
 

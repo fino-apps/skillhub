@@ -1169,6 +1169,19 @@ button.secondary.danger-text:hover:where(:not(:disabled)) {
 .desktop-app[data-resizing] .desktop-sidebar { border-right-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
 .desktop-app[data-resizing] { cursor: col-resize; user-select: none; }
 
+.desktop-sidebar-titlebar {
+  flex: none;
+  height: calc(var(--mygo-titlebar-controls-bottom, 0px) + 8px);
+  min-height: 12px;
+  margin: 0 -12px;
+  --app-region: drag;
+}
+
+.desktop-content-titlebar {
+  height: max(var(--mygo-titlebar-controls-bottom, 0px), 20px);
+  --app-region: drag;
+}
+
 .desktop-brand {
   display: flex;
   align-items: center;
@@ -1180,6 +1193,7 @@ button.secondary.danger-text:hover:where(:not(:disabled)) {
   font-weight: 700;
   letter-spacing: -0.2px;
   text-decoration: none;
+  --app-region: no-drag;
 }
 
 .desktop-brand-mark {
@@ -1464,6 +1478,10 @@ html[data-theme="dark"] .workspace-brand-monochrome { filter: invert(1); }
 
   .desktop-sidebar {
     padding-inline: 8px;
+  }
+
+  .desktop-sidebar-titlebar {
+    margin: 0 -8px;
   }
 
   .sidebar-resize-handle { display: none; }

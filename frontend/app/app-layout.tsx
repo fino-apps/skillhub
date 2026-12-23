@@ -179,6 +179,7 @@ export default function AppLayout() {
   return (
     <div className="desktop-app" style={{ "--sidebar-width": `${sidebarWidth}px` } as React.CSSProperties} data-resizing={resizingSidebar || undefined}>
       <aside className="desktop-sidebar">
+        {isDesktop && <div className="desktop-sidebar-titlebar" aria-hidden="true" />}
         <Link className="desktop-brand" to="/" aria-label="skillhub 首页">
           <img className="desktop-brand-mark" src="/skillhub-mark.svg?v=4" alt="" width={24} height={24} />
           <span>skillhub</span>
@@ -431,6 +432,7 @@ export default function AppLayout() {
         />
       </aside>
       <div className="desktop-content">
+        {isDesktop && <div className="desktop-content-titlebar" aria-hidden="true" />}
         <Outlet context={{ state, setState, storageError, libraryRevision, githubCheck }} />
       </div>
       {settingsOpen && (

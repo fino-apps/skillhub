@@ -1,7 +1,19 @@
 import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
+import { isDesktop } from "@/lib/config";
 
 type Theme = "light" | "dark";
+
+function syncDesktopTheme(theme: Theme) {
+  if (!isDesktop) return;
+  void fetch("/__desktop/theme", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ theme }),
+  }).catch(() => {
+    // Keep UI responsive even if native appearance sync fails.
+  });
+}
 
 function preferredTheme(): Theme {
   try {
@@ -22,6 +34,7 @@ export function ThemeToggle() {
     const apply = () => {
       const nextTheme = preferredTheme();
       document.documentElement.dataset.theme = nextTheme;
+      syncDesktopTheme(nextTheme);
       setTheme(nextTheme);
     };
     apply();
@@ -36,6 +49,7 @@ export function ThemeToggle() {
   function toggleTheme() {
     const nextTheme = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = nextTheme;
+    syncDesktopTheme(nextTheme);
     try {
       window.localStorage.setItem("fino-theme", nextTheme);
     } catch {

@@ -232,7 +232,7 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 	endpoints := middleware.WrapEndpoints(endpoint.NewEndpoints(service), middleware.DefaultOptions(tracer))
 	api := skillhttp.NewHandler(endpoints, tracer, gokitmetrics.Disabled().HTTPMiddleware)
 	server := &http.Server{
-		Handler:           desktopHandler(host, launchPath, rand.Text(), assets, api),
+		Handler:           desktopHandler(host, launchPath, rand.Text(), assets, api, setDesktopTheme),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	stopped := make(chan error, 1)
@@ -249,13 +249,16 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 	var startupErr error
 	mygo.App.WhenReady(func() {
 		win := mygo.NewWindow(mygo.WindowOptions{
-			Title:     "skillhub",
-			Width:     1200,
-			Height:    800,
-			MinWidth:  720,
-			MinHeight: 520,
-			StateKey:  "library",
-			URL:       "about:blank",
+			Title:                "skillhub",
+			Width:                1200,
+			Height:               800,
+			MinWidth:             720,
+			MinHeight:            520,
+			TitleBarStyle:        mygo.TitleBarHiddenInset,
+			TrafficLightPosition: &mygo.Point{X: 16, Y: 16},
+			BackgroundColor:      "light-dark(#ffffff, #181818)",
+			StateKey:             "library",
+			URL:                  "about:blank",
 		})
 		window.Store(win)
 		attachDesktopNavigation(win, origin)
@@ -297,6 +300,15 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 		err = errors.Join(err, serveErr)
 	}
 	return err
+}
+
+func setDesktopTheme(theme string) {
+	switch theme {
+	case "light":
+		mygo.Theme.SetSource(mygo.ThemeLight)
+	case "dark":
+		mygo.Theme.SetSource(mygo.ThemeDark)
+	}
 }
 
 func showDesktopStartupError(err error, logPath string) {
