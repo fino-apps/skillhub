@@ -24,6 +24,19 @@ function formatBytes(value?: number): string {
   return `${(value / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function formatDesktopLabel(platform?: string): string {
+  switch (platform) {
+    case "darwin":
+      return "macOS 桌面版";
+    case "windows":
+      return "Windows 桌面版";
+    case "linux":
+      return "Linux 桌面版";
+    default:
+      return "桌面版";
+  }
+}
+
 export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdateState; onBusyChange?: (busy: boolean) => void }) {
   const { info, update, status, checking, error, isSkipped, checkForUpdate, installUpdate, relaunch, skipVersion } = appUpdate;
   const currentLabel = formatVersionLabel(info?.version) || "读取中…";
@@ -42,10 +55,12 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
   }, [checking, isInstalling, onBusyChange]);
 
   const metaParts = [
-    info?.isDesktop ? "macOS 桌面版" : "本地 Web 版",
+    info?.isDesktop ? formatDesktopLabel(info.platform) : "本地 Web 版",
     info?.platform && info?.arch ? `${info.platform}/${info.arch}` : "",
     info?.gitHash ? info.gitHash : "",
   ].filter(Boolean);
+  const isMac = info?.platform === "darwin";
+  const isWindows = info?.platform === "windows";
 
   return (
     <div className="about-settings">
@@ -144,7 +159,9 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
             <p className="about-status-error" role="alert">
               自动更新失败：{status.error}
               {" "}
-              <a className="text-button" href={downloadUrl} target="_blank" rel="noreferrer">手动下载 DMG</a>
+              <a className="text-button" href={downloadUrl} target="_blank" rel="noreferrer">
+                {isMac ? "手动下载 DMG" : isWindows ? "手动下载安装包" : "手动下载"}
+              </a>
             </p>
           )}
 
@@ -157,7 +174,11 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
           <p className="hint">
             {canSelfUpdate
               ? "更新过程会自动校验 Ed25519 签名（支持增量补丁），本地技能库数据不会丢失。"
-              : "下载新版本 DMG 后双击 skillhub，应用会自动提示并替换旧版本，本地技能库数据不会丢失。"}
+              : isMac
+                ? "下载新版本 DMG 后双击 skillhub，应用会自动提示并替换旧版本，本地技能库数据不会丢失。"
+                : isWindows
+                  ? "下载新版本安装包后运行安装即可更新，本地技能库数据不会丢失。"
+                  : "下载新版本后安装即可更新，本地技能库数据不会丢失。"}
           </p>
         </div>
       )}

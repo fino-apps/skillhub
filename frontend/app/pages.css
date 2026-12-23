@@ -4421,9 +4421,9 @@ details.usage-status-card {
 }
 
 .usage-status-meta {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
-  gap: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
   margin: 0 0 12px;
 }
 
@@ -4442,7 +4442,7 @@ details.usage-status-card {
   font-weight: 600;
   color: var(--text);
   margin: 0;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
