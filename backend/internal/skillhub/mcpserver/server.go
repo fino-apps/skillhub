@@ -17,6 +17,7 @@ import (
 // Library is the portion of the application service exposed to MCP clients.
 type Library interface {
 	ListSkills(context.Context, *pb.ListSkillsRequest) (*pb.ListSkillsResponse, error)
+	ListFacets(context.Context, *pb.ListFacetsRequest) (*pb.ListFacetsResponse, error)
 	GetSkill(context.Context, *pb.GetSkillRequest) (*pb.GetSkillResponse, error)
 	ListVersions(context.Context, *pb.ListVersionsRequest) (*pb.ListVersionsResponse, error)
 	GetVersionContent(context.Context, *pb.GetVersionContentRequest) (*pb.GetVersionContentResponse, error)
@@ -52,8 +53,8 @@ type organizeInput struct {
 
 type searchInput struct {
 	Keywords   []string `json:"keywords,omitempty" jsonschema:"Search keywords (OR-matched against name, description, purpose or tags)"`
-	Categories []string `json:"categories,omitempty" jsonschema:"Filter by category"`
-	Tags       []string `json:"tags,omitempty" jsonschema:"Filter by tags"`
+	Categories []string `json:"categories,omitempty" jsonschema:"Filter by category; pass \"\" to match uncategorized skills (AND with tags)"`
+	Tags       []string `json:"tags,omitempty" jsonschema:"Filter by tags; pass \"\" to match untagged skills (AND with categories)"`
 	PageSize   int32    `json:"pageSize,omitempty" jsonschema:"Number of results, between 1 and 100 (use 100 when browsing)"`
 	PageToken  string   `json:"pageToken,omitempty" jsonschema:"Token returned by a previous search (only supported with 0 or 1 keyword)"`
 }
@@ -390,8 +391,20 @@ func New(library Library, writer MetadataWriter, recommendations RecommendationW
 		}
 	}
 
-	mcp.AddTool(server, tool("search_skills", "Search the skillhub library and return compact skill summaries (use get_skill for full description and version details). Pass keywords to OR-match multiple terms, or leave keywords, categories and tags empty to browse with pagination."), func(ctx context.Context, _ *mcp.CallToolRequest, in searchInput) (*mcp.CallToolResult, any, error) {
+	mcp.AddTool(server, tool("search_skills", "Search the skillhub library and return compact skill summaries (use get_skill for full description and version details). Pass keywords to OR-match multiple terms, or leave keywords, categories and tags empty to browse with pagination. Include \"\" in categories or tags to match uncategorized or untagged skills; to find skills missing either, run two calls in parallel."), func(ctx context.Context, _ *mcp.CallToolRequest, in searchInput) (*mcp.CallToolResult, any, error) {
 		return handleSearchSkills(ctx, library, in)
+	})
+
+	mcp.AddTool(server, tool("list_skill_facets", "List existing categories and tags in the skillhub library to reuse consistent naming when searching or organizing metadata."), func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, any, error) {
+		response, err := library.ListFacets(ctx, &pb.ListFacetsRequest{})
+		if err != nil {
+			return result(nil, err)
+		}
+
+		return result(map[string]any{
+			"categories": response.GetCategories(),
+			"tags":       response.GetTags(),
+		}, nil)
 	})
 
 	mcp.AddTool(server, tool("get_skill", "Read a skill's metadata and default version."), func(ctx context.Context, _ *mcp.CallToolRequest, in skillInput) (*mcp.CallToolResult, any, error) {

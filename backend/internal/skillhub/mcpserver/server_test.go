@@ -46,6 +46,12 @@ func (f *fakeLibrary) ListSkills(_ context.Context, req *pb.ListSkillsRequest) (
 		NextPageToken: "next",
 	}, nil
 }
+func (f *fakeLibrary) ListFacets(_ context.Context, _ *pb.ListFacetsRequest) (*pb.ListFacetsResponse, error) {
+	return &pb.ListFacetsResponse{
+		Categories: []string{"后端与数据", "软件开发"},
+		Tags:       []string{"go", "数据库"},
+	}, nil
+}
 func (f *fakeLibrary) GetSkill(_ context.Context, _ *pb.GetSkillRequest) (*pb.GetSkillResponse, error) {
 	return &pb.GetSkillResponse{
 		Skill: &pb.SkillView{
@@ -94,13 +100,21 @@ func TestMCPTools(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(tools.Tools) != 6 {
-		t.Fatalf("got %d tools, want 6", len(tools.Tools))
+	if len(tools.Tools) != 7 {
+		t.Fatalf("got %d tools, want 7", len(tools.Tools))
 	}
 	for _, tool := range tools.Tools {
 		if tool.Annotations == nil || !tool.Annotations.ReadOnlyHint {
 			t.Fatalf("tool %s is not marked read only", tool.Name)
 		}
+	}
+	facets, err := client.CallTool(ctx, &mcp.CallToolParams{Name: "list_skill_facets"})
+	if err != nil || facets.IsError {
+		t.Fatalf("list_skill_facets: %#v %v", facets, err)
+	}
+	facetsText := facets.Content[0].(*mcp.TextContent).Text
+	if !strings.Contains(facetsText, `"categories":["后端与数据","软件开发"]`) || !strings.Contains(facetsText, `"tags":["go","数据库"]`) {
+		t.Fatalf("unexpected facets result: %s", facetsText)
 	}
 	detail, err := client.CallTool(ctx, &mcp.CallToolParams{Name: "get_skill", Arguments: map[string]any{"skillId": skillID}})
 	if err != nil || detail.IsError {
