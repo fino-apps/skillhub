@@ -327,7 +327,12 @@ func createImportedVersion(tx repo.LibraryTx, version model.SkillVersionSnapshot
 	_, err := tx.Version("", string(version.ID))
 	switch {
 	case err == nil:
-		version.ID = model.SkillVersionID(uuid.NewString())
+		id, err := uuid.NewV7()
+		if err != nil {
+			return version, err
+		}
+
+		version.ID = model.SkillVersionID(id.String())
 	case !errors.Is(err, repo.ErrNotFound):
 		return version, err
 	}

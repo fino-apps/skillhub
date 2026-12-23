@@ -343,8 +343,13 @@ func (tx libraryTx) MoveVersion(version domain.SkillVersionSnapshot) error {
 }
 
 func (tx libraryTx) CreateSourceAlias(alias port.SourceAlias) error {
+	id, err := uuid.NewV7()
+	if err != nil {
+		return err
+	}
+
 	return tx.db.Create(&model.SkillSourceAlias{
-		ID:        domain.SkillSourceAliasID(uuid.NewString()),
+		ID:        domain.SkillSourceAliasID(id.String()),
 		SkillId:   alias.SkillID,
 		SourceKey: alias.SourceKey,
 	}).Error
@@ -446,9 +451,14 @@ func (tx libraryTx) ChangeTags(skill string, clear bool, add, remove []string) e
 	}
 
 	for _, tag := range add {
+		id, err := uuid.NewV7()
+		if err != nil {
+			return err
+		}
+
 		now := core.Now()
 		row := model.SkillTag{
-			ID:         domain.SkillTagID(uuid.NewString()),
+			ID:         domain.SkillTagID(id.String()),
 			SkillId:    skill,
 			Tag:        tag,
 			CreateTime: now,

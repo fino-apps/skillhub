@@ -50,7 +50,13 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		return nil, nil, err
 	}
 
-	if err := seedDefaultLibrary(ctx, deps.DB, libraryService, paths.snapshots); err != nil {
+	archive, err := loadDefaultLibraryArchive()
+	if err != nil {
+		libraryService.Close()
+		return nil, nil, err
+	}
+
+	if err := seedDefaultLibrary(ctx, deps.DB, libraryService, paths.snapshots, archive); err != nil {
 		libraryService.Close()
 		return nil, nil, err
 	}
@@ -167,7 +173,7 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 			Usage:                 usageService,
 			GlobalInstructions:    globalInstructionsService,
 			AppUpdate:             appUpdateService,
-			DefaultLibraryArchive: defaultLibraryArchive,
+			DefaultLibraryArchive: archive,
 		}), func() {
 			recommendationRunner.Close()
 			cancel()

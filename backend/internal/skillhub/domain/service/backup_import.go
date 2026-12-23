@@ -431,7 +431,12 @@ func (s *Library) applyBackup(ctx context.Context, backup backupArchive, choices
 		}
 		for _, link := range backup.WorkspaceLinks {
 			if target := targets[link.SkillID]; target != "" {
-				link.ID = uuid.NewString()
+				id, err := uuid.NewV7()
+				if err != nil {
+					return err
+				}
+
+				link.ID = id.String()
 				link.SkillID = target
 				if err := tx.CreateWorkspaceLinkIfAbsent(link); err != nil {
 					return err
@@ -509,7 +514,12 @@ func importIndependentSkill(tx repo.LibraryTx, skill model.SkillSnapshot, versio
 			return "", ErrConflict
 		}
 
-		skill.ID = model.SkillID(uuid.NewString())
+		id, err := uuid.NewV7()
+		if err != nil {
+			return "", err
+		}
+
+		skill.ID = model.SkillID(id.String())
 	}
 
 	if err := tx.CreateSkill(skill); err != nil {
@@ -523,7 +533,12 @@ func importIndependentSkill(tx repo.LibraryTx, skill model.SkillSnapshot, versio
 	}
 	for _, tag := range tags {
 		if duplicateID {
-			tag.ID = model.SkillTagID(uuid.NewString())
+			id, err := uuid.NewV7()
+			if err != nil {
+				return "", err
+			}
+
+			tag.ID = model.SkillTagID(id.String())
 		}
 		tag.SkillId = string(skill.ID)
 		if err := tx.CreateTag(tag); err != nil {
