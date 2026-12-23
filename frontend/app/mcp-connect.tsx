@@ -283,6 +283,7 @@ const clientProfiles: readonly ClientProfile[] = [
 
 const readTools = [
   { name: "search_skills", desc: "按关键词、分类、标签检索本地技能库摘要" },
+  { name: "list_skill_facets", desc: "列出技能库现有的分类与标签字典" },
   { name: "get_skill", desc: "读取技能元信息与默认版本" },
   { name: "list_skill_versions", desc: "列出技能已保存的版本列表" },
   { name: "list_skill_files", desc: "列出指定版本下的文件目录" },

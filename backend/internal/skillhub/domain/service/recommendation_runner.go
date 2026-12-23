@@ -406,6 +406,7 @@ func buildAgentInvocation(agentID, projectPath string, endpoint RecommendationEn
 			"Glob",
 			"Grep",
 			"mcp__skillhub__get_project_recommendations",
+			"mcp__skillhub__list_skill_facets",
 			"mcp__skillhub__search_skills",
 			"mcp__skillhub__get_skill",
 			"mcp__skillhub__search_discovery_skills",
