@@ -228,19 +228,51 @@ jobs:
       - name: Generate changelog
         shell: bash
         run: |
+          version="${GITHUB_REF_NAME#v}"
           previous_tag="$(git describe --tags --abbrev=0 --match "v*" HEAD^ 2>/dev/null || true)"
-          echo "Generating changelog from ${previous_tag:-<root>} to HEAD"
+          echo "Generating changelog for ${GITHUB_REF_NAME} (previous: ${previous_tag:-<root>})"
+
+          release_notes=""
+          if [[ -f CHANGELOG.md ]]; then
+            release_notes="$(
+              awk -v header="## [${version}]" '
+                index($0, header) == 1 {
+                  next_ch = substr($0, length(header) + 1, 1)
+                  if (next_ch == "" || next_ch == " ") { in_section = 1; next }
+                }
+                in_section && ($0 ~ /^## / || $0 ~ /^\[[^]]+\]: /) { exit }
+                in_section {
+                  if (NF) found = 1
+                  if (found) lines[++n] = $0
+                }
+                END {
+                  while (n > 0 && lines[n] ~ /^[[:space:]]*$/) n--
+                  for (i = 1; i <= n; i++) print lines[i]
+                }
+              ' CHANGELOG.md
+            )"
+          fi
 
           {
-            echo "Changes in this release:"
-            echo
-            if [[ -z "$previous_tag" ]]; then
-              git log --no-merges --format="- %s (%h)"
+            if [[ -n "$release_notes" ]]; then
+              echo "Using CHANGELOG.md entry for ${version}" >&2
+              printf '%s\n' "$release_notes"
             else
-              git log --no-merges "${previous_tag}..HEAD" --format="- %s (%h)"
+              echo "No CHANGELOG.md entry for ${version}, falling back to git log" >&2
+              echo "Changes in this release:"
+              echo
+              if [[ -z "$previous_tag" ]]; then
+                git log --no-merges --format="- %s (%h)"
+              else
+                git log --no-merges "${previous_tag}..HEAD" --format="- %s (%h)"
+              fi
+            fi
+
+            if [[ -n "$previous_tag" ]]; then
               echo
               echo "**Full Changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${previous_tag}...${GITHUB_REF_NAME}"
             fi
+
             cat <<'EOF'
 
           ### macOS 首次打开指引
