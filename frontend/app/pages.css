@@ -2687,21 +2687,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   font-size: 13px;
 }
 
-.skill-history .version-list > li {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.skill-history .version-row-actions {
-  grid-column: 2;
-  grid-row: 1;
-  justify-content: flex-end;
-}
-
-.skill-history .version-title time {
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-
 .version-table {
   border-block: 1px solid var(--line);
   container: version-list / inline-size;
@@ -2719,6 +2704,10 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   color: var(--muted);
   font-size: 13px;
   font-weight: 600;
+}
+
+.version-columns span:last-child {
+  text-align: right;
 }
 
 .version-list {
@@ -2800,6 +2789,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   grid-column: 3;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   white-space: nowrap;
 }
@@ -3001,7 +2991,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 @container version-list (max-width: 520px) {
   .version-columns {
-    grid-template-columns: minmax(0, 1fr) 104px;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px;
     padding-inline: 6px;
   }
@@ -3011,7 +3001,7 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
   }
 
   .version-list > li {
-    grid-template-columns: minmax(0, 1fr) 104px;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 5px 8px;
     padding-inline: 6px;
   }

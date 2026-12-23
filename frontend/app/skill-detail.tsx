@@ -411,58 +411,67 @@ function Detail({ skillId }: { skillId: string }) {
                     </div>
                   </div>
                   {versions.length > 0 && <p className="hint">默认版本用于之后的安装和导出。切换版本不会改动助手里已安装的文件。</p>}
-                  <div className="version-table skill-history">
+                  <div className="version-table">
                     {versions.length === 0 && <PageState title="还没有版本" description="点击「导入新版本」添加技能文件。" />}
-                    <ul className="version-list">
-                      {versions.map((version) => {
-                        const isDefault = skill.defaultVersion?.id === version.id;
-                        const contentParams = new URLSearchParams(params);
-                        contentParams.delete("tab");
-                        contentParams.set("version", version.id);
-                        return (
-                          <li key={version.id}>
-                            <div className="version-info">
-                              <div className="version-title">
-                                <Link className="version-content-link" to={{ search: contentParams.toString() }} state={location.state} title={versionDigest(version)} aria-current={view?.id === version.id ? "true" : undefined}>
-                                  <time dateTime={version.createTime}>{versionTitle(version, versions)}</time>
-                                </Link>
-                                {isDefault && <span className="badge is-ok">默认版本</span>}
-                                {view?.id === version.id && !isDefault && <span className="badge">正在查看</span>}
-                                {!version.available && <span className="badge">文件不完整</span>}
-                              </div>
-                              {version.notes && <p>{version.notes}</p>}
-                            </div>
-                            <div className="version-row-actions">
-                              {isDefault ? (
-                                version.available ? (
-                                  <button type="button" className="text-button" disabled={busy} onClick={() => { operation.dismiss(); setPanel({ kind: "export", version }); }}>
-                                    导出
-                                  </button>
-                                ) : (
-                                  <button type="button" className="text-button" disabled={busy} onClick={() => repair(version)}>
-                                    补齐版本
-                                  </button>
-                                )
-                              ) : (
-                                <>
-                                  {version.available && skill.defaultVersion?.available && (
-                                    <button type="button" className="text-button" aria-label={`对比默认版本与 ${versionTitle(version, versions)}`} disabled={busy} onClick={() => setPanel({ kind: "version-compare", version })}>
-                                      查看差异
-                                    </button>
+                    {versions.length > 0 && (
+                      <>
+                        <div className="version-columns" aria-hidden="true">
+                          <span>版本</span><span>创建时间</span><span>操作</span>
+                        </div>
+                        <ul className="version-list">
+                          {versions.map((version) => {
+                            const isDefault = skill.defaultVersion?.id === version.id;
+                            const contentParams = new URLSearchParams(params);
+                            contentParams.delete("tab");
+                            contentParams.set("version", version.id);
+                            return (
+                              <li key={version.id}>
+                                <div className="version-info">
+                                  <div className="version-title">
+                                    <Link className="version-content-link" to={{ search: contentParams.toString() }} state={location.state} title={versionDigest(version)} aria-current={view?.id === version.id ? "true" : undefined}>
+                                      <code>{shortVersion(version, versions)}</code>
+                                    </Link>
+                                    {versionDigest(version) && <span className="skill-version-type">内容摘要</span>}
+                                    {isDefault && <span className="badge is-ok">默认版本</span>}
+                                    {view?.id === version.id && !isDefault && <span className="badge">正在查看</span>}
+                                    {!version.available && <span className="badge">文件不完整</span>}
+                                  </div>
+                                  {version.notes && <p>{version.notes}</p>}
+                                </div>
+                                <time className="version-time" dateTime={version.createTime}>{versionLabel(version)}</time>
+                                <div className="version-row-actions">
+                                  {isDefault ? (
+                                    version.available ? (
+                                      <button type="button" className="text-button" disabled={busy} onClick={() => { operation.dismiss(); setPanel({ kind: "export", version }); }}>
+                                        导出
+                                      </button>
+                                    ) : (
+                                      <button type="button" className="text-button" disabled={busy} onClick={() => repair(version)}>
+                                        补齐版本
+                                      </button>
+                                    )
+                                  ) : (
+                                    <>
+                                      {version.available && skill.defaultVersion?.available && (
+                                        <button type="button" className="text-button" aria-label={`对比默认版本与 ${shortVersion(version, versions)}`} disabled={busy} onClick={() => setPanel({ kind: "version-compare", version })}>
+                                          查看差异
+                                        </button>
+                                      )}
+                                      <Menu label={`版本 ${shortVersion(version, versions)} 更多操作`}>
+                                        {version.available && <button type="button" disabled={busy} onClick={() => makeDefault(version)}>设为默认</button>}
+                                        {version.available && <button type="button" disabled={busy} onClick={() => { operation.dismiss(); setPanel({ kind: "export", version }); }}>导出</button>}
+                                        {!version.available && <button type="button" disabled={busy} onClick={() => repair(version)}>补齐版本</button>}
+                                        <button type="button" className="danger-text" disabled={busy} onClick={() => void removeVersion(version)}>删除</button>
+                                      </Menu>
+                                    </>
                                   )}
-                                  <Menu label={`版本 ${versionTitle(version, versions)} 更多操作`}>
-                                    {version.available && <button type="button" disabled={busy} onClick={() => makeDefault(version)}>设为默认</button>}
-                                    {version.available && <button type="button" disabled={busy} onClick={() => { operation.dismiss(); setPanel({ kind: "export", version }); }}>导出</button>}
-                                    {!version.available && <button type="button" disabled={busy} onClick={() => repair(version)}>补齐版本</button>}
-                                    <button type="button" className="danger-text" disabled={busy} onClick={() => void removeVersion(version)}>删除</button>
-                                  </Menu>
-                                </>
-                              )}
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ul>
+                                </div>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </>
+                    )}
                   </div>
                 </section>
               )}
