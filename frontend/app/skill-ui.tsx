@@ -622,7 +622,7 @@ export function useSkillOperation(autoDismissMs = 4000) {
     });
   }, [run]);
 
-  return { busy, error, notice, savedPath, setNotice, run, save, dismiss };
+  return { busy, error, notice, savedPath, setError, setNotice, run, save, dismiss };
 }
 
 export function OperationFeedback({
@@ -797,7 +797,9 @@ export function ExportVersionDialog({
             {backendDirectoryLabel}
             <input name="directory" disabled={busy} required pattern=".*\S.*" title="请输入目录路径" />
           </label>
-          <OperationFeedback {...operation} />
+          <OverlayStack>
+            <OperationFeedback {...operation} floating />
+          </OverlayStack>
           <div className="dialog-actions">
             <button type="button" className="secondary" disabled={busy} onClick={onClose}>取消</button>
             <button type="submit" disabled={busy}>{busy ? <Loading>导出中…</Loading> : "导出到此目录"}</button>

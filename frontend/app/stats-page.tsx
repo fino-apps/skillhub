@@ -8,7 +8,7 @@ import { Loading } from "./loading";
 import { workspaceProjectRoot } from "./recommendation-prompt";
 import type { WorkspaceContext } from "./workspace-state";
 import WorkspaceImport from "./workspace-import";
-import { PageState, LoadError, Menu, OperationFeedback, Popover, SearchInput, SegmentedControl, useConfirm, useSkillOperation } from "./skill-ui";
+import { PageState, LoadError, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, SegmentedControl, useConfirm, useSkillOperation } from "./skill-ui";
 
 type UsageBreakdownItem = {
   key: string;
@@ -673,7 +673,9 @@ export default function StatsPage() {
 
       {loadError && <LoadError title="无法读取使用情况" error={loadError} retry={reloadStats} stale={!!stats} />}
       {!loadError && !operation.error && stats?.lastScanError && <p className="inline-alert" role="alert">上次扫描异常：{stats.lastScanError}</p>}
-      <OperationFeedback {...operation} />
+      <OverlayStack>
+        <OperationFeedback {...operation} floating />
+      </OverlayStack>
 
 
       {loading && !stats ? (

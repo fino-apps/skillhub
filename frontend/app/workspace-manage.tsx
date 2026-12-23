@@ -7,7 +7,7 @@ import { matchesTask, skillGuide, taskKeyword } from "./skill-guide";
 import { InstalledSkills, type Installed } from "./skill-check";
 import type { Workspace } from "./workspace-state";
 import { Loading } from "./loading";
-import { ConfirmDialog, CopyButton, Dialog, Failure, LoadError, Menu, PageState, OperationFeedback, SearchInput, SegmentedControl } from "./skill-ui";
+import { ConfirmDialog, CopyButton, Dialog, Failure, LoadError, Menu, PageState, OperationFeedback, OverlayStack, SearchInput, SegmentedControl } from "./skill-ui";
 
 export type WorkspaceLinkStatus = {
   directory?: string;
@@ -280,7 +280,9 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
             <CopyButton value=".skillhub-trash/" label="复制忽略规则" />
           </p>
         </details>
-        <OperationFeedback error={error} notice={notice} dismiss={() => { setError(""); setNotice(""); }} />
+        <OverlayStack>
+          <OperationFeedback error={error} notice={notice} floating dismiss={() => { setError(""); setNotice(""); }} />
+        </OverlayStack>
         {loading ? (
           <p role="status"><Loading>正在读取回收站…</Loading></p>
         ) : loadError ? (

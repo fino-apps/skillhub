@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { clearSkillUsage, getSkillUsageSettings, scanSkillUsage, setSkillUsageExclusion, setSkillUsageSettings } from "@/generated/api-client";
 import { Loading } from "./loading";
-import { OperationFeedback, useConfirm, useSkillOperation } from "./skill-ui";
+import { useConfirm, useSkillOperation } from "./skill-ui";
 import { userPresets } from "./workspace-presets";
 
 const presetById = new Map<string, (typeof userPresets)[number]>(userPresets.map((preset) => [preset.id, preset]));
@@ -100,12 +100,22 @@ export function UsageClients({ settings, busy, onChange }: {
   );
 }
 
-export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }: { onBusyChange?: (busy: boolean) => void; showExclusions: boolean; onShowExclusions: () => void }) {
+export function UsageSettings({
+  onBusyChange,
+  onFeedback,
+  showExclusions,
+  onShowExclusions,
+}: {
+  onBusyChange?: (busy: boolean) => void;
+  onFeedback?: (feedback: { error?: string; notice?: string }) => void;
+  showExclusions: boolean;
+  onShowExclusions: () => void;
+}) {
   const [settings, setSettings] = useState<UsageSettingsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const operation = useSkillOperation();
+  const operation = useSkillOperation(0);
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   const scanning = operation.busy === "扫描会话日志";
@@ -114,6 +124,14 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
   useEffect(() => {
     onBusyChange?.(busy);
   }, [busy, onBusyChange]);
+
+  useEffect(() => {
+    if (!onFeedback) return;
+    if (operation.error || operation.notice) {
+      onFeedback({ error: operation.error, notice: operation.notice });
+      operation.dismiss();
+    }
+  }, [onFeedback, operation.dismiss, operation.error, operation.notice]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -175,7 +193,14 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
         if (res.settings) {
           setSettings(normalizeSettings(res.settings));
         }
-        operation.setNotice(force ? `历史重建完成，已重建 ${res.newEvents ?? 0} 条记录。` : `扫描完成，写入 ${res.newEvents ?? 0} 条记录。`);
+        const count = res.newEvents ?? 0;
+        if (force) {
+          operation.setNotice(`已重建历史统计，共 ${count} 条记录。`);
+        } else if (count === 0) {
+          operation.setNotice("扫描完成，暂无新增记录。");
+        } else {
+          operation.setNotice(`扫描完成，新增 ${count} 条记录。`);
+        }
       } finally {
         window.dispatchEvent(new Event("skillhub-usage-changed"));
       }
@@ -230,7 +255,6 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
             ))}
           </div>
         ) : <p className="usage-settings-hint">暂无排除的目录。</p>}
-        <OperationFeedback {...operation} />
       </div>
     );
   }
@@ -270,7 +294,7 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
       <div className="settings-section">
         <div className="usage-platform-heading">
           <span className="settings-section-title">已排除的目录 <span className="usage-exclusion-count">{settings.exclusions.length} 个</span></span>
-          <button type="button" className="text-button" disabled={busy || settings.exclusions.length === 0} onClick={() => { operation.dismiss(); onShowExclusions(); }}>查看详情</button>
+          <button type="button" className="text-button" disabled={busy || settings.exclusions.length === 0} onClick={() => { operation.dismiss(); onFeedback?.({}); onShowExclusions(); }}>查看详情</button>
         </div>
       </div>
 
@@ -304,10 +328,9 @@ export function UsageSettings({ onBusyChange, showExclusions, onShowExclusions }
             清空统计
           </button>
         </div>
-        <p className="hint">重建会依据回溯天数内可读取的日志，替换已选助手的历史统计。</p>
+        <p className="hint">重建将按回溯天数替换已选助手的统计。</p>
       </details>
 
-      <OperationFeedback {...operation} />
       {confirmDialog}
     </div>
   );

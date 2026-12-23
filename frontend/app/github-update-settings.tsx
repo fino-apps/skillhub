@@ -3,16 +3,22 @@ import { getGitHubUpdateSettings, setGitHubUpdateSettings } from "@/generated/ap
 import { normalizeGitHubSettings, type GitHubSettings } from "./github-update-types";
 import { message, withRequestTimeout } from "./library-api";
 import { Loading } from "./loading";
-import { OperationFeedback } from "./skill-ui";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
 
-export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLibraryCheck; onBusyChange?: (busy: boolean) => void }) {
+export function GitHubUpdateSettings({
+  check,
+  onBusyChange,
+  onFeedback,
+}: {
+  check: GitHubLibraryCheck;
+  onBusyChange?: (busy: boolean) => void;
+  onFeedback?: (feedback: { error?: string; notice?: string }) => void;
+}) {
   const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState<GitHubSettings | null>(null);
   const [savedSettings, setSavedSettings] = useState<GitHubSettings | null>(null);
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
 
   useEffect(() => {
     onBusyChange?.(saving);
@@ -33,19 +39,19 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
         const current = normalizeGitHubSettings(result);
         setSettings(current);
         setSavedSettings(current);
-        setError("");
+        onFeedback?.({});
         setLoading(false);
       } catch (err) {
         if (controller.signal.aborted) return;
         const detail = message(err);
-        setError(detail ? `无法读取更新设置（${detail}），正在重试。` : "无法读取更新设置，正在重试。");
+        onFeedback?.({ error: detail ? `无法读取更新设置（${detail}），正在重试。` : "无法读取更新设置，正在重试。" });
         setLoading(false);
         timer = window.setTimeout(load, 5000);
       }
     }
     void load();
     return () => { controller.abort(); window.clearTimeout(timer); };
-  }, []);
+  }, [onFeedback]);
 
   const changed = !!settings && !!savedSettings && (
     settings.enabled !== savedSettings.enabled
@@ -57,7 +63,7 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
     event.preventDefault();
     if (!settings || !changed || saving || check.manualActive) return;
     setSaving(true);
-    setError("");
+    onFeedback?.({});
     try {
       const current = normalizeGitHubSettings(await withRequestTimeout(
         (signal) => setGitHubUpdateSettings<GitHubSettings>(settings, { signal }),
@@ -67,7 +73,7 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
       setSaved(true);
       window.dispatchEvent(new Event("skillhub-update-settings-changed"));
     } catch (err) {
-      setError(err instanceof DOMException && err.name === "TimeoutError" ? "无法确认设置是否保存，请重新打开设置查看。" : message(err));
+      onFeedback?.({ error: err instanceof DOMException && err.name === "TimeoutError" ? "无法确认设置是否保存，请重新打开设置查看。" : message(err) });
     } finally {
       setSaving(false);
     }
@@ -77,7 +83,6 @@ export function GitHubUpdateSettings({ check, onBusyChange }: { check: GitHubLib
     <div className="form-stack">
       <p className="hint">检查来自 GitHub 的技能。发现新版本后，可在技能库「有更新」中查看。</p>
       {loading && <p role="status"><Loading>读取中…</Loading></p>}
-      <OperationFeedback error={error || check.error} dismiss={() => { setError(""); check.dismissError(); }} />
       {settings && (
         <form className="form-stack" onSubmit={save} onChange={() => setSaved(false)}>
           <div>

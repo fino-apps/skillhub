@@ -4,6 +4,7 @@
 .app-dialog.settings-dialog {
   position: fixed;
   inset: auto auto 16px calc(var(--sidebar-size, 208px) + 8px);
+  container-type: normal;
   margin: 0;
   width: min(260px, calc(100% - var(--sidebar-size, 208px) - 16px));
   max-height: calc(100dvh - 32px);

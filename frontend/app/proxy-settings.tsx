@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { getProxySettings, setProxySettings, testProxyConnection } from "@/generated/api-client";
 import { message } from "./library-api";
 import { Loading } from "./loading";
-import { OperationFeedback, SegmentedControl } from "./skill-ui";
+import { SegmentedControl } from "./skill-ui";
 
 export type ProxyMode = "system" | "manual" | "off";
 
@@ -32,14 +32,18 @@ function normalizeProxySettings(raw: Partial<ProxySettingsState> | null | undefi
   };
 }
 
-export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean) => void }) {
+export function ProxySettings({
+  onBusyChange,
+  onFeedback,
+}: {
+  onBusyChange?: (busy: boolean) => void;
+  onFeedback?: (feedback: { error?: string; notice?: string }) => void;
+}) {
   const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState<ProxySettingsState | null>(null);
   const [savedSettings, setSavedSettings] = useState<ProxySettingsState | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     onBusyChange?.(!!busy);
@@ -54,16 +58,13 @@ export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
       setSavedSettings(current);
       setLoading(false);
     }, (err) => {
-      if (!controller.signal.aborted) { setError(message(err)); setLoading(false); }
+      if (!controller.signal.aborted) {
+        onFeedback?.({ error: message(err) });
+        setLoading(false);
+      }
     });
     return () => controller.abort();
-  }, []);
-
-  useEffect(() => {
-    if (!notice) return;
-    const timer = window.setTimeout(() => setNotice(""), 4000);
-    return () => window.clearTimeout(timer);
-  }, [notice]);
+  }, [onFeedback]);
 
   const changed = !!settings && !!savedSettings && (
     settings.mode !== savedSettings.mode
@@ -76,15 +77,14 @@ export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
     event.preventDefault();
     if (!settings || !changed || busy) return;
     setBusy("save");
-    setError("");
-    setNotice("");
+    onFeedback?.({});
     try {
       const current = normalizeProxySettings(await setProxySettings<ProxySettingsState>(settings));
       setSettings(current);
       setSavedSettings(current);
       setSaved(true);
     } catch (err) {
-      setError(message(err));
+      onFeedback?.({ error: message(err) });
     } finally {
       setBusy("");
     }
@@ -93,8 +93,7 @@ export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
   async function testConnection() {
     if (!settings || busy) return;
     setBusy("test");
-    setError("");
-    setNotice("");
+    onFeedback?.({});
     try {
       const result = await testProxyConnection<TestProxyResponse>({
         mode: settings.mode,
@@ -103,12 +102,12 @@ export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
         target: "github",
       });
       if (result.ok) {
-        setNotice(`GitHub 连接成功（${result.latencyMs ?? 0} ms）。`);
+        onFeedback?.({ notice: `GitHub 连接成功（${result.latencyMs ?? 0} ms）。` });
       } else {
-        setError(result.error ? `连接测试失败：${result.error}` : "连接测试失败，请检查代理配置。");
+        onFeedback?.({ error: result.error ? `连接测试失败：${result.error}` : "连接测试失败，请检查代理配置。" });
       }
     } catch (err) {
-      setError(message(err));
+      onFeedback?.({ error: message(err) });
     } finally {
       setBusy("");
     }
@@ -119,7 +118,7 @@ export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
       <p className="hint">通常选择「跟随系统」即可。此设置影响社区浏览、技能下载和外部服务连接。</p>
       {loading && <p role="status"><Loading>读取中…</Loading></p>}
       {settings && (
-        <form className="form-stack" onSubmit={save} onChange={() => { setSaved(false); setNotice(""); setError(""); }}>
+        <form className="form-stack" onSubmit={save} onChange={() => { setSaved(false); onFeedback?.({}); }}>
           <div className="field-stack">
             <span className="field-label">代理模式</span>
             <SegmentedControl
@@ -134,8 +133,7 @@ export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
               onChange={(value) => {
                 const mode: ProxyMode = value === "manual" || value === "off" ? value : "system";
                 setSaved(false);
-                setError("");
-                setNotice("");
+                onFeedback?.({});
                 setSettings({
                   ...settings,
                   mode,
@@ -198,7 +196,6 @@ export function ProxySettings({ onBusyChange }: { onBusyChange?: (busy: boolean)
           </div>
         </form>
       )}
-      <OperationFeedback error={error} notice={notice} dismiss={() => { setError(""); setNotice(""); }} />
     </div>
   );
 }

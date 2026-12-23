@@ -9,7 +9,7 @@ import {
 import { TextDiffViewer } from "./compare-panel";
 import { message } from "./library-api";
 import { Loading } from "./loading";
-import { Dialog, LoadError, OperationFeedback, SegmentedControl, useConfirm } from "./skill-ui";
+import { Dialog, LoadError, OperationFeedback, OverlayStack, SegmentedControl, useConfirm } from "./skill-ui";
 
 type InstructionTarget = {
   client: string;
@@ -264,11 +264,14 @@ export function GlobalInstructionsDialog({
         />
 
         {feedback && (
-          <OperationFeedback
-            notice={feedback.kind === "ok" ? feedback.text : undefined}
-            error={feedback.kind === "error" ? feedback.text : undefined}
-            dismiss={() => setFeedback(null)}
-          />
+          <OverlayStack>
+            <OperationFeedback
+              notice={feedback.kind === "ok" ? feedback.text : undefined}
+              error={feedback.kind === "error" ? feedback.text : undefined}
+              floating
+              dismiss={() => setFeedback(null)}
+            />
+          </OverlayStack>
         )}
 
         {loading ? (

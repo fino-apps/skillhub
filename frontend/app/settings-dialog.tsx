@@ -1,5 +1,5 @@
 import { ArrowLeft, BarChart3, ChevronRight, Download, Globe, Info, ListTodo, Palette, RefreshCw, TerminalSquare } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { setGitHubUpdateSettings } from "@/generated/api-client";
 import { isDesktop } from "@/lib/config";
@@ -13,7 +13,7 @@ import LibraryBackup, { downloadLibraryBackup } from "./library-backup";
 import { Loading } from "./loading";
 import { ProxySettings } from "./proxy-settings";
 import { mergeSummaryText } from "./skill-merge";
-import { Dialog, OperationFeedback, SegmentedControl, useSkillOperation } from "./skill-ui";
+import { Dialog, OperationFeedback, OverlayStack, SegmentedControl, useSkillOperation } from "./skill-ui";
 import { UsageSettings } from "./usage-settings";
 
 type Subview = "menu" | "appearance" | "updates" | "proxy" | "usage" | "backup" | "about";
@@ -48,8 +48,19 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
   const [usageExclusions, setUsageExclusions] = useState(false);
   const operation = useSkillOperation();
   const busy = !!operation.busy || subviewBusy;
+  const feedbackError = operation.error || (subview === "updates" ? githubCheck.error : "");
+  const showFeedback = useCallback((next: { error?: string; notice?: string }) => {
+    operation.setError(next.error ?? "");
+    operation.setNotice(next.notice ?? "");
+  }, [operation.setError, operation.setNotice]);
+
+  function dismissFeedback() {
+    operation.dismiss();
+    if (subview === "updates") githubCheck.dismissError();
+  }
 
   function back() {
+    operation.dismiss();
     if (usageExclusions) setUsageExclusions(false);
     else if (subview !== "menu") {
       setReturned(subview);
@@ -74,9 +85,9 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
             </button>
           </div>
           {subview === "appearance" && <AppearanceSettings />}
-          {subview === "updates" && <GitHubUpdateSettings check={githubCheck} onBusyChange={setSubviewBusy} />}
-          {subview === "proxy" && <ProxySettings onBusyChange={setSubviewBusy} />}
-          {subview === "usage" && <UsageSettings onBusyChange={setSubviewBusy} showExclusions={usageExclusions} onShowExclusions={() => setUsageExclusions(true)} />}
+          {subview === "updates" && <GitHubUpdateSettings check={githubCheck} onBusyChange={setSubviewBusy} onFeedback={showFeedback} />}
+          {subview === "proxy" && <ProxySettings onBusyChange={setSubviewBusy} onFeedback={showFeedback} />}
+          {subview === "usage" && <UsageSettings onBusyChange={setSubviewBusy} onFeedback={showFeedback} showExclusions={usageExclusions} onShowExclusions={() => setUsageExclusions(true)} />}
           {subview === "about" && <AboutSettings appUpdate={appUpdate} onBusyChange={setSubviewBusy} />}
           {subview === "backup" && (
             <>
@@ -167,13 +178,11 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
                   }}
                 />
               </div>
-              <OperationFeedback {...operation} />
             </>
           )}
         </div>
       ) : (
-        <>
-          <div className="settings-menu">
+        <div className="settings-menu">
             {preferences.map(([key, Icon, description]) => {
               const versionLabel = key === "about" ? formatVersionLabel(appUpdate.info?.version) : "";
               const latestLabel = key === "about" ? formatVersionLabel(appUpdate.update?.latestVersion) : "";
@@ -222,9 +231,10 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
               </details>
             )}
           </div>
-          <OperationFeedback {...operation} />
-        </>
       )}
+      <OverlayStack>
+        <OperationFeedback error={feedbackError} notice={operation.notice} savedPath={operation.savedPath} floating dismiss={dismissFeedback} />
+      </OverlayStack>
     </Dialog>
   );
 }

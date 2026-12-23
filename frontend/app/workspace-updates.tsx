@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { listWorkspaceUpdates, restoreWorkspaceUpdate } from "@/generated/api-client";
 import { message } from "./library-api";
 import { Loading } from "./loading";
-import { Dialog, OperationFeedback, useConfirm, useSkillOperation } from "./skill-ui";
+import { Dialog, OperationFeedback, OverlayStack, useConfirm, useSkillOperation } from "./skill-ui";
 
 type Update = { id: string; directory: string; updatedAt: string; restored?: boolean };
 
@@ -48,7 +48,9 @@ export function WorkspaceUpdates({ root, onClose, onChanged }: {
     <Dialog title="更新记录" compact disableClose={!!operation.busy} onClose={onClose}>
       <div className="form-stack">
         <p className="hint">可逐次回到更新前。若文件或关联已改变，恢复会停止，避免覆盖新修改。</p>
-        <OperationFeedback {...operation} />
+        <OverlayStack>
+          <OperationFeedback {...operation} floating />
+        </OverlayStack>
         {loading ? <Loading>正在读取记录…</Loading> : error ? (
           <p role="alert">{error} <button type="button" className="text-button" onClick={() => setRevision((value) => value + 1)}>重试</button></p>
         ) : !items.length ? <p className="hint">暂无更新记录。移出的技能请到回收站恢复。</p> : (
