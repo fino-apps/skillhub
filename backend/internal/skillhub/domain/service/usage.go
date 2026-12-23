@@ -417,7 +417,7 @@ func (s *UsageService) scanPlatformLogs(
 		if err != nil {
 			return err
 		}
-		if !d.IsDir() && strings.HasSuffix(d.Name(), ".jsonl") && (spec.LogFileName == "" || d.Name() == spec.LogFileName) {
+		if !d.IsDir() && matchesUsageLogFile(d.Name(), spec) {
 			files = append(files, path)
 		}
 		return nil
@@ -449,8 +449,8 @@ func (s *UsageService) scanPlatformLogs(
 		}
 
 		offset := cursor.ByteOffset
-		// Codex script reads are confirmed by a later tool result, which may be appended after an earlier scan.
-		reset := force || !exists || size < offset || spec.ID == "codex"
+		// Codex script reads are confirmed by a later tool result; zstd logs are always read from offset 0.
+		reset := force || !exists || size < offset || spec.ID == "codex" || isZstdLogFile(path)
 		if reset {
 			offset = 0
 		}

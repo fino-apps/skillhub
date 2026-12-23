@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
+	"github.com/klauspost/compress/zstd"
 )
 
 const sharedUserSkillsRelDir = ".agents/skills"
@@ -181,6 +182,44 @@ type rawUsageHit struct {
 	Source        string
 }
 
+func isZstdLogFile(path string) bool {
+	return strings.HasSuffix(path, ".zst")
+}
+
+func matchesUsageLogFile(name string, spec usagePlatformSpec) bool {
+	if spec.LogFileName != "" {
+		return name == spec.LogFileName
+	}
+	return strings.HasSuffix(name, ".jsonl") || strings.HasSuffix(name, ".jsonl.zst")
+}
+
+func openUsageLogReader(path string, offset int64) (io.Reader, func(), error) {
+	file, err := os.Open(path) // #nosec G304 -- path is discovered under the local user's configured agent log directory.
+	if err != nil {
+		return nil, nil, err
+	}
+
+	if isZstdLogFile(path) {
+		decoder, err := zstd.NewReader(file, zstd.WithDecoderConcurrency(1))
+		if err != nil {
+			_ = file.Close()
+			return nil, nil, err
+		}
+		return decoder, func() {
+			decoder.Close()
+			_ = file.Close()
+		}, nil
+	}
+
+	if offset > 0 {
+		if _, err := file.Seek(offset, io.SeekStart); err != nil {
+			_ = file.Close()
+			return nil, nil, err
+		}
+	}
+	return file, func() { _ = file.Close() }, nil
+}
+
 func scanLogFile(
 	spec usagePlatformSpec,
 	path string,
@@ -188,26 +227,22 @@ func scanLogFile(
 	state usageParseState,
 	resolver *skillResolver,
 ) ([]repo.UsageEventRecord, int64, usageParseState, error) {
-	file, err := os.Open(path) // #nosec G304 -- path is discovered under the local user's configured agent log directory.
+	src, closeSrc, err := openUsageLogReader(path, offset)
 	if err != nil {
 		return nil, offset, state, err
 	}
-	defer func() { _ = file.Close() }()
-
-	if offset > 0 {
-		if _, err := file.Seek(offset, io.SeekStart); err != nil {
-			return nil, offset, state, err
-		}
-	}
+	defer closeSrc()
 
 	if state.SessionID == "" {
-		state.SessionID = strings.TrimSuffix(filepath.Base(path), ".jsonl")
 		if spec.LogFileName != "" {
 			state.SessionID = filepath.Base(filepath.Dir(path))
+		} else {
+			name := strings.TrimSuffix(filepath.Base(path), ".zst")
+			state.SessionID = strings.TrimSuffix(name, ".jsonl")
 		}
 	}
 
-	reader := bufio.NewReaderSize(file, 64*1024)
+	reader := bufio.NewReaderSize(src, 64*1024)
 	currentOffset := offset
 	var events []repo.UsageEventRecord
 

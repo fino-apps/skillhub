@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
+	"github.com/klauspost/compress/zstd"
 )
 
 func TestJunieUsageSnapshot(t *testing.T) {
@@ -1081,5 +1082,86 @@ func TestUsageEventRelativePathAndPlaceholderFilter(t *testing.T) {
 	want := filepath.Join(project, "r3", "cloud-desktop", "SKILL.md")
 	if ev.SkillFilePath != want {
 		t.Fatalf("expected resolved path %q, got %q", want, ev.SkillFilePath)
+	}
+}
+
+func TestCodexZstdUsageLogMatchesPlainJSONL(t *testing.T) {
+	home := t.TempDir()
+	sessionDir := filepath.Join(home, ".codex", "sessions", "2026", "11", "24")
+	if err := os.MkdirAll(sessionDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	now := time.Now().UTC().Truncate(time.Second)
+	skillPath := filepath.Join(home, "project", ".agents", "skills", "fino", "SKILL.md")
+	content := strings.Join([]string{
+		fmt.Sprintf(`{"timestamp":%q,"type":"session_meta","payload":{"id":"sess-zstd","cwd":%q}}`, now.Format(time.RFC3339), filepath.Join(home, "project")),
+		fmt.Sprintf(`{"timestamp":%q,"type":"response_item","payload":{"type":"function_call","name":"exec_command","call_id":"call-1","arguments":%q}}`, now.Format(time.RFC3339), `{"cmd":"cat `+skillPath+`"}`),
+		fmt.Sprintf(`{"timestamp":%q,"type":"response_item","payload":{"type":"function_call_output","call_id":"call-1","output":"Process exited with code 0"}}`, now.Format(time.RFC3339)),
+	}, "\n") + "\n"
+
+	plainPath := filepath.Join(sessionDir, "rollout-sample.jsonl")
+	if err := os.WriteFile(plainPath, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	enc, err := zstd.NewWriter(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	compressed := enc.EncodeAll([]byte(content), nil)
+	_ = enc.Close()
+
+	zstPath := plainPath + ".zst"
+	if err := os.WriteFile(zstPath, compressed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	spec := platformByID["codex"]
+	if !matchesUsageLogFile(filepath.Base(zstPath), spec) {
+		t.Fatalf("expected %s to match codex log spec", zstPath)
+	}
+	if matchesUsageLogFile("events.jsonl.zst", platformByID["copilot"]) {
+		t.Fatal("copilot spec should continue matching only events.jsonl")
+	}
+
+	resolver := &skillResolver{}
+	plainEvents, _, _, err := scanLogFile(spec, plainPath, 0, usageParseState{HomeDir: home}, resolver)
+	if err != nil {
+		t.Fatalf("scan plain jsonl: %v", err)
+	}
+	zstEvents, _, _, err := scanLogFile(spec, zstPath, 0, usageParseState{HomeDir: home}, resolver)
+	if err != nil {
+		t.Fatalf("scan zstd jsonl: %v", err)
+	}
+	if len(plainEvents) == 0 || len(zstEvents) != len(plainEvents) {
+		t.Fatalf("expected %d events, got %d", len(plainEvents), len(zstEvents))
+	}
+	if zstEvents[0].ID != plainEvents[0].ID || zstEvents[0].SessionID != plainEvents[0].SessionID {
+		t.Fatalf("expected matching event id/session, got (%s, %s) vs (%s, %s)", zstEvents[0].ID, zstEvents[0].SessionID, plainEvents[0].ID, plainEvents[0].SessionID)
+	}
+
+	// Verify suffix stripping directly when session_meta is absent.
+	noMeta := strings.Join([]string{
+		fmt.Sprintf(`{"timestamp":%q,"type":"response_item","payload":{"type":"function_call","name":"exec_command","call_id":"call-1","arguments":%q}}`, now.Format(time.RFC3339), `{"cmd":"cat `+skillPath+`"}`),
+		fmt.Sprintf(`{"timestamp":%q,"type":"response_item","payload":{"type":"function_call_output","call_id":"call-1","output":"Process exited with code 0"}}`, now.Format(time.RFC3339)),
+	}, "\n") + "\n"
+	noMetaZstPath := filepath.Join(sessionDir, "rollout-nometa.jsonl.zst")
+	enc, err = zstd.NewWriter(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(noMetaZstPath, enc.EncodeAll([]byte(noMeta), nil), 0o600); err != nil {
+		_ = enc.Close()
+		t.Fatal(err)
+	}
+	_ = enc.Close()
+
+	noMetaEvents, _, _, err := scanLogFile(spec, noMetaZstPath, 0, usageParseState{HomeDir: home}, resolver)
+	if err != nil {
+		t.Fatalf("scan zstd jsonl without session_meta: %v", err)
+	}
+	if len(noMetaEvents) != 1 || noMetaEvents[0].SessionID != "rollout-nometa" {
+		t.Fatalf("expected session id rollout-nometa, got %+v", noMetaEvents)
 	}
 }
