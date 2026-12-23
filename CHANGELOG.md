@@ -6,6 +6,21 @@
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-23
+
+### 新增
+- 调用统计的模型统计标签支持拼接推理等级。
+- MCP 工具新增 `list_skill_facets`，并补充未分类/无标签筛选说明。
+- 技能库工具栏新增即时刷新按钮。
+
+### 优化
+- 懒加载设置弹窗以缩小首屏主包体积。
+- 按领域拆分 MCP 工具实现，并优化版本解析、参数校验与整理回执。
+
+### 修复
+- 按 `directory` 处理 `workspace_link` 写入冲突。
+- 统一实体主键为 UUIDv7 并拆包内置技能库。
+
 ## [0.2.3] - 2026-12-22
 
 ### 新增
@@ -135,7 +150,8 @@
 
 > 注：`v0.1.1` 与 `v0.1.0` 指向同一提交。
 
-[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.2.3...HEAD
+[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.2.4...HEAD
+[0.2.4]: https://github.com/fino-apps/skillhub/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/fino-apps/skillhub/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/fino-apps/skillhub/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/fino-apps/skillhub/compare/v0.2.0...v0.2.1
