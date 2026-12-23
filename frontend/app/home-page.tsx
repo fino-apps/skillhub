@@ -1,4 +1,4 @@
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, RefreshCw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, deleteSkill, listSkills, repairVersion } from "@/generated/api-client";
@@ -230,6 +230,7 @@ export default function HomePage() {
   const selectAll = useRef<HTMLInputElement>(null);
   const loadMore = useRef<HTMLDivElement>(null);
   const lastCheckedIndex = useRef<number | null>(null);
+  const immediateReload = useRef(false);
   const [results, setResults] = useState<{ scope: string; skills: Skill[]; total: number; token: string } | null>(initial.current);
   const [selected, setSelected] = useState<string[]>([]);
   const [dismissedDuplicateHint, setDismissedDuplicateHint] = useState(false);
@@ -240,6 +241,7 @@ export default function HomePage() {
   const [batchUpdate, setBatchUpdate] = useState<{ scope: string; progress: BatchUpdateProgress } | null>(null);
   const [panelBusy, setPanelBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [refreshCount, setRefreshCount] = useState(0);
   const facets = useLibraryFacets(libraryRevision, refresh);
   const [pending, setPending] = useState(!initial.current);
   const [failure, setFailure] = useState<{ scope: string; pageToken: string; message: string } | null>(null);
@@ -291,6 +293,8 @@ export default function HomePage() {
     const controller = new AbortController();
     request.current = controller;
     const saved = refresh === 0 && initial.current?.scope === scope ? initial.current : null;
+    const immediate = immediateReload.current;
+    immediateReload.current = false;
     let frame = 0;
     const delay = setTimeout(async () => {
       if (!saved || saved.revision !== libraryNavigation.revision) {
@@ -305,7 +309,7 @@ export default function HomePage() {
           (link ?? document.getElementById("skill-library-heading"))?.focus({ preventScroll: !!link });
         });
       }
-    }, saved || filteringUpdates ? 0 : 140);
+    }, saved || filteringUpdates || immediate ? 0 : 140);
     return () => {
       clearTimeout(delay);
       cancelAnimationFrame(frame);
@@ -388,6 +392,9 @@ export default function HomePage() {
     invalidateLibraryCache();
     setSelected([]);
     lastCheckedIndex.current = null;
+    immediateReload.current = true;
+    setPending(true);
+    setFailure(null);
     setRefresh((value) => value + 1);
   }
 
@@ -513,6 +520,26 @@ export default function HomePage() {
                 <button type="button" onClick={() => setPanel({ kind: "create" })}>新建技能</button>
               </div>
             </Popover>
+            <button
+              type="button"
+              className="secondary toolbar-icon-button"
+              disabled={loading}
+              aria-busy={loading}
+              aria-label={loading ? "刷新中…" : "刷新"}
+              title={loading ? "刷新中…" : "刷新"}
+              onClick={() => {
+                setRefreshCount((count) => count + 1);
+                reload();
+              }}
+            >
+              <RefreshCw
+                key={refreshCount}
+                className={`${refreshCount ? "is-rotating" : ""}${loading ? " is-loading" : ""}`}
+                size={15}
+                strokeWidth={1.7}
+                aria-hidden="true"
+              />
+            </button>
             <Menu label="备份与恢复">
               <button type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-backup"))}>备份与恢复</button>
               <button type="button" onClick={() => setPanel({ kind: "default-library" })}>导入内置技能库</button>
