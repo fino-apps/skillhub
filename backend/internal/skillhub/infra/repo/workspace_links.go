@@ -32,7 +32,10 @@ func (r *Library) PutWorkspaceLink(ctx context.Context, link port.WorkspaceLink)
 		SkillId:    link.SkillID,
 		BaseDigest: link.BaseDigest,
 	}
-	return r.session(ctx).Clauses(clause.OnConflict{UpdateAll: true}).Create(&row).Error
+	return r.session(ctx).Clauses(clause.OnConflict{
+		Columns:   []clause.Column{{Name: "directory"}},
+		DoUpdates: clause.AssignmentColumns([]string{"skill_id", "base_digest"}),
+	}).Create(&row).Error
 }
 
 func (r *Library) DeleteWorkspaceLink(ctx context.Context, id string) error {
