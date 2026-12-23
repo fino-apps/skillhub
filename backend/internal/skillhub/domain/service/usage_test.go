@@ -1007,11 +1007,45 @@ func TestCodexUsageModelEffortSource(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Stats by model failed: %v", err)
 	}
-	if len(stats.SeriesLegend) != 1 || stats.SeriesLegend[0].Key != "gpt-6.3-astra" {
+	if len(stats.SeriesLegend) != 1 || stats.SeriesLegend[0].Key != "gpt-6.3-astra-medium" {
 		t.Fatalf("unexpected model legend: %+v", stats.SeriesLegend)
 	}
-	if len(stats.Ranking) != 1 || len(stats.Ranking[0].ByModel) != 1 || stats.Ranking[0].ByModel[0].Key != "gpt-6.3-astra" {
+	if len(stats.Ranking) != 1 || len(stats.Ranking[0].ByModel) != 1 || stats.Ranking[0].ByModel[0].Key != "gpt-6.3-astra-medium" {
 		t.Fatalf("unexpected ranking by model: %+v", stats.Ranking)
+	}
+}
+
+func TestFormatModelLabel(t *testing.T) {
+	cases := []struct {
+		model  string
+		effort string
+		want   string
+	}{
+		{
+			model:  "gpt-6.3-astra",
+			effort: "medium",
+			want:   "gpt-6.3-astra-medium",
+		},
+		{
+			model:  "gpt-6.3-astra",
+			effort: "",
+			want:   "gpt-6.3-astra",
+		},
+		{
+			model:  "gemini-helium-medium",
+			effort: "medium",
+			want:   "gemini-helium-medium",
+		},
+		{
+			model:  " ",
+			effort: "high",
+			want:   "",
+		},
+	}
+	for _, tc := range cases {
+		if got := formatModelLabel(tc.model, tc.effort); got != tc.want {
+			t.Fatalf("formatModelLabel(%q, %q) = %q, want %q", tc.model, tc.effort, got, tc.want)
+		}
 	}
 }
 

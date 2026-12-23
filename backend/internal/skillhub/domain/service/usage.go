@@ -1014,8 +1014,8 @@ func eventGroupKeyLabel(groupBy string, ev repo.UsageEventRecord) (string, strin
 		}
 		return "name:" + strings.ToLower(ev.SkillName), ev.SkillName
 	case "model":
-		if m := strings.TrimSpace(ev.Model); m != "" {
-			return m, m
+		if label := formatModelLabel(ev.Model, ev.Effort); label != "" {
+			return label, label
 		}
 		return "__unknown__", "未知模型"
 	default:
@@ -1024,6 +1024,21 @@ func eventGroupKeyLabel(groupBy string, ev repo.UsageEventRecord) (string, strin
 		}
 		return ev.Client, ev.Client
 	}
+}
+
+func formatModelLabel(model, effort string) string {
+	m := strings.TrimSpace(model)
+	if m == "" {
+		return ""
+	}
+	e := strings.TrimSpace(effort)
+	if e == "" {
+		return m
+	}
+	if strings.HasSuffix(strings.ToLower(m), "-"+strings.ToLower(e)) {
+		return m
+	}
+	return m + "-" + e
 }
 
 func formatWorkspaceLabel(scope, wsPath string) string {
