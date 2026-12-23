@@ -1,17 +1,51 @@
-import { BarChart3, BookOpen, ChevronRight, Compass, Folder, FolderKanban, LibraryBig, Plug, Plus, Settings, Sparkles, UserRound, Pencil } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { BarChart3, BookOpen, ChevronRight, Compass, Folder, FolderKanban, LibraryBig, Plug, Plus, Settings, Sparkles, UserRound, Pencil, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { listUserWorkspaces } from "@/generated/api-client";
 import { invalidateLibraryCache } from "./library-api";
 import { isDesktop } from "@/lib/config";
 import { discoveryBoard, discoveryBoards } from "./discovery-boards";
-import SettingsDialog from "./settings-dialog";
+import { Loading } from "./loading";
 import { ThemeToggle } from "./theme-toggle";
 import { formatVersionLabel, useAppUpdate } from "./use-app-update";
 import { useGitHubLibraryCheck } from "./use-github-library-check";
 import { ProjectIcon, projectIconColors } from "./workspace-icons";
 import { findUserPreset } from "./workspace-presets";
 import { readWorkspaces, storageKey, syncUserWorkspaces, type UserWorkspaceResult, type Workspace } from "./workspace-state";
+
+const SettingsDialog = lazy(() => import("./settings-dialog"));
+
+function SettingsDialogFallback({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog?.open) dialog?.showModal();
+  }, []);
+
+  return (
+    <dialog
+      ref={ref}
+      className="app-dialog settings-dialog settings-dialog-menu"
+      aria-label="设置"
+      onClose={onClose}
+      onCancel={(event) => {
+        event.stopPropagation();
+        onClose();
+      }}
+    >
+      <div className="dialog-header">
+        <h2>设置</h2>
+        <button className="dialog-close" type="button" onClick={onClose} aria-label="关闭">
+          <X size={17} strokeWidth={1.7} aria-hidden="true" />
+        </button>
+      </div>
+      <div className="dialog-body">
+        <p role="status"><Loading>正在加载设置…</Loading></p>
+      </div>
+    </dialog>
+  );
+}
 
 const projectTitle = isDesktop ? "skillhub" : "skillhub | fino";
 
@@ -400,19 +434,30 @@ export default function AppLayout() {
         <Outlet context={{ state, setState, storageError, libraryRevision, githubCheck }} />
       </div>
       {settingsOpen && (
-        <SettingsDialog
-          appUpdate={appUpdate}
-          githubCheck={githubCheck}
-          initialSubview={settingsSubview}
-          onClose={() => {
-            setSettingsOpen(false);
-            setSettingsSubview("menu");
-          }}
-          onImported={() => {
-            invalidateLibraryCache();
-            setLibraryRevision((revision) => revision + 1);
-          }}
-        />
+        <Suspense
+          fallback={
+            <SettingsDialogFallback
+              onClose={() => {
+                setSettingsOpen(false);
+                setSettingsSubview("menu");
+              }}
+            />
+          }
+        >
+          <SettingsDialog
+            appUpdate={appUpdate}
+            githubCheck={githubCheck}
+            initialSubview={settingsSubview}
+            onClose={() => {
+              setSettingsOpen(false);
+              setSettingsSubview("menu");
+            }}
+            onImported={() => {
+              invalidateLibraryCache();
+              setLibraryRevision((revision) => revision + 1);
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );
