@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+## [0.2.5]
+
+### 新增
+- 调用统计支持扫描 `.jsonl.zst` 压缩日志。
+
+### 优化
+- 桌面版使用一体化隐藏标题栏，并同步原生浅色和深色外观。
+- 统一技能库与已安装版本页的表格样式，优化统计设置中的日期排版。
+- 统一操作提示为底部浮层，并优化统计扫描文案。
+
 ## [0.2.4] - 2026-12-23
 
 ### 新增
@@ -150,7 +160,8 @@
 
 > 注：`v0.1.1` 与 `v0.1.0` 指向同一提交。
 
-[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.2.5...HEAD
+[0.2.5]: https://github.com/fino-apps/skillhub/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/fino-apps/skillhub/compare/v0.2.3...v0.2.4
 [0.2.3]: https://github.com/fino-apps/skillhub/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/fino-apps/skillhub/compare/v0.2.1...v0.2.2
