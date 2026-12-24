@@ -6,6 +6,22 @@
 
 ## [Unreleased]
 
+## [0.2.7] - 2026-12-24
+
+### 新增
+- 工作台任务快捷入口支持隐藏和恢复。
+
+### 优化
+- 统一发现页目录布局，改善安装次数和来源链接展示。
+- 优化工作区最近使用、安装位置和列表操作间距。
+- macOS DMG 改用拖入「应用程序」的安装布局，并更新安装说明。
+- 预发布版本支持自动更新至后续预发布版和正式版。
+
+### 修复
+- 修复预发布版本更新检查的回退处理。
+- 避免 macOS 桌面版从隔离路径启动时触发循环重启。
+- 修复预发布标签未按完整版本号匹配更新日志的问题。
+
 ## [0.2.7-alpha.3] - 2026-12-24
 
 ### 变更
@@ -199,7 +215,8 @@
 
 > 注：`v0.1.1` 与 `v0.1.0` 指向同一提交。
 
-[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.2.7-alpha.3...HEAD
+[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.2.7...HEAD
+[0.2.7]: https://github.com/fino-apps/skillhub/compare/v0.2.6...v0.2.7
 [0.2.7-alpha.3]: https://github.com/fino-apps/skillhub/compare/v0.2.7-alpha.2...v0.2.7-alpha.3
 [0.2.7-alpha.2]: https://github.com/fino-apps/skillhub/compare/v0.2.7-alpha.1...v0.2.7-alpha.2
 [0.2.7-alpha.1]: https://github.com/fino-apps/skillhub/compare/v0.2.6...v0.2.7-alpha.1
