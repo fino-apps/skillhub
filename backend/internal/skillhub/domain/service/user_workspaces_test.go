@@ -42,7 +42,7 @@ func TestUserWorkspacesScanIndependentDirectories(t *testing.T) {
 	if items[3].ID != "user-gemini" || items[3].Path != filepath.Join(home, ".gemini", "skills") {
 		t.Fatalf("unexpected gemini workspace: %#v", items[3])
 	}
-	if items[4].ID != "user-antigravity" || items[4].Path != filepath.Join(home, ".gemini", "antigravity", "skills") {
+	if items[4].ID != "user-antigravity" || items[4].Path != filepath.Join(home, ".gemini", "config", "skills") {
 		t.Fatalf("unexpected antigravity workspace: %#v", items[4])
 	}
 	if items[8].ID != "user-workbuddy" || items[8].Name != "WorkBuddy" || items[8].Path != filepath.Join(home, ".workbuddy", "skills") {

@@ -86,8 +86,8 @@ var usagePlatforms = []usagePlatformSpec{
 	{
 		ID:            "antigravity",
 		Label:         "Antigravity",
-		UserRelDir:    ".gemini/antigravity/skills",
-		ProjectSubdir: ".gemini/antigravity/skills",
+		UserRelDir:    ".gemini/config/skills",
+		ProjectSubdir: ".agents/skills",
 		Snapshot:      true,
 	},
 	{

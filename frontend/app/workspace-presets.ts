@@ -18,7 +18,7 @@ export const userPresets = [
   { id: "codex", name: "Codex", path: ".codex/skills", icon: codexIcon },
   { id: "claude", name: "Claude Code", path: ".claude/skills", icon: claudeIcon },
   { id: "gemini", name: "Gemini CLI", path: ".gemini/skills", icon: geminiIcon },
-  { id: "antigravity", name: "Antigravity", path: ".gemini/antigravity/skills", icon: antigravityIcon },
+  { id: "antigravity", name: "Antigravity", path: ".gemini/config/skills", icon: antigravityIcon },
   { id: "cursor", name: "Cursor", path: ".cursor/skills", icon: cursorIcon, monochrome: true },
   { id: "copilot", name: "GitHub Copilot", path: ".copilot/skills", icon: copilotIcon, monochrome: true },
   { id: "opencode", name: "OpenCode", path: ".config/opencode/skills", icon: opencodeIcon, monochrome: true },
