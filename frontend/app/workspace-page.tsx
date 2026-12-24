@@ -519,9 +519,9 @@ export default function WorkspacePage() {
       <div className="workspace-layout">
         <section aria-label="工作区详情">
           <div className="workspace-detail-heading">
-            <div className="workspace-target">
+            <div className="workspace-target" title={selectedPath || undefined}>
               {selectedPath ? (
-                <details className="disclosure"><summary>{selected.scope === "project" ? "项目安装位置" : "安装位置"}</summary><code>{selectedPath}</code></details>
+                <>{selected.scope === "project" ? "项目安装位置" : "安装位置"}：<code>{selectedPath}</code></>
               ) : defaultWorkspace ? (userError ? "无法获取目录" : <Loading>正在获取目录…</Loading>) : "请先设置安装位置"}
             </div>
             <div className="action-row">

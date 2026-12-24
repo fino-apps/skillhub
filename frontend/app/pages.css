@@ -1544,7 +1544,9 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   color: var(--muted);
   font-size: 13px;
   line-height: 1.5;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .workspace-usage {
