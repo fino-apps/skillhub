@@ -7,17 +7,23 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"runtime"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"golang.org/x/mod/semver"
 )
 
 const (
 	defaultReleasesURL    = "https://github.com/fino-apps/skillhub/releases"
 	defaultLatestAPIURL   = "https://api.github.com/repos/fino-apps/skillhub/releases/latest"
-	maxReleasePayloadSize = 1 << 20
+	defaultReleasesAPIURL = "https://api.github.com/repos/fino-apps/skillhub/releases"
+	maxReleasePayloadSize = 8 << 20
+	releasesPerPage       = 30
+	maxReleasePages       = 10
 	appUpdateCheckTimeout = 15 * time.Second
 
 	UpdateModeManual     = "manual"
@@ -95,20 +101,22 @@ type SelfUpdater interface {
 
 // AppUpdateServiceDeps 配置应用版本与更新检查服务。
 type AppUpdateServiceDeps struct {
-	Info         AppInfo
-	Transport    http.RoundTripper
-	LatestAPIURL string
-	Now          func() time.Time
-	SelfUpdater  SelfUpdater
+	Info           AppInfo
+	Transport      http.RoundTripper
+	LatestAPIURL   string
+	ReleasesAPIURL string
+	Now            func() time.Time
+	SelfUpdater    SelfUpdater
 }
 
 // AppUpdateService 提供应用版本信息、更新检查以及桌面端一键更新能力。
 type AppUpdateService struct {
-	info         AppInfo
-	client       *http.Client
-	latestAPIURL string
-	now          func() time.Time
-	selfUpdater  SelfUpdater
+	info           AppInfo
+	client         *http.Client
+	latestAPIURL   string
+	releasesAPIURL string
+	now            func() time.Time
+	selfUpdater    SelfUpdater
 
 	mu            sync.Mutex
 	status        AppUpdateStatus
@@ -122,6 +130,7 @@ type githubReleasePayload struct {
 	HTMLURL     string               `json:"html_url"`
 	Body        string               `json:"body"`
 	PublishedAt string               `json:"published_at"`
+	Draft       bool                 `json:"draft"`
 	Assets      []githubReleaseAsset `json:"assets"`
 }
 
@@ -151,6 +160,10 @@ func NewAppUpdateService(deps AppUpdateServiceDeps) *AppUpdateService {
 	if latestAPIURL == "" {
 		latestAPIURL = defaultLatestAPIURL
 	}
+	releasesAPIURL := strings.TrimSpace(deps.ReleasesAPIURL)
+	if releasesAPIURL == "" {
+		releasesAPIURL = defaultReleasesAPIURL
+	}
 
 	now := deps.Now
 	if now == nil {
@@ -163,11 +176,12 @@ func NewAppUpdateService(deps AppUpdateServiceDeps) *AppUpdateService {
 	}
 
 	return &AppUpdateService{
-		info:         info,
-		client:       client,
-		latestAPIURL: latestAPIURL,
-		now:          now,
-		selfUpdater:  deps.SelfUpdater,
+		info:           info,
+		client:         client,
+		latestAPIURL:   latestAPIURL,
+		releasesAPIURL: releasesAPIURL,
+		now:            now,
+		selfUpdater:    deps.SelfUpdater,
 		status: AppUpdateStatus{
 			State: UpdateStateIdle,
 		},
@@ -389,46 +403,29 @@ func (s *AppUpdateService) Relaunch() error {
 }
 
 func (s *AppUpdateService) checkGitHubRelease(ctx context.Context) (AppUpdateCheckResult, error) {
+	ctx, cancel := context.WithTimeout(ctx, appUpdateCheckTimeout)
+	defer cancel()
+
 	info := s.Info()
 	checkedAt := s.now().UTC().Format(time.RFC3339)
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.latestAPIURL, nil)
-	if err != nil {
-		return AppUpdateCheckResult{}, fmt.Errorf("%w: %w", ErrUpdateCheckFailed, err)
+	apiURL := s.latestAPIURL
+	current := semverVersion(info.Version)
+	prerelease := current != "" && semver.Prerelease(current) != ""
+	if prerelease {
+		apiURL = s.releasesAPIURL
 	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "skillhub/"+info.Version)
-	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
 
-	resp, err := s.client.Do(req)
+	release, err := s.fetchGitHubRelease(ctx, apiURL, info.Version, prerelease)
 	if err != nil {
-		return AppUpdateCheckResult{}, fmt.Errorf("%w: %w", ErrUpdateCheckFailed, err)
+		return AppUpdateCheckResult{}, err
 	}
-	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode == http.StatusNotFound {
+	if release == nil {
 		return AppUpdateCheckResult{
 			CurrentVersion: info.Version,
 			ReleaseURL:     info.ReleasesURL,
 			CheckedAt:      checkedAt,
 			Mode:           UpdateModeManual,
 		}, nil
-	}
-	if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusTooManyRequests {
-		return AppUpdateCheckResult{}, ErrUpdateRateLimited
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return AppUpdateCheckResult{}, fmt.Errorf("%w: HTTP %d", ErrUpdateCheckFailed, resp.StatusCode)
-	}
-
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxReleasePayloadSize))
-	if err != nil {
-		return AppUpdateCheckResult{}, fmt.Errorf("%w: %w", ErrUpdateCheckFailed, err)
-	}
-
-	var release githubReleasePayload
-	if err := json.Unmarshal(body, &release); err != nil {
-		return AppUpdateCheckResult{}, fmt.Errorf("%w: 无效的响应格式", ErrUpdateCheckFailed)
 	}
 
 	latestVersion := normalizeVersion(release.TagName)
@@ -454,6 +451,93 @@ func (s *AppUpdateService) checkGitHubRelease(ctx context.Context) (AppUpdateChe
 	}, nil
 }
 
+func (s *AppUpdateService) fetchGitHubRelease(ctx context.Context, apiURL, version string, list bool) (*githubReleasePayload, error) {
+	var latest *githubReleasePayload
+	for page := 1; page <= maxReleasePages; page++ {
+		requestURL := apiURL
+		if list {
+			parsed, err := url.Parse(apiURL)
+			if err != nil {
+				return nil, fmt.Errorf("%w: %w", ErrUpdateCheckFailed, err)
+			}
+			query := parsed.Query()
+			query.Set("per_page", strconv.Itoa(releasesPerPage))
+			query.Set("page", strconv.Itoa(page))
+			parsed.RawQuery = query.Encode()
+			requestURL = parsed.String()
+		}
+		body, notFound, err := s.fetchReleasePayload(ctx, requestURL, version)
+		if err != nil {
+			return nil, err
+		}
+		if notFound {
+			if page == 1 {
+				return nil, nil
+			}
+			return nil, fmt.Errorf("%w: 发布列表第 %d 页返回 HTTP 404", ErrUpdateCheckFailed, page)
+		}
+		if !list {
+			var release githubReleasePayload
+			if err := json.Unmarshal(body, &release); err != nil {
+				return nil, fmt.Errorf("%w: 无效的响应格式", ErrUpdateCheckFailed)
+			}
+			return &release, nil
+		}
+		var releases []githubReleasePayload
+		if err := json.Unmarshal(body, &releases); err != nil {
+			return nil, fmt.Errorf("%w: 无效的响应格式", ErrUpdateCheckFailed)
+		}
+		for i := range releases {
+			release := &releases[i]
+			if release.Draft || semverVersion(release.TagName) == "" {
+				continue
+			}
+			if latest == nil || isNewerVersion(release.TagName, latest.TagName) {
+				latest = release
+			}
+		}
+		if len(releases) < releasesPerPage {
+			return latest, nil
+		}
+	}
+	return nil, fmt.Errorf("%w: 发布列表超过 %d 页", ErrUpdateCheckFailed, maxReleasePages)
+}
+
+func (s *AppUpdateService) fetchReleasePayload(ctx context.Context, apiURL, version string) ([]byte, bool, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, apiURL, nil)
+	if err != nil {
+		return nil, false, fmt.Errorf("%w: %w", ErrUpdateCheckFailed, err)
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "skillhub/"+version)
+	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
+
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return nil, false, fmt.Errorf("%w: %w", ErrUpdateCheckFailed, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if resp.StatusCode == http.StatusNotFound {
+		return nil, true, nil
+	}
+	if resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusTooManyRequests {
+		return nil, false, ErrUpdateRateLimited
+	}
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return nil, false, fmt.Errorf("%w: HTTP %d", ErrUpdateCheckFailed, resp.StatusCode)
+	}
+
+	body, err := io.ReadAll(io.LimitReader(resp.Body, maxReleasePayloadSize+1))
+	if err != nil {
+		return nil, false, fmt.Errorf("%w: %w", ErrUpdateCheckFailed, err)
+	}
+	if len(body) > maxReleasePayloadSize {
+		return nil, false, fmt.Errorf("%w: 发布信息响应过大", ErrUpdateCheckFailed)
+	}
+	return body, false, nil
+}
+
 func isUpdateManifestNotFound(err error) bool {
 	if err == nil {
 		return false
@@ -473,45 +557,19 @@ func normalizeVersion(raw string) string {
 }
 
 func isNewerVersion(candidate, current string) bool {
-	cParts, cOK := parseSemverCore(candidate)
-	if !cOK {
-		return false
-	}
-
-	curParts, curOK := parseSemverCore(current)
-	if !curOK {
-		// 当前为 dev 等非语义化版本时，不强制弹窗提示更新，仍返回最新版本号供参考。
-		return false
-	}
-
-	for i := range cParts {
-		if cParts[i] != curParts[i] {
-			return cParts[i] > curParts[i]
-		}
-	}
-	return false
+	candidateVersion := semverVersion(candidate)
+	currentVersion := semverVersion(current)
+	return candidateVersion != "" && currentVersion != "" && semver.Compare(candidateVersion, currentVersion) > 0
 }
 
-func parseSemverCore(raw string) ([3]int, bool) {
-	var parts [3]int
-	core := normalizeVersion(raw)
-	if idx := strings.IndexAny(core, "-+"); idx >= 0 {
-		core = core[:idx]
+func semverVersion(raw string) string {
+	version := "v" + normalizeVersion(raw)
+	core := strings.SplitN(version, "+", 2)[0]
+	core = strings.SplitN(core, "-", 2)[0]
+	if strings.Count(core, ".") != 2 || !semver.IsValid(version) {
+		return ""
 	}
-
-	segments := strings.Split(core, ".")
-	if len(segments) < 2 || len(segments) > 3 {
-		return parts, false
-	}
-
-	for i, seg := range segments {
-		n, err := strconv.Atoi(seg)
-		if err != nil || n < 0 {
-			return parts, false
-		}
-		parts[i] = n
-	}
-	return parts, true
+	return version
 }
 
 func selectReleaseDownloadURL(assets []githubReleaseAsset, platform, arch string) string {

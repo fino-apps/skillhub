@@ -2,9 +2,11 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -15,6 +17,20 @@ type fakeSelfUpdater struct {
 	release    *SelfUpdateRelease
 	checkErr   error
 	relaunched atomic.Bool
+}
+
+type updateRoundTripper func(*http.Request) (*http.Response, error)
+
+func (f updateRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
+
+func updateTestTransport(handler http.HandlerFunc) http.RoundTripper {
+	return updateRoundTripper(func(req *http.Request) (*http.Response, error) {
+		response := httptest.NewRecorder()
+		handler(response, req)
+		return response.Result(), nil
+	})
 }
 
 func (f *fakeSelfUpdater) Enabled() bool {
@@ -277,5 +293,153 @@ func TestAppUpdateServiceSelfUpdateManifestNotFoundFallback(t *testing.T) {
 	}
 	if res.LatestVersion != "0.2.0" {
 		t.Fatalf("expected latest 0.2.0, got %q", res.LatestVersion)
+	}
+}
+
+func TestAppUpdatePrereleaseFallback(t *testing.T) {
+	transport := updateTestTransport(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/releases" {
+			t.Errorf("unexpected path: %s", r.URL.Path)
+			http.Error(w, "unexpected path", http.StatusNotFound)
+			return
+		}
+		var releases []githubReleasePayload
+		if r.URL.Query().Get("page") == "1" {
+			for i := 0; i < 30; i++ {
+				releases = append(releases, githubReleasePayload{TagName: "v0.2.7-alpha.1"})
+			}
+		} else {
+			releases = []githubReleasePayload{
+				{TagName: "v0.2.7-alpha.4", Draft: true},
+				{TagName: "v99.0.0-alpha.03"},
+				{TagName: "v0.2.7-alpha.3", HTMLURL: "https://example.com/alpha.3", Assets: []githubReleaseAsset{{
+					Name:               "skillhub-v0.2.7-alpha.3-darwin-amd64.dmg",
+					BrowserDownloadURL: "https://example.com/alpha.3.dmg",
+				}}},
+				{TagName: "not-a-version"},
+			}
+		}
+		if err := json.NewEncoder(w).Encode(releases); err != nil {
+			t.Errorf("encode releases: %v", err)
+		}
+	})
+
+	svc := NewAppUpdateService(AppUpdateServiceDeps{
+		Info: AppInfo{
+			Version:   "v0.2.7-alpha.2",
+			Platform:  "darwin",
+			Arch:      "amd64",
+			IsDesktop: true,
+		},
+		ReleasesAPIURL: "https://example.com/releases",
+		Transport:      transport,
+		SelfUpdater: &fakeSelfUpdater{
+			enabled:  true,
+			checkErr: errors.New("manifest: 404 Not Found"),
+		},
+	})
+
+	res, err := svc.CheckUpdate(context.Background())
+	if err != nil {
+		t.Fatalf("check update: %v", err)
+	}
+	if !res.HasUpdate || res.Mode != UpdateModeManual || res.LatestVersion != "0.2.7-alpha.3" || res.DownloadURL != "https://example.com/alpha.3.dmg" {
+		t.Fatalf("unexpected fallback result: %+v", res)
+	}
+}
+
+func TestIsNewerVersion(t *testing.T) {
+	tests := []struct {
+		candidate string
+		current   string
+		want      bool
+	}{
+		{"v0.2.7-alpha.3", "v0.2.7-alpha.2", true},
+		{"0.2.7-alpha.10", "0.2.7-alpha.3", true},
+		{"0.2.7-alpha.2", "0.2.7-alpha.3", false},
+		{"0.2.7", "0.2.7-alpha.3", true},
+		{"0.2.7-alpha.3", "0.2.7", false},
+		{"0.2.7+build.2", "0.2.7+build.1", false},
+		{"0.2.7", "dev", false},
+		{"0.2.7-alpha.03", "0.2.7-alpha.2", false},
+		{"01.2.7", "0.2.7-alpha.2", false},
+		{"0.2", "0.1.0", false},
+	}
+	for _, tt := range tests {
+		if got := isNewerVersion(tt.candidate, tt.current); got != tt.want {
+			t.Errorf("isNewerVersion(%q, %q) = %t, want %t", tt.candidate, tt.current, got, tt.want)
+		}
+	}
+}
+
+func TestAppUpdatePrereleaseFallbackErrors(t *testing.T) {
+	tests := []struct {
+		name    string
+		handler http.HandlerFunc
+		message string
+	}{
+		{
+			name: "later page not found",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Query().Get("page") != "1" {
+					w.WriteHeader(http.StatusNotFound)
+					return
+				}
+				_ = json.NewEncoder(w).Encode(make([]githubReleasePayload, releasesPerPage))
+			},
+			message: "第 2 页返回 HTTP 404",
+		},
+		{
+			name: "page limit",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				_ = json.NewEncoder(w).Encode(make([]githubReleasePayload, releasesPerPage))
+			},
+			message: "发布列表超过",
+		},
+		{
+			name: "oversized response",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				_, _ = w.Write([]byte(strings.Repeat("x", maxReleasePayloadSize+1)))
+			},
+			message: "响应过大",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			svc := NewAppUpdateService(AppUpdateServiceDeps{
+				Info:           AppInfo{Version: "0.2.7-alpha.2"},
+				ReleasesAPIURL: "https://example.com/releases",
+				Transport:      updateTestTransport(tt.handler),
+			})
+			_, err := svc.CheckUpdate(context.Background())
+			if !errors.Is(err, ErrUpdateCheckFailed) || !strings.Contains(err.Error(), tt.message) {
+				t.Fatalf("expected update error containing %q, got %v", tt.message, err)
+			}
+		})
+	}
+}
+
+func TestAppUpdatePrereleaseFallbackDeadline(t *testing.T) {
+	transport := updateRoundTripper(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Query().Get("page") == "1" {
+			response := httptest.NewRecorder()
+			_ = json.NewEncoder(response).Encode(make([]githubReleasePayload, releasesPerPage))
+			return response.Result(), nil
+		}
+		<-r.Context().Done()
+		return nil, r.Context().Err()
+	})
+
+	svc := NewAppUpdateService(AppUpdateServiceDeps{
+		Info:           AppInfo{Version: "0.2.7-alpha.2"},
+		ReleasesAPIURL: "https://example.com/releases",
+		Transport:      transport,
+	})
+	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer cancel()
+
+	_, err := svc.CheckUpdate(ctx)
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expected deadline exceeded, got %v", err)
 	}
 }
