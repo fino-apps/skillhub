@@ -19,7 +19,7 @@ open .fino/desktop/darwin-amd64/skillhub-0.2.0-amd64.dmg
 .fino/desktop/darwin-amd64/skillhub-0.1.0-amd64.dmg
 ```
 
-Apple Silicon 的产物位于 `.fino/desktop/darwin-arm64/`，文件名中的架构为 `arm64`。DMG 文件名中的版本号取自 `backend/mygo.json`。打开 DMG 后双击 skillhub，应用从 `/Volumes` 下的只读映像启动时会尝试复制到「应用程序」并启动；已安装相同应用时会直接打开；若「应用程序」中已安装其他版本的 skillhub，会弹窗确认并自动退出旧版本后替换启动。若系统将应用转移到其他路径运行，或目录不可写、存在非 skillhub 的同名应用，可打开 Finder 的「应用程序」文件夹手动处理并拖入。安装后可以推出磁盘。已有技能库可以通过备份 ZIP 导入。
+Apple Silicon 的产物位于 `.fino/desktop/darwin-arm64/`，文件名中的架构为 `arm64`。DMG 文件名中的版本号取自 `backend/mygo.json`。打开 DMG 后将 `skillhub` 拖入「应用程序」快捷方式完成安装或替换，然后从「应用程序」启动即可（之后支持应用内自动更新）。安装后可以推出磁盘。已有技能库可以通过备份 ZIP 导入。
 
 ## 验证和发布
 

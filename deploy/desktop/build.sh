@@ -61,8 +61,8 @@ custom_dmg="$output_dir/.skillhub-custom.dmg"
 rm -f "$custom_dmg"
 go -C backend run github.com/leaanthony/dmg/cmd/mkdmg@v0.0.0-20260731075144-3d3581c3dfa3 \
   -volname skillhub -app "$output_dir/skillhub.app" -output "$custom_dmg" \
-  -applications-symlink=false \
+  -applications-symlink=true \
   -background "$PWD/deploy/desktop/dmg-background.png" \
   -volume-icon "$output_dir/skillhub.app/Contents/Resources/AppIcon.icns" \
-  -x 200 -y 120 -width 600 -height 400 -icon-size 112 -text-size 14
+  -x 200 -y 120 -width 600 -height 400 -icon-size 104 -text-size 14
 mv -f "$custom_dmg" "$output_dir/skillhub-$version-$arch.dmg"

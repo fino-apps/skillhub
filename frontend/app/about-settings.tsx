@@ -175,7 +175,7 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
             {canSelfUpdate
               ? "更新过程会自动校验 Ed25519 签名（支持增量补丁），本地技能库数据不会丢失。"
               : isMac
-                ? "下载新版本 DMG 后双击 skillhub，应用会自动提示并替换旧版本，本地技能库数据不会丢失。"
+                ? "下载新版本 DMG 后将 skillhub 拖入「应用程序」并替换旧版本，本地技能库数据不会丢失。"
                 : isWindows
                   ? "下载新版本安装包后运行安装即可更新，本地技能库数据不会丢失。"
                   : "下载新版本后安装即可更新，本地技能库数据不会丢失。"}
