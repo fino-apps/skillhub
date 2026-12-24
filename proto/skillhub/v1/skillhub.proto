@@ -295,6 +295,10 @@ service SkillhubService {
     option (google.api.http) = {get: "/skillhub/v1/discovery"};
   }
 
+  rpc GetDiscoveryCatalog(GetDiscoveryCatalogRequest) returns (GetDiscoveryCatalogResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/discovery:catalog"};
+  }
+
   rpc SearchDiscovery(SearchDiscoveryRequest) returns (SearchDiscoveryResponse) {
     option (google.api.http) = {get: "/skillhub/v1/discovery:search"};
   }
@@ -1073,6 +1077,7 @@ message SkillMergeRequest {
 // SearchDiscovery queries the skills.sh directory.
 message SearchDiscoveryRequest {
   string query = 1 [(fino.validate) = {required: true max: 200}];
+  bool refresh = 2;
 }
 
 message DiscoverySkill {
@@ -1088,10 +1093,31 @@ message SearchDiscoveryResponse {
 
 message ListDiscoveryRequest {
   string board = 1 [(fino.validate) = {omitempty: true max: 16}];
+  bool refresh = 2;
 }
 
 message ListDiscoveryResponse {
   repeated DiscoverySkill skills = 1;
+}
+
+// Browse the topics and official creators published by skills.sh.
+message GetDiscoveryCatalogRequest {
+  string kind = 1 [(fino.validate) = {required: true max: 16}];
+  string slug = 2 [(fino.validate) = {omitempty: true max: 100}];
+}
+
+message DiscoveryCatalogItem {
+  string id = 1;
+  string title = 2;
+  string description = 3;
+  string detail = 4;
+  string count = 5;
+}
+
+message GetDiscoveryCatalogResponse {
+  string title = 1;
+  string description = 2;
+  repeated DiscoveryCatalogItem items = 3;
 }
 
 // 根据 GitHub 仓库和实际目录查找已收录的 Skill。

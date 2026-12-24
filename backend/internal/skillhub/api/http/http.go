@@ -1502,6 +1502,26 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "GetDiscoveryCatalog",
+			BindingName: "GetDiscoveryCatalog",
+			Method:      "GET",
+			Path:        "/skillhub/v1/discovery:catalog",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.GetDiscoveryCatalogEndpoint,
+					DecodeHTTPGetDiscoveryCatalogRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "SearchDiscovery",
 			BindingName: "SearchDiscovery",
 			Method:      "GET",
@@ -4124,6 +4144,37 @@ func DecodeHTTPListDiscoveryRequest(_ context.Context, r *http.Request) (interfa
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the board query parameter")
 	}
 
+	err = unmarshalQueryParam(queryParams, &req.Refresh, "refresh")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the refresh query parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPGetDiscoveryCatalogRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded getdiscoverycatalog request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPGetDiscoveryCatalogRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.GetDiscoveryCatalogRequest
+	var err error
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalQueryParam(queryParams, &req.Kind, "kind")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the kind query parameter")
+	}
+
+	err = unmarshalQueryParam(queryParams, &req.Slug, "slug")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the slug query parameter")
+	}
+
 	return &req, nil
 }
 
@@ -4143,6 +4194,11 @@ func DecodeHTTPSearchDiscoveryRequest(_ context.Context, r *http.Request) (inter
 	err = unmarshalQueryParam(queryParams, &req.Query, "query")
 	if err != nil && !core.IsNotFoundError(err) {
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the query query parameter")
+	}
+
+	err = unmarshalQueryParam(queryParams, &req.Refresh, "refresh")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the refresh query parameter")
 	}
 
 	return &req, nil

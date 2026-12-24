@@ -1,0 +1,754 @@
+{
+  "generatedAt": "2026-12-24",
+  "official": {
+    "title": "Official",
+    "items": [
+      {
+        "id": "aave",
+        "title": "aave",
+        "description": "skills",
+        "detail": "1",
+        "count": "5"
+      },
+      {
+        "id": "anthropics",
+        "title": "anthropics",
+        "description": "skills",
+        "detail": "18",
+        "count": "605"
+      },
+      {
+        "id": "antithesishq",
+        "title": "antithesishq",
+        "description": "antithesis-skills",
+        "detail": "1",
+        "count": "17"
+      },
+      {
+        "id": "apify",
+        "title": "apify",
+        "description": "agent-skills",
+        "detail": "5",
+        "count": "38"
+      },
+      {
+        "id": "apollographql",
+        "title": "apollographql",
+        "description": "skills",
+        "detail": "2",
+        "count": "15"
+      },
+      {
+        "id": "astronomer",
+        "title": "astronomer",
+        "description": "agents",
+        "detail": "1",
+        "count": "29"
+      },
+      {
+        "id": "auth0",
+        "title": "auth0",
+        "description": "agent-skills",
+        "detail": "1",
+        "count": "34"
+      },
+      {
+        "id": "automattic",
+        "title": "automattic",
+        "description": "agent-skills",
+        "detail": "9",
+        "count": "40"
+      },
+      {
+        "id": "aws",
+        "title": "aws",
+        "description": "agent-toolkit-for-aws",
+        "detail": "1",
+        "count": "99"
+      },
+      {
+        "id": "axiomhq",
+        "title": "axiomhq",
+        "description": "skills",
+        "detail": "3",
+        "count": "12"
+      },
+      {
+        "id": "base",
+        "title": "base",
+        "description": "skills",
+        "detail": "3",
+        "count": "25"
+      },
+      {
+        "id": "better-auth",
+        "title": "better-auth",
+        "description": "skills",
+        "detail": "3",
+        "count": "13"
+      },
+      {
+        "id": "bitwarden",
+        "title": "bitwarden",
+        "description": "ai-plugins",
+        "detail": "3",
+        "count": "65"
+      },
+      {
+        "id": "box",
+        "title": "box",
+        "description": "box-for-ai",
+        "detail": "1",
+        "count": "5"
+      },
+      {
+        "id": "brave",
+        "title": "brave",
+        "description": "brave-search-skills",
+        "detail": "2",
+        "count": "26"
+      },
+      {
+        "id": "browser-use",
+        "title": "browser-use",
+        "description": "browser-use",
+        "detail": "5",
+        "count": "11"
+      },
+      {
+        "id": "browserbase",
+        "title": "browserbase",
+        "description": "skills",
+        "detail": "2",
+        "count": "16"
+      },
+      {
+        "id": "callstackincubator",
+        "title": "callstackincubator",
+        "description": "agent-skills",
+        "detail": "9",
+        "count": "21"
+      },
+      {
+        "id": "clerk",
+        "title": "clerk",
+        "description": "skills",
+        "detail": "2",
+        "count": "31"
+      },
+      {
+        "id": "clickhouse",
+        "title": "clickhouse",
+        "description": "agent-skills",
+        "detail": "6",
+        "count": "33"
+      },
+      {
+        "id": "cloudflare",
+        "title": "cloudflare",
+        "description": "skills",
+        "detail": "17",
+        "count": "138"
+      },
+      {
+        "id": "coderabbitai",
+        "title": "coderabbitai",
+        "description": "skills",
+        "detail": "3",
+        "count": "6"
+      },
+      {
+        "id": "coinbase",
+        "title": "coinbase",
+        "description": "agentic-wallet-skills",
+        "detail": "2",
+        "count": "29"
+      },
+      {
+        "id": "contentful",
+        "title": "contentful",
+        "description": "skills",
+        "detail": "2",
+        "count": "7"
+      },
+      {
+        "id": "contentstack",
+        "title": "contentstack",
+        "description": "contentstack-agent-skills",
+        "detail": "2",
+        "count": "21"
+      },
+      {
+        "id": "convex-dev",
+        "title": "convex-dev",
+        "description": "convex",
+        "detail": "1",
+        "count": "9"
+      },
+      {
+        "id": "dagster-io",
+        "title": "dagster-io",
+        "description": "skills",
+        "detail": "4",
+        "count": "53"
+      },
+      {
+        "id": "dash0hq",
+        "title": "dash0hq",
+        "description": "agent-skills",
+        "detail": "1",
+        "count": "4"
+      },
+      {
+        "id": "datadog-labs",
+        "title": "datadog-labs",
+        "description": "agent-skills",
+        "detail": "3",
+        "count": "43"
+      },
+      {
+        "id": "dbt-labs",
+        "title": "dbt-labs",
+        "description": "dbt-agent-skills",
+        "detail": "1",
+        "count": "14"
+      },
+      {
+        "id": "deepgram",
+        "title": "deepgram",
+        "description": "skills",
+        "detail": "4",
+        "count": "22"
+      },
+      {
+        "id": "denoland",
+        "title": "denoland",
+        "description": "skills",
+        "detail": "1",
+        "count": "6"
+      },
+      {
+        "id": "elevenlabs",
+        "title": "elevenlabs",
+        "description": "skills",
+        "detail": "2",
+        "count": "12"
+      },
+      {
+        "id": "encoredev",
+        "title": "encoredev",
+        "description": "skills",
+        "detail": "1",
+        "count": "30"
+      },
+      {
+        "id": "exploreomni",
+        "title": "exploreomni",
+        "description": "omni-agent-skills",
+        "detail": "3",
+        "count": "27"
+      },
+      {
+        "id": "expo",
+        "title": "expo",
+        "description": "skills",
+        "detail": "2",
+        "count": "18"
+      },
+      {
+        "id": "facebook",
+        "title": "facebook",
+        "description": "react",
+        "detail": "4",
+        "count": "14"
+      },
+      {
+        "id": "factory-ai",
+        "title": "factory-ai",
+        "description": "factory-plugins",
+        "detail": "3",
+        "count": "43"
+      },
+      {
+        "id": "figma",
+        "title": "figma",
+        "description": "mcp-server-guide",
+        "detail": "2",
+        "count": "25"
+      },
+      {
+        "id": "firebase",
+        "title": "firebase",
+        "description": "agent-skills",
+        "detail": "4",
+        "count": "55"
+      },
+      {
+        "id": "firecrawl",
+        "title": "firecrawl",
+        "description": "cli",
+        "detail": "14",
+        "count": "286"
+      },
+      {
+        "id": "flutter",
+        "title": "flutter",
+        "description": "skills",
+        "detail": "4",
+        "count": "88"
+      },
+      {
+        "id": "getsentry",
+        "title": "getsentry",
+        "description": "skills",
+        "detail": "21",
+        "count": "302"
+      },
+      {
+        "id": "github",
+        "title": "github",
+        "description": "awesome-copilot",
+        "detail": "8",
+        "count": "406"
+      },
+      {
+        "id": "google-gemini",
+        "title": "google-gemini",
+        "description": "gemini-skills",
+        "detail": "4",
+        "count": "29"
+      },
+      {
+        "id": "google-labs-code",
+        "title": "google-labs-code",
+        "description": "stitch-skills",
+        "detail": "4",
+        "count": "30"
+      },
+      {
+        "id": "hashicorp",
+        "title": "hashicorp",
+        "description": "agent-skills",
+        "detail": "5",
+        "count": "74"
+      },
+      {
+        "id": "huggingface",
+        "title": "huggingface",
+        "description": "skills",
+        "detail": "11",
+        "count": "45"
+      },
+      {
+        "id": "klaviyo",
+        "title": "klaviyo",
+        "description": "agent-skills",
+        "detail": "1",
+        "count": "10"
+      },
+      {
+        "id": "kotlin",
+        "title": "kotlin",
+        "description": "kotlin-agent-skills",
+        "detail": "1",
+        "count": "4"
+      },
+      {
+        "id": "langchain-ai",
+        "title": "langchain-ai",
+        "description": "langchain-skills",
+        "detail": "6",
+        "count": "86"
+      },
+      {
+        "id": "langfuse",
+        "title": "langfuse",
+        "description": "skills",
+        "detail": "2",
+        "count": "23"
+      },
+      {
+        "id": "launchdarkly",
+        "title": "launchdarkly",
+        "description": "agent-skills",
+        "detail": "3",
+        "count": "68"
+      },
+      {
+        "id": "makenotion",
+        "title": "makenotion",
+        "description": "skills",
+        "detail": "4",
+        "count": "23"
+      },
+      {
+        "id": "mapbox",
+        "title": "mapbox",
+        "description": "mapbox-agent-skills",
+        "detail": "2",
+        "count": "24"
+      },
+      {
+        "id": "mastra-ai",
+        "title": "mastra-ai",
+        "description": "skills",
+        "detail": "3",
+        "count": "19"
+      },
+      {
+        "id": "mcp-use",
+        "title": "mcp-use",
+        "description": "mcp-use",
+        "detail": "2",
+        "count": "6"
+      },
+      {
+        "id": "medusajs",
+        "title": "medusajs",
+        "description": "medusa-agent-skills",
+        "detail": "2",
+        "count": "30"
+      },
+      {
+        "id": "microsoft",
+        "title": "microsoft",
+        "description": "azure-skills",
+        "detail": "51",
+        "count": "582"
+      },
+      {
+        "id": "mongodb",
+        "title": "mongodb",
+        "description": "agent-skills",
+        "detail": "1",
+        "count": "9"
+      },
+      {
+        "id": "n8n-io",
+        "title": "n8n-io",
+        "description": "n8n",
+        "detail": "2",
+        "count": "41"
+      },
+      {
+        "id": "neondatabase",
+        "title": "neondatabase",
+        "description": "agent-skills",
+        "detail": "7",
+        "count": "22"
+      },
+      {
+        "id": "nuxt",
+        "title": "nuxt",
+        "description": "ui",
+        "detail": "4",
+        "count": "7"
+      },
+      {
+        "id": "nvidia",
+        "title": "nvidia",
+        "description": "skills",
+        "detail": "60",
+        "count": "1445"
+      },
+      {
+        "id": "openai",
+        "title": "openai",
+        "description": "skills",
+        "detail": "8",
+        "count": "278"
+      },
+      {
+        "id": "openshift",
+        "title": "openshift",
+        "description": "hypershift",
+        "detail": "5",
+        "count": "24"
+      },
+      {
+        "id": "parallel-web",
+        "title": "parallel-web",
+        "description": "parallel-agent-skills",
+        "detail": "2",
+        "count": "16"
+      },
+      {
+        "id": "pinecone-io",
+        "title": "pinecone-io",
+        "description": "skills",
+        "detail": "4",
+        "count": "27"
+      },
+      {
+        "id": "planetscale",
+        "title": "planetscale",
+        "description": "database-skills",
+        "detail": "2",
+        "count": "8"
+      },
+      {
+        "id": "posthog",
+        "title": "posthog",
+        "description": "skills",
+        "detail": "7",
+        "count": "262"
+      },
+      {
+        "id": "prisma",
+        "title": "prisma",
+        "description": "skills",
+        "detail": "4",
+        "count": "95"
+      },
+      {
+        "id": "pulumi",
+        "title": "pulumi",
+        "description": "agent-skills",
+        "detail": "2",
+        "count": "32"
+      },
+      {
+        "id": "pytorch",
+        "title": "pytorch",
+        "description": "pytorch",
+        "detail": "1",
+        "count": "14"
+      },
+      {
+        "id": "redis",
+        "title": "redis",
+        "description": "agent-skills",
+        "detail": "2",
+        "count": "15"
+      },
+      {
+        "id": "remotion-dev",
+        "title": "remotion-dev",
+        "description": "skills",
+        "detail": "4",
+        "count": "19"
+      },
+      {
+        "id": "resend",
+        "title": "resend",
+        "description": "resend-skills",
+        "detail": "6",
+        "count": "13"
+      },
+      {
+        "id": "rivet-dev",
+        "title": "rivet-dev",
+        "description": "skills",
+        "detail": "3",
+        "count": "11"
+      },
+      {
+        "id": "runwayml",
+        "title": "runwayml",
+        "description": "skills",
+        "detail": "2",
+        "count": "32"
+      },
+      {
+        "id": "sanity-io",
+        "title": "sanity-io",
+        "description": "agent-toolkit",
+        "detail": "6",
+        "count": "48"
+      },
+      {
+        "id": "semgrep",
+        "title": "semgrep",
+        "description": "skills",
+        "detail": "3",
+        "count": "6"
+      },
+      {
+        "id": "shopify",
+        "title": "shopify",
+        "description": "shopify-ai-toolkit",
+        "detail": "4",
+        "count": "37"
+      },
+      {
+        "id": "signoz",
+        "title": "signoz",
+        "description": "agent-skills",
+        "detail": "1",
+        "count": "13"
+      },
+      {
+        "id": "streamlit",
+        "title": "streamlit",
+        "description": "agent-skills",
+        "detail": "2",
+        "count": "38"
+      },
+      {
+        "id": "stripe",
+        "title": "stripe",
+        "description": "ai",
+        "detail": "5",
+        "count": "11"
+      },
+      {
+        "id": "supabase",
+        "title": "supabase",
+        "description": "agent-skills",
+        "detail": "3",
+        "count": "17"
+      },
+      {
+        "id": "sveltejs",
+        "title": "sveltejs",
+        "description": "ai-tools",
+        "detail": "2",
+        "count": "3"
+      },
+      {
+        "id": "tavily-ai",
+        "title": "tavily-ai",
+        "description": "skills",
+        "detail": "2",
+        "count": "20"
+      },
+      {
+        "id": "temporalio",
+        "title": "temporalio",
+        "description": "skill-temporal-developer",
+        "detail": "6",
+        "count": "7"
+      },
+      {
+        "id": "tinybirdco",
+        "title": "tinybirdco",
+        "description": "tinybird-agent-skills",
+        "detail": "1",
+        "count": "4"
+      },
+      {
+        "id": "tldraw",
+        "title": "tldraw",
+        "description": "tldraw",
+        "detail": "1",
+        "count": "19"
+      },
+      {
+        "id": "triggerdotdev",
+        "title": "triggerdotdev",
+        "description": "skills",
+        "detail": "2",
+        "count": "13"
+      },
+      {
+        "id": "uniformdev",
+        "title": "uniformdev",
+        "description": "agent-skills",
+        "detail": "1",
+        "count": "11"
+      },
+      {
+        "id": "upstash",
+        "title": "upstash",
+        "description": "context7",
+        "detail": "10",
+        "count": "32"
+      },
+      {
+        "id": "vapiai",
+        "title": "vapiai",
+        "description": "skills",
+        "detail": "1",
+        "count": "15"
+      },
+      {
+        "id": "vercel",
+        "title": "vercel",
+        "description": "ai",
+        "detail": "23",
+        "count": "131"
+      },
+      {
+        "id": "vercel-labs",
+        "title": "vercel-labs",
+        "description": "agent-skills",
+        "detail": "43",
+        "count": "252"
+      },
+      {
+        "id": "webflow",
+        "title": "webflow",
+        "description": "webflow-skills",
+        "detail": "1",
+        "count": "37"
+      },
+      {
+        "id": "wix",
+        "title": "wix",
+        "description": "skills",
+        "detail": "2",
+        "count": "23"
+      },
+      {
+        "id": "wordpress",
+        "title": "wordpress",
+        "description": "agent-skills",
+        "detail": "2",
+        "count": "18"
+      }
+    ]
+  },
+  "topics": {
+    "title": "Topics",
+    "items": [
+      {
+        "id": "react",
+        "title": "Frontend \u0026 React skills",
+        "description": "Performance rules, component patterns, and ecosystem knowledge for production-quality React.",
+        "count": "6 skills"
+      },
+      {
+        "id": "nextjs",
+        "title": "Next.js skills",
+        "description": "App Router, server components, caching APIs, and Vercel deployment patterns kept current.",
+        "count": "7 skills"
+      },
+      {
+        "id": "design",
+        "title": "Design \u0026 UI skills",
+        "description": "Taste and frameworks for polished interfaces — from critique to design tokens.",
+        "count": "16 skills"
+      },
+      {
+        "id": "mobile",
+        "title": "Mobile skills",
+        "description": "Expo, React Native, and native platform conventions for real iOS and Android.",
+        "count": "6 skills"
+      },
+      {
+        "id": "agent-workflows",
+        "title": "Agent workflow skills",
+        "description": "How agents should operate — plan, debug, dispatch subagents, and run autonomous loops.",
+        "count": "20 skills"
+      },
+      {
+        "id": "databases",
+        "title": "Database skills",
+        "description": "Postgres, Supabase, Firebase, MongoDB, Neon, and Convex — correct queries, schemas, and migrations.",
+        "count": "15 skills"
+      },
+      {
+        "id": "testing",
+        "title": "Testing skills",
+        "description": "TDD loops, Playwright automation, and verification passes — meaningful tests over coverage.",
+        "count": "5 skills"
+      },
+      {
+        "id": "marketing",
+        "title": "Marketing skills",
+        "description": "SEO, copywriting, CRO, and growth — domain expertise carried into every session.",
+        "count": "21 skills"
+      }
+    ]
+  }
+}

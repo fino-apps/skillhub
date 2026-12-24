@@ -827,7 +827,7 @@ func versionMergeSummary(summary service.VersionMergeSummary) *pb.VersionMergeSu
 	return response
 }
 
-// SearchDiscovery implements Interface. fino:req-fields 1=Query
+// SearchDiscovery implements Interface. fino:req-fields 1=Query,2=Refresh
 func (s skillhubServer) SearchDiscovery(ctx context.Context, in *pb.SearchDiscoveryRequest) (*pb.SearchDiscoveryResponse, error) {
 	logs.Ctx(ctx).Debugw("SearchDiscovery")
 	if in == nil {
@@ -835,10 +835,10 @@ func (s skillhubServer) SearchDiscovery(ctx context.Context, in *pb.SearchDiscov
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	return searchDiscovery(ctx, in.GetQuery())
+	return searchDiscovery(ctx, in.GetQuery(), in.GetRefresh())
 }
 
-// ListDiscovery implements Interface. fino:req-fields 1=Board
+// ListDiscovery implements Interface. fino:req-fields 1=Board,2=Refresh
 func (s skillhubServer) ListDiscovery(ctx context.Context, in *pb.ListDiscoveryRequest) (*pb.ListDiscoveryResponse, error) {
 	logs.Ctx(ctx).Debugw("ListDiscovery")
 	if in == nil {
@@ -846,7 +846,7 @@ func (s skillhubServer) ListDiscovery(ctx context.Context, in *pb.ListDiscoveryR
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	return listDiscovery(ctx, in.GetBoard())
+	return listDiscovery(ctx, in.GetBoard(), in.GetRefresh())
 }
 
 // FindGitHubSkill implements Interface. fino:req-fields 1=RepositoryUrl,2=SkillPath
@@ -2687,4 +2687,15 @@ func toAppUpdateStatusResponse(status service.AppUpdateStatus) *pb.AppUpdateStat
 		Error:           status.Error,
 		CanRelaunch:     status.CanRelaunch,
 	}
+}
+
+// GetDiscoveryCatalog implements Interface. fino:req-fields 1=Kind,2=Slug
+func (s skillhubServer) GetDiscoveryCatalog(ctx context.Context, in *pb.GetDiscoveryCatalogRequest) (*pb.GetDiscoveryCatalogResponse, error) {
+	logs.Ctx(ctx).Debugw("GetDiscoveryCatalog")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid get_discovery_catalog request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	return getDiscoveryCatalog(ctx, in.GetKind(), in.GetSlug())
 }

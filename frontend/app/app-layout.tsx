@@ -1,10 +1,9 @@
-import { BarChart3, BookOpen, ChevronRight, Compass, Folder, FolderKanban, LibraryBig, Plug, Plus, Settings, Sparkles, UserRound, Pencil, X } from "lucide-react";
+import { BadgeCheck, BarChart3, BookOpen, ChevronRight, Compass, Folder, FolderKanban, Layers3, LibraryBig, Plug, Plus, Settings, Sparkles, Trophy, UserRound, Pencil, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { listUserWorkspaces } from "@/generated/api-client";
 import { invalidateLibraryCache } from "./library-api";
 import { isDesktop } from "@/lib/config";
-import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import { Loading } from "./loading";
 import { ThemeToggle } from "./theme-toggle";
 import { formatVersionLabel, useAppUpdate } from "./use-app-update";
@@ -12,6 +11,11 @@ import { useGitHubLibraryCheck } from "./use-github-library-check";
 import { ProjectIcon, projectIconColors } from "./workspace-icons";
 import { findUserPreset } from "./workspace-presets";
 import { readWorkspaces, storageKey, syncUserWorkspaces, type UserWorkspaceResult, type Workspace } from "./workspace-state";
+
+const discoveryLinks = [
+  { value: "topics", label: "主题", href: "/discover?view=topics", icon: Layers3 },
+  { value: "official", label: "官方技能", href: "/discover?view=official", icon: BadgeCheck },
+] as const;
 
 const SettingsDialog = lazy(() => import("./settings-dialog"));
 
@@ -207,20 +211,20 @@ export default function AppLayout() {
               </button>
             </div>
             <div className="workspace-nav-list" id="discover-navigation" hidden={!discoverOpen}>
-              {discoveryBoards.map((board) => {
-                const searchingDiscover = pathname === "/discover" && Boolean(new URLSearchParams(search).get("q")?.trim());
-                return (
-                  <Link
-                    className="workspace-nav-item"
-                    key={board.value}
-                    to={`/discover?board=${board.value}`}
-                    aria-current={pathname === "/discover" && !searchingDiscover && discoveryBoard(search) === board.value ? "page" : undefined}
-                  >
-                    <board.icon className="workspace-nav-item-icon" size={16} strokeWidth={1.7} aria-hidden="true" />
-                    {board.label}
-                  </Link>
-                );
-              })}
+              <Link
+                className="workspace-nav-item"
+                to="/discover?board=all-time"
+                aria-current={pathname === "/discover" && !new URLSearchParams(search).get("q")?.trim() && !new URLSearchParams(search).get("view") ? "page" : undefined}
+              >
+                <Trophy className="workspace-nav-item-icon" size={16} strokeWidth={1.7} aria-hidden="true" />
+                总榜
+              </Link>
+              {discoveryLinks.map((item) => (
+                <Link className="workspace-nav-item" key={item.href} to={item.href} aria-current={pathname === "/discover" && new URLSearchParams(search).get("view") === item.value ? "page" : undefined}>
+                  <item.icon className="workspace-nav-item-icon" size={16} strokeWidth={1.7} aria-hidden="true" />
+                  {item.label}
+                </Link>
+              ))}
               <Link
                 className="workspace-nav-item"
                 to="/discover/recommendations"

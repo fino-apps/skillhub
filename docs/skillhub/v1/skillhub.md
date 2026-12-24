@@ -2049,6 +2049,7 @@ GET /skillhub/v1/discovery
 | 参数名 | 参数类型 | 格式类型 | 是否必须 | 默认值 | 说明 |
 |---|---|---|---|---|---|
 | `board` | `string` |  | 否 |  | 最大长度为 16 |
+| `refresh` | `boolean` |  | 否 |  |  |
 
 ### 返回值
 
@@ -2057,6 +2058,34 @@ GET /skillhub/v1/discovery
 | 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
 |---|---|---|---|---|---|
 | `skills` | `Array<skillhub.v1.DiscoverySkill>` |  | 否 |  |  |
+
+
+## Get Discovery Catalog
+
+### 请求路径
+
+```http
+GET /skillhub/v1/discovery:catalog
+```
+
+### 请求参数
+
+#### Query 参数
+
+| 参数名 | 参数类型 | 格式类型 | 是否必须 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `kind` | `string` |  | 是 |  | 最大长度为 16 |
+| `slug` | `string` |  | 否 |  | 最大长度为 100 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `title` | `string` |  | 否 |  |  |
+| `description` | `string` |  | 否 |  |  |
+| `items` | `Array<skillhub.v1.DiscoveryCatalogItem>` |  | 否 |  |  |
 
 
 ## Search Discovery
@@ -2074,6 +2103,7 @@ GET /skillhub/v1/discovery:search
 | 参数名 | 参数类型 | 格式类型 | 是否必须 | 默认值 | 说明 |
 |---|---|---|---|---|---|
 | `query` | `string` |  | 是 |  | 最大长度为 200 |
+| `refresh` | `boolean` |  | 否 |  |  |
 
 ### 返回值
 
@@ -3339,6 +3369,16 @@ POST /skillhub/v1/global-instructions:restore-sync
 | `name` | `string` |  | 否 |  |  |
 | `source` | `string` |  | 否 |  |  |
 | `installs` | `integer` | `Int64` | 否 |  |  |
+
+### `skillhub.v1.DiscoveryCatalogItem`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  |  |
+| `title` | `string` |  | 否 |  |  |
+| `description` | `string` |  | 否 |  |  |
+| `detail` | `string` |  | 否 |  |  |
+| `count` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.GitHubSource`
 

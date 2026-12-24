@@ -1020,10 +1020,25 @@ export const apiRoutes = {
     method: "GET",
     path: "/skillhub/v1/discovery",
     pathParams: [],
-    queryParams: ["board"],
+    queryParams: ["board", "refresh"],
     body: "",
     defaultPayload: {
       board: "",
+      refresh: false,
+    },
+  },
+  getDiscoveryCatalog: {
+    service: "SkillhubService",
+    rpc: "GetDiscoveryCatalog",
+    binding: "GetDiscoveryCatalog",
+    method: "GET",
+    path: "/skillhub/v1/discovery:catalog",
+    pathParams: [],
+    queryParams: ["kind", "slug"],
+    body: "",
+    defaultPayload: {
+      kind: "",
+      slug: "",
     },
   },
   searchDiscovery: {
@@ -1033,10 +1048,11 @@ export const apiRoutes = {
     method: "GET",
     path: "/skillhub/v1/discovery:search",
     pathParams: [],
-    queryParams: ["query"],
+    queryParams: ["query", "refresh"],
     body: "",
     defaultPayload: {
       query: "",
+      refresh: false,
     },
   },
   previewImport: {

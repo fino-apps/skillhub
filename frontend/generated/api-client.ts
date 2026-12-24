@@ -493,6 +493,10 @@ export function listDiscovery<TResponse = unknown>(payload: ApiRequest = {}, opt
   return requestApi<TResponse>(apiRoutes.listDiscovery, payload, options);
 }
 
+export function getDiscoveryCatalog<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.getDiscoveryCatalog, payload, options);
+}
+
 export function searchDiscovery<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.searchDiscovery, payload, options);
 }

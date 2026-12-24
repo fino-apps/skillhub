@@ -91,6 +91,7 @@ const (
 	SkillhubService_RestoreWorkspaceUpdate_FullMethodName           = "/skillhub.v1.SkillhubService/RestoreWorkspaceUpdate"
 	SkillhubService_ListUserWorkspaces_FullMethodName               = "/skillhub.v1.SkillhubService/ListUserWorkspaces"
 	SkillhubService_ListDiscovery_FullMethodName                    = "/skillhub.v1.SkillhubService/ListDiscovery"
+	SkillhubService_GetDiscoveryCatalog_FullMethodName              = "/skillhub.v1.SkillhubService/GetDiscoveryCatalog"
 	SkillhubService_SearchDiscovery_FullMethodName                  = "/skillhub.v1.SkillhubService/SearchDiscovery"
 	SkillhubService_PreviewImport_FullMethodName                    = "/skillhub.v1.SkillhubService/PreviewImport"
 	SkillhubService_FindGitHubSkill_FullMethodName                  = "/skillhub.v1.SkillhubService/FindGitHubSkill"
@@ -197,6 +198,7 @@ type SkillhubServiceClient interface {
 	RestoreWorkspaceUpdate(ctx context.Context, in *RestoreWorkspaceUpdateRequest, opts ...grpc.CallOption) (*GetWorkspaceLinkResponse, error)
 	ListUserWorkspaces(ctx context.Context, in *ListUserWorkspacesRequest, opts ...grpc.CallOption) (*ListUserWorkspacesResponse, error)
 	ListDiscovery(ctx context.Context, in *ListDiscoveryRequest, opts ...grpc.CallOption) (*ListDiscoveryResponse, error)
+	GetDiscoveryCatalog(ctx context.Context, in *GetDiscoveryCatalogRequest, opts ...grpc.CallOption) (*GetDiscoveryCatalogResponse, error)
 	SearchDiscovery(ctx context.Context, in *SearchDiscoveryRequest, opts ...grpc.CallOption) (*SearchDiscoveryResponse, error)
 	PreviewImport(ctx context.Context, in *PreviewImportRequest, opts ...grpc.CallOption) (*PreviewImportResponse, error)
 	FindGitHubSkill(ctx context.Context, in *FindGitHubSkillRequest, opts ...grpc.CallOption) (*FindGitHubSkillResponse, error)
@@ -875,6 +877,15 @@ func (c *skillhubServiceClient) ListDiscovery(ctx context.Context, in *ListDisco
 	return out, nil
 }
 
+func (c *skillhubServiceClient) GetDiscoveryCatalog(ctx context.Context, in *GetDiscoveryCatalogRequest, opts ...grpc.CallOption) (*GetDiscoveryCatalogResponse, error) {
+	out := new(GetDiscoveryCatalogResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_GetDiscoveryCatalog_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *skillhubServiceClient) SearchDiscovery(ctx context.Context, in *SearchDiscoveryRequest, opts ...grpc.CallOption) (*SearchDiscoveryResponse, error) {
 	out := new(SearchDiscoveryResponse)
 	err := c.cc.Invoke(ctx, SkillhubService_SearchDiscovery_FullMethodName, in, out, opts...)
@@ -1211,6 +1222,7 @@ type SkillhubServiceServer interface {
 	RestoreWorkspaceUpdate(context.Context, *RestoreWorkspaceUpdateRequest) (*GetWorkspaceLinkResponse, error)
 	ListUserWorkspaces(context.Context, *ListUserWorkspacesRequest) (*ListUserWorkspacesResponse, error)
 	ListDiscovery(context.Context, *ListDiscoveryRequest) (*ListDiscoveryResponse, error)
+	GetDiscoveryCatalog(context.Context, *GetDiscoveryCatalogRequest) (*GetDiscoveryCatalogResponse, error)
 	SearchDiscovery(context.Context, *SearchDiscoveryRequest) (*SearchDiscoveryResponse, error)
 	PreviewImport(context.Context, *PreviewImportRequest) (*PreviewImportResponse, error)
 	FindGitHubSkill(context.Context, *FindGitHubSkillRequest) (*FindGitHubSkillResponse, error)
@@ -1459,6 +1471,9 @@ func (UnimplementedSkillhubServiceServer) ListUserWorkspaces(context.Context, *L
 }
 func (UnimplementedSkillhubServiceServer) ListDiscovery(context.Context, *ListDiscoveryRequest) (*ListDiscoveryResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListDiscovery not implemented")
+}
+func (UnimplementedSkillhubServiceServer) GetDiscoveryCatalog(context.Context, *GetDiscoveryCatalogRequest) (*GetDiscoveryCatalogResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetDiscoveryCatalog not implemented")
 }
 func (UnimplementedSkillhubServiceServer) SearchDiscovery(context.Context, *SearchDiscoveryRequest) (*SearchDiscoveryResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SearchDiscovery not implemented")
@@ -2838,6 +2853,24 @@ func _SkillhubService_ListDiscovery_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SkillhubService_GetDiscoveryCatalog_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDiscoveryCatalogRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).GetDiscoveryCatalog(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_GetDiscoveryCatalog_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).GetDiscoveryCatalog(ctx, req.(*GetDiscoveryCatalogRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SkillhubService_SearchDiscovery_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(SearchDiscoveryRequest)
 	if err := dec(in); err != nil {
@@ -3650,6 +3683,10 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListDiscovery",
 			Handler:    _SkillhubService_ListDiscovery_Handler,
+		},
+		{
+			MethodName: "GetDiscoveryCatalog",
+			Handler:    _SkillhubService_GetDiscoveryCatalog_Handler,
 		},
 		{
 			MethodName: "SearchDiscovery",

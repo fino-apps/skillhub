@@ -19,63 +19,65 @@ var leaderboardItem = regexp.MustCompile(`(?:\\)?"source(?:\\)?":(?:\\)?"([^"\\]
 
 var leaderboardCache = struct {
 	sync.Mutex
-	entries map[string]leaderboardEntry
-}{entries: make(map[string]leaderboardEntry)}
+	entry  leaderboardEntry
+	nextID uint64
+}{}
 
 type leaderboardEntry struct {
-	skills  []*pb.DiscoverySkill
-	expires time.Time
+	skills    []*pb.DiscoverySkill
+	expires   time.Time
+	requestID uint64
 }
 
-func listDiscovery(ctx context.Context, board string) (*pb.ListDiscoveryResponse, error) {
-	paths := map[string]string{
-		"":         "/",
-		"all-time": "/",
-		"trending": "/trending",
-		"hot":      "/hot",
-	}
-	path, ok := paths[board]
-	if !ok {
+func listDiscovery(ctx context.Context, board string, refresh bool) (*pb.ListDiscoveryResponse, error) {
+	if board != "" && board != "all-time" {
 		return nil, status.Error(codes.InvalidArgument, "无效的榜单类型")
 	}
+	const path = "https://skills.sh/"
 
 	leaderboardCache.Lock()
-	entry, cached := leaderboardCache.entries[path]
-	leaderboardCache.Unlock()
-	if cached && time.Now().Before(entry.expires) {
+	entry := leaderboardCache.entry
+	if !refresh && time.Now().Before(entry.expires) {
+		leaderboardCache.Unlock()
 		return &pb.ListDiscoveryResponse{Skills: entry.skills}, nil
 	}
+	leaderboardCache.nextID++
+	requestID := leaderboardCache.nextID
+	leaderboardCache.Unlock()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://skills.sh"+path, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, path, nil)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "无法创建榜单请求")
 	}
 
 	resp, err := discoveryClient.Do(req)
 	if err != nil {
-		return nil, status.Error(codes.Unavailable, "无法连接 skills.sh，请稍后重试")
+		return nil, status.Error(codes.Unavailable, "无法连接榜单数据源，请稍后重试")
 	}
 	defer func() {
 		_ = resp.Body.Close()
 	}()
 	if resp.StatusCode != http.StatusOK {
-		return nil, status.Errorf(codes.Unavailable, "skills.sh 榜单暂不可用（HTTP %d）", resp.StatusCode)
+		return nil, status.Errorf(codes.Unavailable, "榜单数据源暂不可用（HTTP %d）", resp.StatusCode)
 	}
 
 	html, err := io.ReadAll(io.LimitReader(resp.Body, 8<<20))
 	if err != nil {
-		return nil, status.Error(codes.Unavailable, "无法读取 skills.sh 榜单")
+		return nil, status.Error(codes.Unavailable, "无法读取榜单数据")
 	}
 
 	skills := parseLeaderboard(html)
 	if len(skills) == 0 {
-		return nil, status.Error(codes.Unavailable, "无法解析 skills.sh 榜单，请打开原站查看")
+		return nil, status.Error(codes.Unavailable, "无法解析榜单数据，请稍后重试")
 	}
 
 	leaderboardCache.Lock()
-	leaderboardCache.entries[path] = leaderboardEntry{
-		skills:  skills,
-		expires: time.Now().Add(5 * time.Minute),
+	if requestID > leaderboardCache.entry.requestID {
+		leaderboardCache.entry = leaderboardEntry{
+			skills:    skills,
+			expires:   time.Now().Add(time.Hour),
+			requestID: requestID,
+		}
 	}
 	leaderboardCache.Unlock()
 	return &pb.ListDiscoveryResponse{Skills: skills}, nil

@@ -105,6 +105,7 @@ type Endpoints struct {
 	RestoreWorkspaceUpdateEndpoint           endpoint.Endpoint
 	ListUserWorkspacesEndpoint               endpoint.Endpoint
 	ListDiscoveryEndpoint                    endpoint.Endpoint
+	GetDiscoveryCatalogEndpoint              endpoint.Endpoint
 	SearchDiscoveryEndpoint                  endpoint.Endpoint
 	PreviewImportEndpoint                    endpoint.Endpoint
 	FindGitHubSkillEndpoint                  endpoint.Endpoint
@@ -210,6 +211,7 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		RestoreWorkspaceUpdateEndpoint:           MakeRestoreWorkspaceUpdateEndpoint(service),
 		ListUserWorkspacesEndpoint:               MakeListUserWorkspacesEndpoint(service),
 		ListDiscoveryEndpoint:                    MakeListDiscoveryEndpoint(service),
+		GetDiscoveryCatalogEndpoint:              MakeGetDiscoveryCatalogEndpoint(service),
 		SearchDiscoveryEndpoint:                  MakeSearchDiscoveryEndpoint(service),
 		PreviewImportEndpoint:                    MakePreviewImportEndpoint(service),
 		FindGitHubSkillEndpoint:                  MakeFindGitHubSkillEndpoint(service),
@@ -1451,6 +1453,23 @@ func MakeListDiscoveryEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 	}
 }
 
+func MakeGetDiscoveryCatalogEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint GetDiscoveryCatalog")
+		}
+		req, ok := request.(*pb.GetDiscoveryCatalogRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected GetDiscoveryCatalog request type %T", request)
+		}
+		v, err := s.GetDiscoveryCatalog(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
 func MakeSearchDiscoveryEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
 		if s == nil {
@@ -2020,6 +2039,7 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.RestoreWorkspaceUpdateEndpoint = middleware(e.RestoreWorkspaceUpdateEndpoint)
 	e.ListUserWorkspacesEndpoint = middleware(e.ListUserWorkspacesEndpoint)
 	e.ListDiscoveryEndpoint = middleware(e.ListDiscoveryEndpoint)
+	e.GetDiscoveryCatalogEndpoint = middleware(e.GetDiscoveryCatalogEndpoint)
 	e.SearchDiscoveryEndpoint = middleware(e.SearchDiscoveryEndpoint)
 	e.PreviewImportEndpoint = middleware(e.PreviewImportEndpoint)
 	e.FindGitHubSkillEndpoint = middleware(e.FindGitHubSkillEndpoint)
@@ -2130,6 +2150,7 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.RestoreWorkspaceUpdateEndpoint = middleware("RestoreWorkspaceUpdate", e.RestoreWorkspaceUpdateEndpoint)
 	e.ListUserWorkspacesEndpoint = middleware("ListUserWorkspaces", e.ListUserWorkspacesEndpoint)
 	e.ListDiscoveryEndpoint = middleware("ListDiscovery", e.ListDiscoveryEndpoint)
+	e.GetDiscoveryCatalogEndpoint = middleware("GetDiscoveryCatalog", e.GetDiscoveryCatalogEndpoint)
 	e.SearchDiscoveryEndpoint = middleware("SearchDiscovery", e.SearchDiscoveryEndpoint)
 	e.PreviewImportEndpoint = middleware("PreviewImport", e.PreviewImportEndpoint)
 	e.FindGitHubSkillEndpoint = middleware("FindGitHubSkill", e.FindGitHubSkillEndpoint)

@@ -1179,31 +1179,6 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
 }
 
 /* ===== Discover ===== */
-.discover-board {
-  display: none;
-  flex: none;
-  width: 108px;
-}
-
-@media (max-width: 720px) {
-  .discover-current-board {
-    display: none;
-  }
-
-  .discover-board {
-    display: block;
-  }
-}
-
-.discover-board:has(select:disabled) {
-  color: var(--muted);
-  cursor: default;
-}
-
-.discover-board select:disabled {
-  cursor: default;
-}
-
 .discover-menu-group {
   padding: 5px 10px 3px;
   color: var(--muted);

@@ -1,17 +1,16 @@
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { getSkill, listDiscovery, searchDiscovery } from "@/generated/api-client";
 import { useLibraryFacets } from "./use-library-facets";
-import { cachedFetch } from "./request-cache";
 import DiscoveryBatch, { isGitHubSource, readDiscoveryBatch, type DiscoverySkill } from "./discovery-batch";
 import {
   buildInstalledDiscoveryIndex,
   discoveryInstalledMatch,
   statusCounts,
 } from "./discovery-batch-state";
-import { discoveryBoard, discoveryBoards } from "./discovery-boards";
 import GitHubIntake from "./github-intake";
+import DiscoveryCatalog from "./discovery-catalog";
 import { skillGuide, taskKeyword } from "./skill-guide";
 import { WorkspaceInstall } from "./workspace-install";
 import { fetchAllSkills, invalidateLibraryCache, type Skill } from "./library-api";
@@ -34,9 +33,17 @@ const examples = [
 const PAGE_STEP = 100;
 
 export default function DiscoverPage() {
+  const [params] = useSearchParams();
+  const view = params.get("view");
+  if (view === "topics" || view === "official") {
+    return <DiscoveryCatalog key={`${view}:${params.get("item") ?? ""}`} view={view} />;
+  }
+  return <DiscoveryLeaderboard />;
+}
+
+function DiscoveryLeaderboard() {
   const { libraryRevision } = useOutletContext<{ libraryRevision: number }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const board = discoveryBoard(searchParams.toString());
   const query = searchParams.get("q") ?? "";
   const hideInstalled = searchParams.get("uninstalled") === "1";
   const trimmedQuery = query.trim();
@@ -57,6 +64,8 @@ export default function DiscoverPage() {
   const [source, setSource] = useState<{ url: string; skillId?: string } | null>(null);
   const [intakeBusy, setIntakeBusy] = useState(false);
   const [retry, setRetry] = useState(0);
+  const forceRefresh = useRef(false);
+  const [compactNavigation, setCompactNavigation] = useState(() => window.matchMedia("(max-width: 720px)").matches);
   const [visibleCount, setVisibleCount] = useState(PAGE_STEP);
   const loadMore = useRef<HTMLDivElement>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
@@ -66,6 +75,7 @@ export default function DiscoverPage() {
   const [loadedScope, setLoadedScope] = useState("");
   const [loading, setLoading] = useState(true);
   const [failedScope, setFailedScope] = useState("");
+  const [failureMessage, setFailureMessage] = useState("");
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [batch, setBatch] = useState<DiscoverySkill[] | null>(null);
@@ -73,7 +83,14 @@ export default function DiscoverPage() {
   const [resumeBatch, setResumeBatch] = useState(false);
   const [replaceBatch, setReplaceBatch] = useState<DiscoverySkill[] | null>(null);
 
-  const targetScope = activeQuery ? `search:${activeQuery}` : `board:${board}`;
+  const targetScope = activeQuery ? `search:${activeQuery}` : "board:all-time";
+
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 720px)");
+    const update = () => setCompactNavigation(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
   useEffect(() => {
     if (shortQuery) {
@@ -85,16 +102,14 @@ export default function DiscoverPage() {
       return;
     }
     const controller = new AbortController();
+    const force = forceRefresh.current;
+    forceRefresh.current = false;
     setLoading(true);
     setFailedScope("");
     const timer = window.setTimeout(() => {
       const request = activeQuery
-        ? searchDiscovery<{ skills?: DiscoverySkill[] }>({ query: activeQuery }, { signal: controller.signal })
-        : cachedFetch(
-            `discovery:${board}`,
-            () => listDiscovery<{ skills?: DiscoverySkill[] }>({ board }),
-            { ttlMs: 120_000, force: retry > 0 },
-          );
+        ? searchDiscovery<{ skills?: DiscoverySkill[] }>({ query: activeQuery, refresh: force }, { signal: controller.signal })
+        : listDiscovery<{ skills?: DiscoverySkill[] }>({ board: "all-time", refresh: force }, { signal: controller.signal });
       void request.then(
         (data) => {
           if (controller.signal.aborted) return;
@@ -105,9 +120,10 @@ export default function DiscoverPage() {
           setVisibleCount(PAGE_STEP);
           setLoading(false);
         },
-        () => {
+        (error: unknown) => {
           if (controller.signal.aborted) return;
           setFailedScope(targetScope);
+          setFailureMessage(error instanceof Error ? error.message : "请检查网络连接，或到 skills.sh 查看。");
           setLoading(false);
         },
       );
@@ -116,7 +132,7 @@ export default function DiscoverPage() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [activeQuery, board, retry, shortQuery, targetScope]);
+  }, [activeQuery, retry, shortQuery, targetScope]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -129,8 +145,9 @@ export default function DiscoverPage() {
     return () => controller.abort();
   }, [formKey, libraryRevision]);
 
-  const hasError = failedScope === targetScope;
-  const hasCurrentData = loadedScope === targetScope && !hasError;
+  const hasCurrentData = loadedScope === targetScope;
+  const hasError = failedScope === targetScope && !hasCurrentData;
+  const refreshError = failedScope === targetScope && hasCurrentData;
 
   const rankedResults = useMemo(
     () => results.map((skill, index) => ({
@@ -149,7 +166,7 @@ export default function DiscoverPage() {
     [rankedResults, hideInstalled],
   );
 
-  const showTable = !shortQuery && filteredResults.length > 0 && !hasError;
+  const showTable = !shortQuery && filteredResults.length > 0 && !hasError && (searching || loadedScope === targetScope);
   const refreshing = loading && showTable;
   const showingStale = refreshing && !hasCurrentData;
   const displaySearching = loadedScope.startsWith("search:");
@@ -166,6 +183,11 @@ export default function DiscoverPage() {
     observer.observe(target);
     return () => observer.disconnect();
   }, [hasCurrentData, visibleCount, filteredResults.length]);
+
+  function refreshDiscovery() {
+    forceRefresh.current = true;
+    setRetry((value) => value + 1);
+  }
 
   function updateQuery(nextQuery: string) {
     const next = new URLSearchParams(searchParams);
@@ -194,13 +216,6 @@ export default function DiscoverPage() {
     setSearchParams(next, { replace: true });
   }
 
-  function updateBoard(nextBoard: string) {
-    const next = new URLSearchParams(searchParams);
-    next.set("board", nextBoard);
-    next.delete("q");
-    setSearchParams(next);
-  }
-
   function finishIntake() {
     invalidateLibraryCache();
     setSource(null);
@@ -219,7 +234,6 @@ export default function DiscoverPage() {
     setSource({ url, skillId });
   }
 
-  const boardLabel = discoveryBoards.find((item) => item.value === board)?.label ?? "总榜";
   const selectable = useMemo(
     () => filteredResults.filter((entry) => isGitHubSource(entry.skill.source)).map((entry) => entry.skill),
     [filteredResults],
@@ -285,22 +299,19 @@ export default function DiscoverPage() {
   return (
     <main className="page-shell">
       <div className="page-toolbar">
-        <h1 className="page-heading">{searching ? "发现" : boardLabel}</h1>
+        <h1 className="page-heading">{searching ? "发现" : "总榜"}</h1>
         <div className="action-row">
-          {savedBatch && savedBatchSummary && (
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => {
-                setResumeBatch(true);
-                setBatch(savedBatch.skills);
-              }}
-            >
-              继续上次导入{savedBatchSummary.remaining > 0 ? `（剩 ${savedBatchSummary.remaining} 项）` : ""}
-            </button>
-          )}
-          <Link className="text-button" to="/discover/recommendations">项目推荐</Link>
+          <button type="button" className="secondary toolbar-icon-button" disabled={loading || shortQuery} aria-busy={loading} aria-label={loading ? "刷新中…" : "刷新"} title={loading ? "刷新中…" : "刷新"} onClick={refreshDiscovery}>
+            <RefreshCw className={loading ? "is-loading" : ""} size={15} strokeWidth={1.7} aria-hidden="true" />
+          </button>
           <Menu label="更多发现">
+            {compactNavigation && <>
+              <div className="discover-menu-group">发现</div>
+              <Link to="/discover?view=topics">主题</Link>
+              <Link to="/discover?view=official">官方技能</Link>
+              <Link to="/discover/recommendations">项目推荐</Link>
+              <div className="discover-menu-divider" role="separator" />
+            </>}
             <div className="discover-menu-group">推荐仓库</div>
             {RECOMMENDED_REPOS.map((item) => (
               <button key={item.repo} type="button" onClick={() => selectSource(item.url)}>
@@ -310,8 +321,6 @@ export default function DiscoverPage() {
             ))}
             <div className="discover-menu-divider" role="separator" />
             <div className="discover-menu-group">skills.sh</div>
-            <a href="https://www.skills.sh/topic" target="_blank" rel="noreferrer">主题 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
-            <a href="https://www.skills.sh/official" target="_blank" rel="noreferrer">官方技能 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
             <a href="https://www.skills.sh/packs" target="_blank" rel="noreferrer">技能包 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
             <a href="https://www.skills.sh/audits" target="_blank" rel="noreferrer">安全审计 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
             <a href="https://www.skills.sh/" target="_blank" rel="noreferrer">打开 skills.sh <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
@@ -321,12 +330,6 @@ export default function DiscoverPage() {
 
       <div className="filter-bar">
         <SearchInput label="搜索 skills.sh" placeholder="搜索社区技能，如 PDF、Excel" value={query} onChange={updateQuery} shortcut />
-        <label className="filter-facet discover-board" data-active={!searching && board !== "all-time" ? "" : undefined}>
-          <span className="filter-facet-text" aria-hidden="true">{searching ? "搜索结果" : boardLabel}</span>
-          <select aria-label="榜单" value={board} disabled={searching} onChange={(event) => updateBoard(event.target.value)}>
-            {discoveryBoards.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-          </select>
-        </label>
         {(installedCount > 0 || hideInstalled) && (
           <button
             type="button"
@@ -399,10 +402,11 @@ export default function DiscoverPage() {
         </div>
       )}
 
+      {refreshError && <div className="inline-alert" role="alert">刷新失败，仍显示上次的内容。{failureMessage}</div>}
       {hasError && (
-        <PageState kind="error" title="暂时无法加载社区技能" description="请检查网络连接，或到 skills.sh 查看。">
-          <button type="button" className="secondary" onClick={() => setRetry((value) => value + 1)}>重新加载</button>
-          <a href="https://skills.sh/" target="_blank" rel="noreferrer">打开 skills.sh</a>
+        <PageState kind="error" title="暂时无法加载社区技能" description={failureMessage}>
+          <button type="button" className="secondary" onClick={refreshDiscovery}>重新加载</button>
+          <a href="https://skills.sh/" target="_blank" rel="noreferrer">打开数据源</a>
         </PageState>
       )}
 

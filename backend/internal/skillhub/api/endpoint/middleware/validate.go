@@ -152,6 +152,8 @@ func validateRequest(request interface{}) error {
 		return validateRestoreWorkspaceUpdateRequest(request)
 	case *pb.ListDiscoveryRequest:
 		return validateListDiscoveryRequest(request)
+	case *pb.GetDiscoveryCatalogRequest:
+		return validateGetDiscoveryCatalogRequest(request)
 	case *pb.SearchDiscoveryRequest:
 		return validateSearchDiscoveryRequest(request)
 	case *pb.PreviewImportRequest:
@@ -712,6 +714,18 @@ func validateRestoreWorkspaceUpdateRequest(req *pb.RestoreWorkspaceUpdateRequest
 func validateListDiscoveryRequest(req *pb.ListDiscoveryRequest) error {
 	if err := requestValidator.Var(req.GetBoard(), "omitempty,max=16"); err != nil {
 		return newRequestValidationError("board", err)
+	}
+
+	return nil
+}
+
+func validateGetDiscoveryCatalogRequest(req *pb.GetDiscoveryCatalogRequest) error {
+	if err := requestValidator.Var(req.GetKind(), "required,max=16"); err != nil {
+		return newRequestValidationError("kind", err)
+	}
+
+	if err := requestValidator.Var(req.GetSlug(), "omitempty,max=100"); err != nil {
+		return newRequestValidationError("slug", err)
 	}
 
 	return nil

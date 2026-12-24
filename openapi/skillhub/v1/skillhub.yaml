@@ -92,6 +92,10 @@ paths:
           schema:
             type: string
             maxLength: 16
+        - name: refresh
+          in: query
+          schema:
+            type: boolean
       responses:
         "200":
           description: OK
@@ -99,6 +103,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.ListDiscoveryResponse'
+  /skillhub/v1/discovery:catalog:
+    get:
+      operationId: GetDiscoveryCatalog
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 16
+        - name: slug
+          in: query
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.GetDiscoveryCatalogResponse'
   /skillhub/v1/discovery:search:
     get:
       operationId: SearchDiscovery
@@ -109,6 +135,10 @@ paths:
           schema:
             type: string
             maxLength: 200
+        - name: refresh
+          in: query
+          schema:
+            type: boolean
       responses:
         "200":
           description: OK
@@ -2217,6 +2247,20 @@ components:
           maxLength: 2048
       required:
         - directory
+    skillhub.v1.DiscoveryCatalogItem:
+      title: skillhub.v1.DiscoveryCatalogItem
+      type: object
+      properties:
+        count:
+          type: string
+        description:
+          type: string
+        detail:
+          type: string
+        id:
+          type: string
+        title:
+          type: string
     skillhub.v1.DiscoverySkill:
       title: skillhub.v1.DiscoverySkill
       type: object
@@ -2407,6 +2451,31 @@ components:
     skillhub.v1.GetAppUpdateStatusRequest:
       title: skillhub.v1.GetAppUpdateStatusRequest
       type: object
+    skillhub.v1.GetDiscoveryCatalogRequest:
+      title: skillhub.v1.GetDiscoveryCatalogRequest
+      description: Browse the topics and official creators published by skills.sh.
+      type: object
+      properties:
+        kind:
+          type: string
+          maxLength: 16
+        slug:
+          type: string
+          maxLength: 100
+      required:
+        - kind
+    skillhub.v1.GetDiscoveryCatalogResponse:
+      title: skillhub.v1.GetDiscoveryCatalogResponse
+      type: object
+      properties:
+        description:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.DiscoveryCatalogItem'
+        title:
+          type: string
     skillhub.v1.GetGitHubUpdateRequest:
       title: skillhub.v1.GetGitHubUpdateRequest
       type: object
@@ -3024,6 +3093,8 @@ components:
         board:
           type: string
           maxLength: 16
+        refresh:
+          type: boolean
     skillhub.v1.ListDiscoveryResponse:
       title: skillhub.v1.ListDiscoveryResponse
       type: object
@@ -3917,6 +3988,8 @@ components:
         query:
           type: string
           maxLength: 200
+        refresh:
+          type: boolean
       required:
         - query
     skillhub.v1.SearchDiscoveryResponse:
