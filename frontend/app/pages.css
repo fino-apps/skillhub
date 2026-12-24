@@ -710,7 +710,7 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
 .row-controls {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   margin-block: -3px;
   white-space: nowrap;
@@ -741,6 +741,10 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
 .row-controls .popover-menu > summary {
   min-width: 28px;
   min-height: 28px;
+}
+
+.row-controls > .popover-menu {
+  flex: none;
 }
 
 .row-substatus:empty {
@@ -1308,10 +1312,6 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   text-underline-offset: 2px;
 }
 
-.discover-table .row-controls {
-  justify-content: flex-start;
-}
-
 .discover-table .data-entry td {
   vertical-align: middle;
 }
@@ -1606,11 +1606,6 @@ button.text-button.workspace-usage-action {
 
 .workspace-row-actions {
   max-width: 132px;
-}
-
-.workspace-row-actions > .popover-menu {
-  flex: none;
-  margin-left: auto;
 }
 
 .workspace-row-status {
@@ -4246,10 +4241,6 @@ html[data-palette="goland"][data-theme="dark"] .skill-content .skill-markdown {
 
 .recommendation-table .data-entry.is-dismissed td {
   opacity: 0.6;
-}
-
-.recommendation-table .row-controls {
-  justify-content: space-between;
 }
 
 .recommendation-state {
