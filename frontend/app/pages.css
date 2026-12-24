@@ -1474,6 +1474,22 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   color: var(--muted);
 }
 
+.workspace-usage-heading {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+button.text-button.workspace-usage-action {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.workspace-usage-mobile-action {
+  display: none;
+}
+
 .workspace-results {
   margin-top: 20px;
   border-top: 1px solid var(--line);
@@ -1985,6 +2001,10 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
+  }
+
+  .workspace-usage-mobile-action {
+    display: inline;
   }
 
   .workspace-skill-table thead input {

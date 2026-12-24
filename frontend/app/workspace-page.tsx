@@ -766,6 +766,8 @@ function SkillList({
   const [statuses, setStatuses] = useState<Record<string, WorkspaceLinkStatus | null>>({});
   const { usage } = useWorkspaceUsage({ ...workspace, path: root }, revision);
   const usageEnabled = !!usage && !usage.hint;
+  const usageDisabled = usage?.hint === "统计已关闭";
+  const enableUsage = <button className="text-button workspace-usage-action" type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>开启统计</button>;
 
   useEffect(() => {
     setStatuses({});
@@ -942,7 +944,8 @@ function SkillList({
           <span className="result-count" role="status">{hasFilters ? "匹配" : "共"} {matches.length} 项</span>
           {hasFilters && <button type="button" className="text-button" onClick={() => { setQueryText(""); setStatusFilter("all"); setStaleOnly(false); }}>清除筛选</button>}
           {matches.length > 0 && <label className="workspace-mobile-select-all">{selectAll} 选择当前结果</label>}
-          {usage?.hint && !!skills.length && <button className="text-button" type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>查看统计范围</button>}
+          {usageDisabled && <span className="workspace-usage-mobile-action"><span className="workspace-usage-heading">最近使用 {enableUsage}</span></span>}
+          {usage?.hint && !usageDisabled && <button className="text-button" type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>查看统计范围</button>}
           {scannedAt && <span className="workspace-scan-time" title={scannedAt.toLocaleString("zh-CN")}>{scannedAt.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })} 更新</span>}
         </div>
       )}
@@ -987,7 +990,7 @@ function SkillList({
             <tr>
               <th scope="col">{selectAll}</th>
               <th scope="col">技能 / 用途</th>
-              <th scope="col">最近使用</th>
+              <th scope="col"><span className="workspace-usage-heading">最近使用 {usageDisabled && enableUsage}</span></th>
               <th scope="col">操作</th>
             </tr>
           </thead>
@@ -1000,7 +1003,7 @@ function SkillList({
                   <tr className="data-entry" key={path}>
                     <td><input type="checkbox" aria-label={`选择 ${skill.name}`} disabled /></td>
                     <td><strong>{skill.name}</strong><span className="entry-summary">{skill.problem}</span></td>
-                    <td>未知</td>
+                    <td className="workspace-usage">{usageDisabled ? "统计已关闭" : "未知"}</td>
                     <td><button type="button" className="text-button" onClick={() => setChecking({ name: skill.name, path })}>检查技能</button></td>
                   </tr>
                 );
@@ -1076,7 +1079,8 @@ function SkillList({
                     {path !== "." && path !== skill.name && <span className="hint" title={path}>{path}</span>}
                   </td>
                   <td className="workspace-usage">
-                    {last ? <time title={new Date(last * 1000).toLocaleString("zh-CN")}>{new Date(last * 1000).toLocaleDateString("zh-CN")}</time>
+                    {usageDisabled ? "统计已关闭"
+                      : last ? <time dateTime={new Date(last * 1000).toISOString()}>{new Date(last * 1000).toLocaleString("zh-CN", { hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</time>
                       : !usage || !linkStatus ? "检查中…" : linkStatus.error ? "无法判断" : usage.hint || "近 30 天无记录"}
                   </td>
                   <td className="row-actions-cell">
