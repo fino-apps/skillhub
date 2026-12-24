@@ -59,3 +59,4 @@ description: skillhub 项目专属的前端实现与样式基线，叠加在 fin
 - 涉及颜色、边框、选中态、代码／差异预览或工具栏样式时，在浅／深模式 × `original`、`codex`、`goland` 三套配色下核对对比度与 `:focus-visible`。
 - 在 `frontend/` 下运行 `npm run build` 与 `npm test`。
 - 涉及 Desktop 窄窗口下的主要操作、弹窗、滚动或焦点时，优先在桌面窗口验证；仅验证浏览器视口时在交付中明确说明。
+- 需要更新 README 截图与 GIF（`docs/images/skillhub-*.png` / `*.gif`）时，遵循 [README 截图与 GIF 更新方案](references/readme-media.md)。

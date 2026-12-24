@@ -7,7 +7,7 @@
 - API 和模型以 `proto/` 为准。包名、模块路径和显式依赖版本维护在 `package.yaml`，服务与基础设施选项维护在 `fino.yaml`。
 - 修改生成结果时，先改对应的契约、配置或 Fino 模板，再重新生成。保留 `DO NOT EDIT` 文件和 `.fino/ir/` 的生成归属。
 - 在项目扩展点实现业务规则。修改可合并的文件时保留生成标记，重建后确认手写代码仍在。新增自定义 RPC 后补齐业务实现。修改标准 CRUD 或自定义 RPC 时，核对请求字段在相关层的映射，并验证受影响的筛选、更新掩码等行为。
-- `README.md`、`AGENTS.md` 和 `.fino/er.yaml` 由项目维护。契约或配置变化时同步检查 README、请求示例和其他受影响的项目文件。
+- `README.md`、`AGENTS.md` 和 `.fino/er.yaml` 由项目维护。契约或配置变化时同步检查 README、请求示例和其他受影响的项目文件。更新 README 截图与 GIF 时，遵循 [README 截图与 GIF 更新方案](skills/skillhub-frontend/references/readme-media.md)。
 
 ## 命名约定
 
