@@ -1182,6 +1182,10 @@ button.secondary.danger-text:hover:where(:not(:disabled)) {
   --app-region: drag;
 }
 
+.desktop-content:has(> .desktop-content-titlebar) > :is(.page-shell, .page-detail-shell) {
+  margin-top: 16px;
+}
+
 .desktop-brand {
   display: flex;
   align-items: center;
