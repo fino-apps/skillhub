@@ -8,14 +8,39 @@
 
 <p align="center"><a href="README.md">中文</a> | English</p>
 
-**skillhub** is a local-first graphical tool for managing AI agent skills. Collect skills from local folders, projects, and GitHub, compare versions, and manage and reuse them across workspaces.
+<p align="center"><a href="https://github.com/fino-apps/skillhub/releases">Download for macOS</a> · <a href="#getting-started">Getting started</a> · <a href="#local-development">Run from source</a></p>
 
-- **Out of the box**: Includes 490 curated skills auto-imported on first launch, with fast search by name, source, category, and tags.
-- **Multi-source import**: Browse `skills.sh` leaderboards and recommendations, or import from GitHub repositories (with batch scanning and sparse checkout), local folders, and ZIP archives.
-- **Versions & diffs**: Inspect documentation and file trees online, keep history snapshots, compare version diffs, and track upstream GitHub updates.
-- **Workspace management**: Manage user- and project-level agent skill directories in one place, with bidirectional sync, update rollback, trash recovery, and single-source global instruction sync.
-- **Usage statistics**: Collect local AI session logs across platforms and analyze skill invocation trends, comparisons, and rankings by workspace, platform, and period.
-- **MCP server & themes**: Built-in local MCP server (with one-click client config writing, token rotation, and project recommendation drafts), encrypted external MCP credential storage, and multiple light/dark color themes.
+**skillhub** brings 429 built-in skills, community finds, and your own project skills into one local library. Install skills in Codex, Claude Code, or other assistants and review changes before updating each workspace.
+
+![The skill library with task shortcuts and a searchable list of skills](docs/images/skillhub-library.png)
+
+## Preview
+
+### Add a presentation skill to Codex
+
+Choose the presentation task, open `pptx`, and read the example. Select Codex to install the skill, then copy the suggested prompt into a new chat.
+
+![Choosing pptx, installing it in Codex, and viewing the sample prompt](docs/images/skillhub-overview.gif)
+
+### Save a community skill for later
+
+Search for `prototype` on the skills.sh leaderboard. Check the repository and description, then choose **Save only** to keep it in your library without installing it.
+
+![Previewing prototype from mattpocock/skills and finding it in the local library](docs/images/skillhub-discover.gif)
+
+### Review changes before updating a workspace
+
+Compare the installed `code-review` files with the library version. Apply the update to Codex and check that the local edits to `pdf` are still there. You can restore the previous files from **Update History**.
+
+![Reviewing the SKILL.md diff and updating only code-review in Codex](docs/images/skillhub-workspace.gif)
+
+### See which skills you use
+
+Enable local usage tracking to see the most frequently used skill, daily calls, and each assistant’s share over the last 30 days.
+
+![30 days of skill usage across Codex, Claude Code, Gemini CLI, and OpenCode](docs/images/skillhub-usage.png)
+
+*Captured in an isolated demo environment with sample data, a 1200×800 viewport, and the VS Code Plus dark theme.*
 
 ## Getting started
 
@@ -37,28 +62,10 @@ If you also want assistants to search your library or submit project recommendat
 
 The application UI and detailed deployment instructions are currently in Chinese.
 
-## Preview
-
-![skillhub library](docs/images/skillhub-library.png)
-
-**Quick start: find by task → inspect examples → pick assistant and add to Codex:**
-
-![Import and browse skills](docs/images/skillhub-overview.gif)
-
-**Assistant management: installed skills → global instructions → connect AI assistant (MCP):**
-
-![Workspaces, global instructions, and MCP connection](docs/images/skillhub-mcp-appearance.gif)
-
-**Usage statistics (local multi-platform invocation trends):**
-
-![skillhub usage statistics](docs/images/skillhub-usage.png)
-
-*Captured at a 1200×800 desktop window size (VS Code Plus dark theme) using a separate demo environment and sample data.*
-
 ## Features
 
 ### Library & curated collection
-- **490 curated skills built in**: Auto-imported on first launch and ready to use; if cleared, re-import anytime from the empty state or **... → Import Skill Library** in the top-right corner of Library (supports diff preview and conflict merging, so existing users can safely add newly added skills).
+- **429 curated skills built in**: Auto-imported on first launch and ready to use; if cleared, re-import anytime from the empty state or **... → Import Skill Library** in the top-right corner of Library (supports diff preview and conflict merging, so existing users can safely add newly added skills).
 - **Common tasks**: Selected curated skills include localized task names and copyable prompts while keeping their original names. Expand **More Filters** for source, tags, and update status. New skill creation (with a guided wizard), file import, GitHub import, and team subscriptions are grouped under **Add Skill**.
 - **Fast search & preview**: Filter by name, source, category, and tags (lazy-loaded in batches of 100), and inspect Markdown documentation and file trees online.
 - **Compare & export**: Compare content diffs between similar or duplicate skills before merging or keeping them separate; export skills as directories or ZIP archives for sharing and migration.
@@ -140,4 +147,4 @@ skillhub is built with [Fino](https://fino-apps.github.io/), which generates Go 
 
 ## License
 
-The `skillhub` source code is licensed under the [Apache License 2.0](LICENSE). The 490 built-in curated skills (as well as skills imported from community sources or GitHub) remain subject to the copyrights and licenses of their respective original authors.
+The `skillhub` source code is licensed under the [Apache License 2.0](LICENSE). The 429 built-in curated skills (as well as skills imported from community sources or GitHub) remain subject to the copyrights and licenses of their respective original authors.

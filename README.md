@@ -8,14 +8,39 @@
 
 <p align="center">中文 | <a href="README.en.md">English</a></p>
 
-**skillhub** 是一个本地优先的 AI Agent Skills 图形化管理工具。帮助你收集散落在本地、项目和 GitHub 上的技能，对比版本差异，并在多工作区中统一管理与复用。
+<p align="center"><a href="https://github.com/fino-apps/skillhub/releases">下载 macOS 版</a> · <a href="#开始使用">开始使用</a> · <a href="#本地开发">源码运行</a></p>
 
-- **开箱即用**：内置 429 个精选技能，首次启动自动导入，支持按名称、来源、分类与标签快速检索。
-- **多渠道收录**：浏览 `skills.sh` 榜单与推荐，或从 GitHub 仓库（支持批量扫描与稀疏检出）、本地目录及 ZIP 包导入。
-- **版本与差异**：在线查看说明与文件树，维护历史快照，对比版本差异并跟踪 GitHub 上游更新。
-- **工作区管理**：统一管理用户级与项目级 Agent 技能目录，支持双向同步、更新回退、回收站恢复与平台级全局指令单源同步。
-- **调用统计**：采集本机多平台 AI 会话日志，按工作区、平台与时间段分析 Skill 调用趋势、对比与排行。
-- **MCP 服务与多主题**：内置本机 MCP 服务（支持一键写入客户端配置、令牌轮换与项目推荐草稿），支持外部 MCP 凭据加密管理及多款浅/深色配色主题。
+**skillhub** 将 429 个内置技能、社区收藏和项目里的技能集中到一个本地技能库。你可以把技能添加到 Codex、Claude Code 等助手，更新前先查看每个工作区的文件差异。
+
+![技能库首页的常用任务、搜索筛选和技能列表](docs/images/skillhub-library.png)
+
+## 界面预览
+
+### 给 Codex 添加制作 PPT 的技能
+
+选择「制作 PPT」，打开 `pptx` 查看使用示例。选择 Codex 并确认安装后，就可以复制示例，在新对话中试用。
+
+![按任务找到 pptx，安装到 Codex 并查看示例指令](docs/images/skillhub-overview.gif)
+
+### 从社区收藏技能
+
+在 skills.sh 总榜搜索 `prototype`，预览来源仓库和用途。选择「仅保存」即可收录到技能库，等需要时再安装。
+
+![预览 mattpocock/skills 的 prototype 并在本地技能库中查看](docs/images/skillhub-discover.gif)
+
+### 看清差异，再更新工作区
+
+对比 Codex 中的 `code-review` 与技能库版本，确认后应用更新。回到列表可以看到，`pdf` 的本地修改仍然保留。想回退时，可从「更新记录」恢复原文件。
+
+![查看 SKILL.md 差异，仅更新 Codex 中的 code-review](docs/images/skillhub-workspace.gif)
+
+### 了解哪些技能最常用
+
+开启本机统计后，可以查看近 30 天最常用的技能、每天的调用次数，以及各助手的调用占比。
+
+![Codex、Claude Code、Gemini CLI 和 OpenCode 近 30 天的技能调用趋势](docs/images/skillhub-usage.png)
+
+*画面使用独立演示环境和示例数据录制，窗口为 1200×800，采用 VS Code Plus 深色主题。*
 
 ## 开始使用
 
@@ -34,24 +59,6 @@
 4. 如果没有生效，先核对助手和项目，再检查文件与版本差异。误移出的技能可从回收站恢复，更新前的文件可在更新记录中恢复。检查不会自动开启统计，历史使用记录也不能确认当前对话已加载技能。
 
 如果还希望助手直接搜索技能库或提交项目推荐，可在 **「连接 AI 助手」** 中配置 MCP。本地安装技能无需先连接 MCP。
-
-## 界面预览
-
-![skillhub 技能库](docs/images/skillhub-library.png)
-
-**快速上手：按任务找技能 → 看示例 → 选择助手并添加到 Codex：**
-
-![skillhub 按任务找技能与添加到助手](docs/images/skillhub-overview.gif)
-
-**助手管理：已安装技能 → 全局指令 → 连接 AI 助手（MCP）：**
-
-![skillhub 助手管理、全局指令与 MCP 连接](docs/images/skillhub-mcp-appearance.gif)
-
-**使用情况（本地多平台调用统计与趋势）：**
-
-![skillhub 使用情况统计](docs/images/skillhub-usage.png)
-
-*画面基于 1200×800 桌面窗口尺寸（VS Code Plus 深色主题），使用独立演示环境与示例数据录制。*
 
 ## 核心功能
 
