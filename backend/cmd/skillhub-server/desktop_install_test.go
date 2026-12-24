@@ -291,7 +291,7 @@ func TestIsInstallableBundlePath(t *testing.T) {
 		{
 			name: "app translocation",
 			path: "/private/var/folders/ab/cd/T/AppTranslocation/1234-5678/d/skillhub.app",
-			want: true,
+			want: false,
 		},
 		{
 			name: "applications dir",

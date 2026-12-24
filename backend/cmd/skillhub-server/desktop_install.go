@@ -66,8 +66,7 @@ func confirmDesktopReplace(existingVersion, newVersion string) (bool, error) {
 }
 
 // desktopImageBundle returns the bundle path when launched from a mounted,
-// read-only volume or Gatekeeper App Translocation path. Running a development
-// build never modifies Applications.
+// read-only volume. Running a development build never modifies Applications.
 func desktopImageBundle() (string, bool, error) {
 	executable, err := os.Executable()
 	if err != nil {
@@ -91,10 +90,7 @@ func desktopImageBundle() (string, bool, error) {
 }
 
 func isInstallableBundlePath(bundle string) bool {
-	if filepath.Base(bundle) != "skillhub.app" {
-		return false
-	}
-	return strings.HasPrefix(bundle, "/Volumes/") || strings.Contains(bundle, "/AppTranslocation/")
+	return filepath.Base(bundle) == "skillhub.app" && strings.HasPrefix(bundle, "/Volumes/")
 }
 
 func installDesktopBundle(
