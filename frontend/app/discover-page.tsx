@@ -1,4 +1,4 @@
-import { ExternalLink, RefreshCw } from "lucide-react";
+import { ExternalLink, RefreshCw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { getSkill, listDiscovery, searchDiscovery } from "@/generated/api-client";
@@ -68,6 +68,9 @@ function DiscoveryLeaderboard() {
   const forceRefresh = useRef(false);
   const [compactNavigation, setCompactNavigation] = useState(() => window.matchMedia("(max-width: 720px)").matches);
   const [visibleCount, setVisibleCount] = useState(PAGE_STEP);
+  const [showExamples, setShowExamples] = useState(() => {
+    try { return localStorage.getItem("skillhub-hide-discover-tasks") !== "1"; } catch { return true; }
+  });
   const loadMore = useRef<HTMLDivElement>(null);
   const selectAllRef = useRef<HTMLInputElement>(null);
   const lastCheckedIndex = useRef<number | null>(null);
@@ -306,6 +309,13 @@ function DiscoveryLeaderboard() {
             <RefreshCw className={loading ? "is-loading" : ""} size={15} strokeWidth={1.7} aria-hidden="true" />
           </button>
           <Menu label="更多发现">
+            {!showExamples && <>
+              <button type="button" onClick={() => {
+                setShowExamples(true);
+                try { localStorage.removeItem("skillhub-hide-discover-tasks"); } catch { /* 仅本次显示 */ }
+              }}>显示任务快捷入口</button>
+              <div className="discover-menu-divider" role="separator" />
+            </>}
             {compactNavigation && <>
               <div className="discover-menu-group">发现</div>
               <Link to="/discover?view=topics">主题</Link>
@@ -373,12 +383,16 @@ function DiscoveryLeaderboard() {
         </div>
       )}
 
-      {!searching && (
+      {!searching && showExamples && (
         <div className="discover-examples" role="group" aria-label="按任务搜索">
           <span>按任务搜索</span>
           {examples.map(([label, keyword]) => (
             <button type="button" className="text-button" key={keyword} onClick={() => updateQuery(keyword)}>{label}</button>
           ))}
+          <button type="button" className="text-button discover-examples-close" aria-label="隐藏任务搜索" onClick={() => {
+            setShowExamples(false);
+            try { localStorage.setItem("skillhub-hide-discover-tasks", "1"); } catch { /* 仅本次隐藏 */ }
+          }}><X size={15} aria-hidden="true" /></button>
         </div>
       )}
 

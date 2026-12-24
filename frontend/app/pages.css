@@ -1231,6 +1231,10 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   font-size: inherit;
 }
 
+.discover-examples .discover-examples-close {
+  margin-left: auto;
+}
+
 .discover-filter-toggle,
 .library-filter-toggle {
   min-height: 36px;

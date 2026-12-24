@@ -131,6 +131,8 @@ function LibraryToolbar({
   onChange,
   status,
   actions,
+  welcome,
+  onHideWelcome,
 }: {
   hideFilters: boolean;
   params: URLSearchParams;
@@ -140,10 +142,9 @@ function LibraryToolbar({
   onChange: (next: URLSearchParams) => void;
   status: ReactNode;
   actions: ReactNode;
+  welcome: boolean;
+  onHideWelcome: () => void;
 }) {
-  const [welcome, setWelcome] = useState(() => {
-    try { return localStorage.getItem("skillhub-hide-tasks") !== "1"; } catch { return true; }
-  });
   const query = params.get("q") ?? "";
   const sourceOptions: FilterOption[] = (facets.sourceOptions ?? []).map((option) => ({ value: option.key, label: option.label }));
   const sources = readFilterSelection(params, "sourceKey");
@@ -180,10 +181,7 @@ function LibraryToolbar({
         <div className="library-intro">
           <div className="library-intro-heading">
             <p>为 AI 助手添加技能，在对话中处理表格、文档和工作汇报。</p>
-            <button type="button" className="text-button" aria-label="隐藏常用任务" onClick={() => {
-              setWelcome(false);
-              try { localStorage.setItem("skillhub-hide-tasks", "1"); } catch { /* 仅本次隐藏 */ }
-            }}><X size={15} aria-hidden="true" /></button>
+            <button type="button" className="text-button" aria-label="隐藏常用任务" onClick={onHideWelcome}><X size={15} aria-hidden="true" /></button>
           </div>
           <div className="action-row">
             {commonTasks.map(({ title }) => (
@@ -234,6 +232,9 @@ export default function HomePage() {
   const [results, setResults] = useState<{ scope: string; skills: Skill[]; total: number; token: string } | null>(initial.current);
   const [selected, setSelected] = useState<string[]>([]);
   const [dismissedDuplicateHint, setDismissedDuplicateHint] = useState(false);
+  const [welcome, setWelcome] = useState(() => {
+    try { return localStorage.getItem("skillhub-hide-tasks") !== "1"; } catch { return true; }
+  });
   const [advanced, setAdvanced] = useState(() => params.has("sourceKey") || params.has("tag") || params.has("hasUpdate"));
   const [expandedTags, setExpandedTags] = useState<Record<string, boolean>>({});
   const [importUnderFilter, setImportUnderFilter] = useState(false);
@@ -491,6 +492,11 @@ export default function HomePage() {
   return (
     <main className="page-shell">
       <LibraryToolbar
+        welcome={welcome}
+        onHideWelcome={() => {
+          setWelcome(false);
+          try { localStorage.setItem("skillhub-hide-tasks", "1"); } catch { /* 仅本次隐藏 */ }
+        }}
         hideFilters={!scope && (showEmpty || (!!error && !skills.length))}
         params={params}
         advanced={advanced}
@@ -540,7 +546,11 @@ export default function HomePage() {
                 aria-hidden="true"
               />
             </button>
-            <Menu label="备份与恢复">
+            <Menu label="更多操作">
+              {!welcome && <button type="button" onClick={() => {
+                setWelcome(true);
+                try { localStorage.removeItem("skillhub-hide-tasks"); } catch { /* 仅本次显示 */ }
+              }}>显示常用任务</button>}
               <button type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-backup"))}>备份与恢复</button>
               <button type="button" onClick={() => setPanel({ kind: "default-library" })}>导入内置技能库</button>
             </Menu>
