@@ -15,7 +15,7 @@
 | 位置 | 编辑方式 |
 |---|---|
 | `app/app.go` | 生成的 RPC 入口与项目方法体混合；保留签名和 `implements Interface`、`fino:req-fields` 注释标记 |
-| `app/mapper/*_mapper_gen.go` | 受管映射；自定义转换放同包独立文件 |
+| `app/mapper/*_mapper_gen.go` | 受管映射；自定义转换按领域放入同包 `<domain>_mapper.go` |
 | `domain/model/*_gen.go` | 受管模型；行为与 `Filter{IDs}` 等扩展放非生成的 `<entity>.go` |
 | `domain/service/`、`domain/repo/`、`infra/repo/` | 检查是否受管或已成为用户扩展点，保持生成签名一致 |
 | `infra/repo/mapper/*_mapper_gen.go` | 受管存储映射；自定义映射放独立文件 |
@@ -62,9 +62,9 @@ bootstrap -> app -> domain/service -> domain/model
 
 RPC 方法体在 `app/app.go` 直接调用领域用例，并负责请求适配和响应组装。禁止新增仅传递 `ctx`、原始 Protobuf 请求和返回值的同包转发。例如 `ListBooks` 应就地组装查询并调用领域服务，避免先转发给 `s.listBooks(ctx, in)`。
 
-共享授权、复杂映射和关联读取可按职责提取为同包辅助函数。辅助函数接收该职责所需的参数，返回对应结果。RPC 和 app 辅助函数必须通过领域服务访问业务数据。工作流、幂等和状态转换归领域服务，仓储实现负责 ORM 查询和事务执行。认证适配留 `infra/`，测试替身留 `_test.go`。
+共享授权和关联读取可按职责提取为同包辅助函数。辅助函数接收该职责所需的参数，返回对应结果。RPC 和 app 辅助函数必须通过领域服务访问业务数据。工作流、幂等和状态转换归领域服务，仓储实现负责 ORM 查询和事务执行。认证适配留 `infra/`，测试替身留 `_test.go`。
 
-跨模型用例放 `domain/service/`，重复映射放 `app/mapper/`，读取补全可放 `app/query.go` 或 `app/view.go`；按实际需求选择，不创建空文件。领域决策不移入 app helper。生成模型补齐缺失的创建/更新时间，其他服务端业务默认值由领域 service 设置。
+跨模型用例放 `domain/service/`；需要提取函数的纯 DTO/View/Filter 转换（即使只用一次）一律按领域聚合放 `app/mapper/<domain>_mapper.go`，不为单个 RPC 建文件，也不因“只用一次”留在 `app.go`；简单标量响应直接在 RPC 中内联返回。带轻量外部依赖的视图转换（如可用性标记、错误文案格式化、关联读取）通过参数或回调解耦后放入 `app/mapper/`；真正依赖运行时/I/O 的响应装配和业务错误映射留在 `app/`。读取补全可放 `app/query.go` 或 `app/view.go`；按实际需求选择，不创建空文件。领域决策不移入 app helper。生成模型补齐缺失的创建/更新时间，其他服务端业务默认值由领域 service 设置。
 
 ## RPC 格式与日志
 
@@ -116,11 +116,11 @@ func (s bookServer) CreateBook(ctx context.Context, in *pb.CreateBookRequest) (*
 
 领域 service 和 repository 按职责分段，请求日志和传输响应由 app 处理。
 
-审查时逐个核对受影响的 RPC。对照模板检查入口、分段及返回方式，沿方法体和同包辅助函数追踪业务调用，确认入口直接适配请求，领域服务编排用例，仓储执行查询或事务。若本次修改了契约，重新生成后检查签名、合并标记和手写方法体。
+审查时逐个核对受影响的 RPC。对照模板检查入口、分段及返回方式，沿方法体和同包辅助函数追踪业务调用，确认入口直接适配请求，领域服务编排用例，仓储执行查询或事务，且未在 `app/` 混入纯 DTO/View 映射 helper。若本次修改了契约，重新生成后检查签名、合并标记和手写方法体。
 
 ## 映射、更新与一致性
 
-- 自定义 mapper 名称体现方向，如 `BookInputToCreateInput`、`UpdateBookFromBookInput`、`BookToBookView`、`BooksToBookViews`；沿用项目已有的等价命名。
+- 自定义 mapper 文件统一命名为 `<domain>_mapper.go`（对应测试 `<domain>_mapper_test.go`），导出函数与生成文件 `*_mapper_gen.go` 保持一致，使用 `To<Target>` / `To<Target>s` 命名；仅当存在同名冲突时加来源或场景限定。
 - 同一 view 复用一个规范的 entity-to-view 映射器。关联集合/嵌套数据通过 app/query 或领域读取用例明确补全，list 保持轻量，detail 保持完整；不要在 create/update/transition/login 中手拼残缺 view。
 - 写入与随后读取使用相同投影，除非契约明确允许异步或部分响应；检查时间戳、枚举、optional false/0、作用域和关联数据。
 - 在 app 将非空 update mask 映射为领域字段名，拒绝未知路径；保留未选字段，只有实际变更才更新时间。全量替换的例外见契约参考。

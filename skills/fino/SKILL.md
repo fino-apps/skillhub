@@ -45,6 +45,6 @@ description: 实现、调试和维护 Fino 生成的项目，涵盖 Proto 数据
 
 遵守归属、分层、协议、安全和兼容性边界；格式及日志默认值服从项目规范。可选约定按项目选择，不照搬示例改写已有 API、字段编号或技术栈。说明以中文为主，代码符号、路径、配置键和协议名称保持原样。
 
-后端高频红线：`app/app.go` 中的 RPC 直接适配请求并调用领域用例，不新增仅透传 `ctx` 和原始请求的同包转发；`domain/service`、`domain/model`、`domain/repo` 不打日志；预期业务错误用 domain sentinel + `errcode.New/Wrap`，不返回裸 `fmt.Errorf` 丢失类别，也不向外泄漏 `gorm.ErrRecordNotFound`。
+后端高频红线：`app/app.go` 中的 RPC 直接适配请求并调用领域用例，不新增仅透传 `ctx` 和原始请求的同包转发；API↔领域纯转换统一放 `app/mapper/<domain>_mapper.go`（导出 `To<Target>` / `To<Target>s`），不在 `app/app.go` 或 `app/*.go` 堆积映射 helper；`domain/service`、`domain/model`、`domain/repo` 不打日志；预期业务错误用 domain sentinel + `errcode.New/Wrap`，不返回裸 `fmt.Errorf` 丢失类别，也不向外泄漏 `gorm.ErrRecordNotFound`。
 
 工作项遵循 `.fino/issues/README.md` 和 `ISSUE-*.md`；旧项目仍用 `.fino/bugs/` 时沿用原协议，不擅自迁移。复现、修复及验证证据写回原工作项；无法复现说明条件，必要验证未通过不标 `resolved`，延期使用 `backlog` 或项目约定状态。只启动必要服务，只清理本次启动且未被其他任务使用的资源；工作项本身不要求新增模型或 RPC。

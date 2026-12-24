@@ -12,6 +12,9 @@
 ## 命名约定
 
 - 项目名称统一使用全小写的 `skillhub`（包括代码标识、数据与日志路径、界面文案、提示词和文档），避免使用 `SkillHub`。
+- `backend/internal/skillhub/app/mapper/` 存放 API↔领域纯转换：手写文件按领域命名为 `<domain>_mapper.go`（测试 `<domain>_mapper_test.go`），导出函数统一使用 `To<Target>` / `To<Target>s`。
+- `backend/internal/skillhub/app/errors.go` 集中管理业务错误映射（测试 `errors_test.go`）。
+- `backend/internal/skillhub/app/` 测试文件按职责命名：`<feature>_test.go`（同域小单测合并）、`<feature>_http_test.go`（HTTP 集成测试）、`test_helpers_test.go`（共享测试辅助）。
 
 ## 生成与验证
 
