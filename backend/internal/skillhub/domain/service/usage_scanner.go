@@ -114,12 +114,12 @@ var usagePlatforms = []usagePlatformSpec{
 		Snapshot:      true,
 	},
 	{
-		ID:            "codebuddy",
-		Label:         "CodeBuddy",
-		UserRelDir:    ".codebuddy/skills",
-		ProjectSubdir: ".codebuddy/skills",
-		LogRootRel:    ".codebuddy/projects",
-		Parser:        parseCodeBuddyUsageLine,
+		ID:            "workbuddy",
+		Label:         "WorkBuddy",
+		UserRelDir:    ".workbuddy/skills",
+		ProjectSubdir: ".workbuddy/skills",
+		LogRootRel:    ".workbuddy/projects",
+		Parser:        parseWorkBuddyUsageLine,
 	},
 	{
 		ID:            "junie",
@@ -348,7 +348,7 @@ func parseCopilotUsageLine(line string, state *usageParseState) []rawUsageHit {
 	return []rawUsageHit{hit}
 }
 
-func parseCodeBuddyUsageLine(line string, state *usageParseState) []rawUsageHit {
+func parseWorkBuddyUsageLine(line string, state *usageParseState) []rawUsageHit {
 	var entry struct {
 		Type      string          `json:"type"`
 		Name      string          `json:"name"`

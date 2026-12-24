@@ -120,9 +120,9 @@ func clientConfigPath(home, client, directory string) (string, bool) {
 	case "opencode":
 		fileName = "opencode.json"
 		defaultPath = filepath.Join(home, ".config", "opencode", fileName)
-	case "codebuddy":
-		fileName = ".mcp.json"
-		defaultPath = filepath.Join(home, ".codebuddy", fileName)
+	case "workbuddy":
+		fileName = "mcp.json"
+		defaultPath = filepath.Join(home, ".workbuddy", fileName)
 	case "qwen":
 		fileName = "settings.json"
 		defaultPath = filepath.Join(home, ".qwen", fileName)

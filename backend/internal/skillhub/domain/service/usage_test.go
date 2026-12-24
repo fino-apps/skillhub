@@ -638,10 +638,10 @@ func TestCopilotUsageIncrementalScan(t *testing.T) {
 	}
 }
 
-func TestCodeBuddyUsageIncrementalScan(t *testing.T) {
+func TestWorkBuddyUsageIncrementalScan(t *testing.T) {
 	home := t.TempDir()
 	project := filepath.Join(home, "project")
-	dir := filepath.Join(home, ".codebuddy", "projects", "project")
+	dir := filepath.Join(home, ".workbuddy", "projects", "project")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -663,7 +663,7 @@ func TestCodeBuddyUsageIncrementalScan(t *testing.T) {
 		Now:            func() time.Time { return now },
 	})
 	ctx := context.Background()
-	if _, err := svc.UpdateSettings(ctx, true, []string{"codebuddy"}, 30); err != nil {
+	if _, err := svc.UpdateSettings(ctx, true, []string{"workbuddy"}, 30); err != nil {
 		t.Fatal(err)
 	}
 	result, err := svc.Scan(ctx, false)
@@ -671,7 +671,7 @@ func TestCodeBuddyUsageIncrementalScan(t *testing.T) {
 		t.Fatalf("first scan: result=%+v err=%v", result, err)
 	}
 	for _, event := range store.events {
-		if event.Client != "codebuddy" || event.SessionID != "session" || event.WorkspacePath != project {
+		if event.Client != "workbuddy" || event.SessionID != "session" || event.WorkspacePath != project {
 			t.Fatalf("unexpected event: %+v", event)
 		}
 	}

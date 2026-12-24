@@ -42,7 +42,7 @@ func Sources(home string) []Source {
 		{Client: "cursor", Path: filepath.Join(home, ".cursor", "mcp.json")},
 		{Client: "copilot", Path: filepath.Join(home, ".copilot", "mcp-config.json")},
 		{Client: "opencode", Path: filepath.Join(home, ".config", "opencode", "opencode.json")},
-		{Client: "codebuddy", Path: filepath.Join(home, ".codebuddy", ".mcp.json")},
+		{Client: "workbuddy", Path: filepath.Join(home, ".workbuddy", "mcp.json")},
 		{Client: "qwen", Path: filepath.Join(home, ".qwen", "settings.json")},
 		{Client: "qoder", Path: filepath.Join(home, ".qoder", "settings.json")},
 		{Client: "trae", Path: filepath.Join(home, "Library", "Application Support", "Trae", "User", "mcp.json")},
@@ -91,7 +91,7 @@ func Parse(client string, data []byte) ([]Candidate, error) {
 			return nil, ErrInvalid
 		}
 		key = "mcp_servers"
-	case "claude", "cursor", "gemini", "antigravity", "copilot", "codebuddy", "qwen", "qoder", "trae", "cline", "roo":
+	case "claude", "cursor", "gemini", "antigravity", "copilot", "workbuddy", "qwen", "qoder", "trae", "cline", "roo":
 		if !uniqueJSONKeys(data) {
 			return nil, ErrInvalid
 		}

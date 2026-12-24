@@ -66,9 +66,9 @@ func scanUserWorkspaces(home string, sharedOnly bool) []UserWorkspace {
 			Path: filepath.Join(home, ".config", "opencode", "skills"),
 		},
 		{
-			ID:   "user-codebuddy",
-			Name: "CodeBuddy",
-			Path: filepath.Join(home, ".codebuddy", "skills"),
+			ID:   "user-workbuddy",
+			Name: "WorkBuddy",
+			Path: filepath.Join(home, ".workbuddy", "skills"),
 		},
 		{
 			ID:   "user-junie",

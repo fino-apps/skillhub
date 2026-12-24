@@ -13,7 +13,7 @@ import (
 
 func isJSONClient(client string) bool {
 	switch client {
-	case "claude", "cursor", "gemini", "antigravity", "copilot", "opencode", "codebuddy", "qwen", "qoder", "trae", "cline", "roo":
+	case "claude", "cursor", "gemini", "antigravity", "copilot", "opencode", "workbuddy", "qwen", "qoder", "trae", "cline", "roo":
 		return true
 	default:
 		return false
@@ -158,7 +158,7 @@ func jsonEntry(client string, input service.McpInput) (map[string]any, error) {
 			entry["url"] = input.URL
 		}
 		switch client {
-		case "claude", "copilot", "codebuddy", "qoder":
+		case "claude", "copilot", "workbuddy", "qoder":
 			entry["type"] = "http"
 		case "cline":
 			entry["type"] = "streamableHttp"

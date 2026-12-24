@@ -120,10 +120,10 @@ func defaultGlobalInstructionSpecs(home string) []GlobalInstructionSpec {
 			DetectPaths: []string{filepath.Join(home, ".config", "opencode")},
 		},
 		{
-			Client:      "codebuddy",
-			Label:       "CodeBuddy",
-			Path:        filepath.Join(home, ".codebuddy", "CODEBUDDY.md"),
-			DetectPaths: []string{filepath.Join(home, ".codebuddy")},
+			Client:      "workbuddy",
+			Label:       "WorkBuddy",
+			Path:        filepath.Join(home, ".workbuddy", "WORKBUDDY.md"),
+			DetectPaths: []string{filepath.Join(home, ".workbuddy")},
 		},
 		{
 			Client:      "copilot",

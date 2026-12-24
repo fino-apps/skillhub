@@ -1,7 +1,7 @@
 import antigravityIcon from "@lobehub/icons-static-svg/icons/antigravity-color.svg";
 import claudeIcon from "@lobehub/icons-static-svg/icons/claudecode-color.svg";
 import clineIcon from "@lobehub/icons-static-svg/icons/cline.svg";
-import codebuddyIcon from "@lobehub/icons-static-svg/icons/codebuddy-color.svg";
+import workbuddyIcon from "@lobehub/icons-static-svg/icons/workbuddy-color.svg";
 import codexIcon from "@lobehub/icons-static-svg/icons/codex-color.svg";
 import copilotIcon from "@lobehub/icons-static-svg/icons/githubcopilot.svg";
 import cursorIcon from "@lobehub/icons-static-svg/icons/cursor.svg";
@@ -22,7 +22,7 @@ export const userPresets = [
   { id: "cursor", name: "Cursor", path: ".cursor/skills", icon: cursorIcon, monochrome: true },
   { id: "copilot", name: "GitHub Copilot", path: ".copilot/skills", icon: copilotIcon, monochrome: true },
   { id: "opencode", name: "OpenCode", path: ".config/opencode/skills", icon: opencodeIcon, monochrome: true },
-  { id: "codebuddy", name: "CodeBuddy", path: ".codebuddy/skills", icon: codebuddyIcon },
+  { id: "workbuddy", name: "WorkBuddy", path: ".workbuddy/skills", icon: workbuddyIcon },
   { id: "junie", name: "Junie", path: ".junie/skills", icon: junieIcon },
   { id: "pi", name: "Pi", path: ".pi/agent/skills", icon: piIcon, monochrome: true },
   { id: "trae", name: "Trae", path: ".trae/skills", icon: traeIcon },

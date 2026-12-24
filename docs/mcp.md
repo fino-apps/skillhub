@@ -15,8 +15,8 @@
 
 ## 2. 多客户端接入与令牌管理
 
-1. 在「连接 AI 助手」中选择 **Codex、Claude Code、Gemini CLI、Antigravity、Cursor、GitHub Copilot、OpenCode、CodeBuddy、Qwen Code、Qoder、Trae、Cline 或 Roo Code**，点击「连接」并确认。确认前可展开查看文件变更，写入时会自动备份原文件。设置保存后在助手中新建对话，回到此页检查连接状态。「已配置」只表示设置匹配，实际连接请看「连接状态」。
-   如需手动连接，可展开「手动配置与文件位置」复制配置片段或 CLI 添加命令（Claude Code、OpenCode、CodeBuddy、Qwen Code）。其他支持 Streamable HTTP 的客户端请选择「其他」。配置包含连接密钥，请勿发到对话中。
+1. 在「连接 AI 助手」中选择 **Codex、Claude Code、Gemini CLI、Antigravity、Cursor、GitHub Copilot、OpenCode、WorkBuddy、Qwen Code、Qoder、Trae、Cline 或 Roo Code**，点击「连接」并确认。确认前可展开查看文件变更，写入时会自动备份原文件。设置保存后在助手中新建对话，回到此页检查连接状态。「已配置」只表示设置匹配，实际连接请看「连接状态」。
+   如需手动连接，可展开「手动配置与文件位置」复制配置片段或 CLI 添加命令（Claude Code、OpenCode、Qwen Code）。其他支持 Streamable HTTP 的客户端请选择「其他」。配置包含连接密钥，请勿发到对话中。
 2. 手动连接时，将配置合并写入对应客户端的配置文件（若已有同名条目请更新），默认路径分别为：
    - Codex：`~/.codex/config.toml`
    - Claude Code：`~/.claude.json`
@@ -25,7 +25,7 @@
    - Cursor：`~/.cursor/mcp.json`
    - GitHub Copilot：`~/.copilot/mcp-config.json`
    - OpenCode：`~/.config/opencode/opencode.json`（使用 v2 `mcp.servers` 格式；拒绝混写已有 v1 配置）
-   - CodeBuddy：`~/.codebuddy/.mcp.json`
+   - WorkBuddy：`~/.workbuddy/mcp.json`
    - Qwen Code：`~/.qwen/settings.json`
    - Qoder：`~/.qoder/settings.json`
    - Trae：`~/Library/Application Support/Trae/User/mcp.json`

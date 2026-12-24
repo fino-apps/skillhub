@@ -26,7 +26,7 @@ export type McpConnection = {
   connectedClients?: ConnectedClient[];
 };
 
-type ClientId = "codex" | "claude" | "gemini" | "antigravity" | "cursor" | "copilot" | "opencode" | "codebuddy" | "qwen" | "qoder" | "trae" | "cline" | "roo" | "other";
+type ClientId = "codex" | "claude" | "gemini" | "antigravity" | "cursor" | "copilot" | "opencode" | "workbuddy" | "qwen" | "qoder" | "trae" | "cline" | "roo" | "other";
 
 type ClientProfile = {
   id: ClientId;
@@ -157,12 +157,12 @@ const clientProfiles: readonly ClientProfile[] = [
     cliCommand: (url, token) => `opencode mcp add skillhub --url ${url} --header "Authorization=Bearer ${token}"`,
   },
   {
-    id: "codebuddy",
-    label: "CodeBuddy",
+    id: "workbuddy",
+    label: "WorkBuddy",
     supportsCheck: true,
-    defaultPath: "~/.codebuddy/.mcp.json",
-    fileName: ".mcp.json",
-    dirPlaceholder: "留空使用 ~/.codebuddy",
+    defaultPath: "~/.workbuddy/mcp.json",
+    fileName: "mcp.json",
+    dirPlaceholder: "留空使用 ~/.workbuddy",
     snippet: (url, token) => JSON.stringify({
       mcpServers: {
         skillhub: {
@@ -172,7 +172,6 @@ const clientProfiles: readonly ClientProfile[] = [
         },
       },
     }, null, 2),
-    cliCommand: (url, token) => `codebuddy mcp add-json --scope user skillhub '{"type":"http","url":"${url}","headers":{"Authorization":"Bearer ${token}"}}'`,
   },
   {
     id: "trae",

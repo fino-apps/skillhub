@@ -87,7 +87,7 @@ export function UsageClients({ settings, busy, onChange }: {
               />
               {preset && <img className={"monochrome" in preset ? "workspace-brand-monochrome" : undefined} src={preset.icon} alt="" />}
               <span>{item.label}</span>
-              {(item.id === "copilot" || item.id === "codebuddy") && item.supported && <span className="usage-client-status">CLI</span>}
+              {item.id === "copilot" && item.supported && <span className="usage-client-status">CLI</span>}
               {!item.supported && <span className="usage-client-status">暂不支持</span>}
             </label>
           );

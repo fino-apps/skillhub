@@ -46,7 +46,7 @@ func TestSkillhubConfigPreviewAndApply(t *testing.T) {
 	unchanged := scanner.PreviewSkillhub("codex", "", mcpURL, token)
 	require.Equal(t, "unchanged", unchanged.Status)
 
-	// 2. JSON clients (claude, gemini, antigravity, cursor, copilot, opencode, codebuddy, qwen, qoder, trae, cline, roo).
+	// 2. JSON clients (claude, gemini, antigravity, cursor, copilot, opencode, workbuddy, qwen, qoder, trae, cline, roo).
 	clients := []struct {
 		name     string
 		expected string
@@ -57,7 +57,7 @@ func TestSkillhubConfigPreviewAndApply(t *testing.T) {
 		{name: "cursor", expected: `"url":"http://127.0.0.1:31201/mcp"`},
 		{name: "copilot", expected: `"type":"http"`},
 		{name: "opencode", expected: `"type":"remote"`},
-		{name: "codebuddy", expected: `"type":"http"`},
+		{name: "workbuddy", expected: `"type":"http"`},
 		{name: "qwen", expected: `"httpUrl":"http://127.0.0.1:31201/mcp"`},
 		{name: "qoder", expected: `"type":"http"`},
 		{name: "trae", expected: `"url":"http://127.0.0.1:31201/mcp"`},

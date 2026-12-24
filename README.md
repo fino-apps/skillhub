@@ -74,11 +74,11 @@
 - 在「已安装」中查看与技能库的差异。批量更新默认只勾选仅技能库版本变动的技能，本地改动需要手动确认。
 - 更新后想回退，可在「更新记录」中恢复操作前的文件。恢复本身也会留一份备份，可从最新记录撤销。如果当前文件或关联与记录不符，应用会拒绝覆盖。只有升级后产生的更新才有对应记录，旧版的 `workspace-recovery` 备份仍需手动处理。
 - 误移出的技能可在原工作区的「回收站」中恢复。
-- **平台级全局指令**：在「已安装 → 我的助手」工具栏打开「全局指令」，维护一份主文本并按托管块（`managed_block`）单源同步至 Codex、Claude Code、Gemini CLI 与 Antigravity（共用 `~/.gemini/GEMINI.md`）、OpenCode、CodeBuddy、GitHub Copilot、Qwen Code、Pi 的用户级指令文件，保留各平台专属手写规则；支持差异预览、从现有文件一键导入为主文本及自动备份恢复（项目级 `AGENTS.md` 仍由项目 Git 维护）。
+- **平台级全局指令**：在「已安装 → 我的助手」工具栏打开「全局指令」，维护一份主文本并按托管块（`managed_block`）单源同步至 Codex、Claude Code、Gemini CLI 与 Antigravity（共用 `~/.gemini/GEMINI.md`）、OpenCode、WorkBuddy（`~/.workbuddy/WORKBUDDY.md`）、GitHub Copilot、Qwen Code、Pi 的用户级指令文件，保留各平台专属手写规则；支持差异预览、从现有文件一键导入为主文本及自动备份恢复（项目级 `AGENTS.md` 仍由项目 Git 维护）。
 
 ### 使用情况（调用统计）
 - 在「已安装」中查看最近 30 天的使用情况。「无记录」仅表示在当前统计范围内未找到匹配记录，不能据此判断技能从未使用。
-- **多平台本地采集**：从 Claude Code、Codex、GitHub Copilot CLI、CodeBuddy CLI、Pi、Gemini CLI、Antigravity、Cursor、Junie 和 OpenCode 2.x 的本机会话日志中增量采集 Skill 调用记录；可在统计设置中开关统计或按平台勾选采集范围。
+- **多平台本地采集**：从 Claude Code、Codex、GitHub Copilot CLI、WorkBuddy、Pi、Gemini CLI、Antigravity、Cursor、Junie 和 OpenCode 2.x 的本机会话日志中增量采集 Skill 调用记录；可在统计设置中开关统计或按平台勾选采集范围。
 - **趋势、对比与排行**：支持按全部或指定工作区（用户级、已添加项目、其他工作目录）筛选，切换 7 天 / 30 天时间窗口并翻阅历史时段；展示区间调用汇总与上一同长度区间对比、按平台 / 项目 / Skill 维度的每日分布柱状图，以及可筛选并跳转到 Skill 详情的调用排行。
 - **记录清理与目录排除**：支持删除指定工作区的统计记录或排除特定目录（可在统计设置中恢复排除并全量重扫历史日志），不影响原目录与会话文件。重建历史统计会按当前回溯天数重新读取已选助手的可用日志，扫描成功后一次性替换这些助手的旧统计。检测到旧版统计时，增量更新会要求手动重建，已有记录会保留到重建完成。
 
@@ -97,15 +97,15 @@
 - **内置 MCP 服务**：首次运行时默认启用，可在 **「连接 AI 助手」** 中调整开关、本机端口、测试服务连接并复制客户端配置（skillhub 关闭后服务停止）。
   - 技能库本体默认只读；在桌面界面开启元信息写入授权后，客户端可更新技能的分类、用途和标签。
   - 客户端可搜索 `skills.sh` 公开技能并提交**项目推荐草稿**，用户可在 **「发现 → 项目推荐」** 或项目工作区中审阅并确认安装。
-- **多客户端接入与令牌管理**：支持为 **Codex、Claude Code、Gemini CLI、Antigravity、Cursor、GitHub Copilot、OpenCode、CodeBuddy、Qwen Code、Qoder、Trae、Cline、Roo Code** 以及其他支持 Streamable HTTP 的客户端生成或一键写入配置（Claude Code、OpenCode、CodeBuddy、Qwen Code 另提供脱敏预览与一键复制 CLI 添加命令）；支持在页面编辑各平台配置目录路径并直接校验配置状态，也支持访问令牌（Bearer Token）一键轮换（带二次确认，轮换后旧令牌立即失效）。
+- **多客户端接入与令牌管理**：支持为 **Codex、Claude Code、Gemini CLI、Antigravity、Cursor、GitHub Copilot、OpenCode、WorkBuddy、Qwen Code、Qoder、Trae、Cline、Roo Code** 以及其他支持 Streamable HTTP 的客户端生成或一键写入配置（Claude Code、OpenCode、Qwen Code 另提供脱敏预览与一键复制 CLI 添加命令）；支持在页面编辑各平台配置目录路径并直接校验配置状态，也支持访问令牌（Bearer Token）一键轮换（带二次确认，轮换后旧令牌立即失效）。
 - **外部 MCP 管理（macOS 桌面版）**：支持保存本地命令或远程 HTTP MCP 服务定义（敏感凭据加密存储），扫描导入与预览同步上述 13 个客户端的用户级配置，并测试连接与查看工具列表。
 
 > 更多关于权限边界、Codex 配置校验、明文存储提醒及排查步骤，请阅读 [MCP 服务集成说明](docs/mcp.md)。
 
 ## 工作区与数据
 
-- **预设目录（桌面版）**：内置检查共享目录 `~/.agents/skills`，以及 Codex、Claude Code、Gemini CLI、Antigravity、Cursor、GitHub Copilot、OpenCode、CodeBuddy、Junie、Pi、Trae、Qoder、Qwen Code、Cline 和 Roo Code 的用户级技能目录（不存在的目录会显示为缺失；这些预设仅表示扫描路径，不代表已验证所有 Agent 的每个版本）。项目目录也可作为工作区扫描。
-- **调用统计**：支持从 Claude Code、Codex、GitHub Copilot CLI、CodeBuddy CLI、Pi、Gemini CLI、Antigravity、Cursor、Junie 和 OpenCode 2.x 本地会话采集；Cursor 识别转录中的绝对路径读取，调用时间近似为前一条提问时间（分钟精度）；Junie 识别已完成的文件查看步骤并合并重复更新。Codex 从匹配的工具输出或可确认读取成功的命令执行记录识别间接读取。对于复杂脚本，仅有进程成功退出的记录时不计为技能读取。CodeBuddy CLI 识别带时间戳的 `Skill` 和 `Read` 调用，Gemini 识别成功的 `activate_skill`，Antigravity 识别会话转录中的 Skill 文件读取，OpenCode 读取 SQLite 中的 Skill 激活记录和已完成的 `skill` 工具调用。Copilot CLI 识别 `skill.invoked`，Pi 识别通过 `read` 工具读取 `SKILL.md` 的记录。已有配置需在统计设置中勾选新增平台后扫描。
+- **预设目录（桌面版）**：内置检查共享目录 `~/.agents/skills`，以及 Codex、Claude Code、Gemini CLI、Antigravity、Cursor、GitHub Copilot、OpenCode、WorkBuddy（`~/.workbuddy/skills`）、Junie、Pi、Trae、Qoder、Qwen Code、Cline 和 Roo Code 的用户级技能目录（不存在的目录会显示为缺失；这些预设仅表示扫描路径，不代表已验证所有 Agent 的每个版本）。项目目录也可作为工作区扫描。
+- **调用统计**：支持从 Claude Code、Codex、GitHub Copilot CLI、WorkBuddy、Pi、Gemini CLI、Antigravity、Cursor、Junie 和 OpenCode 2.x 本地会话采集；Cursor 识别转录中的绝对路径读取，调用时间近似为前一条提问时间（分钟精度）；Junie 识别已完成的文件查看步骤并合并重复更新。Codex 从匹配的工具输出或可确认读取成功的命令执行记录识别间接读取。对于复杂脚本，仅有进程成功退出的记录时不计为技能读取。WorkBuddy（`~/.workbuddy/projects`）识别带时间戳的 `Skill` 和 `Read` 调用，Gemini 识别成功的 `activate_skill`，Antigravity 识别会话转录中的 Skill 文件读取，OpenCode 读取 SQLite 中的 Skill 激活记录和已完成的 `skill` 工具调用。Copilot CLI 识别 `skill.invoked`，Pi 识别通过 `read` 工具读取 `SKILL.md` 的记录。已有配置需在统计设置中勾选新增平台后扫描。
 
   新安装默认关闭采集，需由用户在「使用情况」页面或设置中开启；可全选或全部取消采集平台，未选择平台时不扫描。「使用情况」页面可删除指定工作区的统计记录，也可排除目录以阻止后续扫描导入；统计设置中可以恢复排除，恢复后可全量重扫历史日志。统计保留 skill 归属及会话工作目录，历史调用需重扫补齐会话目录。
 - **数据与日志路径（macOS 桌面版）**：
