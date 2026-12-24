@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+## [0.2.7-alpha.2] - 2026-12-24
+
+### 修复
+- 修复预发布标签（`alpha` / `beta` / `rc`）发布时未按完整版本号匹配 `CHANGELOG.md` 的问题。
+
+### 测试
+- 用于验证 `v0.2.7-alpha.1` → `v0.2.7-alpha.2` 的应用内自动升级流程。
+
 ## [0.2.7-alpha.1] - 2026-12-24
 
 ### 修复
@@ -184,7 +192,8 @@
 
 > 注：`v0.1.1` 与 `v0.1.0` 指向同一提交。
 
-[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.2.7-alpha.1...HEAD
+[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.2.7-alpha.2...HEAD
+[0.2.7-alpha.2]: https://github.com/fino-apps/skillhub/compare/v0.2.7-alpha.1...v0.2.7-alpha.2
 [0.2.7-alpha.1]: https://github.com/fino-apps/skillhub/compare/v0.2.6...v0.2.7-alpha.1
 [0.2.6]: https://github.com/fino-apps/skillhub/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/fino-apps/skillhub/compare/v0.2.4...v0.2.5

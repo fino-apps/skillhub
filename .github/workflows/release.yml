@@ -243,7 +243,6 @@ jobs:
         shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
-          version="${version%%-*}"
           previous_tag="$(git describe --tags --abbrev=0 --match "v*" HEAD^ 2>/dev/null || true)"
           echo "Generating changelog for ${GITHUB_REF_NAME} (previous: ${previous_tag:-<root>})"
 
