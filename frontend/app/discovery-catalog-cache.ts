@@ -5,7 +5,6 @@ export type Catalog = { title?: string; items?: CatalogItem[] };
 type Entry = { data: Catalog; savedAt: number };
 
 const STORAGE_KEY = "skillhub:discovery-catalog:v1";
-export const BUNDLED_DATE = fallback.generatedAt;
 export const CATALOG_TTL = 24 * 60 * 60 * 1000;
 const MAX_ENTRIES = 120;
 

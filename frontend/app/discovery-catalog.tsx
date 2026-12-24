@@ -2,7 +2,7 @@ import { ArrowLeft, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { getDiscoveryCatalog, getSkill } from "@/generated/api-client";
-import { bundledCatalog, BUNDLED_DATE, CATALOG_TTL, readCatalog, writeCatalog, type Catalog, type CatalogItem } from "./discovery-catalog-cache";
+import { bundledCatalog, CATALOG_TTL, readCatalog, writeCatalog, type Catalog, type CatalogItem } from "./discovery-catalog-cache";
 import { buildInstalledDiscoveryIndex, discoveryInstalledMatch } from "./discovery-batch-state";
 import GitHubIntake from "./github-intake";
 import { fetchAllSkills, invalidateLibraryCache, type Skill } from "./library-api";
@@ -144,7 +144,6 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
       <OverlayStack>
         <OperationFeedback {...operation} floating action={operation.notice ? <Link to="/">查看技能库</Link> : undefined} />
       </OverlayStack>
-      {catalog && dataSource === "bundled" && <p className="hint" role="status">当前显示内置数据（{BUNDLED_DATE}）。</p>}
       {catalog && error && <div className="inline-alert" role="alert">刷新失败，仍显示{dataSource === "bundled" ? "内置数据" : "上次加载的内容"}。{error}</div>}
       {!catalog && !error && <div className="empty-state" role="status"><Loading>正在加载目录…</Loading></div>}
       {!catalog && error && <PageState kind="error" title="暂时无法加载目录" description={error}>
