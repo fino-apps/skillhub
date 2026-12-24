@@ -6,9 +6,16 @@
 
 ## [Unreleased]
 
+## [0.2.7-alpha.3] - 2026-12-24
+
+### 变更
+- macOS DMG 安装包改为标准的拖入「应用程序」布局，开启 `Applications` 快捷方式并重绘引导背景图。
+- 同步更新应用内「关于与更新」提示文案与桌面版安装文档。
+
 ## [0.2.7-alpha.2] - 2026-12-24
 
 ### 修复
+- 回退从 Gatekeeper App Translocation 路径自动安装到「应用程序」的逻辑，避免触发循环启动。
 - 修复预发布标签（`alpha` / `beta` / `rc`）发布时未按完整版本号匹配 `CHANGELOG.md` 的问题。
 
 ### 测试
@@ -192,7 +199,8 @@
 
 > 注：`v0.1.1` 与 `v0.1.0` 指向同一提交。
 
-[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.2.7-alpha.2...HEAD
+[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.2.7-alpha.3...HEAD
+[0.2.7-alpha.3]: https://github.com/fino-apps/skillhub/compare/v0.2.7-alpha.2...v0.2.7-alpha.3
 [0.2.7-alpha.2]: https://github.com/fino-apps/skillhub/compare/v0.2.7-alpha.1...v0.2.7-alpha.2
 [0.2.7-alpha.1]: https://github.com/fino-apps/skillhub/compare/v0.2.6...v0.2.7-alpha.1
 [0.2.6]: https://github.com/fino-apps/skillhub/compare/v0.2.5...v0.2.6
