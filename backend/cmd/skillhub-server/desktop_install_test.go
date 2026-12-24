@@ -276,3 +276,50 @@ func TestDesktopBundlesMatch(t *testing.T) {
 		t.Fatal("expected an error when the source is missing")
 	}
 }
+
+func TestIsInstallableBundlePath(t *testing.T) {
+	cases := []struct {
+		name string
+		path string
+		want bool
+	}{
+		{
+			name: "dmg volume",
+			path: "/Volumes/skillhub/skillhub.app",
+			want: true,
+		},
+		{
+			name: "app translocation",
+			path: "/private/var/folders/ab/cd/T/AppTranslocation/1234-5678/d/skillhub.app",
+			want: true,
+		},
+		{
+			name: "applications dir",
+			path: "/Applications/skillhub.app",
+			want: false,
+		},
+		{
+			name: "downloads dir",
+			path: "/Users/alice/Downloads/skillhub.app",
+			want: false,
+		},
+		{
+			name: "other app on volume",
+			path: "/Volumes/other/other.app",
+			want: false,
+		},
+		{
+			name: "other app in translocation",
+			path: "/private/var/folders/ab/cd/T/AppTranslocation/1234-5678/d/other.app",
+			want: false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := isInstallableBundlePath(tc.path); got != tc.want {
+				t.Fatalf("isInstallableBundlePath(%q) = %v, want %v", tc.path, got, tc.want)
+			}
+		})
+	}
+}
