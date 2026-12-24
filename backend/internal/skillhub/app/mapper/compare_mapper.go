@@ -1,11 +1,11 @@
-package app
+package mapper
 
 import (
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 )
 
-func location(input *pb.SkillLocation) service.Location {
+func ToServiceLocation(input *pb.SkillLocation) service.Location {
 	result := service.Location{
 		SkillID:   input.GetCurrentSkillId(),
 		VersionID: input.GetVersionId(),
@@ -22,7 +22,7 @@ func location(input *pb.SkillLocation) service.Location {
 	return result
 }
 
-func comparisonView(diff *service.Comparison) *pb.CompareSkillsResponse {
+func ToCompareSkillsResponse(diff *service.Comparison) *pb.CompareSkillsResponse {
 	result := &pb.CompareSkillsResponse{
 		LeftDigest:     diff.LeftDigest,
 		RightDigest:    diff.RightDigest,

@@ -1,4 +1,4 @@
-package app
+package mapper
 
 import (
 	"testing"
@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestImportMetadataMapping(t *testing.T) {
+func TestToImportMetadata(t *testing.T) {
 	input := &pb.ImportMetadata{
 		Category:     "Docs",
 		Tags:         []string{"writing"},
@@ -17,6 +17,7 @@ func TestImportMetadataMapping(t *testing.T) {
 		UpstreamUrl:  "https://example.com",
 		UpstreamName: "Example",
 	}
+
 	require.Equal(t, service.Metadata{
 		Category:     "Docs",
 		Tags:         []string{"writing"},
@@ -24,6 +25,6 @@ func TestImportMetadataMapping(t *testing.T) {
 		Notes:        "note",
 		UpstreamURL:  "https://example.com",
 		UpstreamName: "Example",
-	}, importMetadata(input))
-	require.Equal(t, service.Metadata{}, importMetadata(nil))
+	}, ToImportMetadata(input))
+	require.Equal(t, service.Metadata{}, ToImportMetadata(nil))
 }

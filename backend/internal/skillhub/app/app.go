@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/app/mapper"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
@@ -70,14 +71,17 @@ func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
 	}
 }
 
-func librarySkillFilter(in *pb.ListSkillsRequest) repo.SkillFilter {
-	return repo.SkillFilter{
-		Keyword:    strings.TrimSpace(in.GetKeyword()),
-		SourceKeys: in.GetSourceKeys(),
-		Categories: in.GetCategories(),
-		Tags:       in.GetTags(),
-		HasUpdate:  in.GetHasUpdate(),
+func (s skillhubServer) skillView(details service.SkillDetails) *pb.SkillView {
+	available := false
+	if details.Default != nil {
+		available = s.library.Available(*details.Default)
 	}
+
+	return mapper.ToSkillDetailsView(details, available)
+}
+
+func (s skillhubServer) versionView(row model.SkillVersionSnapshot) *pb.VersionView {
+	return mapper.ToVersionView(row, s.library.Available(row))
 }
 
 // ListSkills implements Interface. fino:req-fields 1=Keyword,8=SourceKeys,9=Categories,4=Tags,11=HasUpdate,90=PageSize,91=PageToken
@@ -88,7 +92,7 @@ func (s skillhubServer) ListSkills(ctx context.Context, in *pb.ListSkillsRequest
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	filter := librarySkillFilter(in)
+	filter := mapper.ToSkillFilter(in)
 
 	rows, total, next, err := s.library.SkillsWithCount(ctx, filter, int(in.GetPageSize()), in.GetPageToken())
 	if err != nil {
@@ -261,7 +265,7 @@ func (s skillhubServer) ScanProject(ctx context.Context, in *pb.ScanProjectReque
 	logs.Ctx(ctx).Debugw("ScanProject succeeded")
 
 	return &pb.ScanProjectResponse{
-		Skills: candidateViews(items),
+		Skills: mapper.ToCandidateViews(items),
 	}, nil
 }
 
@@ -289,19 +293,8 @@ func (s skillhubServer) PreviewImport(ctx context.Context, in *pb.PreviewImportR
 
 	return &pb.PreviewImportResponse{
 		ResolvedCommitSha: result.Commit,
-		Skills:            candidateViews(result.Items),
+		Skills:            mapper.ToCandidateViews(result.Items),
 	}, nil
-}
-
-func importMetadata(input *pb.ImportMetadata) service.Metadata {
-	return service.Metadata{
-		Category:     input.GetCategory(),
-		Tags:         input.GetTags(),
-		Purpose:      input.GetPurpose(),
-		Notes:        input.GetNotes(),
-		UpstreamName: input.GetUpstreamName(),
-		UpstreamURL:  input.GetUpstreamUrl(),
-	}
 }
 
 // ImportSkill implements Interface. fino:req-fields 1=RepositoryUrl,2=SourceRef,3=CommitSha,4=SkillPaths,11=Metadata
@@ -312,7 +305,7 @@ func (s skillhubServer) ImportSkill(ctx context.Context, in *pb.ImportSkillReque
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	metadata := importMetadata(in.GetMetadata())
+	metadata := mapper.ToImportMetadata(in.GetMetadata())
 	result, err := s.library.ImportDirectories(ctx, in.GetRepositoryUrl(), in.GetSourceRef(), in.GetCommitSha(), in.GetSkillPaths(), metadata)
 	if err != nil {
 		return nil, rpcError(ctx, "ImportSkill", err)
@@ -331,7 +324,7 @@ func (s skillhubServer) ImportSkill(ctx context.Context, in *pb.ImportSkillReque
 		"git_import_fetches_total", cache.Fetches,
 	)
 
-	return importResponse(result), nil
+	return mapper.ToImportSkillResponse(result, failureMessage), nil
 }
 
 // SetDefaultVersion implements Interface. fino:req-fields 1=SkillId,2=VersionId
@@ -574,7 +567,7 @@ func (s skillhubServer) UploadZip(ctx context.Context, in *pb.UploadZipRequest) 
 
 	return &pb.UploadZipResponse{
 		UploadId: result.ID,
-		Skills:   candidateViews(result.Items),
+		Skills:   mapper.ToCandidateViews(result.Items),
 	}, nil
 }
 
@@ -586,7 +579,7 @@ func (s skillhubServer) CommitUpload(ctx context.Context, in *pb.CommitUploadReq
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	metadata := importMetadata(in.GetMetadata())
+	metadata := mapper.ToImportMetadata(in.GetMetadata())
 	result, err := s.library.ImportArchive(ctx, in.GetUploadId(), in.GetTargetSkillId(), in.GetSkillPaths(), service.ArchiveImportOptions{
 		MakeDefault:     in.GetMakeDefault(),
 		DirectoryUpload: in.GetDirectoryUpload(),
@@ -602,7 +595,7 @@ func (s skillhubServer) CommitUpload(ctx context.Context, in *pb.CommitUploadReq
 	}
 	logs.Ctx(ctx).Infow("CommitUpload completed", "added_count", result.Added, "existing_count", result.Existing)
 
-	return importResponse(result), nil
+	return mapper.ToImportSkillResponse(result, failureMessage), nil
 }
 
 // CompareSkills implements Interface. fino:req-fields 1=Left,2=Right
@@ -613,14 +606,14 @@ func (s skillhubServer) CompareSkills(ctx context.Context, in *pb.CompareSkillsR
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	diff, err := s.library.Compare(ctx, location(in.GetLeft()), location(in.GetRight()))
+	diff, err := s.library.Compare(ctx, mapper.ToServiceLocation(in.GetLeft()), mapper.ToServiceLocation(in.GetRight()))
 	if err != nil {
 		return nil, rpcError(ctx, "CompareSkills", err)
 	}
 
 	logs.Ctx(ctx).Debugw("CompareSkills succeeded", "changed_count", len(diff.Files))
 
-	return comparisonView(diff), nil
+	return mapper.ToCompareSkillsResponse(diff), nil
 }
 
 // GetInstallCommand implements Interface. fino:req-fields 1=SkillId,2=VersionId,3=Global
@@ -702,18 +695,18 @@ func previewBackupResponse(ctx context.Context, library *service.Library, operat
 
 	response := &pb.PreviewLibraryImportResponse{UploadId: result.UploadID}
 	for _, target := range result.Targets {
-		response.Targets = append(response.Targets, mergeSkillEntry(target))
+		response.Targets = append(response.Targets, mapper.ToMergeSkillEntry(target))
 	}
 
 	for _, item := range result.Items {
 		view := &pb.BackupImportItem{
-			Skill:         mergeSkillEntry(item.Skill),
+			Skill:         mapper.ToMergeSkillEntry(item.Skill),
 			ExactTargetId: item.ExactTargetID,
 		}
 		for _, candidate := range item.Candidates {
 			view.Candidates = append(view.Candidates, &pb.BackupMergeCandidate{
 				TargetSkillId: candidate.TargetID,
-				Summary:       versionMergeSummary(candidate.Summary),
+				Summary:       mapper.ToVersionMergeSummary(candidate.Summary),
 			})
 		}
 		response.Items = append(response.Items, view)
@@ -748,7 +741,7 @@ func (s skillhubServer) CommitLibraryImport(ctx context.Context, in *pb.CommitLi
 		AddedCount:   result.Added,
 		MergedCount:  result.Merged,
 		SkippedCount: result.Skipped,
-		Versions:     versionMergeSummary(result.Versions),
+		Versions:     mapper.ToVersionMergeSummary(result.Versions),
 	}, nil
 }
 
@@ -765,7 +758,7 @@ func (s skillhubServer) PreviewSkillMerge(ctx context.Context, in *pb.PreviewSki
 		if err != nil {
 			return nil, rpcError(ctx, "PreviewSkillMerge", err)
 		}
-		return versionMergeSummary(result), nil
+		return mapper.ToVersionMergeSummary(result), nil
 	}
 
 	result, err := s.library.MergeSkills(ctx, in.GetSkillId(), in.GetTargetSkillId(), "")
@@ -773,7 +766,7 @@ func (s skillhubServer) PreviewSkillMerge(ctx context.Context, in *pb.PreviewSki
 		return nil, rpcError(ctx, "PreviewSkillMerge", err)
 	}
 
-	return versionMergeSummary(result), nil
+	return mapper.ToVersionMergeSummary(result), nil
 }
 
 // MergeSkill implements Interface. fino:req-fields 1=SkillId,2=TargetSkillId,3=Revision
@@ -793,38 +786,7 @@ func (s skillhubServer) MergeSkill(ctx context.Context, in *pb.SkillMergeRequest
 		return nil, rpcError(ctx, "MergeSkill", err)
 	}
 
-	return versionMergeSummary(result), nil
-}
-
-func mergeSkillEntry(entry service.MergeSkillEntry) *pb.MergeSkillEntry {
-	return &pb.MergeSkillEntry{
-		Id:             entry.ID,
-		Name:           entry.Name,
-		Source:         entry.Source,
-		VersionCount:   entry.VersionCount,
-		DefaultVersion: entry.DefaultVersion,
-	}
-}
-
-func versionMergeSummary(summary service.VersionMergeSummary) *pb.VersionMergeSummary {
-	response := &pb.VersionMergeSummary{
-		AddedVersions:     summary.Added,
-		RestoredSnapshots: summary.Restored,
-		SkippedVersions:   summary.Skipped,
-		Revision:          summary.Revision,
-	}
-	for _, change := range summary.Changes {
-		response.Changes = append(response.Changes, &pb.VersionMergeChange{
-			VersionId:          string(change.Version.ID),
-			CommitSha:          change.Version.CommitSha,
-			ContentDigest:      change.Version.ContentDigest,
-			Notes:              change.Version.Notes,
-			Source:             change.Source,
-			Action:             change.Action,
-			RestoredVersionIds: change.Restored,
-		})
-	}
-	return response
+	return mapper.ToVersionMergeSummary(result), nil
 }
 
 // SearchDiscovery implements Interface. fino:req-fields 1=Query,2=Refresh
@@ -883,7 +845,7 @@ func (s skillhubServer) ListUserWorkspaces(ctx context.Context, in *pb.ListUserW
 			Id:      item.ID,
 			Name:    item.Name,
 			Path:    item.Path,
-			Skills:  candidateViews(item.Skills),
+			Skills:  mapper.ToCandidateViews(item.Skills),
 			Missing: item.Missing,
 			Error:   item.Error,
 		})
@@ -966,7 +928,7 @@ func (s skillhubServer) CommitWorkspaceImport(ctx context.Context, in *pb.Commit
 		in.GetRevision(),
 		in.GetAction(),
 		in.GetTargetSkillId(),
-		contributionProject(in.GetProject()),
+		mapper.ToContributionProject(in.GetProject()),
 	)
 	if err != nil {
 		return nil, rpcError(ctx, "CommitWorkspaceImport", err)
@@ -991,7 +953,7 @@ func (s skillhubServer) GetWorkspaceLink(ctx context.Context, in *pb.GetWorkspac
 	if err != nil {
 		return nil, rpcError(ctx, "GetWorkspaceLink", err)
 	}
-	return workspaceLinkResponse(result), nil
+	return mapper.ToWorkspaceLinkResponse(result), nil
 }
 
 // SetWorkspaceLink implements Interface. fino:req-fields 1=Directory,2=SkillId,3=ExpectedDigest
@@ -1006,7 +968,7 @@ func (s skillhubServer) SetWorkspaceLink(ctx context.Context, in *pb.SetWorkspac
 	if err != nil {
 		return nil, rpcError(ctx, "SetWorkspaceLink", err)
 	}
-	return workspaceLinkResponse(result), nil
+	return mapper.ToWorkspaceLinkResponse(result), nil
 }
 
 // DeleteWorkspaceLink implements Interface. fino:req-fields 1=Directory
@@ -1037,12 +999,12 @@ func (s skillhubServer) SaveWorkspaceVersion(ctx context.Context, in *pb.SaveWor
 		in.GetSkillId(),
 		in.GetExpectedDigest(),
 		in.GetMakeDefault(),
-		contributionProject(in.GetProject()),
+		mapper.ToContributionProject(in.GetProject()),
 	)
 	if err != nil {
 		return nil, rpcError(ctx, "SaveWorkspaceVersion", err)
 	}
-	return workspaceLinkResponse(result), nil
+	return mapper.ToWorkspaceLinkResponse(result), nil
 }
 
 // ApplyWorkspaceVersion implements Interface. fino:req-fields 1=Directory,2=ExpectedDigest,3=SkillId,4=VersionId
@@ -1058,21 +1020,7 @@ func (s skillhubServer) ApplyWorkspaceVersion(ctx context.Context, in *pb.ApplyW
 		return nil, rpcError(ctx, "ApplyWorkspaceVersion", err)
 	}
 
-	return workspaceLinkResponse(result), nil
-}
-
-func workspaceLinkResponse(result service.WorkspaceLinkStatus) *pb.GetWorkspaceLinkResponse {
-	return &pb.GetWorkspaceLinkResponse{
-		Linked:          result.Linked,
-		SkillId:         result.SkillID,
-		SkillName:       result.SkillName,
-		BaseDigest:      result.BaseDigest,
-		WorkspaceDigest: result.WorkspaceDigest,
-		TargetVersionId: result.TargetVersionID,
-		TargetDigest:    result.TargetDigest,
-		State:           result.State,
-		Problem:         result.Problem,
-	}
+	return mapper.ToWorkspaceLinkResponse(result), nil
 }
 
 // ManageWorkspaceSkill implements Interface. fino:req-fields 1=Action,2=Directory,3=Name,4=Description,5=SkillId,6=VersionId,7=Path,8=ExpectedDigest
@@ -1235,7 +1183,7 @@ func (s skillhubServer) CheckGitHubUpdates(ctx context.Context, in *pb.CheckGitH
 
 	var err error
 	if in.GetSkillId() == "" {
-		err = s.library.QueueUpdateCheck(ctx, librarySkillFilter(in.GetProgressFilter()))
+		err = s.library.QueueUpdateCheck(ctx, mapper.ToSkillFilter(in.GetProgressFilter()))
 	} else {
 		err = s.library.StartUpdateCheck(ctx, in.GetSkillId())
 	}
@@ -1323,7 +1271,7 @@ func (s skillhubServer) ListMcpServers(ctx context.Context, in *pb.ListMcpServer
 	}
 	response := &pb.ListMcpServersResponse{}
 	for _, server := range servers {
-		response.Servers = append(response.Servers, mcpView(server))
+		response.Servers = append(response.Servers, mapper.ToMcpServerView(server))
 	}
 	return response, nil
 }
@@ -1349,15 +1297,15 @@ func (s skillhubServer) SaveMcpServer(ctx context.Context, in *pb.SaveMcpServerR
 		Args:        input.GetArgs(),
 		URL:         input.GetUrl(),
 		Description: input.GetDescription(),
-		Env:         mcpVariables(input.GetEnv()),
-		Headers:     mcpVariables(input.GetHeaders()),
+		Env:         mapper.ToMcpVariables(input.GetEnv()),
+		Headers:     mapper.ToMcpVariables(input.GetHeaders()),
 	})
 	if err != nil {
 		return nil, rpcError(ctx, "SaveMcpServer", err)
 	}
 
 	return &pb.SaveMcpServerResponse{
-		Server: mcpView(server),
+		Server: mapper.ToMcpServerView(server),
 	}, nil
 }
 
@@ -1467,7 +1415,7 @@ func (s skillhubServer) ImportMcpCandidate(ctx context.Context, in *pb.ImportMcp
 	if err != nil {
 		return nil, rpcError(ctx, "ImportMcpCandidate", err)
 	}
-	return &pb.SaveMcpServerResponse{Server: mcpView(server)}, nil
+	return &pb.SaveMcpServerResponse{Server: mapper.ToMcpServerView(server)}, nil
 }
 
 // GetSkillhubMcp implements Interface. fino:req-fields 1=Client,2=ConfigDirectory
@@ -1777,7 +1725,7 @@ func (s skillhubServer) ListProjectRecommendations(ctx context.Context, in *pb.L
 
 	views := make([]*pb.ProjectRecommendationSummaryView, 0, len(records))
 	for _, record := range records {
-		views = append(views, recommendationSummaryView(record))
+		views = append(views, mapper.ToRecommendationSummaryView(record))
 	}
 	return &pb.ListProjectRecommendationsResponse{Recommendations: views}, nil
 }
@@ -1795,8 +1743,19 @@ func (s skillhubServer) GetProjectRecommendation(ctx context.Context, in *pb.Get
 		return nil, rpcError(ctx, "GetProjectRecommendation", err)
 	}
 
+	loadSkill := func(skillID string) *pb.SkillView {
+		if s.library == nil {
+			return nil
+		}
+		details, err := s.library.Detail(ctx, skillID)
+		if err != nil {
+			return nil
+		}
+		return s.skillView(details)
+	}
+
 	return &pb.GetProjectRecommendationResponse{
-		Recommendation: s.recommendationView(ctx, record),
+		Recommendation: mapper.ToRecommendationView(record, loadSkill),
 	}, nil
 }
 
@@ -1845,10 +1804,10 @@ func (s skillhubServer) GetRecommendationRunnerStatus(ctx context.Context, in *p
 	}
 
 	for _, agent := range s.recommendationRunner.AvailableAgents() {
-		resp.AvailableAgents = append(resp.AvailableAgents, recommendationAgentView(agent))
+		resp.AvailableAgents = append(resp.AvailableAgents, mapper.ToRecommendationAgentView(agent))
 	}
 	for _, task := range s.recommendationRunner.Tasks() {
-		resp.Tasks = append(resp.Tasks, recommendationTaskView(task))
+		resp.Tasks = append(resp.Tasks, mapper.ToRecommendationTaskView(task))
 	}
 	return resp, nil
 }
@@ -1869,7 +1828,7 @@ func (s skillhubServer) StartProjectRecommendation(ctx context.Context, in *pb.S
 	if err != nil {
 		return nil, rpcError(ctx, "StartProjectRecommendation", err)
 	}
-	return recommendationTaskView(task), nil
+	return mapper.ToRecommendationTaskView(task), nil
 }
 
 // CancelProjectRecommendation implements Interface. fino:req-fields 1=ProjectPath
@@ -2012,7 +1971,7 @@ func (s skillhubServer) GetSkillUsageSettings(ctx context.Context, in *pb.GetSki
 		return nil, rpcError(ctx, "GetSkillUsageSettings", err)
 	}
 
-	return usageSettingsToProto(view), nil
+	return mapper.ToUsageSettingsResponse(view), nil
 }
 
 // SetSkillUsageSettings implements Interface. fino:req-fields 1=Enabled,2=Clients,3=LookbackDays
@@ -2031,7 +1990,7 @@ func (s skillhubServer) SetSkillUsageSettings(ctx context.Context, in *pb.SetSki
 		return nil, rpcError(ctx, "SetSkillUsageSettings", err)
 	}
 
-	return usageSettingsToProto(view), nil
+	return mapper.ToUsageSettingsResponse(view), nil
 }
 
 // ScanSkillUsage implements Interface. fino:req-fields 1=Force
@@ -2051,7 +2010,7 @@ func (s skillhubServer) ScanSkillUsage(ctx context.Context, in *pb.ScanSkillUsag
 	}
 
 	return &pb.ScanSkillUsageResponse{
-		Settings:     usageSettingsToProto(result.Settings),
+		Settings:     mapper.ToUsageSettingsResponse(result.Settings),
 		NewEvents:    safecount.Int32(int64(result.NewEvents)),
 		ScannedFiles: safecount.Int32(int64(result.ScannedFiles)),
 	}, nil
@@ -2073,7 +2032,7 @@ func (s skillhubServer) ClearSkillUsage(ctx context.Context, in *pb.ClearSkillUs
 		return nil, rpcError(ctx, "ClearSkillUsage", err)
 	}
 
-	return usageSettingsToProto(view), nil
+	return mapper.ToUsageSettingsResponse(view), nil
 }
 
 // GetSkillUsageStats implements Interface. fino:req-fields 1=Days,2=Offset,3=GroupBy,4=WorkspacePath,5=WorkspaceScope,6=DayKey
@@ -2099,116 +2058,7 @@ func (s skillhubServer) GetSkillUsageStats(ctx context.Context, in *pb.GetSkillU
 		return nil, rpcError(ctx, "GetSkillUsageStats", err)
 	}
 
-	return usageStatsToProto(stats), nil
-}
-
-func usageSettingsToProto(view service.UsageSettingsView) *pb.GetSkillUsageSettingsResponse {
-	clients := make([]*pb.UsageClientOption, 0, len(view.AvailableClients))
-	for _, c := range view.AvailableClients {
-		clients = append(clients, &pb.UsageClientOption{
-			Id:        c.ID,
-			Label:     c.Label,
-			Supported: c.Supported,
-		})
-	}
-
-	exclusions := make([]*pb.UsageExclusion, 0, len(view.Exclusions))
-	for _, item := range view.Exclusions {
-		exclusions = append(exclusions, &pb.UsageExclusion{
-			WorkspacePath:  item.WorkspacePath,
-			WorkspaceScope: item.WorkspaceScope,
-		})
-	}
-	return &pb.GetSkillUsageSettingsResponse{
-		Enabled:          view.Enabled,
-		Clients:          view.Clients,
-		LookbackDays:     view.LookbackDays,
-		LastScannedAt:    view.LastScannedAt,
-		LastScanError:    view.LastScanError,
-		TotalEvents:      view.TotalEvents,
-		TrackedFiles:     view.TrackedFiles,
-		AvailableClients: clients,
-		Exclusions:       exclusions,
-	}
-}
-
-func usageBreakdownsToProto(items []service.UsageBreakdown) []*pb.UsageBreakdownItem {
-	out := make([]*pb.UsageBreakdownItem, 0, len(items))
-	for _, item := range items {
-		out = append(out, &pb.UsageBreakdownItem{
-			Key:        item.Key,
-			Label:      item.Label,
-			Calls:      item.Calls,
-			Percentage: item.Percentage,
-		})
-	}
-	return out
-}
-
-func usageBucketsToProto(items []service.UsageDailyBucket) []*pb.UsageDailyBucket {
-	out := make([]*pb.UsageDailyBucket, 0, len(items))
-	for _, item := range items {
-		segments := make([]*pb.UsageDaySegment, 0, len(item.Segments))
-		for _, seg := range item.Segments {
-			segments = append(segments, &pb.UsageDaySegment{
-				Key:   seg.Key,
-				Label: seg.Label,
-				Calls: seg.Calls,
-			})
-		}
-		out = append(out, &pb.UsageDailyBucket{
-			DayKey:     item.DayKey,
-			Label:      item.Label,
-			TotalCalls: item.TotalCalls,
-			Segments:   segments,
-		})
-	}
-	return out
-}
-
-func usageStatsToProto(stats service.UsageStatsView) *pb.GetSkillUsageStatsResponse {
-	daily := usageBucketsToProto(stats.Daily)
-	hourly := usageBucketsToProto(stats.Hourly)
-
-	ranking := make([]*pb.UsageSkillRankItem, 0, len(stats.Ranking))
-	for _, item := range stats.Ranking {
-		ranking = append(ranking, &pb.UsageSkillRankItem{
-			SkillId:       item.SkillID,
-			SkillName:     item.SkillName,
-			SkillFilePath: item.SkillFilePath,
-			Calls:         item.Calls,
-			Percentage:    item.Percentage,
-			LastUsedAt:    item.LastUsedAt,
-			ByClient:      usageBreakdownsToProto(item.ByClient),
-			ByProject:     usageBreakdownsToProto(item.ByProject),
-			ByModel:       usageBreakdownsToProto(item.ByModel),
-		})
-	}
-
-	workspaces := make([]*pb.UsageWorkspaceOption, 0, len(stats.Workspaces))
-	for _, ws := range stats.Workspaces {
-		workspaces = append(workspaces, &pb.UsageWorkspaceOption{
-			WorkspacePath:  ws.WorkspacePath,
-			WorkspaceScope: ws.WorkspaceScope,
-			Label:          ws.Label,
-			Calls:          ws.Calls,
-		})
-	}
-
-	return &pb.GetSkillUsageStatsResponse{
-		Enabled:       stats.Enabled,
-		LastScannedAt: stats.LastScannedAt,
-		LastScanError: stats.LastScanError,
-		RangeStart:    stats.RangeStart,
-		RangeEnd:      stats.RangeEnd,
-		TotalCalls:    stats.TotalCalls,
-		GroupBy:       stats.GroupBy,
-		SeriesLegend:  usageBreakdownsToProto(stats.SeriesLegend),
-		Daily:         daily,
-		Hourly:        hourly,
-		Ranking:       ranking,
-		Workspaces:    workspaces,
-	}
+	return mapper.ToUsageStatsResponse(stats), nil
 }
 
 // DeleteSkillUsageWorkspace implements Interface. fino:req-fields 1=WorkspacePath,2=WorkspaceScope
@@ -2247,7 +2097,7 @@ func (s skillhubServer) SetSkillUsageExclusion(ctx context.Context, in *pb.SetSk
 	if err != nil {
 		return nil, rpcError(ctx, "SetSkillUsageExclusion", err)
 	}
-	return usageSettingsToProto(view), nil
+	return mapper.ToUsageSettingsResponse(view), nil
 }
 
 // BindGitHubSource implements Interface. fino:req-fields 1=SkillId,2=Source
@@ -2423,7 +2273,7 @@ func (s skillhubServer) RestoreWorkspaceUpdate(ctx context.Context, in *pb.Resto
 		return nil, rpcError(ctx, "RestoreWorkspaceUpdate", err)
 	}
 
-	return workspaceLinkResponse(result), nil
+	return mapper.ToWorkspaceLinkResponse(result), nil
 }
 
 // GetGlobalInstructions implements Interface. fino:req-fields
@@ -2443,7 +2293,7 @@ func (s skillhubServer) GetGlobalInstructions(ctx context.Context, in *pb.GetGlo
 		return nil, rpcError(ctx, "GetGlobalInstructions", err)
 	}
 
-	return globalInstructionsResponse(state), nil
+	return mapper.ToGlobalInstructionsResponse(state), nil
 }
 
 // SaveGlobalInstructions implements Interface. fino:req-fields 1=Content
@@ -2463,7 +2313,7 @@ func (s skillhubServer) SaveGlobalInstructions(ctx context.Context, in *pb.SaveG
 		return nil, rpcError(ctx, "SaveGlobalInstructions", err)
 	}
 
-	return globalInstructionsResponse(state), nil
+	return mapper.ToGlobalInstructionsResponse(state), nil
 }
 
 // PreviewGlobalInstructionsSync implements Interface. fino:req-fields 1=Clients,2=Mode
@@ -2517,7 +2367,7 @@ func (s skillhubServer) ApplyGlobalInstructionsSync(ctx context.Context, in *pb.
 	}
 
 	return &pb.ApplyGlobalInstructionsSyncResponse{
-		Targets: globalInstructionTargets(targets),
+		Targets: mapper.ToGlobalInstructionTargets(targets),
 	}, nil
 }
 
@@ -2538,40 +2388,7 @@ func (s skillhubServer) RestoreGlobalInstructionsSync(ctx context.Context, in *p
 		return nil, rpcError(ctx, "RestoreGlobalInstructionsSync", err)
 	}
 
-	return globalInstructionTarget(target), nil
-}
-
-func globalInstructionsResponse(state service.GlobalInstructionsState) *pb.GetGlobalInstructionsResponse {
-	return &pb.GetGlobalInstructionsResponse{
-		Content:    state.Content,
-		UpdatedAt:  state.UpdatedAt,
-		Revision:   state.Revision,
-		SourcePath: state.SourcePath,
-		Targets:    globalInstructionTargets(state.Targets),
-	}
-}
-
-func globalInstructionTargets(targets []service.GlobalInstructionTarget) []*pb.GlobalInstructionTarget {
-	out := make([]*pb.GlobalInstructionTarget, 0, len(targets))
-	for _, target := range targets {
-		out = append(out, globalInstructionTarget(target))
-	}
-	return out
-}
-
-func globalInstructionTarget(target service.GlobalInstructionTarget) *pb.GlobalInstructionTarget {
-	return &pb.GlobalInstructionTarget{
-		Client:         target.Client,
-		Label:          target.Label,
-		Path:           target.Path,
-		Detected:       target.Detected,
-		Status:         target.Status,
-		ContentHash:    target.ContentHash,
-		BackupPath:     target.BackupPath,
-		Note:           target.Note,
-		Error:          target.Error,
-		CurrentContent: target.CurrentContent,
-	}
+	return mapper.ToGlobalInstructionTarget(target), nil
 }
 
 // GetAppInfo implements Interface. fino:req-fields
@@ -2646,7 +2463,7 @@ func (s skillhubServer) InstallAppUpdate(ctx context.Context, in *pb.InstallAppU
 		return nil, errcode.WrapPlatformBadGateway(err, errorx.WithExtraMessage(err.Error()))
 	}
 
-	return toAppUpdateStatusResponse(status), nil
+	return mapper.ToAppUpdateStatusResponse(status), nil
 }
 
 // GetAppUpdateStatus implements Interface. fino:req-fields
@@ -2657,7 +2474,7 @@ func (s skillhubServer) GetAppUpdateStatus(ctx context.Context, in *pb.GetAppUpd
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
 
-	return toAppUpdateStatusResponse(s.appUpdate.Status()), nil
+	return mapper.ToAppUpdateStatusResponse(s.appUpdate.Status()), nil
 }
 
 // RelaunchApp implements Interface. fino:req-fields
@@ -2676,17 +2493,6 @@ func (s skillhubServer) RelaunchApp(ctx context.Context, in *pb.RelaunchAppReque
 	}
 
 	return &core.Null{}, nil
-}
-
-func toAppUpdateStatusResponse(status service.AppUpdateStatus) *pb.AppUpdateStatusResponse {
-	return &pb.AppUpdateStatusResponse{
-		State:           status.State,
-		Version:         status.Version,
-		DownloadedBytes: status.DownloadedBytes,
-		TotalBytes:      status.TotalBytes,
-		Error:           status.Error,
-		CanRelaunch:     status.CanRelaunch,
-	}
 }
 
 // GetDiscoveryCatalog implements Interface. fino:req-fields 1=Kind,2=Slug

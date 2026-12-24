@@ -1,7 +1,6 @@
-package app
+package mapper
 
 import (
-	"context"
 	"time"
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
@@ -9,7 +8,7 @@ import (
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 )
 
-func recommendationSummaryView(record service.ProjectRecommendationRecord) *pb.ProjectRecommendationSummaryView {
+func ToRecommendationSummaryView(record service.ProjectRecommendationRecord) *pb.ProjectRecommendationSummaryView {
 	pendingLocal := 0
 	for _, item := range record.LocalSkills {
 		if !item.Dismissed {
@@ -54,7 +53,10 @@ func recommendationSummaryView(record service.ProjectRecommendationRecord) *pb.P
 	}
 }
 
-func (s skillhubServer) recommendationView(ctx context.Context, record service.ProjectRecommendationRecord) *pb.ProjectRecommendationView {
+func ToRecommendationView(
+	record service.ProjectRecommendationRecord,
+	loadSkill func(skillID string) *pb.SkillView,
+) *pb.ProjectRecommendationView {
 	localViews := make([]*pb.LocalSkillRecommendationView, 0, len(record.LocalSkills))
 	for _, item := range record.LocalSkills {
 		view := &pb.LocalSkillRecommendationView{
@@ -63,9 +65,9 @@ func (s skillhubServer) recommendationView(ctx context.Context, record service.P
 			Reason:    item.Reason,
 			Dismissed: item.Dismissed,
 		}
-		if s.library != nil {
-			if details, err := s.library.Detail(ctx, item.SkillID); err == nil {
-				view.Skill = s.skillView(details)
+		if loadSkill != nil {
+			if skill := loadSkill(item.SkillID); skill != nil {
+				view.Skill = skill
 			} else {
 				view.Missing = true
 			}
@@ -127,7 +129,7 @@ func (s skillhubServer) recommendationView(ctx context.Context, record service.P
 	}
 }
 
-func recommendationAgentView(agent service.RecommendationAgent) *pb.RecommendationAgentView {
+func ToRecommendationAgentView(agent service.RecommendationAgent) *pb.RecommendationAgentView {
 	return &pb.RecommendationAgentView{
 		Id:         agent.ID,
 		Label:      agent.Label,
@@ -135,7 +137,7 @@ func recommendationAgentView(agent service.RecommendationAgent) *pb.Recommendati
 	}
 }
 
-func recommendationTaskView(task service.RecommendationTask) *pb.RecommendationTaskView {
+func ToRecommendationTaskView(task service.RecommendationTask) *pb.RecommendationTaskView {
 	return &pb.RecommendationTaskView{
 		ProjectPath:      task.ProjectPath,
 		Agent:            task.Agent,
@@ -151,5 +153,6 @@ func formatRecommendationTime(t time.Time) string {
 	if t.IsZero() {
 		return ""
 	}
+
 	return t.UTC().Format(time.RFC3339)
 }

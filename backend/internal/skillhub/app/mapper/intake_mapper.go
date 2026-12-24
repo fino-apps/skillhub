@@ -1,4 +1,4 @@
-package app
+package mapper
 
 import (
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/service"
@@ -6,7 +6,18 @@ import (
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
 )
 
-func candidateViews(items []service.Candidate) []*pb.SkillCandidate {
+func ToImportMetadata(input *pb.ImportMetadata) service.Metadata {
+	return service.Metadata{
+		Category:     input.GetCategory(),
+		Tags:         input.GetTags(),
+		Purpose:      input.GetPurpose(),
+		Notes:        input.GetNotes(),
+		UpstreamName: input.GetUpstreamName(),
+		UpstreamURL:  input.GetUpstreamUrl(),
+	}
+}
+
+func ToCandidateViews(items []service.Candidate) []*pb.SkillCandidate {
 	result := make([]*pb.SkillCandidate, 0, len(items))
 	for _, item := range items {
 		result = append(result, &pb.SkillCandidate{
@@ -18,10 +29,11 @@ func candidateViews(items []service.Candidate) []*pb.SkillCandidate {
 			ContentDigest: item.ContentDigest,
 		})
 	}
+
 	return result
 }
 
-func importResponse(result *service.ImportResult) *pb.ImportSkillResponse {
+func ToImportSkillResponse(result *service.ImportResult, formatErr func(error) string) *pb.ImportSkillResponse {
 	response := &pb.ImportSkillResponse{
 		AddedCount:    safecount.Int32(int64(result.Added)),
 		ExistingCount: safecount.Int32(int64(result.Existing)),
@@ -29,8 +41,9 @@ func importResponse(result *service.ImportResult) *pb.ImportSkillResponse {
 	for _, item := range result.Failures {
 		response.Failures = append(response.Failures, &pb.ImportFailure{
 			Path:    item.Path,
-			Message: failure(item.Err).Error(),
+			Message: formatErr(item.Err),
 		})
 	}
+
 	return response
 }
