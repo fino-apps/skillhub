@@ -15,7 +15,14 @@ import (
 type mygoSelfUpdater struct{}
 
 func newSelfUpdater() service.SelfUpdater {
+	if isPrereleaseVersion(currentAppInfo().Version) {
+		mygo.Updater.SetPrereleases(true)
+	}
 	return mygoSelfUpdater{}
+}
+
+func isPrereleaseVersion(version string) bool {
+	return strings.Contains(strings.TrimSpace(version), "-")
 }
 
 func (mygoSelfUpdater) Enabled() bool {

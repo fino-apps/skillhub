@@ -13,15 +13,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  prepare:
+    name: Select targets
+    runs-on: ubuntu-latest
+    outputs:
+      macos_matrix: ${{ steps.targets.outputs.macos_matrix }}
+    steps:
+      - id: targets
+        run: |
+          if [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+$ ]]; then
+            echo 'macos_matrix=[{"arch":"amd64","runner":"macos-15-intel"}]' >> "$GITHUB_OUTPUT"
+          else
+            echo 'macos_matrix=[{"arch":"amd64","runner":"macos-15-intel"},{"arch":"arm64","runner":"macos-15"}]' >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: Build macOS ${{ matrix.arch }}
+    needs: prepare
     strategy:
       matrix:
-        include:
-          - arch: amd64
-            runner: macos-15-intel
-          - arch: arm64
-            runner: macos-15
+        include: ${{ fromJSON(needs.prepare.outputs.macos_matrix) }}
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Checkout code
@@ -45,8 +56,8 @@ jobs:
       - name: Set release version
         run: |
           version="${GITHUB_REF_NAME#v}"
-          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Release tags must use the format v1.2.3."
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
+            echo "::error::Release tags must use the format v1.2.3 or v1.2.3-rc.1."
             exit 1
           fi
           VERSION="$version" node -e '
@@ -97,6 +108,7 @@ jobs:
 
   build-windows:
     name: Build Windows amd64
+    if: ${{ !contains(github.ref_name, '-rc.') }}
     runs-on: windows-latest
     steps:
       - name: Checkout code
@@ -187,6 +199,7 @@ jobs:
     needs:
       - build
       - build-windows
+    if: always() && needs.build.result == 'success' && (needs.build-windows.result == 'success' || needs.build-windows.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -204,6 +217,7 @@ jobs:
           merge-multiple: true
 
       - name: Download Windows assets
+        if: needs.build-windows.result == 'success'
         uses: actions/download-artifact@v8
         with:
           pattern: windows-*
@@ -229,6 +243,7 @@ jobs:
         shell: bash
         run: |
           version="${GITHUB_REF_NAME#v}"
+          version="${version%%-*}"
           previous_tag="$(git describe --tags --abbrev=0 --match "v*" HEAD^ 2>/dev/null || true)"
           echo "Generating changelog for ${GITHUB_REF_NAME} (previous: ${previous_tag:-<root>})"
 
@@ -297,6 +312,7 @@ jobs:
         with:
           name: Release ${{ github.ref_name }}
           body_path: changelog.txt
+          prerelease: ${{ contains(github.ref_name, '-rc.') }}
           fail_on_unmatched_files: true
           files: |
             dist/*
