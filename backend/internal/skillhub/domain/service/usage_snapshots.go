@@ -3,12 +3,10 @@ package service
 import (
 	"bufio"
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
-	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -17,7 +15,6 @@ import (
 	"time"
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
-	_ "github.com/mattn/go-sqlite3"
 )
 
 type geminiToolCall struct {
@@ -490,75 +487,27 @@ func (s *UsageService) scanOpenCodeSessions(ctx context.Context, cutoff time.Tim
 		dataHome = filepath.Join(s.homeDir, ".local", "share")
 	}
 	path := filepath.Join(dataHome, "opencode", "opencode.db")
-	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) { // #nosec G703 -- path is scoped to XDG_DATA_HOME/opencode or the user's home directory.
-		return 0, nil
-	} else if err != nil {
-		return 0, err
-	}
-
-	uri := (&url.URL{Scheme: "file", Path: path, RawQuery: "mode=ro&_query_only=1"}).String()
-	db, err := sql.Open("sqlite3", uri)
-	if err != nil {
-		return 0, err
-	}
-	defer func() { _ = db.Close() }()
-	var hasV2 bool
-	if err := db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'session_v2')`).Scan(&hasV2); err != nil {
-		return 0, err
-	}
-	if !hasV2 {
+	if s.openCodeReader == nil {
 		return 0, nil
 	}
-	rows, err := db.QueryContext(ctx, `SELECT m.session_id, s.directory, m.time_created, m.type, m.data,
-		ROW_NUMBER() OVER (PARTITION BY m.session_id, m.time_created, m.type, m.data)
-		FROM session_message m JOIN session_v2 s ON s.id = m.session_id
-		WHERE m.type IN ('skill', 'assistant') AND m.time_updated >= ?`, cutoff.UnixMilli())
-	if err != nil {
-		return 0, err
-	}
-	for rows.Next() {
-		var sessionID, project, kind, data string
-		var created, occurrence int64
-		if err := rows.Scan(&sessionID, &project, &created, &kind, &data, &occurrence); err != nil {
-			_ = rows.Close()
-			return 0, err
-		}
-		key := fmt.Sprintf("message:%s:%d:%s:%d", kind, created, digestUsageKey(data), occurrence)
-		collectOpenCodeMessage(kind, data, key, sessionID, project, created, cutoff, resolver, events)
-	}
-	if err := rows.Err(); err != nil {
-		_ = rows.Close()
-		return 0, err
-	}
-	_ = rows.Close()
 
-	var hasParts bool
-	if err := db.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'session_part')`).Scan(&hasParts); err != nil {
-		return 0, err
-	}
-	if !hasParts {
-		return 1, nil
-	}
-	rows, err = db.QueryContext(ctx, `SELECT p.session_id, s.directory, p.time_created, p.data,
-		ROW_NUMBER() OVER (PARTITION BY p.session_id, p.time_created, p.data)
-		FROM session_part p JOIN session_v2 s ON s.id = p.session_id
-		WHERE p.type = 'tool' AND p.time_updated >= ?`, cutoff.UnixMilli())
+	messages, parts, found, err := s.openCodeReader.ReadOpenCode(ctx, path, cutoff.UnixMilli())
 	if err != nil {
 		return 0, err
 	}
-	defer func() { _ = rows.Close() }()
-	for rows.Next() {
-		var sessionID, project, data string
-		var created, occurrence int64
-		if err := rows.Scan(&sessionID, &project, &created, &data, &occurrence); err != nil {
-			return 0, err
-		}
-		key := fmt.Sprintf("part:%d:%s:%d", created, digestUsageKey(data), occurrence)
-		collectOpenCodeTool(json.RawMessage(data), key, sessionID, project, "", created, cutoff, resolver, events)
+	if !found {
+		return 0, nil
 	}
-	if err := rows.Err(); err != nil {
-		return 0, err
+
+	for _, msg := range messages {
+		key := fmt.Sprintf("message:%s:%d:%s:%d", msg.Kind, msg.Created, digestUsageKey(msg.Data), msg.Occurrence)
+		collectOpenCodeMessage(msg.Kind, msg.Data, key, msg.SessionID, msg.Project, msg.Created, cutoff, resolver, events)
 	}
+	for _, part := range parts {
+		key := fmt.Sprintf("part:%d:%s:%d", part.Created, digestUsageKey(part.Data), part.Occurrence)
+		collectOpenCodeTool(json.RawMessage(part.Data), key, part.SessionID, part.Project, "", part.Created, cutoff, resolver, events)
+	}
+
 	return 1, nil
 }
 

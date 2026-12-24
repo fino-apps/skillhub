@@ -219,7 +219,7 @@ func Files(dir string) ([]string, error) {
 		}
 
 		if !entry.Type().IsRegular() {
-			return fmt.Errorf("不支持非常规文件 %s", entry.Name())
+			return fmt.Errorf("%w: 不支持非常规文件 %s", ErrInvalid, entry.Name())
 		}
 
 		relative, err := filepath.Rel(dir, path)

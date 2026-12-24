@@ -4,6 +4,7 @@ import (
 	"context"
 
 	domain "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/mapper"
 	model "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/model/sqlite"
 )
 
@@ -14,11 +15,13 @@ func (r *Library) ProxySettings(ctx context.Context) (domain.ProxySettingsSnapsh
 	if err := r.session(ctx).First(&row, "id = ?", proxySettingsID).Error; err != nil {
 		return domain.ProxySettingsSnapshot{}, notFound(err)
 	}
-	return domain.ProxySettingsSnapshot(row), nil
+
+	return mapper.RecordToProxySettings(&row).Snapshot(), nil
 }
 
 func (r *Library) PutProxySettings(ctx context.Context, settings domain.ProxySettingsSnapshot) error {
 	settings.ID = domain.ProxySettingsID(proxySettingsID)
-	row := model.ProxySettings(settings)
-	return r.session(ctx).Save(&row).Error
+	row := mapper.ProxySettingsToRecord(domain.RebuildProxySettings(settings))
+
+	return r.session(ctx).Save(row).Error
 }

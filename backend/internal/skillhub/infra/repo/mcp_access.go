@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 
+	port "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 	"gorm.io/gorm"
 )
 
@@ -33,7 +34,7 @@ func (tx libraryTx) SetMcpWriteEnabled(enabled bool) error {
 		return result.Error
 	}
 	if result.RowsAffected != 1 {
-		return errors.New("unsupported MCP access settings version")
+		return port.ErrMcpAccessVersion
 	}
 	return nil
 }

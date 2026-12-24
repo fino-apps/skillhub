@@ -15,6 +15,7 @@
 - `backend/internal/skillhub/app/mapper/` 存放 API↔领域纯转换：手写文件按领域命名为 `<domain>_mapper.go`（测试 `<domain>_mapper_test.go`），导出函数统一使用 `To<Target>` / `To<Target>s`。
 - `backend/internal/skillhub/app/errors.go` 集中管理业务错误映射（测试 `errors_test.go`）。
 - `backend/internal/skillhub/app/` 测试文件按职责命名：`<feature>_test.go`（同域小单测合并）、`<feature>_http_test.go`（HTTP 集成测试）、`test_helpers_test.go`（共享测试辅助）。
+- `backend/internal/skillhub/infra/repo/` 遵循双轨约定：单表 CRUD 优先复用生成的 `*_repo_impl.go`；跨表事务与复杂 SQLite 查询收敛在 `library.go` 等 store 中，但须经 `infra/repo/mapper/` 转换（不直接强转结构体），且不泄漏 `gorm.ErrRecordNotFound` 或裸 `errors.New`。
 
 ## 生成与验证
 

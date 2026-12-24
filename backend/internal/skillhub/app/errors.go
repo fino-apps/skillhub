@@ -34,7 +34,7 @@ func failure(err error) error {
 		return errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(err.Error()))
 	case errors.Is(err, repo.ErrPageToken), errors.Is(err, service.ErrInvalid):
 		return errcode.WrapPlatformBadRequest(err)
-	case errors.Is(err, service.ErrUsageRebuildRequired):
+	case errors.Is(err, service.ErrUsageRebuildRequired), errors.Is(err, repo.ErrMcpAccessVersion):
 		return errcode.WrapPlatformConflict(err, errorx.WithExtraMessage(err.Error()))
 	case errors.Is(err, service.ErrConflict):
 		return errcode.WrapPlatformConflict(err)

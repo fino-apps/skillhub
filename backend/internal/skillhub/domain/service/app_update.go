@@ -237,7 +237,7 @@ func (s *AppUpdateService) checkSelfUpdate(ctx context.Context) (AppUpdateCheckR
 		if isUpdateManifestNotFound(err) {
 			return s.checkGitHubRelease(ctx)
 		}
-		return AppUpdateCheckResult{}, fmt.Errorf("%w: %v", ErrUpdateCheckFailed, err)
+		return AppUpdateCheckResult{}, fmt.Errorf("%w: %w", ErrUpdateCheckFailed, err)
 	}
 
 	if release == nil {
@@ -308,7 +308,7 @@ func (s *AppUpdateService) StartInstall(ctx context.Context) (AppUpdateStatus, e
 			}
 			status := s.status
 			s.mu.Unlock()
-			return status, fmt.Errorf("%w: %v", ErrUpdateCheckFailed, err)
+			return status, fmt.Errorf("%w: %w", ErrUpdateCheckFailed, err)
 		}
 		if checked == nil {
 			s.mu.Lock()
@@ -394,7 +394,7 @@ func (s *AppUpdateService) checkGitHubRelease(ctx context.Context) (AppUpdateChe
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, s.latestAPIURL, nil)
 	if err != nil {
-		return AppUpdateCheckResult{}, fmt.Errorf("%w: %v", ErrUpdateCheckFailed, err)
+		return AppUpdateCheckResult{}, fmt.Errorf("%w: %w", ErrUpdateCheckFailed, err)
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", "skillhub/"+info.Version)
@@ -402,7 +402,7 @@ func (s *AppUpdateService) checkGitHubRelease(ctx context.Context) (AppUpdateChe
 
 	resp, err := s.client.Do(req)
 	if err != nil {
-		return AppUpdateCheckResult{}, fmt.Errorf("%w: %v", ErrUpdateCheckFailed, err)
+		return AppUpdateCheckResult{}, fmt.Errorf("%w: %w", ErrUpdateCheckFailed, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
@@ -423,7 +423,7 @@ func (s *AppUpdateService) checkGitHubRelease(ctx context.Context) (AppUpdateChe
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxReleasePayloadSize))
 	if err != nil {
-		return AppUpdateCheckResult{}, fmt.Errorf("%w: %v", ErrUpdateCheckFailed, err)
+		return AppUpdateCheckResult{}, fmt.Errorf("%w: %w", ErrUpdateCheckFailed, err)
 	}
 
 	var release githubReleasePayload

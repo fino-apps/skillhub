@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -37,9 +36,10 @@ func TestJunieUsageSnapshot(t *testing.T) {
 
 	store := newMemoryUsageStore()
 	svc := NewUsageService(UsageServiceDeps{
-		Store:   store,
-		HomeDir: home,
-		Now:     func() time.Time { return now },
+		Store:          store,
+		OpenCodeReader: testOpenCodeReader{},
+		HomeDir:        home,
+		Now:            func() time.Time { return now },
 	})
 	ctx := context.Background()
 	if _, err := svc.UpdateSettings(ctx, true, []string{"junie"}, 30); err != nil {
@@ -80,9 +80,10 @@ func TestCursorUsageSnapshot(t *testing.T) {
 
 	store := newMemoryUsageStore()
 	svc := NewUsageService(UsageServiceDeps{
-		Store:   store,
-		HomeDir: home,
-		Now:     func() time.Time { return now },
+		Store:          store,
+		OpenCodeReader: testOpenCodeReader{},
+		HomeDir:        home,
+		Now:            func() time.Time { return now },
 	})
 	ctx := context.Background()
 	if _, err := svc.UpdateSettings(ctx, true, []string{"cursor"}, 30); err != nil {
@@ -101,6 +102,19 @@ func TestCursorUsageSnapshot(t *testing.T) {
 	if err != nil || result.NewEvents != 0 {
 		t.Fatalf("repeat scan: result=%+v err=%v", result, err)
 	}
+}
+
+type testOpenCodeReader struct {
+	messages []OpenCodeMessage
+	parts    []OpenCodePart
+}
+
+func (r testOpenCodeReader) ReadOpenCode(_ context.Context, _ string, _ int64) ([]OpenCodeMessage, []OpenCodePart, bool, error) {
+	if len(r.messages) == 0 && len(r.parts) == 0 {
+		return nil, nil, false, nil
+	}
+
+	return r.messages, r.parts, true, nil
 }
 
 func TestUsageSnapshots(t *testing.T) {
@@ -137,46 +151,57 @@ func TestUsageSnapshots(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(agyDir, "transcript.jsonl"), []byte(agy), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	dbDir := filepath.Join(home, "data", "opencode")
-	if err := os.MkdirAll(dbDir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	db, err := sql.Open("sqlite3", filepath.Join(dbDir, "opencode.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = db.Close() }()
-	for _, query := range []string{
-		`CREATE TABLE session_v2 (id TEXT, directory TEXT)`,
-		`CREATE TABLE session_message (session_id TEXT, type TEXT, time_created INTEGER, time_updated INTEGER, data TEXT)`,
-		`CREATE TABLE session_part (session_id TEXT, type TEXT, time_created INTEGER, time_updated INTEGER, data TEXT)`,
-	} {
-		if _, err := db.Exec(query); err != nil {
-			t.Fatal(err)
-		}
-	}
-	if _, err := db.Exec(`INSERT INTO session_v2 VALUES (?, ?)`, "opencode-session", project); err != nil {
-		t.Fatal(err)
-	}
-	for _, status := range []string{"completed", "completed", "error"} {
-		data := fmt.Sprintf(`{"name":"skill","state":{"status":%q,"input":{"name":"opencode-skill"}}}`, status)
-		if _, err := db.Exec(`INSERT INTO session_part VALUES (?, ?, ?, ?, ?)`, "opencode-session", "tool", now.UnixMilli(), now.UnixMilli(), data); err != nil {
-			t.Fatal(err)
-		}
-	}
 	inline := `{"content":[{"type":"tool","name":"skill","state":{"status":"completed","input":{"name":"inline-skill"}}}]}`
-	if _, err := db.Exec(`INSERT INTO session_message VALUES (?, ?, ?, ?, ?)`, "opencode-session", "assistant", now.UnixMilli(), now.UnixMilli(), inline); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := db.Exec(`INSERT INTO session_message VALUES (?, ?, ?, ?, ?)`, "opencode-session", "skill", now.UnixMilli(), now.UnixMilli(), `{"name":"direct-skill"}`); err != nil {
-		t.Fatal(err)
+	openCodeReader := testOpenCodeReader{
+		messages: []OpenCodeMessage{
+			{
+				SessionID:  "opencode-session",
+				Project:    project,
+				Kind:       "assistant",
+				Data:       inline,
+				Created:    now.UnixMilli(),
+				Occurrence: 1,
+			},
+			{
+				SessionID:  "opencode-session",
+				Project:    project,
+				Kind:       "skill",
+				Data:       `{"name":"direct-skill"}`,
+				Created:    now.UnixMilli(),
+				Occurrence: 1,
+			},
+		},
+		parts: []OpenCodePart{
+			{
+				SessionID:  "opencode-session",
+				Project:    project,
+				Data:       `{"name":"skill","state":{"status":"completed","input":{"name":"opencode-skill"}}}`,
+				Created:    now.UnixMilli(),
+				Occurrence: 1,
+			},
+			{
+				SessionID:  "opencode-session",
+				Project:    project,
+				Data:       `{"name":"skill","state":{"status":"completed","input":{"name":"opencode-skill"}}}`,
+				Created:    now.UnixMilli(),
+				Occurrence: 2,
+			},
+			{
+				SessionID:  "opencode-session",
+				Project:    project,
+				Data:       `{"name":"skill","state":{"status":"error","input":{"name":"opencode-skill"}}}`,
+				Created:    now.UnixMilli(),
+				Occurrence: 1,
+			},
+		},
 	}
 
 	store := newMemoryUsageStore()
 	svc := NewUsageService(UsageServiceDeps{
-		Store:   store,
-		HomeDir: home,
-		Now:     func() time.Time { return now },
+		Store:          store,
+		OpenCodeReader: openCodeReader,
+		HomeDir:        home,
+		Now:            func() time.Time { return now },
 	})
 	ctx := context.Background()
 	if _, err := svc.UpdateSettings(ctx, true, []string{"gemini", "antigravity", "opencode"}, 30); err != nil {
@@ -339,9 +364,10 @@ func TestUsageScanRequiresEnabledAndSelectedClients(t *testing.T) {
 
 	store := newMemoryUsageStore()
 	svc := NewUsageService(UsageServiceDeps{
-		Store:   store,
-		HomeDir: home,
-		Now:     func() time.Time { return now },
+		Store:          store,
+		OpenCodeReader: testOpenCodeReader{},
+		HomeDir:        home,
+		Now:            func() time.Time { return now },
 	})
 	ctx := context.Background()
 	settings, err := svc.Settings(ctx)
@@ -545,9 +571,10 @@ func TestPiUsageIncrementalScan(t *testing.T) {
 
 	store := newMemoryUsageStore()
 	svc := NewUsageService(UsageServiceDeps{
-		Store:   store,
-		HomeDir: home,
-		Now:     func() time.Time { return now },
+		Store:          store,
+		OpenCodeReader: testOpenCodeReader{},
+		HomeDir:        home,
+		Now:            func() time.Time { return now },
 	})
 	ctx := context.Background()
 	if _, err := svc.UpdateSettings(ctx, true, []string{"pi"}, 30); err != nil {
@@ -587,9 +614,10 @@ func TestCopilotUsageIncrementalScan(t *testing.T) {
 
 	store := newMemoryUsageStore()
 	svc := NewUsageService(UsageServiceDeps{
-		Store:   store,
-		HomeDir: home,
-		Now:     func() time.Time { return now },
+		Store:          store,
+		OpenCodeReader: testOpenCodeReader{},
+		HomeDir:        home,
+		Now:            func() time.Time { return now },
 	})
 	ctx := context.Background()
 	if _, err := svc.UpdateSettings(ctx, true, []string{"copilot"}, 30); err != nil {
@@ -629,9 +657,10 @@ func TestCodeBuddyUsageIncrementalScan(t *testing.T) {
 
 	store := newMemoryUsageStore()
 	svc := NewUsageService(UsageServiceDeps{
-		Store:   store,
-		HomeDir: home,
-		Now:     func() time.Time { return now },
+		Store:          store,
+		OpenCodeReader: testOpenCodeReader{},
+		HomeDir:        home,
+		Now:            func() time.Time { return now },
 	})
 	ctx := context.Background()
 	if _, err := svc.UpdateSettings(ctx, true, []string{"codebuddy"}, 30); err != nil {
@@ -708,9 +737,10 @@ func TestUsageServiceIncrementalScanAndStats(t *testing.T) {
 
 	store := newMemoryUsageStore()
 	svc := NewUsageService(UsageServiceDeps{
-		Store:   store,
-		HomeDir: home,
-		Now:     func() time.Time { return now },
+		Store:          store,
+		OpenCodeReader: testOpenCodeReader{},
+		HomeDir:        home,
+		Now:            func() time.Time { return now },
 	})
 
 	ctx := context.Background()
@@ -923,9 +953,10 @@ func TestCodexUsageRebuildSeparatesCallsAndDeduplicatesReplay(t *testing.T) {
 	ctx := context.Background()
 	store := newMemoryUsageStore()
 	svc := NewUsageService(UsageServiceDeps{
-		Store:   store,
-		HomeDir: home,
-		Now:     func() time.Time { return now },
+		Store:          store,
+		OpenCodeReader: testOpenCodeReader{},
+		HomeDir:        home,
+		Now:            func() time.Time { return now },
 	})
 	if _, err := svc.UpdateSettings(ctx, true, []string{"codex"}, 30); err != nil {
 		t.Fatal(err)
@@ -976,9 +1007,10 @@ func TestCodexUsageModelEffortSource(t *testing.T) {
 
 	store := newMemoryUsageStore()
 	svc := NewUsageService(UsageServiceDeps{
-		Store:   store,
-		HomeDir: home,
-		Now:     func() time.Time { return now },
+		Store:          store,
+		OpenCodeReader: testOpenCodeReader{},
+		HomeDir:        home,
+		Now:            func() time.Time { return now },
 	})
 	ctx := context.Background()
 	if _, err := svc.UpdateSettings(ctx, true, []string{"codex"}, 30); err != nil {

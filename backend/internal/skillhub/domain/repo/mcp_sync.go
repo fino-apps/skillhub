@@ -9,6 +9,7 @@ import (
 
 var ErrMcpSyncConflict = errors.New("MCP sync state conflicts with another operation")
 var ErrMcpBackupLimit = errors.New("MCP 备份已达到 500 份，请先清理备份")
+var ErrMcpAccessVersion = errors.New("unsupported MCP access settings version")
 
 type McpSyncExpectation struct {
 	Owned        bool

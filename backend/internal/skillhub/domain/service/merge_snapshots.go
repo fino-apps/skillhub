@@ -66,7 +66,7 @@ func (c *snapshotChanges) write(id model.SkillVersionID, data []byte) error {
 		case err != nil:
 			return err
 		case !info.Mode().IsRegular():
-			return fmt.Errorf("invalid snapshot file: %s", id)
+			return fmt.Errorf("%w: invalid snapshot file: %s", ErrInvalid, id)
 		default:
 			var err error
 			original, err = c.retain(path)

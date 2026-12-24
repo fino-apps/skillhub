@@ -425,26 +425,26 @@ func buildAgentInvocation(agentID, projectPath string, endpoint RecommendationEn
 	case "codex":
 		const tokenEnvName = "SKILLHUB_MCP_TOKEN" // #nosec G101 -- Environment variable name, not a credential.
 		return []string{
-			"exec",
-			"--sandbox", "read-only",
-			"--skip-git-repo-check",
-			"--ephemeral",
-			"-C", projectPath,
-			"-c", "mcp_servers.skillhub.url=" + strconv.Quote(endpoint.URL),
-			"-c", "mcp_servers.skillhub.bearer_token_env_var=" + strconv.Quote(tokenEnvName),
-			"-",
-		}, []string{
-			tokenEnvName + "=" + endpoint.Token,
-		}, prompt, nil, nil
+				"exec",
+				"--sandbox", "read-only",
+				"--skip-git-repo-check",
+				"--ephemeral",
+				"-C", projectPath,
+				"-c", "mcp_servers.skillhub.url=" + strconv.Quote(endpoint.URL),
+				"-c", "mcp_servers.skillhub.bearer_token_env_var=" + strconv.Quote(tokenEnvName),
+				"-",
+			}, []string{
+				tokenEnvName + "=" + endpoint.Token,
+			}, prompt, nil, nil
 
 	case "gemini":
 		return []string{
-			"-p", prompt,
-			"--approval-mode", "yolo",
-			"--allowed-mcp-server-names", "skillhub",
-		}, []string{
-			"GEMINI_CLI_TRUST_WORKSPACE=true",
-		}, "", nil, nil
+				"-p", prompt,
+				"--approval-mode", "yolo",
+				"--allowed-mcp-server-names", "skillhub",
+			}, []string{
+				"GEMINI_CLI_TRUST_WORKSPACE=true",
+			}, "", nil, nil
 
 	default:
 		return nil, nil, "", nil, fmt.Errorf("%w: unsupported agent %q", ErrInvalid, agentID)

@@ -13,6 +13,7 @@ import (
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/mcpconfig"
 	infrarepo "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/repo/dao"
+	"github.com/fino-apps/skillhub/backend/internal/skillhub/infra/usagesource"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/mcpserver"
 	"github.com/fino-apps/skillhub/backend/pkg/netproxy"
 	pb "github.com/fino-apps/skillhub/go/skillhub/v1"
@@ -103,9 +104,10 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 	)
 
 	usageService := service.NewUsageService(service.UsageServiceDeps{
-		Store:   infrarepo.NewSkillUsageStore(deps.DB),
-		Library: libraryRepo,
-		HomeDir: home,
+		Store:          infrarepo.NewSkillUsageStore(deps.DB),
+		Library:        libraryRepo,
+		OpenCodeReader: usagesource.OpenCodeReader{},
+		HomeDir:        home,
 	})
 
 	globalInstructionsService := service.NewGlobalInstructionsService(home, filepath.Dir(paths.snapshots))

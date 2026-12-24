@@ -107,19 +107,42 @@ type UsageStatsView struct {
 	Workspaces    []UsageWorkspaceOption
 }
 
+type OpenCodeMessage struct {
+	SessionID  string
+	Project    string
+	Kind       string
+	Data       string
+	Created    int64
+	Occurrence int64
+}
+
+type OpenCodePart struct {
+	SessionID  string
+	Project    string
+	Data       string
+	Created    int64
+	Occurrence int64
+}
+
+type OpenCodeReader interface {
+	ReadOpenCode(ctx context.Context, path string, sinceMillis int64) ([]OpenCodeMessage, []OpenCodePart, bool, error)
+}
+
 type UsageServiceDeps struct {
-	Store   repo.UsageStore
-	Library repo.Library
-	HomeDir string
-	Now     func() time.Time
+	Store          repo.UsageStore
+	Library        repo.Library
+	OpenCodeReader OpenCodeReader
+	HomeDir        string
+	Now            func() time.Time
 }
 
 type UsageService struct {
-	store   repo.UsageStore
-	library repo.Library
-	homeDir string
-	now     func() time.Time
-	scanMu  sync.Mutex
+	store          repo.UsageStore
+	library        repo.Library
+	openCodeReader OpenCodeReader
+	homeDir        string
+	now            func() time.Time
+	scanMu         sync.Mutex
 }
 
 // NewUsageService 创建基于本地会话日志的 Skill 调用统计服务。
@@ -137,10 +160,11 @@ func NewUsageService(deps UsageServiceDeps) *UsageService {
 	}
 
 	return &UsageService{
-		store:   deps.Store,
-		library: deps.Library,
-		homeDir: filepath.Clean(home),
-		now:     nowFn,
+		store:          deps.Store,
+		library:        deps.Library,
+		openCodeReader: deps.OpenCodeReader,
+		homeDir:        filepath.Clean(home),
+		now:            nowFn,
 	}
 }
 
