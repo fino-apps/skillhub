@@ -93,6 +93,23 @@ export function discoveryInstalledKind(skill: DiscoverySkill, index: InstalledDi
 
 const sourceKey = (url: string, path: string) => `${url.replace(/\.git\/?$/i, "").replace(/\/$/, "").toLowerCase()}\n${path || "."}`;
 
+export function formatInstalls(value: number | string | undefined): { label: string; exact?: string } {
+  if (typeof value === "number" && Number.isFinite(value)) {
+    const count = Math.max(0, value);
+    const exact = `${Math.round(count).toLocaleString()} 次安装`;
+    if (count >= 1_000_000) return { label: `${(count / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`, exact };
+    if (count >= 1_000) return { label: `${(count / 1_000).toFixed(1).replace(/\.0$/, "")}K`, exact };
+    return { label: String(Math.round(count)), exact };
+  }
+  const raw = typeof value === "string" ? value.trim() : "";
+  if (!raw) return { label: "" };
+  if (/^\d[\d,]*$/.test(raw)) {
+    const parsed = Number(raw.replaceAll(",", ""));
+    if (Number.isFinite(parsed)) return formatInstalls(parsed);
+  }
+  return { label: raw };
+}
+
 export function reconcileGroups(groups: BatchGroup[], skills: Skill[]): BatchGroup[] {
   const found = new Set(skills.filter((skill) => skill.repositoryUrl).map((skill) => sourceKey(skill.repositoryUrl!, skill.repositoryPath ?? "")));
   return groups.map((group) => ({ ...group, items: group.items.map((item) => {

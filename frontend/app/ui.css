@@ -633,6 +633,51 @@
   opacity: 0.78;
 }
 
+.source-external-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  color: var(--accent);
+  line-height: 1.5;
+  padding-bottom: 1px;
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+.data-entry a.source-external-link {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.source-external-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.source-external-link .inline-icon {
+  flex: none;
+  margin: 0;
+  opacity: 0.65;
+}
+
+.source-external-link:is(:hover, :focus-visible),
+.data-entry a.source-external-link:is(:hover, :focus-visible) {
+  color: var(--accent-strong);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.data-entry:is(:hover, :focus-within, [data-selected]) a.source-external-link:not(:hover):not(:focus-visible) {
+  color: var(--muted);
+}
+
+.source-external-link:is(:hover, :focus-visible) .inline-icon {
+  opacity: 1;
+}
+
 /* Status, empty states, alerts & hints */
 .page-state {
   display: grid;

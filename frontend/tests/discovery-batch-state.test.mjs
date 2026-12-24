@@ -7,7 +7,7 @@ const compile = (source) => ts.transpileModule(source, { compilerOptions: { modu
 const url = (source) => `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
 const candidates = url(compile(await readFile(new URL("../app/discovery-candidates.ts", import.meta.url), "utf8")));
 const source = compile(await readFile(new URL("../app/discovery-batch-state.ts", import.meta.url), "utf8")).replace('"./discovery-candidates"', JSON.stringify(candidates));
-const { statusCounts, reconcileGroups, isBatchComplete, buildInstalledDiscoveryIndex, discoveryInstalledKind, discoveryInstalledMatch } = await import(url(source));
+const { statusCounts, reconcileGroups, isBatchComplete, buildInstalledDiscoveryIndex, discoveryInstalledKind, discoveryInstalledMatch, formatInstalls } = await import(url(source));
 
 const skill = (name) => ({ id: `owner/repo/${name}`, name, source: "owner/repo", installs: 1 });
 const makeGroup = () => ({ source: "owner/repo", commit: "old", candidates: [{ name: "a", path: "skills/a" }, { name: "b", path: "skills/b" }], items: [
@@ -105,4 +105,14 @@ test("installed discovery index distinguishes exact skill match from same-repo m
   assert.equal(discoveryInstalledKind({ id: "vercel-labs/agent-skills/other-id", name: "React Tips", source: "vercel-labs/agent-skills", installs: 10 }, index), "skill");
   assert.equal(discoveryInstalledKind({ id: "vercel-labs/agent-skills/unrelated", name: "unrelated", source: "vercel-labs/agent-skills", installs: 10 }, index), "repo");
   assert.equal(discoveryInstalledKind({ id: "other/repo/foo", name: "foo", source: "other/repo", installs: 10 }, index), null);
+});
+
+test("formatInstalls unifies numeric and string install counts into compact notation", () => {
+  assert.deepEqual(formatInstalls(4915331), { label: "4.9M", exact: "4,915,331 次安装" });
+  assert.deepEqual(formatInstalls(4000000), { label: "4M", exact: "4,000,000 次安装" });
+  assert.deepEqual(formatInstalls(701123), { label: "701.1K", exact: "701,123 次安装" });
+  assert.deepEqual(formatInstalls(999), { label: "999", exact: "999 次安装" });
+  assert.deepEqual(formatInstalls("4.4M"), { label: "4.4M" });
+  assert.deepEqual(formatInstalls("1,234"), { label: "1.2K", exact: "1,234 次安装" });
+  assert.deepEqual(formatInstalls(""), { label: "" });
 });

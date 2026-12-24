@@ -7,6 +7,7 @@ import DiscoveryBatch, { isGitHubSource, readDiscoveryBatch, type DiscoverySkill
 import {
   buildInstalledDiscoveryIndex,
   discoveryInstalledMatch,
+  formatInstalls,
   statusCounts,
 } from "./discovery-batch-state";
 import GitHubIntake from "./github-intake";
@@ -328,7 +329,7 @@ function DiscoveryLeaderboard() {
         </div>
       </div>
 
-      <div className="filter-bar">
+      <div className="filter-bar discover-filter-bar">
         <SearchInput label="搜索 skills.sh" placeholder="搜索社区技能，如 PDF、Excel" value={query} onChange={updateQuery} shortcut />
         {(installedCount > 0 || hideInstalled) && (
           <button
@@ -406,7 +407,10 @@ function DiscoveryLeaderboard() {
       {hasError && (
         <PageState kind="error" title="暂时无法加载社区技能" description={failureMessage}>
           <button type="button" className="secondary" onClick={refreshDiscovery}>重新加载</button>
-          <a href="https://skills.sh/" target="_blank" rel="noreferrer">打开数据源</a>
+          <a className="source-external-link" href="https://skills.sh/" target="_blank" rel="noreferrer">
+            <span>打开数据源</span>
+            <ExternalLink className="inline-icon" size={13} strokeWidth={1.7} aria-hidden="true" />
+          </a>
         </PageState>
       )}
 
@@ -445,6 +449,7 @@ function DiscoveryLeaderboard() {
                 const url = `https://www.skills.sh/${skill.source.includes("/") ? "" : "site/"}${skill.id.split("/").map(encodeURIComponent).join("/")}`;
                 const sourceURL = isGitHubSource(skill.source) ? `https://github.com/${skill.source}` : "";
                 const guide = skillGuide({ name: skill.name, repositoryUrl: sourceURL });
+                const installs = formatInstalls(skill.installs);
                 const openSource = () => selectSource(sourceURL, skill.id.slice(skill.source.length + 1));
                 return (
                   <tr className="data-entry" key={skill.id} data-selected={selected.has(skill.id) || undefined}>
@@ -485,20 +490,28 @@ function DiscoveryLeaderboard() {
                       </div>
                       <div className="mobile-meta">
                         <span className="mobile-meta-source">
-                          {sourceURL ? <a href={sourceURL} target="_blank" rel="noreferrer">{skill.source}</a> : skill.source}
+                          {sourceURL ? (
+                            <a className="source-external-link" href={sourceURL} target="_blank" rel="noreferrer">
+                              <span className="source-external-text">{skill.source}</span>
+                              <ExternalLink className="inline-icon" size={12} strokeWidth={1.7} aria-hidden="true" />
+                            </a>
+                          ) : skill.source}
                         </span>
                         <span className="mobile-meta-sep" aria-hidden="true">·</span>
-                        <span>{Number(skill.installs).toLocaleString()} 次安装</span>
+                        <span title={installs.exact}>{installs.label} 次安装</span>
                       </div>
                     </td>
                     <td className="col-source">
                       {sourceURL ? (
-                        <a className="source-kind" href={sourceURL} title={sourceURL} target="_blank" rel="noreferrer">{skill.source}</a>
+                        <a className="source-kind source-external-link" href={sourceURL} title={sourceURL} target="_blank" rel="noreferrer">
+                          <span className="source-external-text">{skill.source}</span>
+                          <ExternalLink className="inline-icon" size={13} strokeWidth={1.7} aria-hidden="true" />
+                        </a>
                       ) : (
                         <span className="source-kind discover-site-source" title="自托管站点来源，暂不支持直接导入">{skill.source}</span>
                       )}
                     </td>
-                    <td className="col-count">{Number(skill.installs).toLocaleString()}</td>
+                    <td className="col-count" title={installs.exact}>{installs.label}</td>
                     <td>
                       <div className="row-controls">
                         {installed?.kind === "skill" ? (

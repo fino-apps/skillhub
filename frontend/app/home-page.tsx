@@ -1,4 +1,4 @@
-import { ChevronDown, RefreshCw, X } from "lucide-react";
+import { ChevronDown, ExternalLink, RefreshCw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, deleteSkill, listSkills, repairVersion } from "@/generated/api-client";
@@ -744,7 +744,12 @@ export default function HomePage() {
                     )}
                     <div className="mobile-meta">
                       <span className="mobile-meta-source">
-                        {url ? <a href={url} target="_blank" rel="noreferrer">{source}</a> : source}
+                        {url ? (
+                          <a className="source-external-link" href={url} target="_blank" rel="noreferrer">
+                            <span className="source-external-text">{source}</span>
+                            <ExternalLink className="inline-icon" size={12} strokeWidth={1.7} aria-hidden="true" />
+                          </a>
+                        ) : source}
                       </span>
                       {skill.category && (
                         <>
@@ -800,7 +805,12 @@ export default function HomePage() {
                     </div>
                   </td>
                   <td className="col-source">
-                    {url ? <a className="source-kind" href={url} title={url} target="_blank" rel="noreferrer">{source}</a> : <span className="source-kind">{source}</span>}
+                    {url ? (
+                      <a className="source-kind source-external-link" href={url} title={url} target="_blank" rel="noreferrer">
+                        <span className="source-external-text">{source}</span>
+                        <ExternalLink className="inline-icon" size={13} strokeWidth={1.7} aria-hidden="true" />
+                      </a>
+                    ) : <span className="source-kind">{source}</span>}
                   </td>
                   <td className="col-category">
                     {skill.category ? (

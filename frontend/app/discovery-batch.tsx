@@ -1,3 +1,4 @@
+import { ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { importSkill, previewImport } from "@/generated/api-client";
 import {
@@ -334,7 +335,10 @@ export default function DiscoveryBatch({
               <section className="discover-batch-group" key={group.source}>
                 <div className="discover-batch-heading">
                   <strong>
-                    <a href={`https://github.com/${group.source}`} target="_blank" rel="noreferrer">{group.source}</a>
+                    <a className="source-external-link" href={`https://github.com/${group.source}`} target="_blank" rel="noreferrer">
+                      <span className="source-external-text">{group.source}</span>
+                      <ExternalLink className="inline-icon" size={13} strokeWidth={1.7} aria-hidden="true" />
+                    </a>
                   </strong>
                   <span>
                     {group.commit
