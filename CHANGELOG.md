@@ -6,13 +6,13 @@
 
 ## [Unreleased]
 
-## [0.2.7-rc.1] - 2026-12-24
+## [0.2.7-alpha.1] - 2026-12-24
 
 ### 修复
 - 修复 macOS 桌面端从 Gatekeeper App Translocation 只读路径启动时未自动安装到「应用程序」、导致无法使用应用内更新的问题。
 
 ### 变更
-- RC 预发布标签（如 `v0.2.7-rc.1`）仅构建 macOS Intel（`darwin/amd64`）包并标记为 Pre-release；RC 版桌面端自动开启预发布更新通道，可继续自动升级至后续 RC 版和正式版。
+- 预发布标签（`alpha` / `beta` / `rc`，如 `v0.2.7-alpha.1`）仅构建 macOS Intel（`darwin/amd64`）包并标记为 Pre-release；预发布版桌面端自动开启预发布更新通道，可继续自动升级至后续预发布版和正式版。
 
 ## [0.2.6] - 2026-12-24
 
@@ -184,8 +184,8 @@
 
 > 注：`v0.1.1` 与 `v0.1.0` 指向同一提交。
 
-[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.2.7-rc.1...HEAD
-[0.2.7-rc.1]: https://github.com/fino-apps/skillhub/compare/v0.2.6...v0.2.7-rc.1
+[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.2.7-alpha.1...HEAD
+[0.2.7-alpha.1]: https://github.com/fino-apps/skillhub/compare/v0.2.6...v0.2.7-alpha.1
 [0.2.6]: https://github.com/fino-apps/skillhub/compare/v0.2.5...v0.2.6
 [0.2.5]: https://github.com/fino-apps/skillhub/compare/v0.2.4...v0.2.5
 [0.2.4]: https://github.com/fino-apps/skillhub/compare/v0.2.3...v0.2.4
