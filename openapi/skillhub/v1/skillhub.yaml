@@ -4664,6 +4664,8 @@ components:
       properties:
         deletedAt:
           type: string
+        linkTarget:
+          type: string
         name:
           type: string
         originalPath:
@@ -4674,6 +4676,8 @@ components:
           type: string
         state:
           type: string
+        symlink:
+          type: boolean
     skillhub.v1.WorkspaceUpdateItem:
       title: skillhub.v1.WorkspaceUpdateItem
       type: object

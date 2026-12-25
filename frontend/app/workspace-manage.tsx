@@ -226,7 +226,16 @@ export function WorkspaceBatchUpdate({
   );
 }
 
-type TrashItem = { path: string; name: string; originalPath: string; deletedAt: string; state: "ready" | "purging" | "missing"; snapshotPath?: string };
+type TrashItem = {
+  path: string;
+  name: string;
+  originalPath: string;
+  deletedAt: string;
+  state: "ready" | "purging" | "missing";
+  snapshotPath?: string;
+  symlink?: boolean;
+  linkTarget?: string;
+};
 type ManageResult = { directory?: string; warning?: string };
 
 export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onClose: () => void; onChanged: () => void }) {
@@ -296,15 +305,30 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
                 <div className="workspace-trash-info">
                   <div className="workspace-trash-heading">
                     <strong>{item.name}</strong>
+                    {item.symlink && <span className="badge">符号链接</span>}
                     <span className={item.state === "ready" ? "badge" : "badge is-danger"}>
-                      {item.state === "ready" ? "可恢复" : item.state === "purging" ? "清理未完成" : "原目录缺失"}
+                      {item.state === "ready" ? "可恢复" : item.state === "purging" ? "清理未完成" : item.symlink ? "原链接缺失" : "原目录缺失"}
                     </span>
                   </div>
-                  <details className="disclosure"><summary>原位置</summary><code>{item.originalPath}</code></details>
+                  <details className="disclosure">
+                    <summary>原位置</summary>
+                    <code>{item.originalPath}</code>
+                    {item.symlink && item.linkTarget && (
+                      <p className="hint">指向：<code>{item.linkTarget}</code></p>
+                    )}
+                  </details>
                   <p className="hint">移出时间：{new Date(item.deletedAt).toLocaleString("zh-CN")}</p>
-                  {item.state === "purging" && <p className="error-text">清理未完成，原目录可能不完整。可重试清理或使用删除前快照手动恢复。</p>}
-                  {item.state === "missing" && <p className="error-text">原目录不在回收站，请检查工作区；确认后可清理记录。</p>}
-                  {item.state !== "ready" && (item.snapshotPath ? (
+                  {item.state === "purging" && (
+                    <p className="error-text">
+                      {item.symlink ? "清理未完成，符号链接可能仍未移除，目标目录不受影响。可重试清理记录。" : "清理未完成，原目录可能不完整。可重试清理或使用删除前快照手动恢复。"}
+                    </p>
+                  )}
+                  {item.state === "missing" && (
+                    <p className="error-text">
+                      {item.symlink ? "符号链接不在回收站，请检查工作区；确认后可清理记录。" : "原目录不在回收站，请检查工作区；确认后可清理记录。"}
+                    </p>
+                  )}
+                  {item.state !== "ready" && !item.symlink && (item.snapshotPath ? (
                     <>
                       <p className="hint">
                         删除前快照（后端路径）：<code>{item.snapshotPath}</code>{" "}
@@ -327,8 +351,12 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
         {busy && <p role="status"><Loading>正在处理回收站…</Loading></p>}
         {purging && (
           <ConfirmDialog
-            title={purging.state === "ready" ? "永久删除技能？" : "清理回收站记录？"}
-            message={`将清除「${purging.name}」的回收站记录和删除前的备份。清理后无法从回收站恢复，技能库中的版本仍会保留。`}
+            title={purging.state === "ready" ? (purging.symlink ? "永久删除符号链接？" : "永久删除技能？") : "清理回收站记录？"}
+            message={
+              purging.symlink
+                ? `将清除「${purging.name}」的符号链接记录。目标目录和技能库中的版本不受影响，清理后无法从回收站恢复该链接。`
+                : `将清除「${purging.name}」的回收站记录和删除前的备份。清理后无法从回收站恢复，技能库中的版本仍会保留。`
+            }
             confirmLabel={purging.state === "ready" ? "永久删除" : "确认清理"}
             danger
             busy={busy}

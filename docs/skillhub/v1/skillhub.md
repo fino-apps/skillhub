@@ -3309,6 +3309,8 @@ POST /skillhub/v1/global-instructions:restore-sync
 | `deletedAt` | `string` |  | 否 |  |  |
 | `state` | `string` |  | 否 |  |  |
 | `snapshotPath` | `string` |  | 否 |  |  |
+| `symlink` | `boolean` |  | 否 |  |  |
+| `linkTarget` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.WorkspaceImportCandidate`
 

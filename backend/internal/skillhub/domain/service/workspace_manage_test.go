@@ -356,3 +356,160 @@ func TestApplyWorkspaceHistoricalVersion(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, string(body), "one")
 }
+
+func TestManageWorkspaceSkillSymlinkDeleteRestorePurge(t *testing.T) {
+	ctx := context.Background()
+	library := testSQLiteLibrary(t)
+	root := t.TempDir()
+	targetRoot := t.TempDir()
+	target := filepath.Join(targetRoot, "ego-browser")
+	require.NoError(t, os.MkdirAll(filepath.Join(target, ".git"), 0700))
+	require.NoError(t, os.WriteFile(filepath.Join(target, "SKILL.md"), []byte("---\nname: ego-browser\ndescription: test\n---\n"), 0600))
+
+	linkPath := filepath.Join(root, "ego-browser")
+	require.NoError(t, os.Symlink(target, linkPath))
+
+	status, err := library.WorkspaceLink(ctx, linkPath)
+	require.NoError(t, err)
+
+	_, err = library.ManageWorkspaceSkill(ctx, "delete", root, "", "", "", "", "ego-browser", "wrong-digest")
+	require.ErrorIs(t, err, ErrConflict)
+	require.DirExists(t, target)
+
+	recovered, err := library.ManageWorkspaceSkill(ctx, "delete", root, "", "", "", "", "ego-browser", status.WorkspaceDigest)
+	require.NoError(t, err)
+	require.DirExists(t, target)
+	require.FileExists(t, filepath.Join(target, "SKILL.md"))
+	_, err = os.Lstat(linkPath)
+	require.True(t, os.IsNotExist(err))
+
+	recoveredInfo, err := os.Lstat(recovered)
+	require.NoError(t, err)
+	require.NotZero(t, recoveredInfo.Mode()&os.ModeSymlink)
+	gotTarget, err := os.Readlink(recovered)
+	require.NoError(t, err)
+	require.Equal(t, target, gotTarget)
+
+	items, err := library.ListWorkspaceTrash(root)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	require.Equal(t, "ego-browser", items[0].Name)
+	require.Equal(t, "ready", items[0].State)
+	require.True(t, items[0].Symlink)
+	require.Equal(t, target, items[0].LinkTarget)
+	require.Empty(t, items[0].SnapshotPath)
+
+	restored, err := library.ManageWorkspaceSkill(ctx, "restore", root, "", "", "", "", items[0].Path, "")
+	require.NoError(t, err)
+	require.Equal(t, filepath.Join(mustEvalSymlinks(t, root), "ego-browser"), restored)
+	restoredTarget, err := os.Readlink(linkPath)
+	require.NoError(t, err)
+	require.Equal(t, target, restoredTarget)
+
+	_, err = library.ManageWorkspaceSkill(ctx, "delete", root, "", "", "", "", "ego-browser", status.WorkspaceDigest)
+	require.NoError(t, err)
+	items, err = library.ListWorkspaceTrash(root)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+
+	_, err = library.ManageWorkspaceSkill(ctx, "purge", root, "", "", "", "", items[0].Path, "")
+	require.NoError(t, err)
+	require.DirExists(t, target)
+	require.FileExists(t, filepath.Join(target, "SKILL.md"))
+	trash, err := library.ListWorkspaceTrash(root)
+	require.NoError(t, err)
+	require.Empty(t, trash)
+}
+
+func TestManageWorkspaceSkillRejectsNestedUnderSymlinkParent(t *testing.T) {
+	ctx := context.Background()
+	library := testSQLiteLibrary(t)
+	root := t.TempDir()
+	targetParent := t.TempDir()
+	nested := filepath.Join(targetParent, "nested-skill")
+	require.NoError(t, os.MkdirAll(nested, 0700))
+	require.NoError(t, os.WriteFile(filepath.Join(nested, "SKILL.md"), []byte("---\nname: nested-skill\ndescription: test\n---\n"), 0600))
+	require.NoError(t, os.Symlink(targetParent, filepath.Join(root, "linked-parent")))
+
+	status, err := library.WorkspaceLink(ctx, filepath.Join(root, "linked-parent", "nested-skill"))
+	require.NoError(t, err)
+
+	_, err = library.ManageWorkspaceSkill(ctx, "delete", root, "", "", "", "", filepath.Join("linked-parent", "nested-skill"), status.WorkspaceDigest)
+	require.ErrorContains(t, err, "上级目录包含符号链接")
+	require.DirExists(t, nested)
+}
+
+func TestManageWorkspaceSkillRelativeSymlinkAndPreservesTargetLink(t *testing.T) {
+	ctx := context.Background()
+	library := testSQLiteLibrary(t)
+	base := t.TempDir()
+	root := filepath.Join(base, "workspace")
+	target := filepath.Join(base, "real-skills", "rel-skill")
+	require.NoError(t, os.MkdirAll(root, 0700))
+	require.NoError(t, os.MkdirAll(target, 0700))
+	require.NoError(t, os.WriteFile(filepath.Join(target, "SKILL.md"), []byte("---\nname: rel-skill\ndescription: test\n---\n"), 0600))
+
+	version, _, err := library.saveDirectory(ctx, target, "", Source{Kind: "folder"}, VersionInput{})
+	require.NoError(t, err)
+	resolvedTarget, err := LocalDirectory(target)
+	require.NoError(t, err)
+	require.NoError(t, library.store.PutWorkspaceLink(ctx, repo.WorkspaceLink{
+		ID:         "target-link-id",
+		Directory:  resolvedTarget,
+		SkillID:    version.SkillId,
+		BaseDigest: version.ContentDigest,
+	}))
+
+	relTarget := filepath.Join("..", "real-skills", "rel-skill")
+	linkPath := filepath.Join(root, "rel-skill")
+	require.NoError(t, os.Symlink(relTarget, linkPath))
+
+	status, err := library.WorkspaceLink(ctx, linkPath)
+	require.NoError(t, err)
+	require.True(t, status.Linked)
+
+	_, err = library.ManageWorkspaceSkill(ctx, "delete", root, "", "", "", "", "rel-skill", status.WorkspaceDigest)
+	require.NoError(t, err)
+
+	// Target directory and its WorkspaceLink remain intact.
+	targetStatus, err := library.WorkspaceLink(ctx, target)
+	require.NoError(t, err)
+	require.True(t, targetStatus.Linked)
+	require.Equal(t, version.SkillId, targetStatus.SkillID)
+
+	items, err := library.ListWorkspaceTrash(root)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	require.True(t, items[0].Symlink)
+	require.Equal(t, relTarget, items[0].LinkTarget)
+
+	// Restoring re-establishes the relative link so it resolves again from root.
+	_, err = library.ManageWorkspaceSkill(ctx, "restore", root, "", "", "", "", items[0].Path, "")
+	require.NoError(t, err)
+	gotTarget, err := os.Readlink(linkPath)
+	require.NoError(t, err)
+	require.Equal(t, relTarget, gotTarget)
+	restoredStatus, err := library.WorkspaceLink(ctx, linkPath)
+	require.NoError(t, err)
+	require.True(t, restoredStatus.Linked)
+	require.Equal(t, status.WorkspaceDigest, restoredStatus.WorkspaceDigest)
+
+	// Purging the symlink still leaves the target directory and its link intact.
+	_, err = library.ManageWorkspaceSkill(ctx, "delete", root, "", "", "", "", "rel-skill", restoredStatus.WorkspaceDigest)
+	require.NoError(t, err)
+	items, err = library.ListWorkspaceTrash(root)
+	require.NoError(t, err)
+	require.Len(t, items, 1)
+	_, err = library.ManageWorkspaceSkill(ctx, "purge", root, "", "", "", "", items[0].Path, "")
+	require.NoError(t, err)
+	targetStatus, err = library.WorkspaceLink(ctx, target)
+	require.NoError(t, err)
+	require.True(t, targetStatus.Linked)
+}
+
+func mustEvalSymlinks(t *testing.T, path string) string {
+	t.Helper()
+	resolved, err := filepath.EvalSymlinks(path)
+	require.NoError(t, err)
+	return resolved
+}

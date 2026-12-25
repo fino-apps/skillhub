@@ -24,6 +24,8 @@ type WorkspaceTrashItem struct {
 	DeletedAt    string
 	State        string
 	SnapshotPath string
+	Symlink      bool
+	LinkTarget   string
 }
 
 // WorkspaceRestoredWarning reports a completed file move with follow-up work.
@@ -42,6 +44,8 @@ type workspaceTrashMetadata struct {
 	Link         repo.WorkspaceLink
 	Snapshot     string
 	Purging      bool
+	Symlink      bool
+	LinkTarget   string
 }
 
 func workspaceTrashRoot(base string, create bool) (string, error) {
@@ -119,8 +123,14 @@ func (s *Library) ListWorkspaceTrash(root string) ([]WorkspaceTrashItem, error) 
 			continue
 		}
 
-		if err == nil && (!info.IsDir() || info.Mode()&os.ModeSymlink != 0) {
-			continue
+		if err == nil {
+			if metadata.Symlink {
+				if info.Mode()&os.ModeSymlink == 0 {
+					continue
+				}
+			} else if !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+				continue
+			}
 		}
 
 		name := metadata.Name
@@ -147,6 +157,8 @@ func (s *Library) ListWorkspaceTrash(root string) ([]WorkspaceTrashItem, error) 
 			DeletedAt:    metadata.DeletedAt.UTC().Format(time.RFC3339Nano),
 			State:        state,
 			SnapshotPath: snapshotPath,
+			Symlink:      metadata.Symlink,
+			LinkTarget:   metadata.LinkTarget,
 		})
 	}
 	sort.Slice(items, func(i, j int) bool {
@@ -243,11 +255,18 @@ func (s *Library) manageTrash(ctx context.Context, base, path, action string) (s
 				return "", workspaceCleanupError("无法更新回收站记录", err)
 			}
 		}
-		if err := os.RemoveAll(recovered); err != nil {
+		if metadata.Symlink {
+			if err := os.Remove(recovered); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return "", workspaceCleanupError("符号链接清理未完成", err)
+			}
+		} else if err := os.RemoveAll(recovered); err != nil {
 			return "", workspaceCleanupError("原目录清理未完成，可在回收站查看删除前快照", err)
 		}
 	} else {
 		if metadata.Purging {
+			if metadata.Symlink {
+				return "", workspaceInvalid("永久删除未完成，符号链接可能已移除")
+			}
 			return "", workspaceInvalid(fmt.Sprintf("永久删除未完成，原目录可能不完整；删除前快照位于 %s", filepath.Join(s.snapshots, "workspace-recovery", metadata.Snapshot)))
 		}
 

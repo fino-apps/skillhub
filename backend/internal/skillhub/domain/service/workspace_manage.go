@@ -143,12 +143,29 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 		if rel == workspaceTrashDir || strings.HasPrefix(rel, workspaceTrashDir+string(filepath.Separator)) {
 			return "", ErrInvalid
 		}
+		parent := filepath.Dir(dir)
+		resolvedParent, err := filepath.EvalSymlinks(parent)
+		if err != nil {
+			return "", err
+		}
+		if resolvedParent != parent {
+			return "", workspaceInvalid("原目录的上级目录包含符号链接，暂不支持移出")
+		}
+
+		linfo, err := os.Lstat(dir)
+		if err != nil {
+			return "", err
+		}
+		if linfo.Mode()&os.ModeSymlink != 0 {
+			return s.deleteWorkspaceSymlink(base, dir, rel, expected)
+		}
+
 		resolved, err := filepath.EvalSymlinks(dir)
 		if err != nil {
 			return "", err
 		}
 		if resolved != dir {
-			return "", workspaceInvalid("符号链接目录暂不支持删除")
+			return "", workspaceInvalid("目录解析路径不一致，暂不支持删除")
 		}
 		manifest, err := ReadManifest(dir)
 		if err != nil {
@@ -251,4 +268,77 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 	default:
 		return "", ErrInvalid
 	}
+}
+
+func (s *Library) deleteWorkspaceSymlink(base, dir, rel, expected string) (string, error) {
+	linkTarget, err := os.Readlink(dir)
+	if err != nil {
+		return "", err
+	}
+
+	resolved, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return "", err
+	}
+
+	manifest, err := ReadManifest(resolved)
+	if err != nil {
+		return "", invalid(err)
+	}
+
+	_, digest, err := Archive(resolved)
+	if err != nil {
+		return "", invalid(err)
+	}
+	if expected == "" || digest != expected {
+		return "", ErrConflict
+	}
+
+	// Only move the symlink entry into trash; the target directory is untouched.
+	trashDir, err := workspaceTrashRoot(base, true)
+	if err != nil {
+		return "", err
+	}
+
+	recoveryDir, err := os.MkdirTemp(trashDir, "")
+	if err != nil {
+		return "", err
+	}
+
+	metadata, err := json.Marshal(workspaceTrashMetadata{
+		Name:         manifest.Name,
+		OriginalPath: rel,
+		DeletedAt:    time.Now().UTC(),
+		Symlink:      true,
+		LinkTarget:   linkTarget,
+	})
+	if err == nil {
+		err = os.WriteFile(filepath.Join(recoveryDir, "metadata.json"), metadata, 0600)
+	}
+	if err != nil {
+		_ = os.RemoveAll(recoveryDir)
+		return "", err
+	}
+
+	recovered := filepath.Join(recoveryDir, filepath.Base(dir))
+	if err := os.Rename(dir, recovered); err != nil {
+		_ = os.RemoveAll(recoveryDir)
+		if errors.Is(err, syscall.EXDEV) {
+			return "", workspaceInvalid("符号链接与回收站不在同一文件系统，无法安全删除")
+		}
+		return "", err
+	}
+
+	movedTarget, err := os.Readlink(recovered)
+	if err != nil || movedTarget != linkTarget {
+		if _, statErr := os.Lstat(dir); errors.Is(statErr, os.ErrNotExist) {
+			if restoreErr := renameNoReplace(recovered, dir); restoreErr == nil {
+				_ = os.RemoveAll(recoveryDir)
+				return "", ErrConflict
+			}
+		}
+		return "", workspaceInvalid(fmt.Sprintf("符号链接发生变化，原链接保存在 %s，请手动恢复", recovered))
+	}
+
+	return recovered, nil
 }

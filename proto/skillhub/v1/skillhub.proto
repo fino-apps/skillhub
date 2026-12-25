@@ -624,6 +624,8 @@ message WorkspaceTrashItem {
   string deleted_at = 4;
   string state = 5;
   string snapshot_path = 6;
+  bool symlink = 7;
+  string link_target = 8;
 }
 
 message ListWorkspaceTrashResponse {

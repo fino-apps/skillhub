@@ -1078,6 +1078,8 @@ func (s skillhubServer) ListWorkspaceTrash(ctx context.Context, in *pb.ListWorks
 			DeletedAt:    item.DeletedAt,
 			State:        item.State,
 			SnapshotPath: item.SnapshotPath,
+			Symlink:      item.Symlink,
+			LinkTarget:   item.LinkTarget,
 		})
 	}
 	return response, nil
