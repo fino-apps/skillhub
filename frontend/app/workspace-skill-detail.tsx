@@ -7,7 +7,8 @@ import { localCandidate, message } from "./library-api";
 import { Loading } from "./loading";
 import SkillContent from "./skill-content";
 import SkillDescription from "./skill-description";
-import { LoadError, Tabs } from "./skill-ui";
+import { usageExample } from "./skill-guide";
+import { CopyButton, LoadError, Tabs } from "./skill-ui";
 import { useDetailTabScroll } from "./use-detail-tab-scroll";
 import WorkspaceImport from "./workspace-import";
 import WorkspaceLink from "./workspace-link";
@@ -86,6 +87,7 @@ export default function WorkspaceSkillDetail() {
   }
 
   const description = skill?.description?.trim() ?? "";
+  const example = skill ? usageExample(skill.name, undefined, workspace?.id) : "";
   const project = workspace?.scope === "project" ? { name: workspace.name, path: workspace.path } : undefined;
   const scope = workspace?.scope === "user" ? "用户级" : "项目级";
   const skillInfo = (
@@ -121,6 +123,12 @@ export default function WorkspaceSkillDetail() {
               {description && <SkillDescription key={description} description={description} />}
             </div>
           </div>
+          {!linkTab && (
+            <div className="skill-example">
+              <div>{example}</div>
+              <CopyButton value={example} label="复制示例" withIcon />
+            </div>
+          )}
           {!linkTab && (
             <div className="detail-compact-meta" aria-label="当前技能信息">
               <span>{workspace?.name || "工作区"} · {scope}</span>

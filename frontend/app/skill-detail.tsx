@@ -17,7 +17,7 @@ import SkillMetadata from "./skill-metadata";
 import { CopyButton, Dialog, ExportVersionDialog, LoadError, Menu, OperationFeedback, OverlayStack, PageState, SegmentedControl, Tabs, useConfirm, useSkillOperation } from "./skill-ui";
 import { shortVersion, versionDigest, versionLabel, versionTitle, type SkillVersion } from "./skill-version";
 import { useDetailTabScroll } from "./use-detail-tab-scroll";
-import { skillGuide, usageExample } from "./skill-guide";
+import { skillGuide } from "./skill-guide";
 import { WorkspaceInstall } from "./workspace-install";
 
 const VersionPanel = lazy(() => import("./version-panel"));
@@ -112,7 +112,6 @@ function Detail({ skillId }: { skillId: string }) {
   const updateSource = skill?.repositoryUrl ? "github" : "folder";
   const canCompare = versions.some((version) => version.available);
   const guide = skill ? skillGuide(skill) ?? undefined : undefined;
-  const example = skill ? usageExample(skill.name, guide) : "";
   const purpose = skill?.purpose?.trim() ?? "";
   const description = skill?.description?.trim() ?? "";
 
@@ -315,12 +314,6 @@ function Detail({ skillId }: { skillId: string }) {
                 <button type="button" className="text-button" onClick={() => setPanel({ kind: "version-compare", version: view })}>查看差异</button>
               )}
               {skill.defaultVersion && <button type="button" className="text-button" onClick={() => routeValue("version", "")}>回到默认版本</button>}
-            </div>
-          )}
-          {!versionsTab && !historical && view?.available && (
-            <div className="skill-example">
-              <div>{example}{guide?.inputHint && <p className="hint">{guide.inputHint}</p>}</div>
-              <CopyButton value={example} label="复制示例" withIcon />
             </div>
           )}
           {panel?.kind !== "export" && (

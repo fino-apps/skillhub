@@ -59,7 +59,7 @@ export function verificationExample(name: string, assistant?: string) {
 }
 
 export function usageExample(name: string, guide?: Guide, assistant?: string) {
-  const task = guide?.task ?? "先告诉我它能做什么，以及需要我提供哪些材料。";
+  const task = guide?.task ?? "先简要说明它能做什么，以及需要我提供哪些信息。暂时不要执行操作。";
   return invokeSkill(name, task, assistant);
 }
 
