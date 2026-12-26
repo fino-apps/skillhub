@@ -2,7 +2,12 @@ package repo
 
 import (
 	"context"
+	"encoding/hex"
+	"errors"
+	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -64,4 +69,104 @@ func TestMcpCredentialEncryptionRoundTripAndLegacy(t *testing.T) {
 	legacyFetched, err := store.GetMcpServer(ctx, "srv-legacy")
 	require.NoError(t, err)
 	require.Equal(t, `{"API_KEY":"legacy-plain"}`, legacyFetched.EnvJson())
+}
+
+func TestLoadOrCreateKeychainKeySkipsWriteWhenUnavailable(t *testing.T) {
+	t.Run("default keychain command fails", func(t *testing.T) {
+		var calls []string
+		run := func(args ...string) ([]byte, error) {
+			calls = append(calls, args[0])
+			return nil, errors.New("no default keychain")
+		}
+
+		_, err := loadOrCreateKeychainKeyWith(run, os.Stat)
+		require.Error(t, err)
+		require.Equal(t, []string{"default-keychain"}, calls)
+	})
+
+	t.Run("default keychain file missing", func(t *testing.T) {
+		missingPath := filepath.Join(t.TempDir(), "login.keychain-db")
+		var calls []string
+		run := func(args ...string) ([]byte, error) {
+			calls = append(calls, args[0])
+			return []byte(`    "` + missingPath + "\"\n"), nil
+		}
+
+		_, err := loadOrCreateKeychainKeyWith(run, os.Stat)
+		require.Error(t, err)
+		require.Equal(t, []string{"default-keychain"}, calls)
+	})
+
+	t.Run("find returns non-not-found error", func(t *testing.T) {
+		keychainFile := filepath.Join(t.TempDir(), "login.keychain-db")
+		require.NoError(t, os.WriteFile(keychainFile, nil, 0o600))
+
+		var calls []string
+		run := func(args ...string) ([]byte, error) {
+			calls = append(calls, args[0])
+			if args[0] == "default-keychain" {
+				return []byte(`    "` + keychainFile + "\"\n"), nil
+			}
+			return nil, errors.New("keychain locked")
+		}
+
+		_, err := loadOrCreateKeychainKeyWith(run, os.Stat)
+		require.Error(t, err)
+		require.Equal(t, []string{"default-keychain", "find-generic-password"}, calls)
+	})
+
+	t.Run("find returns invalid key payload", func(t *testing.T) {
+		keychainFile := filepath.Join(t.TempDir(), "login.keychain-db")
+		require.NoError(t, os.WriteFile(keychainFile, nil, 0o600))
+
+		var calls []string
+		run := func(args ...string) ([]byte, error) {
+			calls = append(calls, args[0])
+			if args[0] == "default-keychain" {
+				return []byte(`    "` + keychainFile + "\"\n"), nil
+			}
+			return []byte("not-a-valid-hex-key\n"), nil
+		}
+
+		_, err := loadOrCreateKeychainKeyWith(run, os.Stat)
+		require.Error(t, err)
+		require.Equal(t, []string{"default-keychain", "find-generic-password"}, calls)
+	})
+
+	t.Run("find returns item not found creates key", func(t *testing.T) {
+		keychainFile := filepath.Join(t.TempDir(), "login.keychain-db")
+		require.NoError(t, os.WriteFile(keychainFile, nil, 0o600))
+
+		var calls []string
+		var storedHex string
+		run := func(args ...string) ([]byte, error) {
+			calls = append(calls, args[0])
+			switch args[0] {
+			case "default-keychain":
+				return []byte(`    "` + keychainFile + "\"\n"), nil
+			case "find-generic-password":
+				return nil, exitCodeError(t, keychainExitItemNotFound)
+			case "add-generic-password":
+				storedHex = args[len(args)-1]
+				return nil, nil
+			default:
+				return nil, errors.New("unexpected command")
+			}
+		}
+
+		key, err := loadOrCreateKeychainKeyWith(run, os.Stat)
+		require.NoError(t, err)
+		require.Len(t, key, 32)
+		require.Equal(t, hex.EncodeToString(key), storedHex)
+		require.Equal(t, []string{"default-keychain", "find-generic-password", "add-generic-password"}, calls)
+	})
+}
+
+func exitCodeError(t *testing.T, code int) error {
+	t.Helper()
+	err := exec.Command("sh", "-c", "exit "+strconv.Itoa(code)).Run()
+	var exitErr *exec.ExitError
+	require.ErrorAs(t, err, &exitErr)
+	require.Equal(t, code, exitErr.ExitCode())
+	return err
 }

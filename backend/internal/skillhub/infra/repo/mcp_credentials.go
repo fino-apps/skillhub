@@ -8,7 +8,9 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"io"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,7 +21,16 @@ import (
 	port "github.com/fino-apps/skillhub/backend/internal/skillhub/domain/repo"
 )
 
-const mcpCipherPrefix = "enc:v1:"
+const (
+	mcpCipherPrefix          = "enc:v1:"
+	keychainExitItemNotFound = 44
+)
+
+type securityRunner func(args ...string) ([]byte, error)
+
+func runSecurityCommand(args ...string) ([]byte, error) {
+	return exec.Command("security", args...).Output()
+}
 
 // McpCredentialCipher encrypts and decrypts MCP server env and header payloads.
 type McpCredentialCipher struct {
@@ -46,31 +57,61 @@ func NewMcpCredentialCipher(key []byte) (*McpCredentialCipher, error) {
 // available, falling back to a 0600 key file inside keyDir.
 func LoadOrCreateMcpKey(keyDir string) ([]byte, error) {
 	if runtime.GOOS == "darwin" && os.Getenv("SKILLHUB_MCP_KEY_FILE_ONLY") != "1" {
-		if key, err := loadOrCreateKeychainKey(); err == nil {
+		key, err := loadOrCreateKeychainKey()
+		if err == nil {
 			return key, nil
 		}
+		log.Printf("mcp credential keychain unavailable, falling back to file key: %v", err)
 	}
 	return loadOrCreateFileKey(filepath.Join(keyDir, "mcp-master.key"))
 }
 
 func loadOrCreateKeychainKey() ([]byte, error) {
-	out, err := exec.Command("security", "find-generic-password", "-s", "skillhub", "-a", "mcp-master-key", "-w").Output()
+	return loadOrCreateKeychainKeyWith(runSecurityCommand, os.Stat)
+}
+
+func loadOrCreateKeychainKeyWith(run securityRunner, stat func(string) (os.FileInfo, error)) ([]byte, error) {
+	defaultOut, err := run("default-keychain")
+	if err != nil {
+		return nil, fmt.Errorf("default keychain unavailable: %w", err)
+	}
+
+	keychainPath := strings.Trim(strings.TrimSpace(string(defaultOut)), "\"")
+	if keychainPath == "" {
+		return nil, errors.New("default keychain path is empty")
+	}
+	if _, err := stat(keychainPath); err != nil {
+		return nil, fmt.Errorf("default keychain file unavailable: %w", err)
+	}
+
+	out, err := run("find-generic-password", "-s", "skillhub", "-a", "mcp-master-key", "-w")
 	if err == nil {
 		raw, decErr := hex.DecodeString(strings.TrimSpace(string(out)))
-		if decErr == nil && len(raw) == 32 {
-			return raw, nil
+		if decErr != nil || len(raw) != 32 {
+			return nil, errors.New("invalid mcp master key in keychain")
 		}
+		return raw, nil
+	}
+
+	if !isKeychainItemNotFound(err) {
+		return nil, fmt.Errorf("read keychain key failed: %w", err)
 	}
 
 	key := make([]byte, 32)
 	if _, err := io.ReadFull(rand.Reader, key); err != nil {
 		return nil, err
 	}
+
 	encoded := hex.EncodeToString(key)
-	if err := exec.Command("security", "add-generic-password", "-U", "-s", "skillhub", "-a", "mcp-master-key", "-w", encoded).Run(); err != nil { // #nosec G204 -- encoded is a hex-encoded random key passed directly without a shell.
-		return nil, err
+	if _, err := run("add-generic-password", "-U", "-s", "skillhub", "-a", "mcp-master-key", "-w", encoded); err != nil { // #nosec G204 -- encoded is a hex-encoded random key passed directly without a shell.
+		return nil, fmt.Errorf("write keychain key failed: %w", err)
 	}
 	return key, nil
+}
+
+func isKeychainItemNotFound(err error) bool {
+	var exitErr *exec.ExitError
+	return errors.As(err, &exitErr) && exitErr.ExitCode() == keychainExitItemNotFound
 }
 
 func loadOrCreateFileKey(path string) ([]byte, error) {
