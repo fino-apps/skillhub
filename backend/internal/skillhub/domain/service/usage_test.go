@@ -303,6 +303,43 @@ func TestUsageScanPreservesConcurrentSettingsUpdate(t *testing.T) {
 	}
 }
 
+func TestUsageSettingsIgnoresLegacyUnknownClientOnLoad(t *testing.T) {
+	store := newMemoryUsageStore()
+	ctx := context.Background()
+	if err := store.SaveSettings(ctx, repo.UsageSettingsRecord{
+		Enabled:      true,
+		Clients:      []string{"claude", "codebuddy", "codex"},
+		LookbackDays: 30,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	svc := NewUsageService(UsageServiceDeps{
+		Store:   store,
+		HomeDir: t.TempDir(),
+	})
+
+	settings, err := svc.Settings(ctx)
+	if err != nil {
+		t.Fatalf("Settings failed: %v", err)
+	}
+	if !slices.Equal(settings.Clients, []string{"claude", "codex"}) {
+		t.Fatalf("expected legacy client to be filtered, got %v", settings.Clients)
+	}
+
+	updated, err := svc.UpdateSettings(ctx, false, settings.Clients, settings.LookbackDays)
+	if err != nil {
+		t.Fatalf("UpdateSettings failed after disabling stats: %v", err)
+	}
+	if updated.Enabled {
+		t.Fatalf("expected stats to be disabled")
+	}
+
+	if _, err := svc.UpdateSettings(ctx, false, []string{"unknown"}, 30); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("expected ErrInvalid for explicit unknown client, got %v", err)
+	}
+}
+
 func TestUsageScanRecordsFailure(t *testing.T) {
 	store := &failingUsageStore{memoryUsageStore: newMemoryUsageStore()}
 	svc := NewUsageService(UsageServiceDeps{

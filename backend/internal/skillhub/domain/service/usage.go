@@ -204,7 +204,7 @@ func (s *UsageService) Settings(ctx context.Context) (UsageSettingsView, error) 
 
 // UpdateSettings 更新统计开关、启用平台与回溯天数。
 func (s *UsageService) UpdateSettings(ctx context.Context, enabled bool, clients []string, lookbackDays int32) (UsageSettingsView, error) {
-	normalizedClients, err := normalizeUsageClients(clients)
+	normalizedClients, err := normalizeUsageClients(clients, false)
 	if err != nil {
 		return UsageSettingsView{}, err
 	}
@@ -632,10 +632,11 @@ func (s *UsageService) loadSettings(ctx context.Context) (repo.UsageSettingsReco
 	if record.LookbackDays <= 0 {
 		record.LookbackDays = defaultUsageLookback
 	}
+	record.Clients, _ = normalizeUsageClients(record.Clients, true)
 	return record, nil
 }
 
-func normalizeUsageClients(clients []string) ([]string, error) {
+func normalizeUsageClients(clients []string, skipUnknown bool) ([]string, error) {
 	seen := make(map[string]struct{}, len(clients))
 	out := make([]string, 0, len(clients))
 	for _, raw := range clients {
@@ -644,6 +645,9 @@ func normalizeUsageClients(clients []string) ([]string, error) {
 			continue
 		}
 		if _, ok := platformByID[c]; !ok {
+			if skipUnknown {
+				continue
+			}
 			return nil, fmt.Errorf("%w: 不支持的客户端 %s", ErrInvalid, raw)
 		}
 		if _, ok := seen[c]; ok {
