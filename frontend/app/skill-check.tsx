@@ -12,7 +12,7 @@ import type { Workspace } from "./workspace-state";
 export type Installed = { name: string; path: string; existing?: boolean; skill?: Skill };
 type FileCheck = { name: string; linked?: boolean; skillId?: string; state?: string; problem?: string };
 
-function destination(workspace: Workspace) {
+export function destination(workspace: Workspace) {
   if (workspace.scope === "project") return "在助手中打开这个项目，";
   if (workspace.id === "user-agents") return "在支持共享技能的助手中";
   return `在 ${workspace.name} 中`;
