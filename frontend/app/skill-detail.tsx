@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
-import { deleteSkill, deleteVersion, getSkill, repairVersion, setDefaultVersion } from "@/generated/api-client";
+import { deleteSkill, deleteVersion, getSkill, repairVersion, setDefaultVersion, syncSkillName } from "@/generated/api-client";
 import { useLibraryFacets } from "./use-library-facets";
 import { formatDocumentTitle } from "./app-layout";
 import ComparePanel, { VersionCompare } from "./compare-panel";
@@ -14,7 +14,7 @@ import SkillContent from "./skill-content";
 import SkillDescription from "./skill-description";
 import SkillMerge, { mergeSummaryText } from "./skill-merge";
 import SkillMetadata from "./skill-metadata";
-import { CopyButton, Dialog, ExportVersionDialog, LoadError, Menu, OperationFeedback, OverlayStack, PageState, SegmentedControl, Tabs, useConfirm, useSkillOperation } from "./skill-ui";
+import { CopyButton, Dialog, ExportVersionDialog, Failure, LoadError, Menu, OperationFeedback, OverlayStack, PageState, SegmentedControl, Tabs, useConfirm, useSkillOperation } from "./skill-ui";
 import { shortVersion, versionDigest, versionLabel, versionTitle, type SkillVersion } from "./skill-version";
 import { useDetailTabScroll } from "./use-detail-tab-scroll";
 import { skillGuide } from "./skill-guide";
@@ -23,7 +23,7 @@ import { WorkspaceInstall } from "./workspace-install";
 const VersionPanel = lazy(() => import("./version-panel"));
 
 type Panel =
-  | { kind: "metadata" | "compare" | "merge" | "workspace" | "bind-github" }
+  | { kind: "metadata" | "compare" | "merge" | "workspace" | "bind-github" | "sync-name" }
   | { kind: "export" | "version-compare"; version: SkillVersion }
   | { kind: "update-saved"; version: SkillVersion; madeDefault: boolean }
   | { kind: "update"; source: "github" | "folder"; candidate?: GitHubUpdate };
@@ -171,6 +171,8 @@ function Detail({ skillId }: { skillId: string }) {
   const showVersionSource = versionRepository && (versionRepository !== repository || (versionPath || "") !== (skill?.repositoryPath || ""));
   const hasAdditionalFacts = skill?.contributionProjects?.length || showRepository || skill?.repositoryPath || skill?.localPath
     || showVersionSource || commit || skill?.category || skill?.tags?.length || skill?.importKind || skill?.notes || view?.createTime;
+  const versionSkillName = skill?.defaultVersion?.name?.trim() ?? "";
+  const hasNameMismatch = Boolean(skill && versionSkillName && versionSkillName !== skill.name.trim());
   const versionsSearch = new URLSearchParams(params);
   versionsSearch.set("tab", "versions");
 
@@ -307,6 +309,12 @@ function Detail({ skillId }: { skillId: string }) {
             </div>
           </div>
 
+          {hasNameMismatch && (
+            <div className="skill-history-bar" role="status">
+              <span>默认版本 SKILL.md 名称为「{versionSkillName}」，与当前名称「{skill.name}」不一致。</span>
+              <button type="button" className="text-button" onClick={() => setPanel({ kind: "sync-name" })}>同步名称</button>
+            </div>
+          )}
           {!versionsTab && historical && (
             <div className="skill-history-bar">
               <span>正在查看历史版本 · {versionTitle(view, versions)}</span>
@@ -533,6 +541,27 @@ function Detail({ skillId }: { skillId: string }) {
               />
             </Dialog>
           )}
+          {panel?.kind === "sync-name" && hasNameMismatch && (
+            <Dialog title="同步技能名称" compact disableClose={panelBusy} onClose={closePanel}>
+              <SyncSkillNameForm
+                skill={skill}
+                nextName={versionSkillName}
+                onBusyChange={setPanelBusy}
+                onCancel={closePanel}
+                onSynced={(result, renamedWorkspaces) => {
+                  saved();
+                  const renamed = result.renamedDirectories?.length ?? 0;
+                  const skipped = result.skippedDirectories?.length ?? 0;
+                  const parts = [`已将名称更新为「${result.skill.name}」，保留原有 ID、版本历史与工作区关联。`];
+                  if (renamedWorkspaces) {
+                    if (renamed > 0) parts.push(`已重命名 ${renamed} 个工作区目录。`);
+                    if (skipped > 0) parts.push(`已跳过 ${skipped} 个目录（名称不同、目标已存在或无权限）。`);
+                  }
+                  operation.setNotice(parts.join(""));
+                }}
+              />
+            </Dialog>
+          )}
           {panel?.kind === "update-saved" && (
             <Dialog title="版本已保存" compact onClose={closePanel}>
               <div className="form-stack">
@@ -634,6 +663,81 @@ function VersionImport({
         <Suspense fallback={<p><Loading>加载中…</Loading></p>}>
           <VersionPanel skill={skill} from="folder" onSaved={onSaved} onBusyChange={(value) => { setBusy(value); onBusyChange(value); }} />
         </Suspense>
+      </div>
+    </div>
+  );
+}
+
+type SyncSkillNameResult = {
+  skill: Skill;
+  linkedDirectories?: string[];
+  renamedDirectories?: string[];
+  skippedDirectories?: string[];
+};
+
+function SyncSkillNameForm({
+  skill,
+  nextName,
+  onBusyChange,
+  onCancel,
+  onSynced,
+}: {
+  skill: Skill;
+  nextName: string;
+  onBusyChange: (busy: boolean) => void;
+  onCancel: () => void;
+  onSynced: (result: SyncSkillNameResult, renameWorkspaces: boolean) => void;
+}) {
+  const [renameWorkspaces, setRenameWorkspaces] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    onBusyChange(busy);
+    return () => onBusyChange(false);
+  }, [busy, onBusyChange]);
+
+  async function submit() {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await syncSkillName<SyncSkillNameResult>({
+        skillId: skill.id,
+        name: nextName,
+        renameWorkspaces,
+      });
+      onSynced(result, renameWorkspaces);
+    } catch (err) {
+      const text = message(err);
+      setError(/conflict|409/i.test(text) ? `技能库中已存在名为「${nextName}」的技能，请先处理重名后再同步。` : text);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="form-stack">
+      <p>
+        将技能名称从 <strong>{skill.name}</strong> 同步为 <strong>{nextName}</strong>。
+      </p>
+      <p className="hint">
+        将保留当前技能 ID、历史版本、标签、备注和工作区关联，不会新建重复条目。
+      </p>
+      <label className="checkbox-row">
+        <input
+          type="checkbox"
+          checked={renameWorkspaces}
+          disabled={busy}
+          onChange={(event) => setRenameWorkspaces(event.target.checked)}
+        />
+        <span>同时重命名已关联的工作区目录（仅处理目录名与原技能名一致的目录）</span>
+      </label>
+      <Failure error={error} />
+      <div className="dialog-actions">
+        <button type="button" className="secondary" disabled={busy} onClick={onCancel}>取消</button>
+        <button type="button" disabled={busy} onClick={() => void submit()}>
+          {busy ? <Loading>同步中…</Loading> : "确认同步"}
+        </button>
       </div>
     </div>
   );

@@ -350,6 +350,12 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCUpdateSkillResponse,
 			serverOptions...,
 		),
+		syncSkillName: grpctransport.NewServer(
+			endpoints.SyncSkillNameEndpoint,
+			DecodeGRPCSyncSkillNameRequest,
+			EncodeGRPCSyncSkillNameResponse,
+			serverOptions...,
+		),
 		bindGitHubSource: grpctransport.NewServer(
 			endpoints.BindGitHubSourceEndpoint,
 			DecodeGRPCBindGitHubSourceRequest,
@@ -713,6 +719,7 @@ type grpcServer struct {
 	listSkills                       grpctransport.Handler
 	getSkill                         grpctransport.Handler
 	updateSkill                      grpctransport.Handler
+	syncSkillName                    grpctransport.Handler
 	bindGitHubSource                 grpctransport.Handler
 	deleteSkill                      grpctransport.Handler
 	batchDeleteSkills                grpctransport.Handler
@@ -1166,6 +1173,14 @@ func (s *grpcServer) UpdateSkill(ctx context.Context, req *pb.UpdateSkillRequest
 		return nil, err
 	}
 	return rep.(*pb.UpdateSkillResponse), nil
+}
+
+func (s *grpcServer) SyncSkillName(ctx context.Context, req *pb.SyncSkillNameRequest) (*pb.SyncSkillNameResponse, error) {
+	_, rep, err := s.syncSkillName.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.SyncSkillNameResponse), nil
 }
 
 func (s *grpcServer) BindGitHubSource(ctx context.Context, req *pb.BindGitHubSourceRequest) (*pb.GetSkillResponse, error) {
@@ -1928,6 +1943,13 @@ func DecodeGRPCUpdateSkillRequest(_ context.Context, grpcReq interface{}) (inter
 	return req, nil
 }
 
+// DecodeGRPCSyncSkillNameRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC SyncSkillName request to a user-domain SyncSkillName request. Primarily useful in a server.
+func DecodeGRPCSyncSkillNameRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.SyncSkillNameRequest)
+	return req, nil
+}
+
 // DecodeGRPCBindGitHubSourceRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC BindGitHubSource request to a user-domain BindGitHubSource request. Primarily useful in a server.
 func DecodeGRPCBindGitHubSourceRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -2634,6 +2656,13 @@ func EncodeGRPCGetSkillResponse(_ context.Context, response interface{}) (interf
 // user-domain UpdateSkill response to a gRPC UpdateSkill reply. Primarily useful in a server.
 func EncodeGRPCUpdateSkillResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.UpdateSkillResponse)
+	return resp, nil
+}
+
+// EncodeGRPCSyncSkillNameResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain SyncSkillName response to a gRPC SyncSkillName reply. Primarily useful in a server.
+func EncodeGRPCSyncSkillNameResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.SyncSkillNameResponse)
 	return resp, nil
 }
 

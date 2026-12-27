@@ -81,8 +81,19 @@ export function hasTaskGuide(name: string) {
   return Object.hasOwn(guides, name);
 }
 
+function normalizeSearchText(text: string) {
+  return text.replace(/[-_\s]+/g, " ").trim().toLowerCase();
+}
+
 export function matchesTask(skill: { name: string; description?: string; purpose?: string }, query: string) {
-  const text = query.trim().toLowerCase();
-  return !text || skill.name.toLowerCase() === taskKeyword(text) ||
-    [skill.name, skill.purpose, skill.description].some((value) => value?.toLowerCase().includes(text));
+  const raw = query.trim().toLowerCase();
+  if (!raw) return true;
+  const text = normalizeSearchText(raw);
+  const needle = text || raw;
+  return skill.name.toLowerCase() === taskKeyword(raw) ||
+    [skill.name, skill.purpose, skill.description].some((value) => {
+      if (!value) return false;
+      const normalized = normalizeSearchText(value);
+      return (text ? normalized : value.toLowerCase()).includes(needle);
+    });
 }

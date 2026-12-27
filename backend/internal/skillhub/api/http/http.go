@@ -1082,6 +1082,26 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "SyncSkillName",
+			BindingName: "SyncSkillName",
+			Method:      "POST",
+			Path:        "/skillhub/v1/skills/{skill_id}:sync-name",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.SyncSkillNameEndpoint,
+					DecodeHTTPSyncSkillNameRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "BindGitHubSource",
 			BindingName: "BindGitHubSource",
 			Method:      "PUT",
@@ -3552,6 +3572,40 @@ func DecodeHTTPUpdateSkillRequest(_ context.Context, r *http.Request) (interface
 		req.Skill = &pb.UpdateSkillInput{}
 
 		if err = protojson.Unmarshal(buf, req.Skill); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.SkillId, "skill_id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the skill_id path parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPSyncSkillNameRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded syncskillname request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPSyncSkillNameRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.SyncSkillNameRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
 			return nil, nhttp.WrapError(err,
 				http.StatusBadRequest,
 				"cannot parse request body as JSON",

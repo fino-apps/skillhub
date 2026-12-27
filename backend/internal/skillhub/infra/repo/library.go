@@ -49,15 +49,29 @@ const sourceKeySQL = `CASE
 	WHEN TRIM(upstream_url) <> '' THEN 'url:' || trim(upstream_url)
 	ELSE 'none:' END`
 
+func normalizeSearchKeyword(value string) string {
+	replacer := strings.NewReplacer("-", " ", "_", " ")
+	return strings.Join(strings.Fields(strings.ToLower(replacer.Replace(value))), " ")
+}
+
+func normalizedSearchSQL(column string) string {
+	expr := "replace(replace(replace(replace(replace(lower(" + column + "), '-', ' '), '_', ' '), char(9), ' '), char(10), ' '), char(13), ' ')"
+	// Collapse runs of spaces (four passes handle up to 16 consecutive spaces).
+	return "replace(replace(replace(replace(" + expr + ", '  ', ' '), '  ', ' '), '  ', ' '), '  ', ' ')"
+}
+
 func (r *Library) skillQuery(ctx context.Context, filter port.SkillFilter) *gorm.DB {
 	query := r.session(ctx).Model(&model.Skill{})
 
 	if filter.Keyword != "" {
-		value := filter.Keyword
+		value := normalizeSearchKeyword(filter.Keyword)
+		if value == "" {
+			value = strings.ToLower(filter.Keyword)
+		}
 		query = query.Where(
-			"instr(lower(name), lower(?)) > 0 OR instr(lower(description), lower(?)) > 0 OR "+
-				"instr(lower(purpose), lower(?)) > 0 OR id IN "+
-				"(SELECT skill_id FROM skill_tag WHERE instr(lower(tag), lower(?)) > 0)",
+			"instr("+normalizedSearchSQL("name")+", ?) > 0 OR instr("+normalizedSearchSQL("description")+", ?) > 0 OR "+
+				"instr("+normalizedSearchSQL("purpose")+", ?) > 0 OR id IN "+
+				"(SELECT skill_id FROM skill_tag WHERE instr("+normalizedSearchSQL("tag")+", ?) > 0)",
 			value, value, value, value,
 		)
 	}
@@ -295,6 +309,14 @@ func (tx libraryTx) SkillBySource(key string) (domain.SkillSnapshot, error) {
 		err = tx.db.Take(&row, "id IN (?)", aliases).Error
 	}
 	return domain.SkillSnapshot(row), notFound(err)
+}
+
+func (tx libraryTx) SkillNameConflict(name, excludeID string) (bool, error) {
+	var count int64
+	err := tx.db.Model(&model.Skill{}).
+		Where("lower(name) = lower(?) AND id <> ?", name, excludeID).
+		Count(&count).Error
+	return count > 0, err
 }
 
 func (tx libraryTx) Version(skill, id string) (domain.SkillVersionSnapshot, error) {

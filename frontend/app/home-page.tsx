@@ -1,13 +1,13 @@
 import { ChevronDown, ExternalLink, RefreshCw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
-import { batchDeleteSkills, deleteSkill, listSkills, repairVersion } from "@/generated/api-client";
+import { batchDeleteSkills, checkGitHubUpdates, deleteSkill, listSkills, repairVersion } from "@/generated/api-client";
 import { useLibraryFacets } from "./use-library-facets";
 import GitHubIntake from "./github-intake";
 import SkillWizard from "./skill-wizard";
 import TeamSubscriptions from "./team-subscriptions";
 import { useGitHubUpdates, type GitHubUpdate } from "./github-update";
-import { invalidateLibraryCache, libraryNavigation, message, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
+import { invalidateLibraryCache, libraryNavigation, message, repositorySourceKey, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
 import { buildLibraryFilter, LIBRARY_PAGE_SIZE, readFilterSelection, setFilterSelection, toggleFilterValue } from "./library-filter";
 import LibraryBackup from "./library-backup";
 import { Loading } from "./loading";
@@ -198,7 +198,7 @@ function LibraryToolbar({
           {advanced && <LibraryFilter name="标签" options={tagOptions} selected={tags} onChange={(values) => setSelection("tag", values, tagOptions)} />}
         </div>
         <button type="button" className="secondary library-filter-toggle" aria-expanded={advanced} onClick={onAdvanced}>
-          {advanced ? "收起筛选" : hasUpdate ? "更多筛选 · 有更新" : "更多筛选"}
+          {advanced ? "收起筛选" : hasUpdate ? "更多筛选 · 有更新" : sources.length > 0 ? `更多筛选 · 来源（${sources.length}）` : "更多筛选"}
         </button>
         {advanced && <button
           type="button"
@@ -385,7 +385,7 @@ export default function HomePage() {
     setParams(next, { replace: true });
   }
 
-  function toggleFacetFilter(name: "category" | "tag", value: string) {
+  function toggleFacetFilter(name: "sourceKey" | "category" | "tag", value: string) {
     updateFilters(toggleFilterValue(params, name, value));
   }
 
@@ -474,9 +474,35 @@ export default function HomePage() {
   const selectable = skills.slice(0, MAX_BATCH_SELECT);
   const allSelected = selectable.length > 0 && selectable.every(({ id }) => selectedIds.has(id));
   const selectedSkills = skills.filter(({ id }) => selectedIds.has(id));
+  const githubSelected = selectedSkills.filter((skill) => !!skill.repositoryUrl);
   const updatableSelected: UpdatableSkillItem[] = selectedSkills
     .map((skill) => ({ skill, update: githubUpdates[skill.id] }))
     .filter((entry): entry is UpdatableSkillItem => hasAvailableUpdate(entry.update));
+
+  async function checkSelectedUpdates() {
+    if (githubSelected.length === 0) return;
+    const targets = [...githubSelected];
+    void operation.run("batch-check-updates", async () => {
+      let failed = 0;
+      for (const item of targets) {
+        try {
+          await checkGitHubUpdates({ skillId: item.id });
+        } catch {
+          failed += 1;
+        }
+      }
+      window.dispatchEvent(new Event("skillhub-update-checked"));
+      const succeeded = targets.length - failed;
+      if (succeeded === 0) {
+        throw new Error(`启动 ${failed} 项 GitHub 更新检查失败，请稍后重试。`);
+      }
+      operation.setNotice(
+        failed > 0
+          ? `已启动 ${succeeded} 项 GitHub 更新检查，${failed} 项失败。`
+          : `已启动 ${succeeded} 项 GitHub 更新检查，结果将自动刷新。`,
+      );
+    });
+  }
 
   useEffect(() => {
     if (selectAll.current) selectAll.current.indeterminate = selected.length > 0 && !allSelected;
@@ -484,6 +510,7 @@ export default function HomePage() {
 
   const library = scope ? `/?${scope}` : "/";
 
+  const activeSources = new Set(params.getAll("sourceKey"));
   const activeCategories = new Set(params.getAll("category"));
   const activeTags = new Set(params.getAll("tag"));
   const installableSelected = selectedSkills.filter((skill) => skill.defaultVersion?.available);
@@ -628,6 +655,16 @@ export default function HomePage() {
                 {`批量更新 (${updatableSelected.length})`}
               </button>
             )}
+            {githubSelected.length > 0 && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={!!operation.busy}
+                onClick={() => void checkSelectedUpdates()}
+              >
+                {operation.busy === "batch-check-updates" ? "检查中…" : `批量检查更新 (${githubSelected.length})`}
+              </button>
+            )}
             {installableSelected.length > 0 && (
               <button
                 type="button"
@@ -706,6 +743,7 @@ export default function HomePage() {
               const version = skill.defaultVersion;
               const guide = skillGuide(skill);
               const source = sourceLabel(skill);
+              const repoKey = repositorySourceKey(skill.repositoryUrl);
               const url = sourceURL(skill);
               const skillTags = skill.tags ?? [];
               const tagsExpanded = !!expandedTags[skill.id];
@@ -815,7 +853,24 @@ export default function HomePage() {
                     </div>
                   </td>
                   <td className="col-source">
-                    {url ? (
+                    {repoKey ? (
+                      <div className="action-row source-filter-cell">
+                        <button
+                          type="button"
+                          className="table-category-button"
+                          aria-pressed={activeSources.has(repoKey)}
+                          title={`按来源「${source}」筛选`}
+                          onClick={() => toggleFacetFilter("sourceKey", repoKey)}
+                        >
+                          <span className="source-external-text">{source}</span>
+                        </button>
+                        {url && (
+                          <a className="source-kind source-external-link" href={url} title={url} aria-label={`打开 ${source}`} target="_blank" rel="noreferrer">
+                            <ExternalLink className="inline-icon" size={13} strokeWidth={1.7} aria-hidden="true" />
+                          </a>
+                        )}
+                      </div>
+                    ) : url ? (
                       <a className="source-kind source-external-link" href={url} title={url} target="_blank" rel="noreferrer">
                         <span className="source-external-text">{source}</span>
                         <ExternalLink className="inline-icon" size={13} strokeWidth={1.7} aria-hidden="true" />

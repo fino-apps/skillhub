@@ -709,6 +709,21 @@ export const apiRoutes = {
       },
     },
   },
+  syncSkillName: {
+    service: "SkillhubService",
+    rpc: "SyncSkillName",
+    binding: "SyncSkillName",
+    method: "POST",
+    path: "/skillhub/v1/skills/{skill_id}:sync-name",
+    pathParams: ["skill_id"],
+    queryParams: [],
+    body: "*",
+    defaultPayload: {
+      skillId: "",
+      name: "",
+      renameWorkspaces: false,
+    },
+  },
   bindGitHubSource: {
     service: "SkillhubService",
     rpc: "BindGitHubSource",

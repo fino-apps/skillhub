@@ -211,6 +211,10 @@ service SkillhubService {
     option (google.api.http) = {put: "/skillhub/v1/skills/{skill_id}/metadata" body: "skill"};
   }
 
+  rpc SyncSkillName(SyncSkillNameRequest) returns (SyncSkillNameResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/skills/{skill_id}:sync-name" body: "*"};
+  }
+
   rpc BindGitHubSource(BindGitHubSourceRequest) returns (GetSkillResponse) {
     option (google.api.http) = {put: "/skillhub/v1/skills/{skill_id}/github-source" body: "source"};
   }
@@ -498,6 +502,19 @@ message UpdateSkillInput {
 
 message UpdateSkillResponse {
   SkillView skill = 1;
+}
+
+message SyncSkillNameRequest {
+  string skill_id = 1 [(fino.validate) = {required: true max: 36 uuid: true}];
+  string name = 2 [(fino.validate) = {required: true max: 128}];
+  bool rename_workspaces = 3;
+}
+
+message SyncSkillNameResponse {
+  SkillView skill = 1;
+  repeated string linked_directories = 2;
+  repeated string renamed_directories = 3;
+  repeated string skipped_directories = 4;
 }
 
 message BindGitHubSourceRequest {

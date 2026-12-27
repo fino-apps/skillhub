@@ -1322,6 +1322,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.VersionMergeSummary'
+  /skillhub/v1/skills/{skill_id}:sync-name:
+    post:
+      operationId: SyncSkillName
+      parameters:
+        - name: skill_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            maxLength: 36
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.SyncSkillNameRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.SyncSkillNameResponse'
   /skillhub/v1/skills:batchDelete:
     post:
       operationId: BatchDeleteSkills
@@ -4295,6 +4319,40 @@ components:
           maxLength: 1024
       required:
         - projectPath
+    skillhub.v1.SyncSkillNameRequest:
+      title: skillhub.v1.SyncSkillNameRequest
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 128
+        renameWorkspaces:
+          type: boolean
+        skillId:
+          type: string
+          format: uuid
+          maxLength: 36
+      required:
+        - skillId
+        - name
+    skillhub.v1.SyncSkillNameResponse:
+      title: skillhub.v1.SyncSkillNameResponse
+      type: object
+      properties:
+        linkedDirectories:
+          type: array
+          items:
+            type: string
+        renamedDirectories:
+          type: array
+          items:
+            type: string
+        skill:
+          $ref: '#/components/schemas/skillhub.v1.SkillView'
+        skippedDirectories:
+          type: array
+          items:
+            type: string
     skillhub.v1.TestMcpServerRequest:
       title: skillhub.v1.TestMcpServerRequest
       type: object
