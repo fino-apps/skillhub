@@ -64,6 +64,20 @@ type UsageStatsResponse = {
   workspaces?: UsageWorkspaceOption[];
 };
 
+const AUTO_SCAN_INTERVAL_SECONDS = 5 * 60;
+const REBUILD_REQUIRED_HINT = "手动重建历史统计";
+
+function shouldAutoScanUsage(
+  stats: UsageStatsResponse,
+  settings: UsageSettingsData,
+  nowSeconds = Math.floor(Date.now() / 1000),
+) {
+  if (!stats.enabled || settings.clients.length === 0) return false;
+  if (stats.lastScanError?.includes(REBUILD_REQUIRED_HINT)) return false;
+  if (!stats.lastScannedAt) return true;
+  return nowSeconds - stats.lastScannedAt >= AUTO_SCAN_INTERVAL_SECONDS;
+}
+
 const chartPalette = [
   "var(--stats-series-1)",
   "var(--stats-series-2)",
@@ -246,12 +260,15 @@ export default function StatsPage() {
   const [hourlyLoading, setHourlyLoading] = useState(false);
   const [hoveredSeriesKey, setHoveredSeriesKey] = useState("");
   const [refreshCount, setRefreshCount] = useState(0);
+  const [autoScanning, setAutoScanning] = useState(false);
+  const autoScanCheckedRef = useRef(false);
+  const autoScanAbortRef = useRef<AbortController | null>(null);
   const chartRef = useRef<HTMLDivElement>(null);
   const operation = useSkillOperation();
   const { confirm, dialog: confirmDialog } = useConfirm();
 
   const refreshing = Boolean(operation.busy);
-  const scanning = operation.busy === "刷新调用统计";
+  const scanning = operation.busy === "刷新调用统计" || autoScanning;
 
   const isWorkspaceScoped = Boolean(workspacePath);
   const effectiveGroupBy = isWorkspaceScoped && groupBy === "project" ? "client" : groupBy;
@@ -273,6 +290,43 @@ export default function StatsPage() {
     window.addEventListener("skillhub-usage-changed", reloadStats);
     return () => window.removeEventListener("skillhub-usage-changed", reloadStats);
   }, []);
+
+  useEffect(() => () => {
+    autoScanAbortRef.current?.abort();
+    autoScanAbortRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    if (autoScanCheckedRef.current || !stats || !settings || loading || operation.busy) return;
+    autoScanCheckedRef.current = true;
+    if (!shouldAutoScanUsage(stats, settings)) return;
+
+    const controller = new AbortController();
+    autoScanAbortRef.current = controller;
+    setAutoScanning(true);
+    void scanSkillUsage<{ newEvents?: number; settings?: { lastScannedAt?: number; lastScanError?: string } }>(
+      { force: false },
+      { signal: controller.signal },
+    )
+      .then((res) => {
+        if (controller.signal.aborted) return;
+        if ((res.newEvents ?? 0) > 0) {
+          reloadStats();
+          return;
+        }
+        const scannedAt = res.settings?.lastScannedAt ?? Math.floor(Date.now() / 1000);
+        const scanError = res.settings?.lastScanError ?? "";
+        setStatsResult((prev) => (prev ? { ...prev, data: { ...prev.data, lastScannedAt: scannedAt, lastScanError: scanError } } : prev));
+        setSettings((prev) => (prev ? { ...prev, lastScannedAt: scannedAt, lastScanError: scanError } : prev));
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) reloadStats();
+      })
+      .finally(() => {
+        if (autoScanAbortRef.current === controller) autoScanAbortRef.current = null;
+        if (!controller.signal.aborted) setAutoScanning(false);
+      });
+  }, [stats, settings, loading, operation.busy]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -362,6 +416,7 @@ export default function StatsPage() {
   }, [days, offset, effectiveGroupBy, workspacePath, workspaceScope, queryKey, loadAttempt]);
 
   async function handleRefresh() {
+    autoScanCheckedRef.current = true;
     setLoadError("");
     await operation.run("刷新调用统计", async () => {
       try {
@@ -373,6 +428,7 @@ export default function StatsPage() {
   }
 
   async function handleEnableAndScan() {
+    autoScanCheckedRef.current = true;
     setLoadError("");
     if (!settings || !clients.length) return;
     await operation.run("开启并扫描", async () => {
@@ -636,7 +692,7 @@ export default function StatsPage() {
             <button
               type="button"
               className="secondary toolbar-icon-button"
-              disabled={loading || refreshing}
+              disabled={loading || refreshing || autoScanning}
               aria-busy={scanning}
               aria-label={scanning ? "刷新中…" : "刷新"}
               title={scanning ? "刷新中…" : "刷新"}
@@ -658,8 +714,8 @@ export default function StatsPage() {
               {isWorkspaceScoped && workspaces.some((ws) => ws.workspacePath === workspacePath && ws.workspaceScope === workspaceScope) && (
                 <>
                   <hr />
-                  <button type="button" className="danger-text" disabled={loading || refreshing} onClick={() => void handleDeleteWorkspace()}>清除已有统计</button>
-                  {(workspaceScope === "project" || workspaceScope === "user") && <button type="button" className="danger-text" disabled={loading || refreshing} onClick={() => void handleExcludeWorkspace()}>停止统计此位置</button>}
+                  <button type="button" className="danger-text" disabled={loading || refreshing || autoScanning} onClick={() => void handleDeleteWorkspace()}>清除已有统计</button>
+                  {(workspaceScope === "project" || workspaceScope === "user") && <button type="button" className="danger-text" disabled={loading || refreshing || autoScanning} onClick={() => void handleExcludeWorkspace()}>停止统计此位置</button>}
                 </>
               )}
             </Menu>
@@ -667,7 +723,15 @@ export default function StatsPage() {
         </div>
         <div className="stats-subtitle">
           <span title={clientNames.join("、")}>{scopeText}</span>
-          {stats && <span className="stats-scan-time">{stats.lastScannedAt ? `扫描于 ${new Date(stats.lastScannedAt * 1000).toLocaleString("zh-CN")}` : "尚未扫描"}</span>}
+          {stats && (
+            <span className="stats-scan-time" aria-live="polite">
+              {autoScanning
+                ? "正在更新记录…"
+                : stats.lastScannedAt
+                  ? `扫描于 ${new Date(stats.lastScannedAt * 1000).toLocaleString("zh-CN")}`
+                  : "尚未扫描"}
+            </span>
+          )}
         </div>
       </header>
 
@@ -707,8 +771,8 @@ export default function StatsPage() {
                 title="这段时间没有使用记录"
                 description={offset || isWorkspaceScoped ? "试试其他时间段或工作区。" : "在已纳入统计的助手中使用技能，再回来更新记录。"}
               >
-                <button type="button" className="secondary" disabled={refreshing || loading} onClick={() => void handleRefresh()}>
-                  {refreshing ? <Loading>正在更新…</Loading> : "更新记录"}
+                <button type="button" className="secondary" disabled={refreshing || loading || autoScanning} onClick={() => void handleRefresh()}>
+                  {scanning ? <Loading>正在更新…</Loading> : "更新记录"}
                 </button>
                 <button type="button" className="text-button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>查看统计范围</button>
               </PageState>
