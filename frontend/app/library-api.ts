@@ -27,6 +27,14 @@ export type Skill = {
 
 export type Facets = { categories?: string[]; sourceOptions?: { key: string; label: string }[]; tags?: string[] };
 export type LibraryPage = { skills?: Skill[]; totalCount?: number; nextPageToken?: string };
+export type SecurityFinding = {
+  rule: string;
+  severity: "high" | "medium" | "low" | string;
+  path: string;
+  line: number;
+  summary: string;
+  excerpt?: string;
+};
 export type Candidate = {
   path?: string;
   name: string;
@@ -38,6 +46,7 @@ export type Candidate = {
   disabledReason?: string;
   readOnly?: boolean;
   source?: string;
+  securityFindings?: SecurityFinding[];
 };
 export type ImportResult = { addedCount?: number; existingCount?: number; failures?: { path?: string; message: string }[] };
 

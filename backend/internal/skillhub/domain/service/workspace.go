@@ -84,13 +84,14 @@ func ReadManifest(dir string) (Manifest, error) {
 type Candidate struct {
 	Path string
 	Manifest
-	Problem        string
-	TreeID         string
-	ContentDigest  string
-	Disabled       bool
-	DisabledReason string
-	ReadOnly       bool
-	Source         string
+	Problem          string
+	TreeID           string
+	ContentDigest    string
+	Disabled         bool
+	DisabledReason   string
+	ReadOnly         bool
+	Source           string
+	SecurityFindings []SecurityFinding
 }
 
 func Scan(dir string) ([]Candidate, error) {
@@ -219,6 +220,13 @@ func Files(dir string) ([]string, error) {
 		}
 
 		if entry.IsDir() {
+			if path != dir && IsIgnoredSkillDir(entry.Name()) {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+
+		if _, ignored := ignoredSkillFiles[entry.Name()]; ignored {
 			return nil
 		}
 

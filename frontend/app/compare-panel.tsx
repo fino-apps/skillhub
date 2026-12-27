@@ -4,6 +4,7 @@ import { compareSkills, scanProject } from "@/generated/api-client";
 import { backendDirectoryLabel, canPickDirectory, fetchAllSkills, fetchAllVersions, localCandidate, pickDirectory, type Candidate, type Skill } from "./library-api";
 import { Loading } from "./loading";
 import { Failure } from "./skill-ui";
+import { ignoredSkillDirOf } from "./skill-ignore";
 import { shortVersion, versionDigest, versionTitle, type SkillVersion } from "./skill-version";
 
 type Source = { skillId: string; versionId: string; path: string };
@@ -315,6 +316,19 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
   );
 }
 
+const diffLineRenderLimit = 2000;
+const diffCharRenderLimit = 200_000;
+
+function lineCount(text: string) {
+  if (!text) return 0;
+  const trimmed = text.endsWith("\n") ? text.slice(0, -1) : text;
+  let count = 1;
+  for (let i = 0; i < trimmed.length; i++) {
+    if (trimmed.charCodeAt(i) === 10) count++;
+  }
+  return count;
+}
+
 export function TextDiffViewer({
   label,
   oldValue,
@@ -327,12 +341,19 @@ export function TextDiffViewer({
   const [dark, setDark] = useState(document.documentElement.dataset.theme === "dark");
   const [showFullFile, setShowFullFile] = useState(false);
   const [wrapLines, setWrapLines] = useState(true);
+  const [forceRender, setForceRender] = useState(false);
 
   useEffect(() => {
     const observer = new MutationObserver(() => setDark(document.documentElement.dataset.theme === "dark"));
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-palette"] });
     return () => observer.disconnect();
   }, []);
+
+  const tooLargeToAutoRender = !forceRender && (
+    oldValue.length + newValue.length > diffCharRenderLimit
+    || lineCount(oldValue) > diffLineRenderLimit
+    || lineCount(newValue) > diffLineRenderLimit
+  );
 
   const themeVars = {
     diffViewerBackground: "var(--surface)",
@@ -344,6 +365,15 @@ export function TextDiffViewer({
     codeFoldGutterBackground: "var(--surface-muted)",
     codeFoldContentColor: "var(--muted)",
   };
+
+  if (tooLargeToAutoRender) {
+    return (
+      <div className="compare-content" tabIndex={0} role="region" aria-label={label}>
+        <p className="hint">文件内容较大（超过 {diffLineRenderLimit} 行或 {Math.round(diffCharRenderLimit / 1000)} KB），默认未展开差异以避免界面卡顿。</p>
+        <button type="button" className="secondary" onClick={() => setForceRender(true)}>仍然渲染差异</button>
+      </div>
+    );
+  }
 
   return (
     <div className="compare-content" tabIndex={0} role="region" aria-label={label}>
@@ -376,7 +406,10 @@ export function CompareResults({ files }: { files: Change[] }) {
   const [selectedPath, setSelectedPath] = useState("");
 
   if (!files.length) return <p className="empty-state">内容一致。</p>;
-  const selected = files.find((file) => file.path === selectedPath) ?? files.find((file) => file.path === "SKILL.md") ?? files[0];
+  const primaryFiles = files.filter((file) => !ignoredSkillDirOf(file.path));
+  const ignoredFiles = files.filter((file) => ignoredSkillDirOf(file.path));
+  const displayFiles = primaryFiles.length ? primaryFiles : files;
+  const selected = files.find((file) => file.path === selectedPath) ?? displayFiles.find((file) => file.path === "SKILL.md") ?? displayFiles[0];
   const counts = { 新增: 0, 修改: 0, 删除: 0 };
   for (const file of files) counts[changeLabel(file.kind)]++;
   const summary = Object.entries(counts).filter(([, count]) => count).map(([label, count]) => `${label} ${count}`).join(" · ");
@@ -388,9 +421,9 @@ export function CompareResults({ files }: { files: Change[] }) {
         <strong>{files.length} 个文件有变化</strong>
         <span>{summary}</span>
       </div>
-      {files.length > 1 && (
+      {displayFiles.length > 1 && (
         <div className="compare-files" role="group" aria-label="有变化的文件">
-          {files.map((file) => (
+          {displayFiles.map((file) => (
             <button
               type="button"
               key={file.path}
@@ -403,6 +436,25 @@ export function CompareResults({ files }: { files: Change[] }) {
             </button>
           ))}
         </div>
+      )}
+      {primaryFiles.length > 0 && ignoredFiles.length > 0 && (
+        <details className="disclosure">
+          <summary>依赖与缓存目录（已折叠 {ignoredFiles.length} 个文件）</summary>
+          <div className="compare-files" role="group" aria-label="依赖与缓存目录中的变化文件">
+            {ignoredFiles.map((file) => (
+              <button
+                type="button"
+                key={file.path}
+                className={selected.path === file.path ? "is-selected" : ""}
+                aria-pressed={selected.path === file.path}
+                onClick={() => setSelectedPath(file.path)}
+              >
+                <span>{changeLabel(file.kind)}</span>
+                <span title={file.path}>{file.path}</span>
+              </button>
+            ))}
+          </div>
+        </details>
       )}
       <div className="compare-reader">
         <p className="hint" title={selected.path}>{selected.path === "SKILL.md" ? "使用说明" : selected.path}</p>

@@ -8,7 +8,15 @@ import (
 	"errors"
 	"io"
 	"slices"
+	"strings"
 	"unicode/utf8"
+)
+
+const (
+	// DiffFileLineLimit caps the number of lines per side returned for inline text diffs.
+	DiffFileLineLimit = 2000
+	// MaxCompareTextFiles caps how many changed files include full text payloads.
+	MaxCompareTextFiles = 100
 )
 
 type Location struct {
@@ -205,7 +213,12 @@ func (s *Library) Compare(ctx context.Context, leftLocation, rightLocation Locat
 	slices.Sort(paths)
 
 	budget := 2 << 20
+	textFiles := 0
 	for _, path := range slices.Compact(paths) {
+		if IsIgnoredSkillPath(path) {
+			continue
+		}
+
 		l, r := left.files[path], right.files[path]
 		change := FileChange{
 			Path: path,
@@ -229,18 +242,36 @@ func (s *Library) Compare(ctx context.Context, leftLocation, rightLocation Locat
 			change.Kind = Deleted
 		case lDigest == rDigest && l.Mode() == r.Mode():
 			continue
+		case !leftBinary && !rightBinary && l.Mode() == r.Mode() && NormalizeLineEndings(leftText) == NormalizeLineEndings(rightText):
+			continue
 		}
 
 		change.Binary = leftBinary || rightBinary
 		size := len(leftText) + len(rightText)
-		if change.Binary || size > budget {
+		switch {
+		case change.Binary:
 			change.Detail = "文件无法预览或超过比对大小限制"
-		} else {
+		case size > budget:
+			change.Detail = "文件无法预览或超过比对大小限制"
+		case textFiles >= MaxCompareTextFiles:
+			change.Detail = "变更文件较多，已省略正文预览以保证性能"
+		case exceedsLineLimit(leftText, DiffFileLineLimit) || exceedsLineLimit(rightText, DiffFileLineLimit):
+			change.Detail = "文件行数超过预览限制，已省略正文对比"
+		default:
 			budget -= size
+			textFiles++
 			change.LeftText, change.RightText = leftText, rightText
 		}
 		response.Files = append(response.Files, change)
 	}
 
 	return response, nil
+}
+
+func exceedsLineLimit(text string, limit int) bool {
+	if text == "" {
+		return false
+	}
+	trimmed := strings.TrimSuffix(text, "\n")
+	return strings.Count(trimmed, "\n")+1 > limit
 }

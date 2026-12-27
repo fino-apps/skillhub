@@ -4172,6 +4172,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.DiscoverySkill'
+    skillhub.v1.SecurityFinding:
+      title: skillhub.v1.SecurityFinding
+      type: object
+      properties:
+        excerpt:
+          type: string
+        line:
+          type: integer
+          format: int32
+        path:
+          type: string
+        rule:
+          type: string
+        severity:
+          type: string
+        summary:
+          type: string
     skillhub.v1.SelectLocalDirectoryRequest:
       title: skillhub.v1.SelectLocalDirectoryRequest
       type: object
@@ -4327,6 +4344,11 @@ components:
         readOnly:
           description: 是否为只读发现的技能（如 Antigravity 插件目录中的技能）。
           type: boolean
+        securityFindings:
+          description: 轻量静态安全风险提示（非阻断）。
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.SecurityFinding'
         source:
           description: 技能来源标记（如插件名）。
           type: string

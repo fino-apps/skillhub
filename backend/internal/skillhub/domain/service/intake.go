@@ -100,8 +100,9 @@ func previewGitHubDirectory(root, path, commit string, collection, scanNested bo
 			return &Preview{
 				Commit: commit,
 				Items: []Candidate{{
-					Path:     path,
-					Manifest: manifest,
+					Path:             path,
+					Manifest:         manifest,
+					SecurityFindings: ScanSkillSecurity(dir),
 				}},
 			}, nil
 		}
@@ -115,6 +116,18 @@ func previewGitHubDirectory(root, path, commit string, collection, scanNested bo
 	items, err := Scan(dir)
 	if err != nil {
 		return nil, invalid(err)
+	}
+
+	if len(items) <= 10 {
+		for i := range items {
+			if items[i].Problem != "" {
+				continue
+			}
+			candidateDir, withinErr := Within(dir, items[i].Path)
+			if withinErr == nil {
+				items[i].SecurityFindings = ScanSkillSecurity(candidateDir)
+			}
+		}
 	}
 
 	for i := range items {
@@ -301,6 +314,8 @@ func (s *Library) StageArchive(file []byte) (*Upload, error) {
 		_, items[i].ContentDigest, err = Archive(path)
 		if err != nil {
 			items[i].Problem = err.Error()
+		} else if len(items) <= 10 {
+			items[i].SecurityFindings = ScanSkillSecurity(path)
 		}
 	}
 	valid = true
