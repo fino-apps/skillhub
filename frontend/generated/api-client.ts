@@ -409,6 +409,10 @@ export function updateSkill<TResponse = unknown>(payload: ApiRequest = {}, optio
   return requestApi<TResponse>(apiRoutes.updateSkill, payload, options);
 }
 
+export function syncSkillName<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.syncSkillName, payload, options);
+}
+
 export function bindGitHubSource<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.bindGitHubSource, payload, options);
 }

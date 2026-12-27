@@ -61,6 +61,13 @@ export function sourceLabel(skill: Skill) {
     || "未标注";
 }
 
+export function repositorySourceKey(repositoryUrl?: string): string | undefined {
+  const trimmed = repositoryUrl?.trim();
+  if (!trimmed) return undefined;
+  const normalized = trimmed.toLowerCase().replace(/\/+$/, "").replace(/\.git$/, "");
+  return `repo:${normalized}`;
+}
+
 export function message(error: unknown) {
   if (!(error instanceof Error)) return "操作失败，请重试";
   const text = error.message.trim();

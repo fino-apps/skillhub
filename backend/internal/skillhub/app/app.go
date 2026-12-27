@@ -2511,3 +2511,31 @@ func (s skillhubServer) GetDiscoveryCatalog(ctx context.Context, in *pb.GetDisco
 
 	return getDiscoveryCatalog(ctx, in.GetKind(), in.GetSlug())
 }
+
+// SyncSkillName implements Interface. fino:req-fields 1=SkillId,2=Name,3=RenameWorkspaces
+func (s skillhubServer) SyncSkillName(ctx context.Context, in *pb.SyncSkillNameRequest) (*pb.SyncSkillNameResponse, error) {
+	logs.Ctx(ctx).Debugw("SyncSkillName")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid sync_skill_name request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	result, err := s.library.SyncSkillName(ctx, in.GetSkillId(), in.GetName(), in.GetRenameWorkspaces())
+	if err != nil {
+		return nil, rpcError(ctx, "SyncSkillName", err)
+	}
+
+	logs.Ctx(ctx).Infow("SyncSkillName succeeded",
+		"skill_id", in.GetSkillId(),
+		"name", result.Details.Skill.Name,
+		"renamed_count", len(result.RenamedDirectories),
+		"skipped_count", len(result.SkippedDirectories),
+	)
+
+	return &pb.SyncSkillNameResponse{
+		Skill:              s.skillView(result.Details),
+		LinkedDirectories:  result.LinkedDirectories,
+		RenamedDirectories: result.RenamedDirectories,
+		SkippedDirectories: result.SkippedDirectories,
+	}, nil
+}

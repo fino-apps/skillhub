@@ -96,6 +96,7 @@ type LibraryTx interface {
 	CreateTag(model.SkillTagSnapshot) error
 	Skill(id string) (model.SkillSnapshot, error)
 	SkillBySource(key string) (model.SkillSnapshot, error)
+	SkillNameConflict(name, excludeID string) (bool, error)
 	Version(skill, id string) (model.SkillVersionSnapshot, error)
 	MatchingVersion(skill, commit, digest string) (model.SkillVersionSnapshot, error)
 	CreateSkill(model.SkillSnapshot) error

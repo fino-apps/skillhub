@@ -112,6 +112,8 @@ func validateRequest(request interface{}) error {
 		return validateGetSkillRequest(request)
 	case *pb.UpdateSkillRequest:
 		return validateUpdateSkillRequest(request)
+	case *pb.SyncSkillNameRequest:
+		return validateSyncSkillNameRequest(request)
 	case *pb.BindGitHubSourceRequest:
 		return validateBindGitHubSourceRequest(request)
 	case *pb.DeleteSkillRequest:
@@ -422,6 +424,18 @@ func validateUpdateSkillRequest(req *pb.UpdateSkillRequest) error {
 
 	if err := requestValidator.Var(req.GetSkill().GetUpstreamUrl(), "omitempty,max=2048"); err != nil {
 		return newRequestValidationError("skill.upstream_url", err)
+	}
+
+	return nil
+}
+
+func validateSyncSkillNameRequest(req *pb.SyncSkillNameRequest) error {
+	if err := requestValidator.Var(req.GetSkillId(), "required,max=36,uuid"); err != nil {
+		return newRequestValidationError("skill_id", err)
+	}
+
+	if err := requestValidator.Var(req.GetName(), "required,max=128"); err != nil {
+		return newRequestValidationError("name", err)
 	}
 
 	return nil

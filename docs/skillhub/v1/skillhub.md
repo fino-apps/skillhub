@@ -1436,6 +1436,41 @@ PUT /skillhub/v1/skills/{skill_id}/metadata
 | `skill` | `skillhub.v1.SkillView` |  | 否 |  |  |
 
 
+## Sync Skill Name
+
+### 请求路径
+
+```http
+POST /skillhub/v1/skills/{skill_id}:sync-name
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `skill_id` | `string` |  | 最大长度为 36；UUID |
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `name` | `string` |  | 是 |  | 最大长度为 128 |
+| `renameWorkspaces` | `boolean` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `skill` | `skillhub.v1.SkillView` |  | 否 |  |  |
+| `linkedDirectories` | `Array<string>` |  | 否 |  |  |
+| `renamedDirectories` | `Array<string>` |  | 否 |  |  |
+| `skippedDirectories` | `Array<string>` |  | 否 |  |  |
+
+
 ## Bind Git Hub Source
 
 ### 请求路径

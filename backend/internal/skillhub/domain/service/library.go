@@ -352,6 +352,138 @@ func (s *Library) Version(ctx context.Context, skill, id string) (model.SkillVer
 	return s.store.Version(ctx, skill, id)
 }
 
+type SyncSkillNameResult struct {
+	Details            SkillDetails
+	LinkedDirectories  []string
+	RenamedDirectories []string
+	SkippedDirectories []string
+}
+
+func validateSkillName(name string) (string, error) {
+	cleaned := strings.TrimSpace(name)
+	if cleaned == "" || utf8.RuneCountInString(cleaned) > 128 {
+		return "", ErrInvalid
+	}
+	if cleaned == "." || cleaned == ".." || strings.ContainsAny(cleaned, `/\`) {
+		return "", ErrInvalid
+	}
+	return cleaned, nil
+}
+
+func (s *Library) SyncSkillName(ctx context.Context, skillID, name string, renameWorkspaces bool) (SyncSkillNameResult, error) {
+	cleaned, err := validateSkillName(name)
+	if err != nil {
+		return SyncSkillNameResult{}, err
+	}
+
+	s.writes.Lock()
+	defer s.writes.Unlock()
+
+	var oldName string
+	var matchedLinks []repo.WorkspaceLink
+	err = s.store.Transaction(ctx, func(tx repo.LibraryTx) error {
+		skill, err := tx.Skill(skillID)
+		if err != nil {
+			return err
+		}
+
+		conflict, err := tx.SkillNameConflict(cleaned, skillID)
+		if err != nil {
+			return err
+		}
+		if conflict {
+			return ErrConflict
+		}
+
+		links, err := tx.WorkspaceLinks()
+		if err != nil {
+			return err
+		}
+		for _, link := range links {
+			if link.SkillID == skillID {
+				matchedLinks = append(matchedLinks, link)
+			}
+		}
+
+		oldName = skill.Name
+		if skill.Name == cleaned {
+			return nil
+		}
+
+		skill.Name = cleaned
+		skill.UpdateTime = core.Now()
+		return tx.UpdateSkill(skill, "name", "updateTime")
+	})
+	if err != nil {
+		return SyncSkillNameResult{}, err
+	}
+
+	result := SyncSkillNameResult{
+		LinkedDirectories: make([]string, 0, len(matchedLinks)),
+	}
+	for _, link := range matchedLinks {
+		result.LinkedDirectories = append(result.LinkedDirectories, link.Directory)
+	}
+
+	if renameWorkspaces && oldName != cleaned {
+		for _, link := range matchedLinks {
+			if filepath.Base(link.Directory) != oldName {
+				result.SkippedDirectories = append(result.SkippedDirectories, link.Directory)
+				continue
+			}
+
+			target := filepath.Join(filepath.Dir(link.Directory), cleaned)
+			if target == link.Directory {
+				continue
+			}
+			// Allow case-only renames on case-insensitive filesystems (e.g. macOS APFS).
+			if !strings.EqualFold(oldName, cleaned) {
+				if _, err := os.Stat(target); err == nil {
+					result.SkippedDirectories = append(result.SkippedDirectories, link.Directory)
+					continue
+				}
+			}
+			if err := os.Rename(link.Directory, target); err != nil {
+				result.SkippedDirectories = append(result.SkippedDirectories, link.Directory)
+				continue
+			}
+
+			newLinkID, err := uuid.NewV7()
+			if err != nil {
+				_ = os.Rename(target, link.Directory)
+				result.SkippedDirectories = append(result.SkippedDirectories, link.Directory)
+				continue
+			}
+
+			updated := repo.WorkspaceLink{
+				ID:         newLinkID.String(),
+				Directory:  target,
+				SkillID:    link.SkillID,
+				BaseDigest: link.BaseDigest,
+			}
+			if err := s.store.PutWorkspaceLink(ctx, updated); err != nil {
+				_ = os.Rename(target, link.Directory)
+				result.SkippedDirectories = append(result.SkippedDirectories, link.Directory)
+				continue
+			}
+			if err := s.store.DeleteWorkspaceLink(ctx, link.Directory); err != nil {
+				_ = s.store.DeleteWorkspaceLink(ctx, target)
+				_ = os.Rename(target, link.Directory)
+				result.SkippedDirectories = append(result.SkippedDirectories, link.Directory)
+				continue
+			}
+			result.RenamedDirectories = append(result.RenamedDirectories, target)
+		}
+	}
+
+	details, err := s.Detail(ctx, skillID)
+	if err != nil {
+		return SyncSkillNameResult{}, err
+	}
+	result.Details = details
+	return result, nil
+}
+
 func setDefault(tx repo.LibraryTx, skill model.SkillSnapshot, version model.SkillVersionSnapshot) error {
 	skill.DefaultVersionId, skill.Description, skill.UpdateTime = string(version.ID), version.Description, core.Now()
 	return tx.UpdateSkill(skill, "defaultVersionId", "description", "updateTime")

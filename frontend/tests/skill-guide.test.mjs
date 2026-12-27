@@ -36,6 +36,14 @@ test("workspace search accepts the same office tasks without losing literal sear
   assert.equal(matchesTask(skill, "处理表格"), false);
 });
 
+test("workspace search matches hyphens, underscores, and whitespace interchangeably", () => {
+  const hyphenSkill = { name: "code-review", description: "Automated pull_request checks" };
+  for (const query of ["code-review", "code_review", "code review", "CODE   REVIEW", "pull request", "pull-request"]) {
+    assert.equal(matchesTask(hyphenSkill, query), true, `expected query ${query} to match`);
+  }
+  assert.equal(matchesTask(hyphenSkill, "code format"), false);
+});
+
 test("Codex examples use the installed skill name and keep guidance source-specific", () => {
   const name = "internal-comms";
   const guide = skillGuide({ name, repositoryUrl: "https://github.com/anthropics/skills" });

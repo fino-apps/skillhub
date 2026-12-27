@@ -669,6 +669,12 @@ html[data-theme="dark"] .appearance-badge-xcode { background: #1f1f24; color: #4
   display: inline-flex;
 }
 
+.library-table .source-filter-cell {
+  gap: 4px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
 .library-table .col-source a.source-kind:not(.source-external-link) {
   color: var(--muted);
   text-decoration-color: color-mix(in srgb, var(--line) 85%, transparent);
