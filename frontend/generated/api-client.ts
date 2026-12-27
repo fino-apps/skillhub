@@ -565,6 +565,18 @@ export function commitUpload<TResponse = unknown>(payload: ApiRequest = {}, opti
   return requestApi<TResponse>(apiRoutes.commitUpload, payload, options);
 }
 
+export function previewArchiveUrl<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.previewArchiveUrl, payload, options);
+}
+
+export function commitArchiveUrl<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.commitArchiveUrl, payload, options);
+}
+
+export function checkArchiveUrlUpdate<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.checkArchiveUrlUpdate, payload, options);
+}
+
 export function compareSkills<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.compareSkills, payload, options);
 }

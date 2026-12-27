@@ -1223,6 +1223,7 @@ func (s skillhubServer) gitHubUpdateResponse(ctx context.Context, skillID string
 		CheckError:        entry.CheckError,
 		SaveError:         entry.SaveError,
 		Checking:          checking,
+		CheckState:        entry.CheckState,
 	}}, nil
 }
 
@@ -1873,10 +1874,11 @@ func (s skillhubServer) GetProxySettings(ctx context.Context, in *pb.GetProxySet
 		ProxyUrl:            netproxy.MaskProxyURL(settings.ProxyURL),
 		NoProxy:             settings.NoProxy,
 		ApplyToSubprocesses: settings.ApplyToSubprocesses,
+		GithubMirrorUrl:     settings.GitHubMirrorURL,
 	}, nil
 }
 
-// SetProxySettings implements Interface. fino:req-fields 1=Mode,2=ProxyUrl,3=NoProxy,4=ApplyToSubprocesses
+// SetProxySettings implements Interface. fino:req-fields 1=Mode,2=ProxyUrl,3=NoProxy,4=ApplyToSubprocesses,5=GithubMirrorUrl
 func (s skillhubServer) SetProxySettings(ctx context.Context, in *pb.SetProxySettingsRequest) (*pb.GetProxySettingsResponse, error) {
 	logs.Ctx(ctx).Debugw("SetProxySettings")
 	if in == nil {
@@ -1889,6 +1891,7 @@ func (s skillhubServer) SetProxySettings(ctx context.Context, in *pb.SetProxySet
 		ProxyURL:            in.GetProxyUrl(),
 		NoProxy:             in.GetNoProxy(),
 		ApplyToSubprocesses: in.GetApplyToSubprocesses(),
+		GitHubMirrorURL:     in.GetGithubMirrorUrl(),
 	})
 	if err != nil {
 		return nil, rpcError(ctx, "SetProxySettings", err)
@@ -1899,10 +1902,11 @@ func (s skillhubServer) SetProxySettings(ctx context.Context, in *pb.SetProxySet
 		ProxyUrl:            netproxy.MaskProxyURL(settings.ProxyURL),
 		NoProxy:             settings.NoProxy,
 		ApplyToSubprocesses: settings.ApplyToSubprocesses,
+		GithubMirrorUrl:     settings.GitHubMirrorURL,
 	}, nil
 }
 
-// TestProxyConnection implements Interface. fino:req-fields 1=Mode,2=ProxyUrl,3=NoProxy,4=Target
+// TestProxyConnection implements Interface. fino:req-fields 1=Mode,2=ProxyUrl,3=NoProxy,4=Target,5=GithubMirrorUrl
 func (s skillhubServer) TestProxyConnection(ctx context.Context, in *pb.TestProxyConnectionRequest) (*pb.TestProxyConnectionResponse, error) {
 	logs.Ctx(ctx).Debugw("TestProxyConnection")
 	if in == nil {
@@ -1923,12 +1927,17 @@ func (s skillhubServer) TestProxyConnection(ctx context.Context, in *pb.TestProx
 	}
 
 	cfg, err := s.library.ResolveProxyTestConfig(ctx, netproxy.Config{
-		Mode:     in.GetMode(),
-		ProxyURL: in.GetProxyUrl(),
-		NoProxy:  in.GetNoProxy(),
+		Mode:            in.GetMode(),
+		ProxyURL:        in.GetProxyUrl(),
+		NoProxy:         in.GetNoProxy(),
+		GitHubMirrorURL: in.GetGithubMirrorUrl(),
 	})
 	if err != nil {
 		return nil, rpcError(ctx, "TestProxyConnection", err)
+	}
+
+	if target == "github" && cfg.GitHubMirrorURL != "" {
+		targetURL = netproxy.ApplyGitHubMirror(targetURL, cfg.GitHubMirrorURL)
 	}
 
 	latency, testErr := netproxy.TestConnection(ctx, cfg, targetURL)
@@ -2538,4 +2547,80 @@ func (s skillhubServer) SyncSkillName(ctx context.Context, in *pb.SyncSkillNameR
 		RenamedDirectories: result.RenamedDirectories,
 		SkippedDirectories: result.SkippedDirectories,
 	}, nil
+}
+
+// PreviewArchiveUrl implements Interface. fino:req-fields 1=ArchiveUrl
+func (s skillhubServer) PreviewArchiveUrl(ctx context.Context, in *pb.PreviewArchiveUrlRequest) (*pb.PreviewArchiveUrlResponse, error) {
+	logs.Ctx(ctx).Debugw("PreviewArchiveUrl")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid preview_archive_url request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	preview, err := s.library.PreviewArchiveURL(ctx, in.GetArchiveUrl())
+	if err != nil {
+		return nil, rpcError(ctx, "PreviewArchiveUrl", err)
+	}
+
+	return &pb.PreviewArchiveUrlResponse{
+		UploadId:     preview.Upload.ID,
+		Skills:       mapper.ToCandidateViews(preview.Upload.Items),
+		ArchiveUrl:   preview.ArchiveURL,
+		Etag:         preview.ETag,
+		LastModified: preview.LastModified,
+	}, nil
+}
+
+// CommitArchiveUrl implements Interface. fino:req-fields 1=UploadId,2=ArchiveUrl,3=SkillPaths,4=TargetSkillId,5=MakeDefault,6=CreateSeparate,7=Etag,8=LastModified,11=Metadata
+func (s skillhubServer) CommitArchiveUrl(ctx context.Context, in *pb.CommitArchiveUrlRequest) (*pb.ImportSkillResponse, error) {
+	logs.Ctx(ctx).Debugw("CommitArchiveUrl")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid commit_archive_url request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	result, err := s.library.CommitArchiveURL(
+		ctx,
+		in.GetUploadId(),
+		in.GetArchiveUrl(),
+		in.GetTargetSkillId(),
+		in.GetSkillPaths(),
+		service.ArchiveURLImportOptions{
+			MakeDefault:    in.GetMakeDefault(),
+			CreateSeparate: in.GetCreateSeparate(),
+			ETag:           in.GetEtag(),
+			LastModified:   in.GetLastModified(),
+			Metadata:       mapper.ToImportMetadata(in.GetMetadata()),
+		},
+	)
+	if err != nil {
+		return nil, rpcError(ctx, "CommitArchiveUrl", err)
+	}
+	return mapper.ToImportSkillResponse(result, failureMessage), nil
+}
+
+// CheckArchiveUrlUpdate implements Interface. fino:req-fields 1=SkillId
+func (s skillhubServer) CheckArchiveUrlUpdate(ctx context.Context, in *pb.CheckArchiveUrlUpdateRequest) (*pb.CheckArchiveUrlUpdateResponse, error) {
+	logs.Ctx(ctx).Debugw("CheckArchiveUrlUpdate")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid check_archive_url_update request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	result, err := s.library.CheckArchiveURLUpdate(ctx, in.GetSkillId())
+	if err != nil {
+		return nil, rpcError(ctx, "CheckArchiveUrlUpdate", err)
+	}
+
+	response := &pb.CheckArchiveUrlUpdateResponse{
+		State:        result.State,
+		Etag:         result.ETag,
+		LastModified: result.LastModified,
+		Message:      result.Message,
+	}
+	if result.Upload != nil {
+		response.UploadId = result.Upload.ID
+		response.Skills = mapper.ToCandidateViews(result.Upload.Items)
+	}
+	return response, nil
 }

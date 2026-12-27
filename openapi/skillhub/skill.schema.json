@@ -3,6 +3,15 @@
   "description": "Skill 保存来源和整理信息。",
   "type": "object",
   "properties": {
+    "archiveEtag": {
+      "type": "string"
+    },
+    "archiveLastModified": {
+      "type": "string"
+    },
+    "archiveUrl": {
+      "type": "string"
+    },
     "category": {
       "type": "string"
     },

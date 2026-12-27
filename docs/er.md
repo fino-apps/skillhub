@@ -109,6 +109,7 @@ erDiagram
 | `attempted_at` | `int64` |  | 最近检查尝试的 Unix 秒 |
 | `check_error` | `string` | 长度 1024；默认值 `''` | 最近检查错误 |
 | `save_error` | `string` | 长度 1024；默认值 `''` | 最近自动保存错误 |
+| `check_state` | `string` | 长度 32；默认值 `''` | 结构化检查状态：ok、error 或 upstream_removed |
 
 ### `skillhub.GitHubUpdateSettings`
 
@@ -217,6 +218,7 @@ erDiagram
 | `proxy_url` | `string` | 长度 512；默认值 `''` | 手动代理地址 |
 | `no_proxy` | `string` | 长度 1024；默认值 `''` | 绕过代理的地址列表 |
 | `apply_to_subprocesses` | `bool` |  | 是否同步应用到 MCP 和本地命令子进程 |
+| `github_mirror_url` | `string` | 长度 512；默认值 `''` | 可选的 GitHub HTTPS 镜像加速前缀 |
 
 ### `skillhub.Skill`
 
@@ -233,12 +235,15 @@ erDiagram
 | `repository_path` | `string` | 长度 1024 | 仓库内 Skill 路径 |
 | `local_path` | `string` | 长度 2048；默认值 `''` | 本机原始 Skill 目录；GitHub 来源留空 |
 | `source_key` | `string` | 长度 64；唯一索引 `skillhub_source,where:source_key <> ''`；默认值 `''` | 收录来源标识 |
-| `import_kind` | `string` | 长度 16；默认值 `''` | folder、directory_upload、github 或 zip |
+| `import_kind` | `string` | 长度 16；默认值 `''` | folder、directory_upload、github、zip 或 zip_url |
 | `purpose` | `string` | 长度 240；默认值 `''` | 用户整理的一行用途 |
 | `upstream_name` | `string` | 长度 120；默认值 `''` | 展示的上游名称 |
 | `upstream_url` | `string` | 长度 2048；默认值 `''` | 展示的上游链接 |
 | `default_version_id` | `string` | 长度 36；默认值 `''` | 默认导出版本 |
 | `contribution_projects` | `string` | 长度 65535；默认值 `''` | 贡献项目 JSON |
+| `archive_url` | `string` | 长度 2048；默认值 `''` | 直链 ZIP 来源 HTTPS 地址 |
+| `archive_etag` | `string` | 长度 256；默认值 `''` | 直链 ZIP 最近 ETag |
+| `archive_last_modified` | `string` | 长度 128；默认值 `''` | 直链 ZIP 最近 Last-Modified |
 | `create_time` | `timestamp` |  | 创建时间 |
 | `update_time` | `timestamp` |  | 最后更新时间 |
 

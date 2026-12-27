@@ -949,6 +949,7 @@ GET /skillhub/v1/proxy/settings
 | `proxyUrl` | `string` |  | 否 |  |  |
 | `noProxy` | `string` |  | 否 |  |  |
 | `applyToSubprocesses` | `boolean` |  | 否 |  |  |
+| `githubMirrorUrl` | `string` |  | 否 |  |  |
 
 
 ## Set Proxy Settings
@@ -969,6 +970,7 @@ PUT /skillhub/v1/proxy/settings
 | `proxyUrl` | `string` |  | 否 |  | 最大长度为 512 |
 | `noProxy` | `string` |  | 否 |  | 最大长度为 1024 |
 | `applyToSubprocesses` | `boolean` |  | 否 |  |  |
+| `githubMirrorUrl` | `string` |  | 否 |  | 最大长度为 512 |
 
 ### 返回值
 
@@ -980,6 +982,7 @@ PUT /skillhub/v1/proxy/settings
 | `proxyUrl` | `string` |  | 否 |  |  |
 | `noProxy` | `string` |  | 否 |  |  |
 | `applyToSubprocesses` | `boolean` |  | 否 |  |  |
+| `githubMirrorUrl` | `string` |  | 否 |  |  |
 
 
 ## Test Proxy Connection
@@ -1000,6 +1003,7 @@ POST /skillhub/v1/proxy/test
 | `proxyUrl` | `string` |  | 否 |  | 最大长度为 512 |
 | `noProxy` | `string` |  | 否 |  | 最大长度为 1024 |
 | `target` | `string` |  | 否 |  | 最大长度为 32 |
+| `githubMirrorUrl` | `string` |  | 否 |  | 最大长度为 512 |
 
 ### 返回值
 
@@ -2568,6 +2572,105 @@ POST /skillhub/v1/uploads/{upload_id}:commit
 | `failures` | `Array<skillhub.v1.ImportFailure>` |  | 否 |  |  |
 
 
+## Preview Archive Url
+
+### 请求路径
+
+```http
+POST /skillhub/v1/imports/archive-url:preview
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `archiveUrl` | `string` |  | 是 |  | 最大长度为 2048 |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `uploadId` | `string` |  | 否 |  |  |
+| `skills` | `Array<skillhub.v1.SkillCandidate>` |  | 否 |  |  |
+| `archiveUrl` | `string` |  | 否 |  |  |
+| `etag` | `string` |  | 否 |  |  |
+| `lastModified` | `string` |  | 否 |  |  |
+
+
+## Commit Archive Url
+
+### 请求路径
+
+```http
+POST /skillhub/v1/imports/archive-url:commit
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `uploadId` | `string` |  | 是 |  | UUID |
+| `archiveUrl` | `string` |  | 是 |  | 最大长度为 2048 |
+| `skillPaths` | `Array<string>` |  | 是 |  | 最大长度为 100 |
+| `targetSkillId` | `string` |  | 否 |  | UUID |
+| `makeDefault` | `boolean` |  | 否 |  |  |
+| `createSeparate` | `boolean` |  | 否 |  |  |
+| `etag` | `string` |  | 否 |  | 最大长度为 256 |
+| `lastModified` | `string` |  | 否 |  | 最大长度为 128 |
+| `metadata` | `skillhub.v1.ImportMetadata` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `addedCount` | `integer` | `Int32` | 否 |  |  |
+| `existingCount` | `integer` | `Int32` | 否 |  |  |
+| `failures` | `Array<skillhub.v1.ImportFailure>` |  | 否 |  |  |
+
+
+## Check Archive Url Update
+
+### 请求路径
+
+```http
+POST /skillhub/v1/skills/{skill_id}/archive-url:check
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `skill_id` | `string` |  | 最大长度为 36；UUID |
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `state` | `string` |  | 否 |  | current、available 或 error。 |
+| `uploadId` | `string` |  | 否 |  |  |
+| `skills` | `Array<skillhub.v1.SkillCandidate>` |  | 否 |  |  |
+| `etag` | `string` |  | 否 |  |  |
+| `lastModified` | `string` |  | 否 |  |  |
+| `message` | `string` |  | 否 |  |  |
+
+
 ## Compare Skills
 
 ### 请求路径
@@ -3012,6 +3115,9 @@ POST /skillhub/v1/global-instructions:restore-sync
 | `defaultVersion` | `skillhub.v1.VersionView` |  | 否 |  |  |
 | `contributionProjects` | `Array<skillhub.v1.ContributionProject>` |  | 否 |  |  |
 | `revision` | `string` |  | 否 |  |  |
+| `archiveUrl` | `string` |  | 否 |  |  |
+| `archiveEtag` | `string` |  | 否 |  |  |
+| `archiveLastModified` | `string` |  | 否 |  |  |
 | `createTime` | `string` | `Timestamp` | 否 |  |  |
 | `updateTime` | `string` | `Timestamp` | 否 |  |  |
 
@@ -3310,6 +3416,7 @@ POST /skillhub/v1/global-instructions:restore-sync
 | `checkError` | `string` |  | 否 |  |  |
 | `saveError` | `string` |  | 否 |  |  |
 | `checking` | `boolean` |  | 否 |  |  |
+| `checkState` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.ListSkillsRequest`
 

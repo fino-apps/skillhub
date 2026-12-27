@@ -1,10 +1,11 @@
 import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
-import { deleteSkill, deleteVersion, getSkill, repairVersion, setDefaultVersion, syncSkillName } from "@/generated/api-client";
+import { checkArchiveUrlUpdate, commitArchiveUrl, deleteSkill, deleteVersion, getSkill, repairVersion, setDefaultVersion, syncSkillName } from "@/generated/api-client";
 import { useLibraryFacets } from "./use-library-facets";
 import { formatDocumentTitle } from "./app-layout";
 import ComparePanel, { VersionCompare } from "./compare-panel";
+import GitHubIntake from "./github-intake";
 import GitHubSourceBind from "./github-source-bind";
 import { GitHubUpdateAction, type GitHubUpdate } from "./github-update";
 import { fetchAllVersions, isWebURL, invalidateLibraryCache, message, sourceLabel, sourceNames, sourceURL, type Skill } from "./library-api";
@@ -23,7 +24,7 @@ import { WorkspaceInstall } from "./workspace-install";
 const VersionPanel = lazy(() => import("./version-panel"));
 
 type Panel =
-  | { kind: "metadata" | "compare" | "merge" | "workspace" | "bind-github" | "sync-name" }
+  | { kind: "metadata" | "compare" | "merge" | "workspace" | "bind-github" | "sync-name" | "repo-skills" }
   | { kind: "export" | "version-compare"; version: SkillVersion }
   | { kind: "update-saved"; version: SkillVersion; madeDefault: boolean }
   | { kind: "update"; source: "github" | "folder"; candidate?: GitHubUpdate };
@@ -394,6 +395,8 @@ function Detail({ skillId }: { skillId: string }) {
                           revision={refresh}
                           openOnLoad={params.get("githubUpdate") === "1"}
                           onOpened={() => routeValue("githubUpdate", "")}
+                          onChangeSource={() => setPanel({ kind: "bind-github" })}
+                          onBrowseRepo={skill.repositoryUrl ? () => setPanel({ kind: "repo-skills" }) : undefined}
                           onOpen={(candidate) => {
                             if (candidate.state === "saved" && candidate.matchingVersionId) {
                               const next = new URLSearchParams(params);
@@ -405,6 +408,44 @@ function Detail({ skillId }: { skillId: string }) {
                             }
                           }}
                         />
+                      )}
+                      {skill.archiveUrl && (
+                        <button
+                          type="button"
+                          className="secondary"
+                          disabled={busy}
+                          onClick={() => void operation.run("archive-check", async () => {
+                            const check = await checkArchiveUrlUpdate<{
+                              state: string;
+                              uploadId?: string;
+                              skills?: { path?: string }[];
+                              etag?: string;
+                              lastModified?: string;
+                              message?: string;
+                            }>({ skillId });
+                            if (check.state === "current") {
+                              operation.setNotice(check.message || "直链压缩包已是最新版本。");
+                              return;
+                            }
+                            if (check.state === "error" || !check.uploadId || !check.skills || check.skills.length !== 1) {
+                              throw new Error(check.message || "直链更新检查失败，无法唯一定位目标技能");
+                            }
+                            const targetPath = check.skills[0].path ?? "";
+                            await commitArchiveUrl({
+                              uploadId: check.uploadId,
+                              archiveUrl: skill.archiveUrl,
+                              targetSkillId: skillId,
+                              skillPaths: [targetPath],
+                              makeDefault: true,
+                              etag: check.etag || "",
+                              lastModified: check.lastModified || "",
+                            });
+                            operation.setNotice("已从直链压缩包拉取并保存新版本。");
+                            reload();
+                          })}
+                        >
+                          {operation.busy === "archive-check" ? "检查中…" : "检查直链更新"}
+                        </button>
                       )}
                       {canCompare && (
                         <button type="button" className="text-button" disabled={busy} onClick={() => setPanel({ kind: "compare" })}>自定义对比</button>
@@ -483,6 +524,25 @@ function Detail({ skillId }: { skillId: string }) {
           {panel?.kind === "metadata" && (
             <Dialog title="编辑整理信息" compact disableClose={panelBusy} onClose={closePanel}>
               <SkillMetadata skill={skill} categories={categories} existingTags={availableTags} onBusyChange={setPanelBusy} onCancel={closePanel} onSaved={saved} />
+            </Dialog>
+          )}
+          {panel?.kind === "repo-skills" && skill.repositoryUrl && (
+            <Dialog title="查看同仓库其他技能" compact disableClose={panelBusy} onClose={closePanel}>
+              <GitHubIntake
+                categories={categories}
+                existingTags={availableTags}
+                initialLink={skill.repositoryUrl}
+                onBusyChange={setPanelBusy}
+                onComplete={(result) => {
+                  const added = result.addedCount ?? 0;
+                  const existing = result.existingCount ?? 0;
+                  if (added > 0 || existing > 0) {
+                    operation.setNotice(`已从同仓库导入 ${added} 项新技能${existing > 0 ? `（${existing} 项已存在）` : ""}。`);
+                    reload();
+                  }
+                  if (!result.failures?.length) closePanel();
+                }}
+              />
             </Dialog>
           )}
           {panel?.kind === "bind-github" && (

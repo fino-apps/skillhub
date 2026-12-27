@@ -109,6 +109,9 @@ const (
 	SkillhubService_BatchUpdateSkillMetadata_FullMethodName         = "/skillhub.v1.SkillhubService/BatchUpdateSkillMetadata"
 	SkillhubService_UploadZip_FullMethodName                        = "/skillhub.v1.SkillhubService/UploadZip"
 	SkillhubService_CommitUpload_FullMethodName                     = "/skillhub.v1.SkillhubService/CommitUpload"
+	SkillhubService_PreviewArchiveUrl_FullMethodName                = "/skillhub.v1.SkillhubService/PreviewArchiveUrl"
+	SkillhubService_CommitArchiveUrl_FullMethodName                 = "/skillhub.v1.SkillhubService/CommitArchiveUrl"
+	SkillhubService_CheckArchiveUrlUpdate_FullMethodName            = "/skillhub.v1.SkillhubService/CheckArchiveUrlUpdate"
 	SkillhubService_CompareSkills_FullMethodName                    = "/skillhub.v1.SkillhubService/CompareSkills"
 	SkillhubService_GetInstallCommand_FullMethodName                = "/skillhub.v1.SkillhubService/GetInstallCommand"
 	SkillhubService_ExportLibrary_FullMethodName                    = "/skillhub.v1.SkillhubService/ExportLibrary"
@@ -217,6 +220,9 @@ type SkillhubServiceClient interface {
 	BatchUpdateSkillMetadata(ctx context.Context, in *BatchUpdateSkillMetadataRequest, opts ...grpc.CallOption) (*core.Null, error)
 	UploadZip(ctx context.Context, in *UploadZipRequest, opts ...grpc.CallOption) (*UploadZipResponse, error)
 	CommitUpload(ctx context.Context, in *CommitUploadRequest, opts ...grpc.CallOption) (*ImportSkillResponse, error)
+	PreviewArchiveUrl(ctx context.Context, in *PreviewArchiveUrlRequest, opts ...grpc.CallOption) (*PreviewArchiveUrlResponse, error)
+	CommitArchiveUrl(ctx context.Context, in *CommitArchiveUrlRequest, opts ...grpc.CallOption) (*ImportSkillResponse, error)
+	CheckArchiveUrlUpdate(ctx context.Context, in *CheckArchiveUrlUpdateRequest, opts ...grpc.CallOption) (*CheckArchiveUrlUpdateResponse, error)
 	CompareSkills(ctx context.Context, in *CompareSkillsRequest, opts ...grpc.CallOption) (*CompareSkillsResponse, error)
 	GetInstallCommand(ctx context.Context, in *GetInstallCommandRequest, opts ...grpc.CallOption) (*GetInstallCommandResponse, error)
 	ExportLibrary(ctx context.Context, in *ExportLibraryRequest, opts ...grpc.CallOption) (*ExportLibraryResponse, error)
@@ -1041,6 +1047,33 @@ func (c *skillhubServiceClient) CommitUpload(ctx context.Context, in *CommitUplo
 	return out, nil
 }
 
+func (c *skillhubServiceClient) PreviewArchiveUrl(ctx context.Context, in *PreviewArchiveUrlRequest, opts ...grpc.CallOption) (*PreviewArchiveUrlResponse, error) {
+	out := new(PreviewArchiveUrlResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_PreviewArchiveUrl_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) CommitArchiveUrl(ctx context.Context, in *CommitArchiveUrlRequest, opts ...grpc.CallOption) (*ImportSkillResponse, error) {
+	out := new(ImportSkillResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_CommitArchiveUrl_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) CheckArchiveUrlUpdate(ctx context.Context, in *CheckArchiveUrlUpdateRequest, opts ...grpc.CallOption) (*CheckArchiveUrlUpdateResponse, error) {
+	out := new(CheckArchiveUrlUpdateResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_CheckArchiveUrlUpdate_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *skillhubServiceClient) CompareSkills(ctx context.Context, in *CompareSkillsRequest, opts ...grpc.CallOption) (*CompareSkillsResponse, error) {
 	out := new(CompareSkillsResponse)
 	err := c.cc.Invoke(ctx, SkillhubService_CompareSkills_FullMethodName, in, out, opts...)
@@ -1251,6 +1284,9 @@ type SkillhubServiceServer interface {
 	BatchUpdateSkillMetadata(context.Context, *BatchUpdateSkillMetadataRequest) (*core.Null, error)
 	UploadZip(context.Context, *UploadZipRequest) (*UploadZipResponse, error)
 	CommitUpload(context.Context, *CommitUploadRequest) (*ImportSkillResponse, error)
+	PreviewArchiveUrl(context.Context, *PreviewArchiveUrlRequest) (*PreviewArchiveUrlResponse, error)
+	CommitArchiveUrl(context.Context, *CommitArchiveUrlRequest) (*ImportSkillResponse, error)
+	CheckArchiveUrlUpdate(context.Context, *CheckArchiveUrlUpdateRequest) (*CheckArchiveUrlUpdateResponse, error)
 	CompareSkills(context.Context, *CompareSkillsRequest) (*CompareSkillsResponse, error)
 	GetInstallCommand(context.Context, *GetInstallCommandRequest) (*GetInstallCommandResponse, error)
 	ExportLibrary(context.Context, *ExportLibraryRequest) (*ExportLibraryResponse, error)
@@ -1537,6 +1573,15 @@ func (UnimplementedSkillhubServiceServer) UploadZip(context.Context, *UploadZipR
 }
 func (UnimplementedSkillhubServiceServer) CommitUpload(context.Context, *CommitUploadRequest) (*ImportSkillResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CommitUpload not implemented")
+}
+func (UnimplementedSkillhubServiceServer) PreviewArchiveUrl(context.Context, *PreviewArchiveUrlRequest) (*PreviewArchiveUrlResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method PreviewArchiveUrl not implemented")
+}
+func (UnimplementedSkillhubServiceServer) CommitArchiveUrl(context.Context, *CommitArchiveUrlRequest) (*ImportSkillResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CommitArchiveUrl not implemented")
+}
+func (UnimplementedSkillhubServiceServer) CheckArchiveUrlUpdate(context.Context, *CheckArchiveUrlUpdateRequest) (*CheckArchiveUrlUpdateResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CheckArchiveUrlUpdate not implemented")
 }
 func (UnimplementedSkillhubServiceServer) CompareSkills(context.Context, *CompareSkillsRequest) (*CompareSkillsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CompareSkills not implemented")
@@ -3192,6 +3237,60 @@ func _SkillhubService_CommitUpload_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SkillhubService_PreviewArchiveUrl_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PreviewArchiveUrlRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).PreviewArchiveUrl(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_PreviewArchiveUrl_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).PreviewArchiveUrl(ctx, req.(*PreviewArchiveUrlRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_CommitArchiveUrl_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CommitArchiveUrlRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).CommitArchiveUrl(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_CommitArchiveUrl_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).CommitArchiveUrl(ctx, req.(*CommitArchiveUrlRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_CheckArchiveUrlUpdate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CheckArchiveUrlUpdateRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).CheckArchiveUrlUpdate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_CheckArchiveUrlUpdate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).CheckArchiveUrlUpdate(ctx, req.(*CheckArchiveUrlUpdateRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SkillhubService_CompareSkills_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CompareSkillsRequest)
 	if err := dec(in); err != nil {
@@ -3788,6 +3887,18 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CommitUpload",
 			Handler:    _SkillhubService_CommitUpload_Handler,
+		},
+		{
+			MethodName: "PreviewArchiveUrl",
+			Handler:    _SkillhubService_PreviewArchiveUrl_Handler,
+		},
+		{
+			MethodName: "CommitArchiveUrl",
+			Handler:    _SkillhubService_CommitArchiveUrl_Handler,
+		},
+		{
+			MethodName: "CheckArchiveUrlUpdate",
+			Handler:    _SkillhubService_CheckArchiveUrlUpdate_Handler,
 		},
 		{
 			MethodName: "CompareSkills",

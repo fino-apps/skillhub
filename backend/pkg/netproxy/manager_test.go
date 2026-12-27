@@ -139,3 +139,35 @@ func TestManagerHotReloadAndRouting(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, loopbackTarget)
 }
+
+func TestGitHubMirrorURL(t *testing.T) {
+	_, err := NormalizeConfig(Config{
+		Mode:            ModeSystem,
+		GitHubMirrorURL: "http://mirror.example.com",
+	})
+	require.ErrorIs(t, err, ErrInvalidGitHubMirrorURL)
+
+	_, err = NormalizeConfig(Config{
+		Mode:            ModeSystem,
+		GitHubMirrorURL: "https://user:pass@mirror.example.com",
+	})
+	require.ErrorIs(t, err, ErrInvalidGitHubMirrorURL)
+
+	_, err = NormalizeConfig(Config{
+		Mode:            ModeSystem,
+		GitHubMirrorURL: "https://mirror.example.com?token=1",
+	})
+	require.ErrorIs(t, err, ErrInvalidGitHubMirrorURL)
+
+	cfg, err := NormalizeConfig(Config{
+		Mode:            ModeSystem,
+		GitHubMirrorURL: "https://mirror.example.com/prefix/",
+	})
+	require.NoError(t, err)
+	require.Equal(t, "https://mirror.example.com/prefix", cfg.GitHubMirrorURL)
+
+	rawRepo := "https://github.com/owner/repo"
+	require.Equal(t, "https://mirror.example.com/prefix/https://github.com/owner/repo", ApplyGitHubMirror(rawRepo, cfg.GitHubMirrorURL))
+	require.Equal(t, rawRepo, ApplyGitHubMirror(rawRepo, ""))
+	require.Equal(t, "https://example.com/owner/repo", ApplyGitHubMirror("https://example.com/owner/repo", cfg.GitHubMirrorURL))
+}

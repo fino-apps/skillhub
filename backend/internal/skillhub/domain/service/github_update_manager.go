@@ -156,6 +156,7 @@ func (s *Library) SetUpdateEntry(ctx context.Context, skillID, policy, ref strin
 
 	if entry.SourceRef != ref {
 		entry.CommitSha, entry.ContentDigest, entry.CheckError, entry.SaveError = "", "", "", ""
+		entry.CheckState = ""
 		entry.CheckedAt, entry.AttemptedAt = 0, 0
 	}
 	entry.Policy, entry.SourceRef = policy, ref
@@ -183,8 +184,13 @@ func (s *Library) UpdateStatus(ctx context.Context, skillID string) (GitHubUpdat
 		Entry:        entry,
 		GitHubUpdate: GitHubUpdate{State: "unchecked"},
 	}
-	if entry.ContentDigest == "" || entry.RepositoryUrl != skill.RepositoryUrl ||
+	if entry.RepositoryUrl != skill.RepositoryUrl ||
 		entry.RepositoryPath != skill.RepositoryPath || entry.CheckedRef != entry.SourceRef {
+		result.Entry.CheckState = ""
+		result.Entry.CheckError = ""
+		return result, nil
+	}
+	if entry.ContentDigest == "" {
 		return result, nil
 	}
 
@@ -340,6 +346,13 @@ func (s *Library) eachGitHubSkill(ctx context.Context, filter repo.SkillFilter, 
 }
 
 func autoCheckDue(skill model.SkillSnapshot, entry model.GitHubUpdateEntrySnapshot, settings model.GitHubUpdateSettingsSnapshot) bool {
+	if entry.CheckState == CheckStateUpstreamRemoved &&
+		entry.RepositoryUrl == skill.RepositoryUrl &&
+		entry.RepositoryPath == skill.RepositoryPath &&
+		entry.CheckedRef == entry.SourceRef {
+		return false
+	}
+
 	enabled := entry.Policy == "notify" || entry.Policy == "save" || (entry.Policy == "follow" && settings.Enabled)
 	interval := time.Duration(settings.IntervalHours) * time.Hour
 	if entry.CheckError != "" || entry.SaveError != "" {
@@ -422,6 +435,15 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 
 	current.AttemptedAt = time.Now().Unix()
 	if checkErr != nil {
+		var removed *UpstreamRemovedError
+		if errors.As(checkErr, &removed) {
+			current.CheckState = CheckStateUpstreamRemoved
+			current.RepositoryUrl = skill.RepositoryUrl
+			current.RepositoryPath = skill.RepositoryPath
+			current.CheckedRef = entry.SourceRef
+		} else {
+			current.CheckState = CheckStateError
+		}
 		current.CheckError = checkErr.Error()
 		if len(current.CheckError) > 1024 {
 			current.CheckError = current.CheckError[:1024]
@@ -440,6 +462,7 @@ func (s *Library) checkUpdate(ctx context.Context, skillID string, automatic boo
 	current.RepositoryUrl, current.RepositoryPath, current.CheckedRef = skill.RepositoryUrl, skill.RepositoryPath, entry.SourceRef
 	current.CommitSha, current.ContentDigest, current.CheckedAt = candidate.Commit, candidate.Digest, current.AttemptedAt
 	current.CheckError = ""
+	current.CheckState = CheckStateOK
 	settings, err = s.UpdateSettings(ctx)
 	if err != nil {
 		return false, err

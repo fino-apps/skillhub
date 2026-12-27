@@ -372,6 +372,18 @@ service SkillhubService {
     option (google.api.http) = {post: "/skillhub/v1/uploads/{upload_id}:commit" body: "*"};
   }
 
+  rpc PreviewArchiveUrl(PreviewArchiveUrlRequest) returns (PreviewArchiveUrlResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/imports/archive-url:preview" body: "*"};
+  }
+
+  rpc CommitArchiveUrl(CommitArchiveUrlRequest) returns (ImportSkillResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/imports/archive-url:commit" body: "*"};
+  }
+
+  rpc CheckArchiveUrlUpdate(CheckArchiveUrlUpdateRequest) returns (CheckArchiveUrlUpdateResponse) {
+    option (google.api.http) = {post: "/skillhub/v1/skills/{skill_id}/archive-url:check" body: "*"};
+  }
+
   rpc CompareSkills(CompareSkillsRequest) returns (CompareSkillsResponse) {
     option (google.api.http) = {post: "/skillhub/v1/skills:compare" body: "*"};
   }
@@ -472,6 +484,9 @@ message SkillView {
   VersionView default_version = 15;
   repeated ContributionProject contribution_projects = 16;
 	string revision = 17;
+  string archive_url = 18;
+  string archive_etag = 19;
+  string archive_last_modified = 20;
 
   fino.core.Timestamp create_time = 98;
   fino.core.Timestamp update_time = 99;
@@ -1010,6 +1025,44 @@ message CommitUploadRequest {
   reserved "category", "tags", "purpose", "notes", "upstream_url", "upstream_name";
 }
 
+message PreviewArchiveUrlRequest {
+  string archive_url = 1 [(fino.validate) = {required: true max: 2048}];
+}
+
+message PreviewArchiveUrlResponse {
+  string upload_id = 1;
+  repeated SkillCandidate skills = 2;
+  string archive_url = 3;
+  string etag = 4;
+  string last_modified = 5;
+}
+
+message CommitArchiveUrlRequest {
+  string upload_id = 1 [(fino.validate) = {required: true uuid: true}];
+  string archive_url = 2 [(fino.validate) = {required: true max: 2048}];
+  repeated string skill_paths = 3 [(fino.validate) = {required: true max: 100}];
+  string target_skill_id = 4 [(fino.validate) = {omitempty: true uuid: true}];
+  bool make_default = 5;
+  bool create_separate = 6;
+  string etag = 7 [(fino.validate) = {omitempty: true max: 256}];
+  string last_modified = 8 [(fino.validate) = {omitempty: true max: 128}];
+  ImportMetadata metadata = 11;
+}
+
+message CheckArchiveUrlUpdateRequest {
+  string skill_id = 1 [(fino.validate) = {required: true max: 36 uuid: true}];
+}
+
+message CheckArchiveUrlUpdateResponse {
+  // current、available 或 error。
+  string state = 1;
+  string upload_id = 2;
+  repeated SkillCandidate skills = 3;
+  string etag = 4;
+  string last_modified = 5;
+  string message = 6;
+}
+
 message ExportLibraryRequest {
   bool include_workspace_links = 1;
 }
@@ -1213,6 +1266,7 @@ message GitHubUpdateView {
   string check_error = 9;
   string save_error = 10;
   bool checking = 11;
+  string check_state = 12;
 }
 message GetGitHubUpdateResponse {
   GitHubUpdateView update = 1;
@@ -1490,18 +1544,21 @@ message GetProxySettingsResponse {
   string proxy_url = 2;
   string no_proxy = 3;
   bool apply_to_subprocesses = 4;
+  string github_mirror_url = 5;
 }
 message SetProxySettingsRequest {
   string mode = 1 [(fino.validate) = {required: true max: 16}];
   string proxy_url = 2 [(fino.validate) = {omitempty: true max: 512}];
   string no_proxy = 3 [(fino.validate) = {omitempty: true max: 1024}];
   bool apply_to_subprocesses = 4;
+  string github_mirror_url = 5 [(fino.validate) = {omitempty: true max: 512}];
 }
 message TestProxyConnectionRequest {
   string mode = 1 [(fino.validate) = {required: true max: 16}];
   string proxy_url = 2 [(fino.validate) = {omitempty: true max: 512}];
   string no_proxy = 3 [(fino.validate) = {omitempty: true max: 1024}];
   string target = 4 [(fino.validate) = {omitempty: true max: 32}];
+  string github_mirror_url = 5 [(fino.validate) = {omitempty: true max: 512}];
 }
 message TestProxyConnectionResponse {
   bool ok = 1;

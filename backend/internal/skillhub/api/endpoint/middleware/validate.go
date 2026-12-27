@@ -182,6 +182,12 @@ func validateRequest(request interface{}) error {
 		return validateBatchUpdateSkillMetadataRequest(request)
 	case *pb.CommitUploadRequest:
 		return validateCommitUploadRequest(request)
+	case *pb.PreviewArchiveUrlRequest:
+		return validatePreviewArchiveUrlRequest(request)
+	case *pb.CommitArchiveUrlRequest:
+		return validateCommitArchiveUrlRequest(request)
+	case *pb.CheckArchiveUrlUpdateRequest:
+		return validateCheckArchiveUrlUpdateRequest(request)
 	case *pb.CompareSkillsRequest:
 		return validateCompareSkillsRequest(request)
 	case *pb.GetInstallCommandRequest:
@@ -230,6 +236,10 @@ func validateSetProxySettingsRequest(req *pb.SetProxySettingsRequest) error {
 		return newRequestValidationError("no_proxy", err)
 	}
 
+	if err := requestValidator.Var(req.GetGithubMirrorUrl(), "omitempty,max=512"); err != nil {
+		return newRequestValidationError("github_mirror_url", err)
+	}
+
 	return nil
 }
 
@@ -248,6 +258,10 @@ func validateTestProxyConnectionRequest(req *pb.TestProxyConnectionRequest) erro
 
 	if err := requestValidator.Var(req.GetTarget(), "omitempty,max=32"); err != nil {
 		return newRequestValidationError("target", err)
+	}
+
+	if err := requestValidator.Var(req.GetGithubMirrorUrl(), "omitempty,max=512"); err != nil {
+		return newRequestValidationError("github_mirror_url", err)
 	}
 
 	return nil
@@ -952,6 +966,74 @@ func validateCommitUploadRequest(req *pb.CommitUploadRequest) error {
 
 	if err := requestValidator.Var(req.GetMetadata().GetUpstreamName(), "omitempty,max=120"); err != nil {
 		return newRequestValidationError("metadata.upstream_name", err)
+	}
+
+	return nil
+}
+
+func validatePreviewArchiveUrlRequest(req *pb.PreviewArchiveUrlRequest) error {
+	if err := requestValidator.Var(req.GetArchiveUrl(), "required,max=2048"); err != nil {
+		return newRequestValidationError("archive_url", err)
+	}
+
+	return nil
+}
+
+func validateCommitArchiveUrlRequest(req *pb.CommitArchiveUrlRequest) error {
+	if err := requestValidator.Var(req.GetUploadId(), "required,uuid"); err != nil {
+		return newRequestValidationError("upload_id", err)
+	}
+
+	if err := requestValidator.Var(req.GetArchiveUrl(), "required,max=2048"); err != nil {
+		return newRequestValidationError("archive_url", err)
+	}
+
+	if err := requestValidator.Var(req.GetSkillPaths(), "required,max=100"); err != nil {
+		return newRequestValidationError("skill_paths", err)
+	}
+
+	if err := requestValidator.Var(req.GetTargetSkillId(), "omitempty,uuid"); err != nil {
+		return newRequestValidationError("target_skill_id", err)
+	}
+
+	if err := requestValidator.Var(req.GetEtag(), "omitempty,max=256"); err != nil {
+		return newRequestValidationError("etag", err)
+	}
+
+	if err := requestValidator.Var(req.GetLastModified(), "omitempty,max=128"); err != nil {
+		return newRequestValidationError("last_modified", err)
+	}
+
+	if err := requestValidator.Var(req.GetMetadata().GetCategory(), "omitempty,max=128"); err != nil {
+		return newRequestValidationError("metadata.category", err)
+	}
+
+	if err := requestValidator.Var(req.GetMetadata().GetTags(), "omitempty,max=100"); err != nil {
+		return newRequestValidationError("metadata.tags", err)
+	}
+
+	if err := requestValidator.Var(req.GetMetadata().GetPurpose(), "omitempty,max=240"); err != nil {
+		return newRequestValidationError("metadata.purpose", err)
+	}
+
+	if err := requestValidator.Var(req.GetMetadata().GetNotes(), "omitempty,max=4096"); err != nil {
+		return newRequestValidationError("metadata.notes", err)
+	}
+
+	if err := requestValidator.Var(req.GetMetadata().GetUpstreamUrl(), "omitempty,max=2048"); err != nil {
+		return newRequestValidationError("metadata.upstream_url", err)
+	}
+
+	if err := requestValidator.Var(req.GetMetadata().GetUpstreamName(), "omitempty,max=120"); err != nil {
+		return newRequestValidationError("metadata.upstream_name", err)
+	}
+
+	return nil
+}
+
+func validateCheckArchiveUrlUpdateRequest(req *pb.CheckArchiveUrlUpdateRequest) error {
+	if err := requestValidator.Var(req.GetSkillId(), "required,max=36,uuid"); err != nil {
+		return newRequestValidationError("skill_id", err)
 	}
 
 	return nil

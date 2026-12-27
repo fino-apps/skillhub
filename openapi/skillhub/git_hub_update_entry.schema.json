@@ -10,6 +10,9 @@
     "checkError": {
       "type": "string"
     },
+    "checkState": {
+      "type": "string"
+    },
     "checkedAt": {
       "type": "string",
       "format": "int64"

@@ -6,6 +6,9 @@
     "applyToSubprocesses": {
       "type": "boolean"
     },
+    "githubMirrorUrl": {
+      "type": "string"
+    },
     "id": {
       "type": "string"
     },

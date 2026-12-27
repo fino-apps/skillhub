@@ -17,6 +17,9 @@ export type Skill = {
   upstreamUrl?: string;
   repositoryUrl?: string;
   repositoryPath?: string;
+  archiveUrl?: string;
+  archiveEtag?: string;
+  archiveLastModified?: string;
   localPath?: string;
   contributionProjects?: { name: string; path: string }[];
   defaultVersion?: SkillVersion;
@@ -38,7 +41,7 @@ export type Candidate = {
 };
 export type ImportResult = { addedCount?: number; existingCount?: number; failures?: { path?: string; message: string }[] };
 
-export const sourceNames: Record<string, string> = { folder: "本机目录", directory_upload: "本机目录", github: "GitHub", zip: "ZIP" };
+export const sourceNames: Record<string, string> = { folder: "本机目录", directory_upload: "本机目录", github: "GitHub", zip: "ZIP", zip_url: "ZIP 直链" };
 
 export function isWebURL(value: string) {
   if (!/^https?:\/\//i.test(value)) return false;
@@ -50,7 +53,7 @@ export function isWebURL(value: string) {
 }
 
 export function sourceURL(skill: Skill) {
-  return [skill.upstreamUrl, skill.repositoryUrl].map((value) => value?.trim() ?? "").find(isWebURL) || "";
+  return [skill.upstreamUrl, skill.repositoryUrl, skill.archiveUrl].map((value) => value?.trim() ?? "").find(isWebURL) || "";
 }
 
 export function sourceLabel(skill: Skill) {

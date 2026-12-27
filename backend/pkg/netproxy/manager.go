@@ -23,9 +23,10 @@ const (
 )
 
 var (
-	ErrInvalidMode     = errors.New("代理模式无效，仅支持 system、manual 或 off")
-	ErrInvalidProxyURL = errors.New("代理地址无效，请使用 http://、https:// 或 socks5://")
-	ErrInvalidNoProxy  = errors.New("绕过地址包含非法字符")
+	ErrInvalidMode            = errors.New("代理模式无效，仅支持 system、manual 或 off")
+	ErrInvalidProxyURL        = errors.New("代理地址无效，请使用 http://、https:// 或 socks5://")
+	ErrInvalidNoProxy         = errors.New("绕过地址包含非法字符")
+	ErrInvalidGitHubMirrorURL = errors.New("GitHub 镜像地址无效，仅支持不含认证信息与查询参数的 https:// 地址")
 )
 
 // Config 描述网络代理配置。
@@ -34,6 +35,7 @@ type Config struct {
 	ProxyURL            string
 	NoProxy             string
 	ApplyToSubprocesses bool
+	GitHubMirrorURL     string
 }
 
 // DefaultConfig 返回默认代理配置。
@@ -67,9 +69,15 @@ func NormalizeConfig(cfg Config) (Config, error) {
 
 	proxyURL := strings.TrimSpace(cfg.ProxyURL)
 	noProxy := strings.TrimSpace(cfg.NoProxy)
+	mirrorURL := strings.TrimRight(strings.TrimSpace(cfg.GitHubMirrorURL), "/")
 
 	if proxyURL != "" || mode == ModeManual {
 		if err := validateProxyURL(proxyURL); err != nil {
+			return Config{}, err
+		}
+	}
+	if mirrorURL != "" {
+		if err := validateGitHubMirrorURL(mirrorURL); err != nil {
 			return Config{}, err
 		}
 	}
@@ -79,7 +87,22 @@ func NormalizeConfig(cfg Config) (Config, error) {
 		ProxyURL:            proxyURL,
 		NoProxy:             noProxy,
 		ApplyToSubprocesses: cfg.ApplyToSubprocesses,
+		GitHubMirrorURL:     mirrorURL,
 	}, nil
+}
+
+// ApplyGitHubMirror 在配置了镜像前缀时重写 https://github.com/ 请求地址。
+// 原始仓库地址保持不变，避免污染来源标识与数据库去重键。
+func ApplyGitHubMirror(rawURL, mirrorURL string) string {
+	mirror := strings.TrimRight(strings.TrimSpace(mirrorURL), "/")
+	if mirror == "" {
+		return rawURL
+	}
+
+	if !strings.HasPrefix(strings.ToLower(rawURL), "https://github.com/") && !strings.EqualFold(rawURL, "https://github.com") {
+		return rawURL
+	}
+	return mirror + "/" + rawURL
 }
 
 // MaskProxyURL 隐藏代理地址中的密码部分，用于安全返回给前端。
@@ -246,6 +269,19 @@ func TestConnection(ctx context.Context, cfg Config, targetURL string) (time.Dur
 		return 0, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 	return time.Since(start), nil
+}
+
+func validateGitHubMirrorURL(raw string) error {
+	if raw == "" || hasControlChars(raw) {
+		return ErrInvalidGitHubMirrorURL
+	}
+
+	parsed, err := url.Parse(raw)
+	if err != nil || !strings.EqualFold(parsed.Scheme, "https") || parsed.Host == "" || parsed.Hostname() == "" ||
+		parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return ErrInvalidGitHubMirrorURL
+	}
+	return nil
 }
 
 func validateProxyURL(raw string) error {

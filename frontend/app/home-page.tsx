@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode }
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, checkGitHubUpdates, deleteSkill, listSkills, repairVersion } from "@/generated/api-client";
 import { useLibraryFacets } from "./use-library-facets";
+import ArchiveUrlIntake from "./archive-url-intake";
 import GitHubIntake from "./github-intake";
 import SkillWizard from "./skill-wizard";
 import TeamSubscriptions from "./team-subscriptions";
@@ -11,7 +12,7 @@ import { invalidateLibraryCache, libraryNavigation, message, repositorySourceKey
 import { buildLibraryFilter, LIBRARY_PAGE_SIZE, readFilterSelection, setFilterSelection, toggleFilterValue } from "./library-filter";
 import LibraryBackup from "./library-backup";
 import { Loading } from "./loading";
-import { BatchUpdateCount, LibraryBatchUpdateDialog, type BatchUpdateProgress, type UpdatableSkillItem } from "./library-batch-update";
+import { BatchUpdateCount, LibraryBatchUpdateDialog, type BatchUpdateOutcome, type BatchUpdateProgress, type SkippedSkillItem, type UpdatableSkillItem } from "./library-batch-update";
 import { UploadIntake } from "./local-intake";
 import { mergeSummaryText } from "./skill-merge";
 import SkillMetadata, { BatchMetadata } from "./skill-metadata";
@@ -24,14 +25,14 @@ const MAX_BATCH_SELECT = 100;
 const MAX_VISIBLE_TAGS = 2;
 
 type Panel =
-  | { kind: "import"; source: "file" | "github" | "subscriptions"; initialLink?: string }
+  | { kind: "import"; source: "file" | "github" | "archive-url" | "subscriptions"; initialLink?: string }
   | { kind: "default-library" }
   | { kind: "export"; skillId: string; versionId: string }
   | { kind: "workspace"; skill: Skill }
   | { kind: "batch-workspace"; items: Skill[] }
   | { kind: "metadata"; skill: Skill }
   | { kind: "batch"; skills: Skill[] }
-  | { kind: "batch-update"; items: UpdatableSkillItem[]; skippedCount: number }
+  | { kind: "batch-update"; items: UpdatableSkillItem[]; skippedItems: SkippedSkillItem[] }
   | { kind: "create" };
 
 function hasAvailableUpdate(update?: GitHubUpdate) {
@@ -42,10 +43,11 @@ type FilterOption = { value: string; label: string };
 
 function SkillUpdateBadge({ skillId, library, update }: { skillId: string; library: string; update?: GitHubUpdate }) {
   if (!update) return null;
-  const failed = !!(update.checkError || update.saveError);
+  const upstreamRemoved = update.checkState === "upstream_removed";
+  const failed = upstreamRemoved || !!(update.checkError || update.saveError);
   if (!failed && update.state !== "available" && update.state !== "saved") return null;
 
-  const label = update.checkError ? "检查失败" : update.saveError ? "保存失败" : update.state === "available" ? "有更新" : "新版待切换";
+  const label = upstreamRemoved ? "上游已删除" : update.checkError ? "检查失败" : update.saveError ? "保存失败" : update.state === "available" ? "有更新" : "新版待切换";
   const badgeClass = failed ? "badge is-danger entry-update-badge" : update.state === "available" ? "badge is-accent entry-update-badge" : "badge entry-update-badge";
   const destination = failed
     ? "&githubUpdate=1"
@@ -54,7 +56,9 @@ function SkillUpdateBadge({ skillId, library, update }: { skillId: string; libra
       : update.matchingVersionId
         ? `&version=${encodeURIComponent(update.matchingVersionId)}`
         : "";
-  const title = update.checkError || update.saveError || (update.state === "available" ? "查看远程新版本" : "查看已保存的新版本");
+  const title = upstreamRemoved
+    ? "上游仓库或技能目录已删除，点击处理"
+    : update.checkError || update.saveError || (update.state === "available" ? "查看远程新版本" : "查看已保存的新版本");
 
   return (
     <Link
@@ -240,6 +244,7 @@ export default function HomePage() {
   const [importUnderFilter, setImportUnderFilter] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [batchUpdate, setBatchUpdate] = useState<{ scope: string; progress: BatchUpdateProgress } | null>(null);
+  const [batchOutcomes, setBatchOutcomes] = useState<Record<string, BatchUpdateOutcome>>({});
   const [panelBusy, setPanelBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [refreshCount, setRefreshCount] = useState(0);
@@ -645,10 +650,24 @@ export default function HomePage() {
                 disabled={!!operation.busy}
                 onClick={() => {
                   setBatchUpdate(null);
+                  const updatableIds = new Set(updatableSelected.map((item) => item.skill.id));
+                  const skippedItems: SkippedSkillItem[] = selectedSkills
+                    .filter((skill) => !updatableIds.has(skill.id))
+                    .map((skill) => {
+                      const entry = githubUpdates[skill.id];
+                      const reason = !skill.repositoryUrl
+                        ? "非 GitHub 来源"
+                        : entry?.checkState === "upstream_removed"
+                          ? "上游已删除"
+                          : entry?.checkError
+                            ? "上次检查失败"
+                            : "暂无新版本";
+                      return { skillId: skill.id, name: skill.name, reason };
+                    });
                   setPanel({
                     kind: "batch-update",
                     items: updatableSelected,
-                    skippedCount: selectedSkills.length - updatableSelected.length,
+                    skippedItems,
                   });
                 }}
               >
@@ -784,6 +803,24 @@ export default function HomePage() {
                       </Link>
                       {guide && <span className="skill-original-name">{skill.name}</span>}
                       {skill.repositoryUrl && <SkillUpdateBadge skillId={skill.id} library={library} update={update} />}
+                      {batchOutcomes[skill.id]?.status === "failed" && (
+                        <Link
+                          className="badge is-danger entry-update-badge"
+                          to={`/skills/${encodeURIComponent(skill.id)}?tab=versions&githubUpdate=1`}
+                          state={{ library }}
+                          title={batchOutcomes[skill.id].error || "批量更新失败，点击查看原因"}
+                        >
+                          更新失败
+                        </Link>
+                      )}
+                      {batchOutcomes[skill.id]?.status === "skipped" && (
+                        <span
+                          className="badge entry-update-badge"
+                          title={batchOutcomes[skill.id].error || "上次批量更新已跳过"}
+                        >
+                          已跳过
+                        </span>
+                      )}
                     </div>
                     {purpose && (
                       <span className="entry-summary" data-fallback={isFallbackPurpose || undefined} title={purpose}>
@@ -1013,6 +1050,7 @@ export default function HomePage() {
               items={[
                 { value: "file", label: "本机文件" },
                 { value: "github", label: "GitHub 链接" },
+                { value: "archive-url", label: "ZIP 直链" },
                 { value: "subscriptions", label: "团队订阅" },
               ]}
               onChange={(source) => setPanel({ ...panel, source })}
@@ -1030,6 +1068,9 @@ export default function HomePage() {
                 onComplete={imported}
               />
             </div>
+            {panel.source === "archive-url" && (
+              <ArchiveUrlIntake categories={facets.categories ?? []} existingTags={facets.tags ?? []} onBusyChange={setPanelBusy} onComplete={imported} />
+            )}
             {panel.source === "subscriptions" && (
               <TeamSubscriptions onSelectForImport={(url) => setPanel({ kind: "import", source: "github", initialLink: url })} />
             )}
@@ -1085,14 +1126,33 @@ export default function HomePage() {
       {panel?.kind === "batch-update" && (
         <LibraryBatchUpdateDialog
           items={panel.items}
-          skippedCount={panel.skippedCount}
+          skippedCount={panel.skippedItems.length}
+          skippedItems={panel.skippedItems}
           progress={batchProgress}
           onProgress={(progress) => setBatchUpdate({ scope, progress })}
           onClose={closePanel}
-          onComplete={(updatedCount, madeDefault) => {
+          onComplete={(updatedCount, madeDefault, outcomes: BatchUpdateOutcome[]) => {
             window.dispatchEvent(new Event("skillhub-update-checked"));
             reload();
-            operation.setNotice(`已为 ${updatedCount} 项 Skill 保存新版本${madeDefault ? "并设为默认版本" : ""}。`);
+            const nextOutcomes: Record<string, BatchUpdateOutcome> = {};
+            for (const entry of outcomes) {
+              if (entry.status === "failed") nextOutcomes[entry.skillId] = entry;
+            }
+            for (const item of panel.skippedItems) {
+              if (!nextOutcomes[item.skillId]) {
+                nextOutcomes[item.skillId] = { skillId: item.skillId, name: item.name, status: "skipped", error: item.reason };
+              }
+            }
+            setBatchOutcomes(nextOutcomes);
+            const failedCount = outcomes.filter((item) => item.status === "failed").length;
+            const skippedTotal = panel.skippedItems.length;
+            if (updatedCount > 0 || failedCount > 0 || skippedTotal > 0) {
+              operation.setNotice(
+                `批量更新完成：已更新 ${updatedCount} 项${madeDefault && updatedCount > 0 ? "（已设为默认）" : ""}`
+                + `${skippedTotal > 0 ? `，跳过 ${skippedTotal} 项` : ""}`
+                + `${failedCount > 0 ? `，失败 ${failedCount} 项` : ""}。`,
+              );
+            }
           }}
         />
       )}

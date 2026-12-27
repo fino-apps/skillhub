@@ -65,20 +65,23 @@ func ToSkillView(entity *model.Skill) *inputpb.SkillView {
 	}
 
 	return &inputpb.SkillView{
-		Id:             string(entity.ID()),
-		Name:           entity.Name(),
-		Description:    entity.Description(),
-		Category:       entity.Category(),
-		Notes:          entity.Notes(),
-		RepositoryUrl:  entity.RepositoryUrl(),
-		RepositoryPath: entity.RepositoryPath(),
-		LocalPath:      entity.LocalPath(),
-		ImportKind:     entity.ImportKind(),
-		Purpose:        entity.Purpose(),
-		UpstreamName:   entity.UpstreamName(),
-		UpstreamUrl:    entity.UpstreamUrl(),
-		CreateTime:     entity.CreateTime(),
-		UpdateTime:     entity.UpdateTime(),
+		Id:                  string(entity.ID()),
+		Name:                entity.Name(),
+		Description:         entity.Description(),
+		Category:            entity.Category(),
+		Notes:               entity.Notes(),
+		RepositoryUrl:       entity.RepositoryUrl(),
+		RepositoryPath:      entity.RepositoryPath(),
+		LocalPath:           entity.LocalPath(),
+		ImportKind:          entity.ImportKind(),
+		Purpose:             entity.Purpose(),
+		UpstreamName:        entity.UpstreamName(),
+		UpstreamUrl:         entity.UpstreamUrl(),
+		ArchiveUrl:          entity.ArchiveUrl(),
+		ArchiveEtag:         entity.ArchiveEtag(),
+		ArchiveLastModified: entity.ArchiveLastModified(),
+		CreateTime:          entity.CreateTime(),
+		UpdateTime:          entity.UpdateTime(),
 	}
 }
 

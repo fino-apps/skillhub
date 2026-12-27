@@ -29,6 +29,7 @@ func GitHubUpdateEntryToRecord(entity *model.GitHubUpdateEntry) *pmodel.GitHubUp
 		AttemptedAt:    snapshot.AttemptedAt,
 		CheckError:     snapshot.CheckError,
 		SaveError:      snapshot.SaveError,
+		CheckState:     snapshot.CheckState,
 	}
 }
 
@@ -50,6 +51,7 @@ func RecordToGitHubUpdateEntry(record *pmodel.GitHubUpdateEntry) *model.GitHubUp
 		AttemptedAt:    record.AttemptedAt,
 		CheckError:     record.CheckError,
 		SaveError:      record.SaveError,
+		CheckState:     record.CheckState,
 	})
 }
 
@@ -92,6 +94,8 @@ func GitHubUpdateEntryFields(snapshot model.GitHubUpdateEntrySnapshot, updateMas
 			fields["check_error"] = snapshot.CheckError
 		case "saveError":
 			fields["save_error"] = snapshot.SaveError
+		case "checkState":
+			fields["check_state"] = snapshot.CheckState
 		}
 	}
 

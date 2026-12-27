@@ -2,10 +2,45 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"os"
+	"strings"
 
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/domain/model"
 )
+
+const (
+	CheckStateOK              = "ok"
+	CheckStateError           = "error"
+	CheckStateUpstreamRemoved = "upstream_removed"
+)
+
+// UpstreamRemovedError 表示上游仓库或指定路径已被删除，不应继续自动重试。
+type UpstreamRemovedError struct {
+	Kind string // repository 或 path
+	Err  error
+}
+
+func (e *UpstreamRemovedError) Error() string {
+	if e.Kind == "repository" {
+		return "上游仓库已删除或不可访问: " + e.Err.Error()
+	}
+	return "上游技能目录或 SKILL.md 已删除: " + e.Err.Error()
+}
+
+func (e *UpstreamRemovedError) Unwrap() error {
+	return e.Err
+}
+
+func isRepositoryRemovedError(err error) bool {
+	if err == nil {
+		return false
+	}
+	output := strings.ToLower(err.Error())
+	return strings.Contains(output, "repository not found") ||
+		strings.Contains(output, "repository does not exist")
+}
 
 // GitHubUpdate describes a candidate's content relative to the saved versions.
 type GitHubUpdate struct {
@@ -29,15 +64,33 @@ func (s *Library) CheckGitHubUpdate(ctx context.Context, skillID, ref string) (G
 
 	root, commit, cleanup, err := s.checkoutGitHub(ctx, skill.RepositoryUrl, ref, []string{skill.RepositoryPath}, false)
 	if err != nil {
+		if isRepositoryRemovedError(err) {
+			return GitHubUpdate{}, &UpstreamRemovedError{
+				Kind: "repository",
+				Err:  err,
+			}
+		}
 		return GitHubUpdate{}, err
 	}
 	defer cleanup()
 	dir, err := Within(root, skill.RepositoryPath)
 	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return GitHubUpdate{}, &UpstreamRemovedError{
+				Kind: "path",
+				Err:  err,
+			}
+		}
 		return GitHubUpdate{}, fmt.Errorf("来源目录无效: %w", err)
 	}
 
 	if _, err := ReadManifest(dir); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return GitHubUpdate{}, &UpstreamRemovedError{
+				Kind: "path",
+				Err:  err,
+			}
+		}
 		return GitHubUpdate{}, fmt.Errorf("来源目录不存在或不是有效的 Skill: %w", err)
 	}
 

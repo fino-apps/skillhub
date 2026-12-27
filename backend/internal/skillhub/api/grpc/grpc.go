@@ -584,6 +584,24 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCCommitUploadResponse,
 			serverOptions...,
 		),
+		previewArchiveUrl: grpctransport.NewServer(
+			endpoints.PreviewArchiveUrlEndpoint,
+			DecodeGRPCPreviewArchiveUrlRequest,
+			EncodeGRPCPreviewArchiveUrlResponse,
+			serverOptions...,
+		),
+		commitArchiveUrl: grpctransport.NewServer(
+			endpoints.CommitArchiveUrlEndpoint,
+			DecodeGRPCCommitArchiveUrlRequest,
+			EncodeGRPCCommitArchiveUrlResponse,
+			serverOptions...,
+		),
+		checkArchiveUrlUpdate: grpctransport.NewServer(
+			endpoints.CheckArchiveUrlUpdateEndpoint,
+			DecodeGRPCCheckArchiveUrlUpdateRequest,
+			EncodeGRPCCheckArchiveUrlUpdateResponse,
+			serverOptions...,
+		),
 		compareSkills: grpctransport.NewServer(
 			endpoints.CompareSkillsEndpoint,
 			DecodeGRPCCompareSkillsRequest,
@@ -758,6 +776,9 @@ type grpcServer struct {
 	batchUpdateSkillMetadata         grpctransport.Handler
 	uploadZip                        grpctransport.Handler
 	commitUpload                     grpctransport.Handler
+	previewArchiveUrl                grpctransport.Handler
+	commitArchiveUrl                 grpctransport.Handler
+	checkArchiveUrlUpdate            grpctransport.Handler
 	compareSkills                    grpctransport.Handler
 	getInstallCommand                grpctransport.Handler
 	exportLibrary                    grpctransport.Handler
@@ -1485,6 +1506,30 @@ func (s *grpcServer) CommitUpload(ctx context.Context, req *pb.CommitUploadReque
 		return nil, err
 	}
 	return rep.(*pb.ImportSkillResponse), nil
+}
+
+func (s *grpcServer) PreviewArchiveUrl(ctx context.Context, req *pb.PreviewArchiveUrlRequest) (*pb.PreviewArchiveUrlResponse, error) {
+	_, rep, err := s.previewArchiveUrl.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.PreviewArchiveUrlResponse), nil
+}
+
+func (s *grpcServer) CommitArchiveUrl(ctx context.Context, req *pb.CommitArchiveUrlRequest) (*pb.ImportSkillResponse, error) {
+	_, rep, err := s.commitArchiveUrl.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ImportSkillResponse), nil
+}
+
+func (s *grpcServer) CheckArchiveUrlUpdate(ctx context.Context, req *pb.CheckArchiveUrlUpdateRequest) (*pb.CheckArchiveUrlUpdateResponse, error) {
+	_, rep, err := s.checkArchiveUrlUpdate.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.CheckArchiveUrlUpdateResponse), nil
 }
 
 func (s *grpcServer) CompareSkills(ctx context.Context, req *pb.CompareSkillsRequest) (*pb.CompareSkillsResponse, error) {
@@ -2216,6 +2261,27 @@ func DecodeGRPCCommitUploadRequest(_ context.Context, grpcReq interface{}) (inte
 	return req, nil
 }
 
+// DecodeGRPCPreviewArchiveUrlRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC PreviewArchiveUrl request to a user-domain PreviewArchiveUrl request. Primarily useful in a server.
+func DecodeGRPCPreviewArchiveUrlRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.PreviewArchiveUrlRequest)
+	return req, nil
+}
+
+// DecodeGRPCCommitArchiveUrlRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC CommitArchiveUrl request to a user-domain CommitArchiveUrl request. Primarily useful in a server.
+func DecodeGRPCCommitArchiveUrlRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.CommitArchiveUrlRequest)
+	return req, nil
+}
+
+// DecodeGRPCCheckArchiveUrlUpdateRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC CheckArchiveUrlUpdate request to a user-domain CheckArchiveUrlUpdate request. Primarily useful in a server.
+func DecodeGRPCCheckArchiveUrlUpdateRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.CheckArchiveUrlUpdateRequest)
+	return req, nil
+}
+
 // DecodeGRPCCompareSkillsRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC CompareSkills request to a user-domain CompareSkills request. Primarily useful in a server.
 func DecodeGRPCCompareSkillsRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -2929,6 +2995,27 @@ func EncodeGRPCUploadZipResponse(_ context.Context, response interface{}) (inter
 // user-domain CommitUpload response to a gRPC CommitUpload reply. Primarily useful in a server.
 func EncodeGRPCCommitUploadResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.ImportSkillResponse)
+	return resp, nil
+}
+
+// EncodeGRPCPreviewArchiveUrlResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain PreviewArchiveUrl response to a gRPC PreviewArchiveUrl reply. Primarily useful in a server.
+func EncodeGRPCPreviewArchiveUrlResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.PreviewArchiveUrlResponse)
+	return resp, nil
+}
+
+// EncodeGRPCCommitArchiveUrlResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain CommitArchiveUrl response to a gRPC CommitArchiveUrl reply. Primarily useful in a server.
+func EncodeGRPCCommitArchiveUrlResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ImportSkillResponse)
+	return resp, nil
+}
+
+// EncodeGRPCCheckArchiveUrlUpdateResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain CheckArchiveUrlUpdate response to a gRPC CheckArchiveUrlUpdate reply. Primarily useful in a server.
+func EncodeGRPCCheckArchiveUrlUpdateResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.CheckArchiveUrlUpdateResponse)
 	return resp, nil
 }
 

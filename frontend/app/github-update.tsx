@@ -17,6 +17,7 @@ export type GitHubUpdate = {
   checkError?: string;
   saveError?: string;
   checking?: boolean;
+  checkState?: string;
 };
 
 function normalizeGitHubUpdate(update: GitHubUpdate): GitHubUpdate {
@@ -121,9 +122,10 @@ export function useGitHubUpdates(ids: string[]) {
 }
 
 export function GitHubUpdateBadge({ skillId, library, update }: { skillId: string; library: string; update?: GitHubUpdate }) {
-  if (!update || (update.state !== "available" && update.state !== "saved" && !update.checkError && !update.saveError)) return null;
-  const failed = !!(update.checkError || update.saveError);
-  const label = update.checkError ? "查看检查失败原因" : update.saveError ? "查看保存失败原因" : update.state === "available" ? "查看更新" : "新版待切换";
+  if (!update || (update.state !== "available" && update.state !== "saved" && !update.checkError && !update.saveError && update.checkState !== "upstream_removed")) return null;
+  const upstreamRemoved = update.checkState === "upstream_removed";
+  const failed = upstreamRemoved || !!(update.checkError || update.saveError);
+  const label = upstreamRemoved ? "上游已删除" : update.checkError ? "查看检查失败原因" : update.saveError ? "查看保存失败原因" : update.state === "available" ? "查看更新" : "新版待切换";
   const status = failed ? "error" : update.state === "available" ? "available" : "saved";
   const destination = failed ? "&githubUpdate=1" : update.state === "available" ? "&update=1" : update.state === "saved" && update.matchingVersionId ? `&version=${encodeURIComponent(update.matchingVersionId)}` : "";
 
@@ -158,12 +160,16 @@ export function GitHubUpdateAction({
   skillId,
   revision,
   onOpen,
+  onChangeSource,
+  onBrowseRepo,
   openOnLoad,
   onOpened,
 }: {
   skillId: string;
   revision: number;
   onOpen: (update: GitHubUpdate) => void;
+  onChangeSource?: () => void;
+  onBrowseRepo?: () => void;
   openOnLoad?: boolean;
   onOpened?: () => void;
 }) {
@@ -259,6 +265,27 @@ export function GitHubUpdateAction({
 
   const checking = busy === "check" || !!update?.checking;
   const controlsBusy = !!busy || checking || !!error;
+  const upstreamRemoved = !checking && update?.checkState === "upstream_removed";
+
+  async function pauseChecks() {
+    if (controlsBusy) return;
+    setBusy("save");
+    setActionError("");
+    try {
+      const result = await withRequestTimeout(
+        (signal) => setGitHubUpdate<{ update: GitHubUpdate }>({ skillId, policy: "off", sourceRef: draft?.ref ?? update?.sourceRef ?? "" }, { signal }),
+      );
+      const current = { policy: result.update.policy || "off", ref: result.update.sourceRef || "" };
+      setDraft(current);
+      setSavedDraft(current);
+      setSaved(true);
+      reload();
+    } catch (err) {
+      setActionError(message(err));
+    } finally {
+      setBusy("");
+    }
+  }
 
   const labels: Record<string, string> = {
     unchecked: "尚未检查",
@@ -280,9 +307,10 @@ export function GitHubUpdateAction({
                 <dd className="github-update-status">
                   <span role="status">
                     {checking ? <Loading>检查中…</Loading>
+                      : upstreamRemoved ? "上游已删除（已暂停自动重试）"
                       : update ? labels[update.state] || "尚未检查"
                       : error ? "读取失败" : <Loading>读取中…</Loading>}
-                    {!checking && update?.checkError ? (update.checkedAt ? "（上次结果可能过期）" : "（首次检查失败）") : ""}
+                    {!checking && !upstreamRemoved && update?.checkError ? (update.checkedAt ? "（上次结果可能过期）" : "（首次检查失败）") : ""}
                   </span>
                   {update && (update.state === "available" || (update.state === "saved" && update.matchingVersionId)) && (
                     <button type="button" className="github-update-preview" disabled={!!busy} onClick={() => { close(); onOpen(update); }}>
@@ -299,7 +327,25 @@ export function GitHubUpdateAction({
               )}
             </dl>
             <Failure error={actionError || error} />
-            {!checking && !actionError && update?.checkError && (
+            {upstreamRemoved && (
+              <div className="form-stack">
+                <Failure error="上游仓库或技能目录已删除，系统已停止自动重试。你可以暂停检查、更换来源或保留当前本地版本。" />
+                <div className="dialog-actions github-update-actions">
+                  {draft?.policy !== "off" && (
+                    <button type="button" className="secondary" disabled={controlsBusy} onClick={() => void pauseChecks()}>
+                      暂停检查
+                    </button>
+                  )}
+                  {onChangeSource && (
+                    <button type="button" className="secondary" disabled={controlsBusy} onClick={() => { close(); onChangeSource(); }}>
+                      更换来源
+                    </button>
+                  )}
+                </div>
+                {update?.checkError && <details><summary>查看错误详情</summary><p>{update.checkError}</p></details>}
+              </div>
+            )}
+            {!checking && !upstreamRemoved && !actionError && update?.checkError && (
               <div><Failure error={update.checkError.includes("检查超时") ? update.checkError : "本次检查失败，请检查网络、仓库或设置后重试。"} /><details><summary>查看错误详情</summary><p>{update.checkError}</p></details></div>
             )}
             {update?.saveError && <Failure error={`自动保存失败：${update.saveError}`} />}
@@ -323,6 +369,11 @@ export function GitHubUpdateAction({
                 </details>
                 {changed && <p className="hint">请先保存设置，再检查更新。</p>}
                 <div className="dialog-actions github-update-actions">
+                  {onBrowseRepo && (
+                    <button type="button" className="secondary" disabled={!!busy} onClick={() => { close(); onBrowseRepo(); }}>
+                      查看同仓库其他技能
+                    </button>
+                  )}
                   <button type="button" className={changed ? "secondary" : undefined} disabled={controlsBusy || changed} onClick={() => void check()}>
                     <span aria-live="polite">{checking ? <Loading>检查中…</Loading> : "立即检查"}</span>
                   </button>
