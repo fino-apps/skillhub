@@ -29,7 +29,7 @@ const (
 type securityRunner func(args ...string) ([]byte, error)
 
 func runSecurityCommand(args ...string) ([]byte, error) {
-	return exec.Command("security", args...).Output()
+	return exec.Command("security", args...).Output() // #nosec G204 -- macOS security arguments are constructed internally and passed without a shell.
 }
 
 // McpCredentialCipher encrypts and decrypts MCP server env and header payloads.
@@ -103,7 +103,7 @@ func loadOrCreateKeychainKeyWith(run securityRunner, stat func(string) (os.FileI
 	}
 
 	encoded := hex.EncodeToString(key)
-	if _, err := run("add-generic-password", "-U", "-s", "skillhub", "-a", "mcp-master-key", "-w", encoded); err != nil { // #nosec G204 -- encoded is a hex-encoded random key passed directly without a shell.
+	if _, err := run("add-generic-password", "-U", "-s", "skillhub", "-a", "mcp-master-key", "-w", encoded); err != nil {
 		return nil, fmt.Errorf("write keychain key failed: %w", err)
 	}
 	return key, nil
