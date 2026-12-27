@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -89,4 +90,39 @@ func TestCompareToleratesLineEndingsAndGuardsLargeFiles(t *testing.T) {
 	require.Empty(t, diff.Files[0].LeftText)
 	require.Empty(t, diff.Files[0].RightText)
 	require.NotEmpty(t, diff.Files[0].Detail)
+
+	exact := strings.Repeat("line\n", DiffFileLineLimit)
+	require.False(t, exceedsLineLimit(exact, DiffFileLineLimit))
+	require.True(t, exceedsLineLimit(exact+"extra\n", DiffFileLineLimit))
+}
+
+func TestCompareCapsTextFiles(t *testing.T) {
+	leftDir := t.TempDir()
+	rightDir := t.TempDir()
+	manifest := "---\nname: demo\ndescription: test\n---\nbody\n"
+	require.NoError(t, os.WriteFile(filepath.Join(leftDir, "SKILL.md"), []byte(manifest), 0600))
+	require.NoError(t, os.WriteFile(filepath.Join(rightDir, "SKILL.md"), []byte(manifest), 0600))
+
+	for i := 0; i < MaxCompareTextFiles+5; i++ {
+		name := fmt.Sprintf("f-%03d.txt", i)
+		require.NoError(t, os.WriteFile(filepath.Join(rightDir, name), []byte("hello\n"), 0600))
+	}
+
+	lib := &Library{}
+	diff, err := lib.Compare(context.Background(), Location{LocalPath: leftDir}, Location{LocalPath: rightDir})
+	require.NoError(t, err)
+	require.Len(t, diff.Files, MaxCompareTextFiles+5)
+
+	withText := 0
+	omitted := 0
+	for _, file := range diff.Files {
+		if file.RightText != "" {
+			withText++
+		} else {
+			omitted++
+			require.NotEmpty(t, file.Detail)
+		}
+	}
+	require.Equal(t, MaxCompareTextFiles, withText)
+	require.Equal(t, 5, omitted)
 }

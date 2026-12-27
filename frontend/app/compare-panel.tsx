@@ -4,6 +4,7 @@ import { compareSkills, scanProject } from "@/generated/api-client";
 import { backendDirectoryLabel, canPickDirectory, fetchAllSkills, fetchAllVersions, localCandidate, pickDirectory, type Candidate, type Skill } from "./library-api";
 import { Loading } from "./loading";
 import { Failure } from "./skill-ui";
+import { ignoredSkillDirOf } from "./skill-ignore";
 import { shortVersion, versionDigest, versionTitle, type SkillVersion } from "./skill-version";
 
 type Source = { skillId: string; versionId: string; path: string };
@@ -317,21 +318,13 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
 
 const diffLineRenderLimit = 2000;
 const diffCharRenderLimit = 200_000;
-const ignoredCompareDirs = new Set([".git", "node_modules", ".venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"]);
-
-function ignoredDirOf(filePath: string) {
-  const parts = filePath.replace(/\\/g, "/").split("/");
-  for (let i = 0; i < parts.length - 1; i++) {
-    if (ignoredCompareDirs.has(parts[i])) return parts[i];
-  }
-  return "";
-}
 
 function lineCount(text: string) {
   if (!text) return 0;
+  const trimmed = text.endsWith("\n") ? text.slice(0, -1) : text;
   let count = 1;
-  for (let i = 0; i < text.length; i++) {
-    if (text.charCodeAt(i) === 10) count++;
+  for (let i = 0; i < trimmed.length; i++) {
+    if (trimmed.charCodeAt(i) === 10) count++;
   }
   return count;
 }
@@ -413,8 +406,8 @@ export function CompareResults({ files }: { files: Change[] }) {
   const [selectedPath, setSelectedPath] = useState("");
 
   if (!files.length) return <p className="empty-state">内容一致。</p>;
-  const primaryFiles = files.filter((file) => !ignoredDirOf(file.path));
-  const ignoredFiles = files.filter((file) => ignoredDirOf(file.path));
+  const primaryFiles = files.filter((file) => !ignoredSkillDirOf(file.path));
+  const ignoredFiles = files.filter((file) => ignoredSkillDirOf(file.path));
   const displayFiles = primaryFiles.length ? primaryFiles : files;
   const selected = files.find((file) => file.path === selectedPath) ?? displayFiles.find((file) => file.path === "SKILL.md") ?? displayFiles[0];
   const counts = { 新增: 0, 修改: 0, 删除: 0 };

@@ -5,6 +5,7 @@ import { fetchAllSkills, fetchAllVersions, isWebURL, message, sourceLabel, sourc
 import { applyTagSuggestion, toggleTagText, trailingTagQuery } from "./library-filter";
 import { Loading } from "./loading";
 import { CategorySuggestions, TagSuggestions } from "./skill-metadata";
+import { ignoredSkillDirs, ignoredSkillFiles } from "./skill-ignore";
 import { Failure } from "./skill-ui";
 import { versionLabel } from "./skill-version";
 
@@ -254,9 +255,6 @@ function directoryInput(input: HTMLInputElement | null) {
   input?.setAttribute("webkitdirectory", "");
 }
 
-const ignoredUploadDirs = new Set([".git", "node_modules", ".venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"]);
-const ignoredUploadFiles = new Set([".DS_Store", "Thumbs.db"]);
-
 function severityLabel(severity: string) {
   if (severity === "high") return "高";
   if (severity === "medium") return "中";
@@ -287,8 +285,8 @@ async function archiveDirectory(files: FileList) {
   const entries = Array.from(files).filter((file) => {
     const parts = file.webkitRelativePath.split("/").slice(1);
     const fileName = parts[parts.length - 1] ?? "";
-    if (ignoredUploadFiles.has(fileName)) return false;
-    return !parts.slice(0, -1).some((part) => ignoredUploadDirs.has(part)) && parts[0] !== ".git";
+    if (ignoredSkillFiles.has(fileName)) return false;
+    return !parts.slice(0, -1).some((part) => ignoredSkillDirs.has(part)) && parts[0] !== ".git";
   });
   if (!entries.some((file) => file.name === "SKILL.md")) {
     throw new Error("所选目录中没有找到 SKILL.md");

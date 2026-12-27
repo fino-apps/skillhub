@@ -272,5 +272,6 @@ func exceedsLineLimit(text string, limit int) bool {
 	if text == "" {
 		return false
 	}
-	return strings.Count(text, "\n") >= limit
+	trimmed := strings.TrimSuffix(text, "\n")
+	return strings.Count(trimmed, "\n")+1 > limit
 }

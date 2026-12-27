@@ -88,12 +88,12 @@ func ScanSkillSecurity(dir string) []SecurityFinding {
 		_ = root.Close()
 	}()
 
-	var findings []SecurityFinding
-	scanned := 0
+	var priorityFiles []string
+	var otherFiles []string
 
 	_ = filepath.WalkDir(dir, func(fullPath string, entry fs.DirEntry, err error) error {
-		if err != nil || len(findings) >= securityScanMaxFindings || scanned >= securityScanMaxFiles {
-			return filepath.SkipAll
+		if err != nil {
+			return nil
 		}
 
 		if entry.IsDir() {
@@ -117,13 +117,43 @@ func ScanSkillSecurity(dir string) []SecurityFinding {
 		}
 		relSlash := filepath.ToSlash(rel)
 
-		scanned++
-		fileFindings := scanSkillFile(root, relSlash, securityScanMaxFindings-len(findings))
-		findings = append(findings, fileFindings...)
+		if isPrioritySecurityFile(relSlash) {
+			priorityFiles = append(priorityFiles, relSlash)
+		} else {
+			otherFiles = append(otherFiles, relSlash)
+		}
 		return nil
 	})
 
+	candidates := append(priorityFiles, otherFiles...)
+	if len(candidates) > securityScanMaxFiles {
+		candidates = candidates[:securityScanMaxFiles]
+	}
+
+	var findings []SecurityFinding
+	for _, relSlash := range candidates {
+		if len(findings) >= securityScanMaxFindings {
+			break
+		}
+		fileFindings := scanSkillFile(root, relSlash, securityScanMaxFindings-len(findings))
+		findings = append(findings, fileFindings...)
+	}
+
 	return findings
+}
+
+func isPrioritySecurityFile(relPath string) bool {
+	base := filepath.Base(relPath)
+	if base == "SKILL.md" {
+		return true
+	}
+
+	switch strings.ToLower(filepath.Ext(base)) {
+	case ".sh", ".bash", ".zsh", ".py", ".js", ".mjs", ".cjs", ".ts", ".ps1", ".bat", ".cmd":
+		return true
+	default:
+		return false
+	}
 }
 
 func scanSkillFile(root *os.Root, relPath string, limit int) []SecurityFinding {
@@ -180,7 +210,6 @@ func scanSkillFile(root *os.Root, relPath string, limit int) []SecurityFinding {
 			if len(findings) >= limit {
 				return findings
 			}
-			break
 		}
 	}
 
