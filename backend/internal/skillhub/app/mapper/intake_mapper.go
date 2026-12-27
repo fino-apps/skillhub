@@ -21,12 +21,16 @@ func ToCandidateViews(items []service.Candidate) []*pb.SkillCandidate {
 	result := make([]*pb.SkillCandidate, 0, len(items))
 	for _, item := range items {
 		result = append(result, &pb.SkillCandidate{
-			Path:          item.Path,
-			Name:          item.Name,
-			Description:   item.Description,
-			Problem:       item.Problem,
-			TreeId:        item.TreeID,
-			ContentDigest: item.ContentDigest,
+			Path:           item.Path,
+			Name:           item.Name,
+			Description:    item.Description,
+			Problem:        item.Problem,
+			TreeId:         item.TreeID,
+			ContentDigest:  item.ContentDigest,
+			Disabled:       item.Disabled,
+			DisabledReason: item.DisabledReason,
+			ReadOnly:       item.ReadOnly,
+			Source:         item.Source,
 		})
 	}
 

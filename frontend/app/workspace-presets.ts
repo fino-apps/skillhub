@@ -33,5 +33,9 @@ export const userPresets = [
 ] as const;
 
 export function findUserPreset(item: { name: string; path: string }) {
-  return userPresets.find((entry) => item.path.replace(/\/+$/, "").endsWith(`/${entry.path}`) || item.name === entry.name);
+  const normalized = item.path.replace(/\/+$/, "");
+  if (normalized.endsWith("/.workbuddy-ai/skills")) {
+    return userPresets.find((entry) => entry.id === "workbuddy");
+  }
+  return userPresets.find((entry) => normalized.endsWith(`/${entry.path}`) || item.name === entry.name);
 }

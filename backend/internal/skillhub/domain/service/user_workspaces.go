@@ -33,12 +33,12 @@ func scanUserWorkspaces(home string, sharedOnly bool) []UserWorkspace {
 		{
 			ID:   "user-codex",
 			Name: "Codex",
-			Path: filepath.Join(home, ".codex", "skills"),
+			Path: filepath.Join(CodexHomeDir(home), "skills"),
 		},
 		{
 			ID:   "user-claude",
 			Name: "Claude Code",
-			Path: filepath.Join(home, ".claude", "skills"),
+			Path: filepath.Join(ClaudeConfigDir(home), "skills"),
 		},
 		{
 			ID:   "user-gemini",
@@ -48,7 +48,7 @@ func scanUserWorkspaces(home string, sharedOnly bool) []UserWorkspace {
 		{
 			ID:   "user-antigravity",
 			Name: "Antigravity",
-			Path: filepath.Join(home, ".gemini", "config", "skills"),
+			Path: AntigravitySkillsDir(home),
 		},
 		{
 			ID:   "user-cursor",
@@ -63,17 +63,17 @@ func scanUserWorkspaces(home string, sharedOnly bool) []UserWorkspace {
 		{
 			ID:   "user-opencode",
 			Name: "OpenCode",
-			Path: filepath.Join(home, ".config", "opencode", "skills"),
+			Path: filepath.Join(OpenCodeConfigDir(home), "skills"),
 		},
 		{
 			ID:   "user-workbuddy",
 			Name: "WorkBuddy",
-			Path: filepath.Join(home, ".workbuddy", "skills"),
+			Path: filepath.Join(WorkBuddyRootDir(home), "skills"),
 		},
 		{
 			ID:   "user-junie",
 			Name: "Junie",
-			Path: filepath.Join(home, ".junie", "skills"),
+			Path: filepath.Join(JunieHomeDir(home), "skills"),
 		},
 		{
 			ID:   "user-pi",
@@ -114,6 +114,12 @@ func scanUserWorkspaces(home string, sharedOnly bool) []UserWorkspace {
 		dir, err := LocalDirectory(item.Path)
 		if err != nil {
 			if _, statErr := os.Stat(item.Path); errors.Is(statErr, os.ErrNotExist) {
+				if item.ID == "user-antigravity" {
+					if plugins := ScanAntigravityPluginSkills(home); len(plugins) > 0 {
+						item.Skills = plugins
+						continue
+					}
+				}
 				item.Missing = true
 			} else {
 				item.Error = "无法访问目录，请检查路径和权限。"
@@ -124,7 +130,9 @@ func scanUserWorkspaces(home string, sharedOnly bool) []UserWorkspace {
 		item.Skills, err = ScanWorkspace(dir)
 		if err != nil {
 			item.Error = "扫描失败，请检查目录和文件的访问权限。"
+			continue
 		}
+		item.Skills = enrichWorkspaceCandidatesWithHome(home, item.Path, item.Skills)
 	}
 	return items
 }

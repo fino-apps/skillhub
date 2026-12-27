@@ -65,3 +65,36 @@ func TestSourcesUseDefaultCodexDirectory(t *testing.T) {
 		t.Fatal("unexpected default path")
 	}
 }
+
+func TestSourcesHonorEnvAndWorkBuddyModernDir(t *testing.T) {
+	home := t.TempDir()
+	codexDir := filepath.Join(t.TempDir(), "codex")
+	claudeDir := filepath.Join(t.TempDir(), "claude")
+	xdgConfig := filepath.Join(t.TempDir(), "xdg")
+	t.Setenv("CODEX_HOME", codexDir)
+	t.Setenv("CLAUDE_CONFIG_DIR", claudeDir)
+	t.Setenv("XDG_CONFIG_HOME", xdgConfig)
+
+	modernWorkBuddy := filepath.Join(home, ".workbuddy-ai")
+	if err := os.MkdirAll(modernWorkBuddy, 0o700); err != nil {
+		t.Fatal(err)
+	}
+
+	got := make(map[string]string)
+	for _, src := range Sources(home) {
+		got[src.Client] = src.Path
+	}
+
+	if got["codex"] != filepath.Join(codexDir, "config.toml") {
+		t.Fatalf("codex path = %q", got["codex"])
+	}
+	if got["claude"] != filepath.Join(claudeDir, ".claude.json") {
+		t.Fatalf("claude path = %q", got["claude"])
+	}
+	if got["opencode"] != filepath.Join(xdgConfig, "opencode", "opencode.json") {
+		t.Fatalf("opencode path = %q", got["opencode"])
+	}
+	if got["workbuddy"] != filepath.Join(modernWorkBuddy, "mcp.json") {
+		t.Fatalf("workbuddy path = %q", got["workbuddy"])
+	}
+}

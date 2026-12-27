@@ -255,6 +255,10 @@ func (s *Library) ApplyWorkspaceVersion(ctx context.Context, path, skillID, vers
 		return WorkspaceLinkStatus{}, err
 	}
 
+	if home, homeErr := os.UserHomeDir(); homeErr == nil && IsAntigravityPluginPath(home, dir) {
+		return WorkspaceLinkStatus{}, invalid(errors.New("插件目录为只读，不支持写入或覆盖"))
+	}
+
 	info, err := os.Lstat(filepath.Clean(path))
 	if err != nil {
 		return WorkspaceLinkStatus{}, err

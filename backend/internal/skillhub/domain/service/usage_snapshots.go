@@ -388,11 +388,7 @@ func scanCursorTranscript(path string, cutoff time.Time, resolver *skillResolver
 }
 
 func (s *UsageService) scanJunieSessions(ctx context.Context, cutoff time.Time, resolver *skillResolver, events map[string]repo.UsageEventRecord) (int, error) {
-	home := os.Getenv("JUNIE_HOME")
-	if home == "" {
-		home = filepath.Join(s.homeDir, ".junie")
-	}
-	root := filepath.Join(home, "sessions")
+	root := filepath.Join(JunieHomeDir(s.homeDir), "sessions")
 	dirs, err := os.ReadDir(root)
 	if errors.Is(err, os.ErrNotExist) {
 		return 0, nil

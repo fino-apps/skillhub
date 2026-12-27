@@ -4137,12 +4137,23 @@ components:
           type: string
         description:
           type: string
+        disabled:
+          description: 是否在对应助手配置中被禁用（如 Codex config.toml [[skills.config]] enabled = false）。
+          type: boolean
+        disabledReason:
+          type: string
         name:
           type: string
         path:
           type: string
         problem:
           description: 非空表示该目录需要处理后才能收录。
+          type: string
+        readOnly:
+          description: 是否为只读发现的技能（如 Antigravity 插件目录中的技能）。
+          type: boolean
+        source:
+          description: 技能来源标记（如插件名）。
           type: string
         treeId:
           description: Git 预览时的目录对象标识，可用于判断同一版本的目录内容是否一致。

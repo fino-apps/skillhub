@@ -35,14 +35,14 @@ type Source struct {
 // Sources returns configuration locations, not claims that clients are installed.
 func Sources(home string) []Source {
 	return []Source{
-		{Client: "codex", Path: filepath.Join(home, ".codex", "config.toml")},
-		{Client: "claude", Path: filepath.Join(home, ".claude.json")},
+		{Client: "codex", Path: filepath.Join(service.CodexHomeDir(home), "config.toml")},
+		{Client: "claude", Path: service.ClaudeConfigFile(home)},
 		{Client: "gemini", Path: filepath.Join(home, ".gemini", "settings.json")},
 		{Client: "antigravity", Path: filepath.Join(home, ".gemini", "config", "mcp_config.json")},
 		{Client: "cursor", Path: filepath.Join(home, ".cursor", "mcp.json")},
 		{Client: "copilot", Path: filepath.Join(home, ".copilot", "mcp-config.json")},
-		{Client: "opencode", Path: filepath.Join(home, ".config", "opencode", "opencode.json")},
-		{Client: "workbuddy", Path: filepath.Join(home, ".workbuddy", "mcp.json")},
+		{Client: "opencode", Path: filepath.Join(service.OpenCodeConfigDir(home), "opencode.json")},
+		{Client: "workbuddy", Path: filepath.Join(service.WorkBuddyRootDir(home), "mcp.json")},
 		{Client: "qwen", Path: filepath.Join(home, ".qwen", "settings.json")},
 		{Client: "qoder", Path: filepath.Join(home, ".qoder", "settings.json")},
 		{Client: "trae", Path: filepath.Join(home, "Library", "Application Support", "Trae", "User", "mcp.json")},
