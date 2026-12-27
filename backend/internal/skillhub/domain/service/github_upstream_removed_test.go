@@ -2,6 +2,8 @@ package service
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -46,4 +48,38 @@ func TestAutoCheckDueSkipsUpstreamRemoved(t *testing.T) {
 	entry.SourceRef = "main"
 	entry.CheckState = CheckStateError
 	require.True(t, autoCheckDue(skill, entry, settings))
+}
+
+func TestUpdateStatusClearsOnlyStaleUpstreamRemovedOnMismatch(t *testing.T) {
+	library := testSQLiteLibrary(t)
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: sample\ndescription: Sample\n---\n"), 0600))
+	version, _, err := library.saveDirectory(t.Context(), dir, "", Source{
+		Kind:       "github",
+		Repository: "https://github.com/example/repo",
+	}, VersionInput{})
+	require.NoError(t, err)
+
+	entry, err := library.store.GitHubUpdateEntry(t.Context(), version.SkillId)
+	require.NoError(t, err)
+
+	entry.RepositoryUrl = "https://github.com/example/old-repo"
+	entry.CheckState = CheckStateUpstreamRemoved
+	entry.CheckError = "上游技能目录或 SKILL.md 已删除"
+	require.NoError(t, library.store.PutGitHubUpdateEntry(t.Context(), entry))
+
+	status, err := library.UpdateStatus(t.Context(), version.SkillId)
+	require.NoError(t, err)
+	require.Empty(t, status.Entry.CheckState)
+	require.Empty(t, status.Entry.CheckError)
+
+	entry.RepositoryUrl = ""
+	entry.CheckState = CheckStateError
+	entry.CheckError = "检查超时，请稍后重试"
+	require.NoError(t, library.store.PutGitHubUpdateEntry(t.Context(), entry))
+
+	status, err = library.UpdateStatus(t.Context(), version.SkillId)
+	require.NoError(t, err)
+	require.Equal(t, CheckStateError, status.Entry.CheckState)
+	require.Equal(t, "检查超时，请稍后重试", status.Entry.CheckError)
 }

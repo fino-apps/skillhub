@@ -186,8 +186,10 @@ func (s *Library) UpdateStatus(ctx context.Context, skillID string) (GitHubUpdat
 	}
 	if entry.RepositoryUrl != skill.RepositoryUrl ||
 		entry.RepositoryPath != skill.RepositoryPath || entry.CheckedRef != entry.SourceRef {
-		result.Entry.CheckState = ""
-		result.Entry.CheckError = ""
+		if result.Entry.CheckState == CheckStateUpstreamRemoved {
+			result.Entry.CheckState = ""
+			result.Entry.CheckError = ""
+		}
 		return result, nil
 	}
 	if entry.ContentDigest == "" {
