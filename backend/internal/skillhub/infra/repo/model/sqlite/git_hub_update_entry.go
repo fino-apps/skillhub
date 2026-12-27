@@ -22,6 +22,7 @@ type GitHubUpdateEntry struct {
 	AttemptedAt    int64                           `gorm:"type:integer;not null;comment:最近检查尝试的 Unix 秒"`
 	CheckError     string                          `gorm:"type:text;not null;default:'';comment:最近检查错误"`
 	SaveError      string                          `gorm:"type:text;not null;default:'';comment:最近自动保存错误"`
+	CheckState     string                          `gorm:"type:text;not null;default:'';comment:结构化检查状态：ok、error 或 upstream_removed"`
 }
 
 func (GitHubUpdateEntry) TableName() string {

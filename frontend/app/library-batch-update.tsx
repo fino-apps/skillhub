@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { createVersion } from "@/generated/api-client";
 import type { GitHubUpdate } from "./github-update";
 import { message, type Skill } from "./library-api";
@@ -8,6 +9,12 @@ import { Dialog } from "./skill-ui";
 export type UpdatableSkillItem = {
   skill: Skill;
   update: GitHubUpdate;
+};
+
+export type SkippedSkillItem = {
+  skillId: string;
+  name: string;
+  reason: string;
 };
 
 export type BatchUpdateProgress = {
@@ -26,16 +33,19 @@ export function BatchUpdateCount({ progress }: { progress: BatchUpdateProgress }
   );
 }
 
-type Outcome = {
+export type BatchUpdateOutcome = {
   skillId: string;
   name: string;
-  ok: boolean;
+  status: "succeeded" | "skipped" | "failed";
   error?: string;
 };
+
+type FilterKind = "all" | "attention" | "succeeded" | "skipped" | "failed";
 
 export function LibraryBatchUpdateDialog({
   items,
   skippedCount,
+  skippedItems,
   progress,
   onProgress,
   onClose,
@@ -43,20 +53,26 @@ export function LibraryBatchUpdateDialog({
 }: {
   items: UpdatableSkillItem[];
   skippedCount: number;
+  skippedItems?: SkippedSkillItem[];
   progress: BatchUpdateProgress | null;
   onProgress: (progress: BatchUpdateProgress) => void;
   onClose: () => void;
-  onComplete: (updatedCount: number, madeDefault: boolean) => void;
+  onComplete: (updatedCount: number, madeDefault: boolean, outcomes: BatchUpdateOutcome[]) => void;
 }) {
   const [makeDefault, setMakeDefault] = useState(true);
-  const [results, setResults] = useState<Outcome[] | null>(null);
+  const [results, setResults] = useState<BatchUpdateOutcome[] | null>(null);
+  const [filter, setFilter] = useState<FilterKind>("all");
   const running = progress?.running ?? false;
 
-  async function applyAll(targets: UpdatableSkillItem[], previousSuccesses: Outcome[] = []) {
+  async function applyTargets(targets: UpdatableSkillItem[], existing: BatchUpdateOutcome[] = []) {
     if (running) return;
-    let saved = previousSuccesses.length;
+    const byId = new Map<string, BatchUpdateOutcome>();
+    for (const entry of existing) byId.set(entry.skillId, entry);
+
+    let saved = Array.from(byId.values()).filter((entry) => entry.status === "succeeded").length;
     onProgress({ saved, total: items.length, running: true });
-    const outcome: Outcome[] = [...previousSuccesses];
+    let newlySaved = 0;
+
     for (const item of targets) {
       try {
         await createVersion({
@@ -67,21 +83,44 @@ export function LibraryBatchUpdateDialog({
             sourceRef: item.update.sourceRef || item.skill.defaultVersion?.sourceRef || undefined,
           },
         });
-        outcome.push({ skillId: item.skill.id, name: item.skill.name, ok: true });
+        byId.set(item.skill.id, { skillId: item.skill.id, name: item.skill.name, status: "succeeded" });
         saved++;
+        newlySaved++;
         onProgress({ saved, total: items.length, running: true });
       } catch (err) {
-        outcome.push({ skillId: item.skill.id, name: item.skill.name, ok: false, error: message(err) });
+        byId.set(item.skill.id, { skillId: item.skill.id, name: item.skill.name, status: "failed", error: message(err) });
       }
     }
-    setResults(outcome);
+
+    const combined = Array.from(byId.values());
+    setResults(combined);
+    const hasAttention = combined.some((entry) => entry.status === "failed" || entry.status === "skipped") || (skippedItems?.length ?? 0) > 0;
+    if (hasAttention) setFilter("attention");
     onProgress({ saved, total: items.length, running: false });
-    const newlySaved = saved - previousSuccesses.length;
-    if (newlySaved > 0) onComplete(newlySaved, makeDefault);
+    if (newlySaved > 0 || combined.length > 0) {
+      onComplete(newlySaved, makeDefault, combined);
+    }
   }
 
-  const succeeded = results?.filter((entry) => entry.ok) ?? [];
-  const failed = results?.filter((entry) => !entry.ok) ?? [];
+  const skippedEntries: BatchUpdateOutcome[] = (skippedItems ?? []).map((entry) => ({
+    skillId: entry.skillId,
+    name: entry.name,
+    status: "skipped",
+    error: entry.reason,
+  }));
+  const allOutcomes: BatchUpdateOutcome[] = results ? [...results, ...skippedEntries] : [];
+  const succeeded = results?.filter((entry) => entry.status === "succeeded") ?? [];
+  const failed = results?.filter((entry) => entry.status === "failed") ?? [];
+  const displaySkippedCount = skippedItems ? skippedItems.length : skippedCount;
+
+  const filteredOutcomes = allOutcomes.filter((entry) => {
+    if (filter === "attention") return entry.status === "failed" || entry.status === "skipped";
+    if (filter === "succeeded") return entry.status === "succeeded";
+    if (filter === "skipped") return entry.status === "skipped";
+    if (filter === "failed") return entry.status === "failed";
+    return true;
+  });
+
   const retryItems = failed
     .map((entry) => items.find((item) => item.skill.id === entry.skillId))
     .filter((item): item is UpdatableSkillItem => !!item);
@@ -98,9 +137,9 @@ export function LibraryBatchUpdateDialog({
               <p className="hint">
                 从远程仓库拉取所选 Skill 的最新内容并保存为新版本。
               </p>
-              {skippedCount > 0 && (
+              {displaySkippedCount > 0 && (
                 <p className="hint">
-                  已自动跳过 {skippedCount} 项暂无更新或非 GitHub 来源的 Skill。
+                  将自动跳过 {displaySkippedCount} 项暂无更新、上游已删除或非 GitHub 来源的 Skill。
                 </p>
               )}
             </div>
@@ -126,7 +165,7 @@ export function LibraryBatchUpdateDialog({
             </ul>
             <div className="dialog-actions">
               <button type="button" className="secondary" disabled={running} onClick={onClose}>取消</button>
-              <button type="button" disabled={running} onClick={() => void applyAll(items)}>
+              <button type="button" disabled={running} onClick={() => void applyTargets(items)}>
                 {runningCount ?? `更新 ${items.length} 项`}
               </button>
             </div>
@@ -135,24 +174,75 @@ export function LibraryBatchUpdateDialog({
           <>
             <p role="status">
               已保存 {succeeded.length}/{items.length}{makeDefault && succeeded.length > 0 ? "，并设为默认版本" : ""}
+              {displaySkippedCount > 0 ? `，跳过 ${displaySkippedCount} 项` : ""}
               {failed.length > 0 ? `，失败 ${failed.length} 项` : ""}。
             </p>
-            {failed.length > 0 && (
-              <div className="import-feedback">
-                <ul>
-                  {failed.map((entry) => (
-                    <li key={entry.skillId}><strong>{entry.name}</strong>：{entry.error}</li>
-                  ))}
-                </ul>
+            {(failed.length > 0 || skippedEntries.length > 0) && (
+              <div className="mcp-client-picker" role="group" aria-label="筛选更新结果">
+                <button type="button" className={filter === "all" ? "is-active" : undefined} onClick={() => setFilter("all")}>
+                  全部 ({allOutcomes.length})
+                </button>
+                <button type="button" className={filter === "attention" ? "is-active" : undefined} onClick={() => setFilter("attention")}>
+                  跳过/失败 ({failed.length + skippedEntries.length})
+                </button>
+                {succeeded.length > 0 && (
+                  <button type="button" className={filter === "succeeded" ? "is-active" : undefined} onClick={() => setFilter("succeeded")}>
+                    成功 ({succeeded.length})
+                  </button>
+                )}
+                {skippedEntries.length > 0 && (
+                  <button type="button" className={filter === "skipped" ? "is-active" : undefined} onClick={() => setFilter("skipped")}>
+                    跳过 ({skippedEntries.length})
+                  </button>
+                )}
+                {failed.length > 0 && (
+                  <button type="button" className={filter === "failed" ? "is-active" : undefined} onClick={() => setFilter("failed")}>
+                    失败 ({failed.length})
+                  </button>
+                )}
               </div>
             )}
+            <ul className="candidate-list">
+              {filteredOutcomes.map((entry) => {
+                const retryTarget = entry.status === "failed" ? items.find((item) => item.skill.id === entry.skillId) : undefined;
+                const badgeLabel = entry.status === "succeeded" ? "已更新" : entry.status === "skipped" ? "已跳过" : "失败";
+                const badgeClass = entry.status === "succeeded" ? "badge" : entry.status === "skipped" ? "badge" : "update-badge is-error";
+                const detailTo = entry.status === "failed"
+                  ? `/skills/${encodeURIComponent(entry.skillId)}?tab=versions&githubUpdate=1`
+                  : `/skills/${encodeURIComponent(entry.skillId)}?tab=versions`;
+                return (
+                  <li key={`${entry.status}-${entry.skillId}`} className="batch-update-item">
+                    <div>
+                      <strong>{entry.name}</strong>{" "}
+                      <span className={badgeClass}>{badgeLabel}</span>
+                      {entry.error && <small style={{ display: "block" }}>{entry.error}</small>}
+                    </div>
+                    <div className="dialog-actions" style={{ marginTop: 0 }}>
+                      <Link className="text-button" to={detailTo} onClick={onClose}>
+                        {entry.status === "failed" ? "查看原因" : "查看详情"}
+                      </Link>
+                      {retryTarget && (
+                        <button
+                          type="button"
+                          className="secondary"
+                          disabled={running}
+                          onClick={() => void applyTargets([retryTarget], results)}
+                        >
+                          重试
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
             <div className="dialog-actions">
               {retryItems.length > 0 && (
                 <button
                   type="button"
                   className="secondary"
                   disabled={running}
-                  onClick={() => void applyAll(retryItems, succeeded)}
+                  onClick={() => void applyTargets(retryItems, results)}
                 >
                   {runningCount ?? `重试失败项 (${retryItems.length})`}
                 </button>

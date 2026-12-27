@@ -26,6 +26,7 @@ func (s *Library) ProxySettings(ctx context.Context) (netproxy.Config, error) {
 		ProxyURL:            row.ProxyUrl,
 		NoProxy:             row.NoProxy,
 		ApplyToSubprocesses: row.ApplyToSubprocesses,
+		GitHubMirrorURL:     row.GithubMirrorUrl,
 	})
 }
 
@@ -60,6 +61,7 @@ func (s *Library) SetProxySettings(ctx context.Context, input netproxy.Config) (
 		ProxyUrl:            normalized.ProxyURL,
 		NoProxy:             normalized.NoProxy,
 		ApplyToSubprocesses: normalized.ApplyToSubprocesses,
+		GithubMirrorUrl:     normalized.GitHubMirrorURL,
 	}); err != nil {
 		return netproxy.Config{}, err
 	}
@@ -92,4 +94,11 @@ func (s *Library) gitEnv() []string {
 		return nil
 	}
 	return s.proxy.Env(os.Environ())
+}
+
+func (s *Library) githubFetchURL(repository string) string {
+	if s.proxy == nil {
+		return repository
+	}
+	return netproxy.ApplyGitHubMirror(repository, s.proxy.Config().GitHubMirrorURL)
 }

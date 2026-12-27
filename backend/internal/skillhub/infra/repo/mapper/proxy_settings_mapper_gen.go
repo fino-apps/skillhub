@@ -22,6 +22,7 @@ func ProxySettingsToRecord(entity *model.ProxySettings) *pmodel.ProxySettings {
 		ProxyUrl:            snapshot.ProxyUrl,
 		NoProxy:             snapshot.NoProxy,
 		ApplyToSubprocesses: snapshot.ApplyToSubprocesses,
+		GithubMirrorUrl:     snapshot.GithubMirrorUrl,
 	}
 }
 
@@ -36,6 +37,7 @@ func RecordToProxySettings(record *pmodel.ProxySettings) *model.ProxySettings {
 		ProxyUrl:            record.ProxyUrl,
 		NoProxy:             record.NoProxy,
 		ApplyToSubprocesses: record.ApplyToSubprocesses,
+		GithubMirrorUrl:     record.GithubMirrorUrl,
 	})
 }
 
@@ -64,6 +66,8 @@ func ProxySettingsFields(snapshot model.ProxySettingsSnapshot, updateMask []stri
 			fields["no_proxy"] = snapshot.NoProxy
 		case "applyToSubprocesses":
 			fields["apply_to_subprocesses"] = snapshot.ApplyToSubprocesses
+		case "githubMirrorUrl":
+			fields["github_mirror_url"] = snapshot.GithubMirrorUrl
 		}
 	}
 

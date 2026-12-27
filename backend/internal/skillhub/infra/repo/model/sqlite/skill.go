@@ -21,12 +21,15 @@ type Skill struct {
 	RepositoryPath       string              `gorm:"type:text;not null;comment:仓库内 Skill 路径"`
 	LocalPath            string              `gorm:"type:text;not null;default:'';comment:本机原始 Skill 目录；GitHub 来源留空"`
 	SourceKey            string              `gorm:"type:text;not null;default:'';uniqueIndex:skillhub_source,where:source_key <> '';comment:收录来源标识"`
-	ImportKind           string              `gorm:"type:text;not null;default:'';comment:folder、directory_upload、github 或 zip"`
+	ImportKind           string              `gorm:"type:text;not null;default:'';comment:folder、directory_upload、github、zip 或 zip_url"`
 	Purpose              string              `gorm:"type:text;not null;default:'';comment:用户整理的一行用途"`
 	UpstreamName         string              `gorm:"type:text;not null;default:'';comment:展示的上游名称"`
 	UpstreamUrl          string              `gorm:"type:text;not null;default:'';comment:展示的上游链接"`
 	DefaultVersionId     string              `gorm:"type:text;not null;default:'';comment:默认导出版本"`
 	ContributionProjects string              `gorm:"type:text;not null;default:'';comment:贡献项目 JSON"`
+	ArchiveUrl           string              `gorm:"type:text;not null;default:'';comment:直链 ZIP 来源 HTTPS 地址"`
+	ArchiveEtag          string              `gorm:"type:text;not null;default:'';comment:直链 ZIP 最近 ETag"`
+	ArchiveLastModified  string              `gorm:"type:text;not null;default:'';comment:直链 ZIP 最近 Last-Modified"`
 	CreateTime           *core.Timestamp     `gorm:"type:datetime;not null;comment:创建时间"`
 	UpdateTime           *core.Timestamp     `gorm:"type:datetime;not null;comment:最后更新时间"`
 }

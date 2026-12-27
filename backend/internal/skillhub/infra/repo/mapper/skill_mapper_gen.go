@@ -32,6 +32,9 @@ func SkillToRecord(entity *model.Skill) *pmodel.Skill {
 		UpstreamUrl:          snapshot.UpstreamUrl,
 		DefaultVersionId:     snapshot.DefaultVersionId,
 		ContributionProjects: snapshot.ContributionProjects,
+		ArchiveUrl:           snapshot.ArchiveUrl,
+		ArchiveEtag:          snapshot.ArchiveEtag,
+		ArchiveLastModified:  snapshot.ArchiveLastModified,
 		CreateTime:           snapshot.CreateTime,
 		UpdateTime:           snapshot.UpdateTime,
 	}
@@ -58,6 +61,9 @@ func RecordToSkill(record *pmodel.Skill) *model.Skill {
 		UpstreamUrl:          record.UpstreamUrl,
 		DefaultVersionId:     record.DefaultVersionId,
 		ContributionProjects: record.ContributionProjects,
+		ArchiveUrl:           record.ArchiveUrl,
+		ArchiveEtag:          record.ArchiveEtag,
+		ArchiveLastModified:  record.ArchiveLastModified,
 		CreateTime:           record.CreateTime,
 		UpdateTime:           record.UpdateTime,
 	})
@@ -108,6 +114,12 @@ func SkillFields(snapshot model.SkillSnapshot, updateMask []string) map[string]i
 			fields["default_version_id"] = snapshot.DefaultVersionId
 		case "contributionProjects":
 			fields["contribution_projects"] = snapshot.ContributionProjects
+		case "archiveUrl":
+			fields["archive_url"] = snapshot.ArchiveUrl
+		case "archiveEtag":
+			fields["archive_etag"] = snapshot.ArchiveEtag
+		case "archiveLastModified":
+			fields["archive_last_modified"] = snapshot.ArchiveLastModified
 		case "createTime":
 			fields["create_time"] = snapshot.CreateTime
 		case "updateTime":

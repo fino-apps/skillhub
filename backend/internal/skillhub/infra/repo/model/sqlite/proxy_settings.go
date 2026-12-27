@@ -15,6 +15,7 @@ type ProxySettings struct {
 	ProxyUrl            string                      `gorm:"type:text;not null;default:'';comment:手动代理地址"`
 	NoProxy             string                      `gorm:"type:text;not null;default:'';comment:绕过代理的地址列表"`
 	ApplyToSubprocesses bool                        `gorm:"type:integer;not null;comment:是否同步应用到 MCP 和本地命令子进程"`
+	GithubMirrorUrl     string                      `gorm:"type:text;not null;default:'';comment:可选的 GitHub HTTPS 镜像加速前缀"`
 }
 
 func (ProxySettings) TableName() string {

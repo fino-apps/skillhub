@@ -19,6 +19,7 @@ type CreateProxySettingsInput struct {
 	ProxyUrl            string
 	NoProxy             string
 	ApplyToSubprocesses bool
+	GithubMirrorUrl     string
 }
 
 type UpdateProxySettingsInput struct {
@@ -26,6 +27,7 @@ type UpdateProxySettingsInput struct {
 	ProxyUrl            string
 	NoProxy             string
 	ApplyToSubprocesses bool
+	GithubMirrorUrl     string
 	UpdateMask          []string
 }
 
@@ -44,6 +46,7 @@ type ProxySettingsSnapshot struct {
 	ProxyUrl            string
 	NoProxy             string
 	ApplyToSubprocesses bool
+	GithubMirrorUrl     string
 }
 
 type ProxySettings struct {
@@ -52,6 +55,7 @@ type ProxySettings struct {
 	proxyUrl            string
 	noProxy             string
 	applyToSubprocesses bool
+	githubMirrorUrl     string
 }
 
 func NewProxySettings(input CreateProxySettingsInput) (*ProxySettings, error) {
@@ -66,6 +70,7 @@ func NewProxySettings(input CreateProxySettingsInput) (*ProxySettings, error) {
 		proxyUrl:            input.ProxyUrl,
 		noProxy:             input.NoProxy,
 		applyToSubprocesses: input.ApplyToSubprocesses,
+		githubMirrorUrl:     input.GithubMirrorUrl,
 	}, nil
 }
 
@@ -76,6 +81,7 @@ func RebuildProxySettings(snapshot ProxySettingsSnapshot) *ProxySettings {
 		proxyUrl:            snapshot.ProxyUrl,
 		noProxy:             snapshot.NoProxy,
 		applyToSubprocesses: snapshot.ApplyToSubprocesses,
+		githubMirrorUrl:     snapshot.GithubMirrorUrl,
 	}
 }
 
@@ -99,6 +105,8 @@ func (e *ProxySettings) ApplyUpdate(input UpdateProxySettingsInput) error {
 			updated.noProxy = input.NoProxy
 		case "applyToSubprocesses":
 			updated.applyToSubprocesses = input.ApplyToSubprocesses
+		case "githubMirrorUrl":
+			updated.githubMirrorUrl = input.GithubMirrorUrl
 		default:
 			return fmt.Errorf("unsupported proxy_settings update field %q", path)
 		}
@@ -119,6 +127,7 @@ func (e *ProxySettings) Snapshot() ProxySettingsSnapshot {
 		ProxyUrl:            e.proxyUrl,
 		NoProxy:             e.noProxy,
 		ApplyToSubprocesses: e.applyToSubprocesses,
+		GithubMirrorUrl:     e.githubMirrorUrl,
 	}
 }
 
@@ -160,4 +169,12 @@ func (e *ProxySettings) ApplyToSubprocesses() bool {
 		return zero
 	}
 	return e.applyToSubprocesses
+}
+
+func (e *ProxySettings) GithubMirrorUrl() string {
+	if e == nil {
+		var zero string
+		return zero
+	}
+	return e.githubMirrorUrl
 }

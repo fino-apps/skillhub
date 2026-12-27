@@ -123,6 +123,9 @@ type Endpoints struct {
 	BatchUpdateSkillMetadataEndpoint         endpoint.Endpoint
 	UploadZipEndpoint                        endpoint.Endpoint
 	CommitUploadEndpoint                     endpoint.Endpoint
+	PreviewArchiveUrlEndpoint                endpoint.Endpoint
+	CommitArchiveUrlEndpoint                 endpoint.Endpoint
+	CheckArchiveUrlUpdateEndpoint            endpoint.Endpoint
 	CompareSkillsEndpoint                    endpoint.Endpoint
 	GetInstallCommandEndpoint                endpoint.Endpoint
 	ExportLibraryEndpoint                    endpoint.Endpoint
@@ -230,6 +233,9 @@ func NewEndpoints(service pb.SkillhubServiceServer) Endpoints {
 		BatchUpdateSkillMetadataEndpoint:         MakeBatchUpdateSkillMetadataEndpoint(service),
 		UploadZipEndpoint:                        MakeUploadZipEndpoint(service),
 		CommitUploadEndpoint:                     MakeCommitUploadEndpoint(service),
+		PreviewArchiveUrlEndpoint:                MakePreviewArchiveUrlEndpoint(service),
+		CommitArchiveUrlEndpoint:                 MakeCommitArchiveUrlEndpoint(service),
+		CheckArchiveUrlUpdateEndpoint:            MakeCheckArchiveUrlUpdateEndpoint(service),
 		CompareSkillsEndpoint:                    MakeCompareSkillsEndpoint(service),
 		GetInstallCommandEndpoint:                MakeGetInstallCommandEndpoint(service),
 		ExportLibraryEndpoint:                    MakeExportLibraryEndpoint(service),
@@ -1761,6 +1767,57 @@ func MakeCommitUploadEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 	}
 }
 
+func MakePreviewArchiveUrlEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint PreviewArchiveUrl")
+		}
+		req, ok := request.(*pb.PreviewArchiveUrlRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected PreviewArchiveUrl request type %T", request)
+		}
+		v, err := s.PreviewArchiveUrl(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeCommitArchiveUrlEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint CommitArchiveUrl")
+		}
+		req, ok := request.(*pb.CommitArchiveUrlRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected CommitArchiveUrl request type %T", request)
+		}
+		v, err := s.CommitArchiveUrl(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
+func MakeCheckArchiveUrlUpdateEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
+	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
+		if s == nil {
+			return nil, fmt.Errorf("nil service for endpoint CheckArchiveUrlUpdate")
+		}
+		req, ok := request.(*pb.CheckArchiveUrlUpdateRequest)
+		if !ok {
+			return nil, fmt.Errorf("unexpected CheckArchiveUrlUpdate request type %T", request)
+		}
+		v, err := s.CheckArchiveUrlUpdate(ctx, req)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	}
+}
+
 func MakeCompareSkillsEndpoint(s pb.SkillhubServiceServer) endpoint.Endpoint {
 	return func(ctx context.Context, request interface{}) (response interface{}, err error) {
 		if s == nil {
@@ -2076,6 +2133,9 @@ func (e *Endpoints) WrapAll(middleware endpoint.Middleware) {
 	e.BatchUpdateSkillMetadataEndpoint = middleware(e.BatchUpdateSkillMetadataEndpoint)
 	e.UploadZipEndpoint = middleware(e.UploadZipEndpoint)
 	e.CommitUploadEndpoint = middleware(e.CommitUploadEndpoint)
+	e.PreviewArchiveUrlEndpoint = middleware(e.PreviewArchiveUrlEndpoint)
+	e.CommitArchiveUrlEndpoint = middleware(e.CommitArchiveUrlEndpoint)
+	e.CheckArchiveUrlUpdateEndpoint = middleware(e.CheckArchiveUrlUpdateEndpoint)
 	e.CompareSkillsEndpoint = middleware(e.CompareSkillsEndpoint)
 	e.GetInstallCommandEndpoint = middleware(e.GetInstallCommandEndpoint)
 	e.ExportLibraryEndpoint = middleware(e.ExportLibraryEndpoint)
@@ -2188,6 +2248,9 @@ func (e *Endpoints) WrapAllLabeled(middleware LabeledMiddleware) {
 	e.BatchUpdateSkillMetadataEndpoint = middleware("BatchUpdateSkillMetadata", e.BatchUpdateSkillMetadataEndpoint)
 	e.UploadZipEndpoint = middleware("UploadZip", e.UploadZipEndpoint)
 	e.CommitUploadEndpoint = middleware("CommitUpload", e.CommitUploadEndpoint)
+	e.PreviewArchiveUrlEndpoint = middleware("PreviewArchiveUrl", e.PreviewArchiveUrlEndpoint)
+	e.CommitArchiveUrlEndpoint = middleware("CommitArchiveUrl", e.CommitArchiveUrlEndpoint)
+	e.CheckArchiveUrlUpdateEndpoint = middleware("CheckArchiveUrlUpdate", e.CheckArchiveUrlUpdateEndpoint)
 	e.CompareSkillsEndpoint = middleware("CompareSkills", e.CompareSkillsEndpoint)
 	e.GetInstallCommandEndpoint = middleware("GetInstallCommand", e.GetInstallCommandEndpoint)
 	e.ExportLibraryEndpoint = middleware("ExportLibrary", e.ExportLibraryEndpoint)

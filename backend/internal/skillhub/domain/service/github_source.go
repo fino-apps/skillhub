@@ -65,7 +65,7 @@ func (s *Library) checkoutGitHub(ctx context.Context, raw, ref string, paths []s
 	if err != nil {
 		return "", "", nil, err
 	}
-	return checkoutRepositoryWithEnv(ctx, repository, ref, paths, manifestsOnly, s.gitEnv())
+	return checkoutRepositoryWithEnv(ctx, s.githubFetchURL(repository), ref, paths, manifestsOnly, s.gitEnv())
 }
 
 func Checkout(ctx context.Context, raw, ref string, paths []string, manifestsOnly bool) (string, string, func(), error) {

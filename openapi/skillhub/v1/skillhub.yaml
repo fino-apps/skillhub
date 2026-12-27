@@ -298,6 +298,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.ImportSkillResponse'
+  /skillhub/v1/imports/archive-url:commit:
+    post:
+      operationId: CommitArchiveUrl
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.CommitArchiveUrlRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ImportSkillResponse'
+  /skillhub/v1/imports/archive-url:preview:
+    post:
+      operationId: PreviewArchiveUrl
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.PreviewArchiveUrlRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.PreviewArchiveUrlResponse'
   /skillhub/v1/imports:preview:
     post:
       operationId: PreviewImport
@@ -963,6 +995,30 @@ paths:
       responses:
         "200":
           description: OK
+  /skillhub/v1/skills/{skill_id}/archive-url:check:
+    post:
+      operationId: CheckArchiveUrlUpdate
+      parameters:
+        - name: skill_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            maxLength: 36
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.CheckArchiveUrlUpdateRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.CheckArchiveUrlUpdateResponse'
   /skillhub/v1/skills/{skill_id}/github-source:
     put:
       operationId: BindGitHubSource
@@ -2020,6 +2076,35 @@ components:
           type: string
         releaseUrl:
           type: string
+    skillhub.v1.CheckArchiveUrlUpdateRequest:
+      title: skillhub.v1.CheckArchiveUrlUpdateRequest
+      type: object
+      properties:
+        skillId:
+          type: string
+          format: uuid
+          maxLength: 36
+      required:
+        - skillId
+    skillhub.v1.CheckArchiveUrlUpdateResponse:
+      title: skillhub.v1.CheckArchiveUrlUpdateResponse
+      type: object
+      properties:
+        etag:
+          type: string
+        lastModified:
+          type: string
+        message:
+          type: string
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.SkillCandidate'
+        state:
+          description: current、available 或 error。
+          type: string
+        uploadId:
+          type: string
     skillhub.v1.CheckGitHubUpdatesRequest:
       title: skillhub.v1.CheckGitHubUpdatesRequest
       type: object
@@ -2034,6 +2119,40 @@ components:
     skillhub.v1.ClearSkillUsageRequest:
       title: skillhub.v1.ClearSkillUsageRequest
       type: object
+    skillhub.v1.CommitArchiveUrlRequest:
+      title: skillhub.v1.CommitArchiveUrlRequest
+      type: object
+      properties:
+        archiveUrl:
+          type: string
+          maxLength: 2048
+        createSeparate:
+          type: boolean
+        etag:
+          type: string
+          maxLength: 256
+        lastModified:
+          type: string
+          maxLength: 128
+        makeDefault:
+          type: boolean
+        metadata:
+          $ref: '#/components/schemas/skillhub.v1.ImportMetadata'
+        skillPaths:
+          type: array
+          items:
+            type: string
+          maxItems: 100
+        targetSkillId:
+          type: string
+          format: uuid
+        uploadId:
+          type: string
+          format: uuid
+      required:
+        - uploadId
+        - archiveUrl
+        - skillPaths
     skillhub.v1.CommitLibraryImportRequest:
       title: skillhub.v1.CommitLibraryImportRequest
       type: object
@@ -2606,6 +2725,8 @@ components:
       properties:
         applyToSubprocesses:
           type: boolean
+        githubMirrorUrl:
+          type: string
         mode:
           type: string
         noProxy:
@@ -2957,6 +3078,8 @@ components:
           type: string
           format: int64
         checkError:
+          type: string
+        checkState:
           type: string
         checkedAt:
           type: string
@@ -3591,6 +3714,31 @@ components:
         versionCount:
           type: integer
           format: int32
+    skillhub.v1.PreviewArchiveUrlRequest:
+      title: skillhub.v1.PreviewArchiveUrlRequest
+      type: object
+      properties:
+        archiveUrl:
+          type: string
+          maxLength: 2048
+      required:
+        - archiveUrl
+    skillhub.v1.PreviewArchiveUrlResponse:
+      title: skillhub.v1.PreviewArchiveUrlResponse
+      type: object
+      properties:
+        archiveUrl:
+          type: string
+        etag:
+          type: string
+        lastModified:
+          type: string
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.SkillCandidate'
+        uploadId:
+          type: string
     skillhub.v1.PreviewDefaultLibraryImportRequest:
       title: skillhub.v1.PreviewDefaultLibraryImportRequest
       type: object
@@ -4085,6 +4233,9 @@ components:
       properties:
         applyToSubprocesses:
           type: boolean
+        githubMirrorUrl:
+          type: string
+          maxLength: 512
         mode:
           type: string
           maxLength: 16
@@ -4257,6 +4408,12 @@ components:
       title: skillhub.v1.SkillView
       type: object
       properties:
+        archiveEtag:
+          type: string
+        archiveLastModified:
+          type: string
+        archiveUrl:
+          type: string
         category:
           type: string
         contributionProjects:
@@ -4373,6 +4530,9 @@ components:
       title: skillhub.v1.TestProxyConnectionRequest
       type: object
       properties:
+        githubMirrorUrl:
+          type: string
+          maxLength: 512
         mode:
           type: string
           maxLength: 16

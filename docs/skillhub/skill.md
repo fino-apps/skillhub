@@ -13,12 +13,15 @@ Skill 保存来源和整理信息。
 | `repositoryPath` | `string` |  | 否 |  | 仓库内 Skill 路径 |
 | `localPath` | `string` |  | 否 | '' | 本机原始 Skill 目录；GitHub 来源留空 |
 | `sourceKey` | `string` |  | 否 | '' | 收录来源标识 |
-| `importKind` | `string` |  | 否 | '' | folder、directory_upload、github 或 zip |
+| `importKind` | `string` |  | 否 | '' | folder、directory_upload、github、zip 或 zip_url |
 | `purpose` | `string` |  | 否 | '' | 用户整理的一行用途 |
 | `upstreamName` | `string` |  | 否 | '' | 展示的上游名称 |
 | `upstreamUrl` | `string` |  | 否 | '' | 展示的上游链接 |
 | `defaultVersionId` | `string` |  | 否 | '' | 默认导出版本 |
 | `contributionProjects` | `string` |  | 否 | '' | 贡献项目 JSON |
+| `archiveUrl` | `string` |  | 否 | '' | 直链 ZIP 来源 HTTPS 地址 |
+| `archiveEtag` | `string` |  | 否 | '' | 直链 ZIP 最近 ETag |
+| `archiveLastModified` | `string` |  | 否 | '' | 直链 ZIP 最近 Last-Modified |
 | `createTime` | `string` | `Timestamp` | 否 |  | 创建时间 |
 | `updateTime` | `string` | `Timestamp` | 否 |  | 最后更新时间 |
 
@@ -110,6 +113,7 @@ GitHubUpdateEntry 保存单项策略和可重建的最新检查结果。
 | `attemptedAt` | `integer` | `Int64` | 否 |  | 最近检查尝试的 Unix 秒 |
 | `checkError` | `string` |  | 否 | '' | 最近检查错误 |
 | `saveError` | `string` |  | 否 | '' | 最近自动保存错误 |
+| `checkState` | `string` |  | 否 | '' | 结构化检查状态：ok、error 或 upstream_removed |
 
 
 ## `skillhub.ProxySettings`
@@ -123,3 +127,4 @@ ProxySettings 保存技能库全局网络代理设置。
 | `proxyUrl` | `string` |  | 否 | '' | 手动代理地址 |
 | `noProxy` | `string` |  | 否 | '' | 绕过代理的地址列表 |
 | `applyToSubprocesses` | `boolean` |  | 否 |  | 是否同步应用到 MCP 和本地命令子进程 |
+| `githubMirrorUrl` | `string` |  | 否 | '' | 可选的 GitHub HTTPS 镜像加速前缀 |

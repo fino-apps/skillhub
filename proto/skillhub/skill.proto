@@ -22,12 +22,15 @@ message Skill {
   string local_path = 10 [(fino.db) = {len: 2048 default: "''" comment: "本机原始 Skill 目录；GitHub 来源留空"}];
 
   string source_key = 11 [(fino.db) = {len: 64 default: "''" unique_index: "skillhub_source,where:source_key <> ''" comment: "收录来源标识"}];
-  string import_kind = 12 [(fino.db) = {len: 16 default: "''" comment: "folder、directory_upload、github 或 zip"}];
+  string import_kind = 12 [(fino.db) = {len: 16 default: "''" comment: "folder、directory_upload、github、zip 或 zip_url"}];
   string purpose = 13 [(fino.db) = {len: 240 default: "''" comment: "用户整理的一行用途"}];
   string upstream_name = 14 [(fino.db) = {len: 120 default: "''" comment: "展示的上游名称"}];
   string upstream_url = 15 [(fino.db) = {len: 2048 default: "''" comment: "展示的上游链接"}];
   string default_version_id = 16 [(fino.db) = {len: 36 default: "''" comment: "默认导出版本"}];
   string contribution_projects = 17 [(fino.db) = {len: 65535 default: "''" comment: "贡献项目 JSON"}];
+  string archive_url = 18 [(fino.db) = {len: 2048 default: "''" comment: "直链 ZIP 来源 HTTPS 地址"}];
+  string archive_etag = 19 [(fino.db) = {len: 256 default: "''" comment: "直链 ZIP 最近 ETag"}];
+  string archive_last_modified = 20 [(fino.db) = {len: 128 default: "''" comment: "直链 ZIP 最近 Last-Modified"}];
 
   fino.core.Timestamp create_time = 98 [(fino.db) = {comment: "创建时间"}];
   fino.core.Timestamp update_time = 99 [(fino.db) = {comment: "最后更新时间"}];
@@ -110,6 +113,7 @@ message GitHubUpdateEntry {
   int64 attempted_at = 10 [(fino.db) = {comment: "最近检查尝试的 Unix 秒"}];
   string check_error = 11 [(fino.db) = {len: 1024 default: "''" comment: "最近检查错误"}];
   string save_error = 12 [(fino.db) = {len: 1024 default: "''" comment: "最近自动保存错误"}];
+  string check_state = 13 [(fino.db) = {len: 32 default: "''" comment: "结构化检查状态：ok、error 或 upstream_removed"}];
 }
 
 // ProxySettings 保存技能库全局网络代理设置。
@@ -121,4 +125,5 @@ message ProxySettings {
   string proxy_url = 3 [(fino.db) = {len: 512 default: "''" comment: "手动代理地址"}];
   string no_proxy = 4 [(fino.db) = {len: 1024 default: "''" comment: "绕过代理的地址列表"}];
   bool apply_to_subprocesses = 5 [(fino.db) = {comment: "是否同步应用到 MCP 和本地命令子进程"}];
+  string github_mirror_url = 6 [(fino.db) = {len: 512 default: "''" comment: "可选的 GitHub HTTPS 镜像加速前缀"}];
 }

@@ -1865,6 +1865,66 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "PreviewArchiveUrl",
+			BindingName: "PreviewArchiveUrl",
+			Method:      "POST",
+			Path:        "/skillhub/v1/imports/archive-url:preview",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.PreviewArchiveUrlEndpoint,
+					DecodeHTTPPreviewArchiveUrlRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "CommitArchiveUrl",
+			BindingName: "CommitArchiveUrl",
+			Method:      "POST",
+			Path:        "/skillhub/v1/imports/archive-url:commit",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.CommitArchiveUrlEndpoint,
+					DecodeHTTPCommitArchiveUrlRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "CheckArchiveUrlUpdate",
+			BindingName: "CheckArchiveUrlUpdate",
+			Method:      "POST",
+			Path:        "/skillhub/v1/skills/{skill_id}/archive-url:check",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.CheckArchiveUrlUpdateEndpoint,
+					DecodeHTTPCheckArchiveUrlUpdateRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "CompareSkills",
 			BindingName: "CompareSkills",
 			Method:      "POST",
@@ -4670,6 +4730,98 @@ func DecodeHTTPCommitUploadRequest(_ context.Context, r *http.Request) (interfac
 	err = unmarshalPathParam(pathParams, &req.UploadId, "upload_id")
 	if err != nil && !core.IsNotFoundError(err) {
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the upload_id path parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPPreviewArchiveUrlRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded previewarchiveurl request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPPreviewArchiveUrlRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.PreviewArchiveUrlRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPCommitArchiveUrlRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded commitarchiveurl request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPCommitArchiveUrlRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.CommitArchiveUrlRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPCheckArchiveUrlUpdateRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded checkarchiveurlupdate request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPCheckArchiveUrlUpdateRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.CheckArchiveUrlUpdateRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.SkillId, "skill_id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the skill_id path parameter")
 	}
 
 	return &req, nil

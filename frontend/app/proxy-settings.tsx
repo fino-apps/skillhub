@@ -11,6 +11,7 @@ export type ProxySettingsState = {
   proxyUrl: string;
   noProxy: string;
   applyToSubprocesses: boolean;
+  githubMirrorUrl: string;
 };
 
 type TestProxyResponse = {
@@ -29,6 +30,7 @@ function normalizeProxySettings(raw: Partial<ProxySettingsState> | null | undefi
     proxyUrl: typeof raw?.proxyUrl === "string" ? raw.proxyUrl : "",
     noProxy: typeof raw?.noProxy === "string" ? raw.noProxy : defaultNoProxy,
     applyToSubprocesses: raw?.applyToSubprocesses ?? true,
+    githubMirrorUrl: typeof raw?.githubMirrorUrl === "string" ? raw.githubMirrorUrl : "",
   };
 }
 
@@ -71,6 +73,7 @@ export function ProxySettings({
     || settings.proxyUrl !== savedSettings.proxyUrl
     || settings.noProxy !== savedSettings.noProxy
     || settings.applyToSubprocesses !== savedSettings.applyToSubprocesses
+    || settings.githubMirrorUrl !== savedSettings.githubMirrorUrl
   );
 
   async function save(event: FormEvent) {
@@ -99,6 +102,7 @@ export function ProxySettings({
         mode: settings.mode,
         proxyUrl: settings.proxyUrl,
         noProxy: settings.noProxy,
+        githubMirrorUrl: settings.githubMirrorUrl,
         target: "github",
       });
       if (result.ok) {
@@ -185,6 +189,18 @@ export function ProxySettings({
               </div>
             </details>
           )}
+
+          <label className="field-stack">
+            <span className="field-label">GitHub 镜像加速地址（选填）</span>
+            <input
+              type="url"
+              value={settings.githubMirrorUrl}
+              disabled={!!busy}
+              placeholder="默认留空，例如 https://mirror.example.com"
+              onChange={(event) => setSettings({ ...settings, githubMirrorUrl: event.target.value })}
+            />
+            <span className="hint">仅对 GitHub 下载与检查请求生效，不会修改技能库中保存的原始仓库地址。请仅使用可信的第三方 HTTPS 镜像，镜像站点可能记录请求或返回非官方内容。</span>
+          </label>
 
           <div className="dialog-actions github-update-actions">
             <button type="button" className="secondary" disabled={!!busy} onClick={() => void testConnection()}>

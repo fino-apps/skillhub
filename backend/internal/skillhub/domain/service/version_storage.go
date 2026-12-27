@@ -15,14 +15,17 @@ import (
 )
 
 type Source struct {
-	Kind               string
-	Repository         string
-	Path               string
-	Ref                string
-	Commit             string
-	InitialMetadata    Metadata
-	SeparateKey        string
-	DeduplicateContent bool
+	Kind                string
+	Repository          string
+	Path                string
+	Ref                 string
+	Commit              string
+	ArchiveURL          string
+	ArchiveETag         string
+	ArchiveLastModified string
+	InitialMetadata     Metadata
+	SeparateKey         string
+	DeduplicateContent  bool
 }
 
 func sourceKey(kind, value string) string {
@@ -65,6 +68,8 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 	switch source.Kind {
 	case "github":
 		value = source.Repository + "\x00" + source.Path
+	case "zip_url":
+		value = source.ArchiveURL + "\x00" + source.Path
 	case "zip", "directory_upload":
 		// Both upload modes share the archive's content identity.
 		keyKind, value = "zip", digest
@@ -114,20 +119,23 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 
 			metadata := source.InitialMetadata
 			skill = model.SkillSnapshot{
-				ID:             model.SkillID(id.String()),
-				Name:           manifest.Name,
-				Description:    manifest.Description,
-				SourceKey:      key,
-				ImportKind:     source.Kind,
-				RepositoryUrl:  source.Repository,
-				RepositoryPath: source.Path,
-				Category:       metadata.Category,
-				Purpose:        metadata.Purpose,
-				Notes:          metadata.Notes,
-				UpstreamName:   metadata.UpstreamName,
-				UpstreamUrl:    cmp.Or(metadata.UpstreamURL, source.Repository),
-				CreateTime:     now,
-				UpdateTime:     now,
+				ID:                  model.SkillID(id.String()),
+				Name:                manifest.Name,
+				Description:         manifest.Description,
+				SourceKey:           key,
+				ImportKind:          source.Kind,
+				RepositoryUrl:       source.Repository,
+				RepositoryPath:      source.Path,
+				Category:            metadata.Category,
+				Purpose:             metadata.Purpose,
+				Notes:               metadata.Notes,
+				UpstreamName:        metadata.UpstreamName,
+				UpstreamUrl:         cmp.Or(metadata.UpstreamURL, source.Repository, source.ArchiveURL),
+				ArchiveUrl:          source.ArchiveURL,
+				ArchiveEtag:         source.ArchiveETag,
+				ArchiveLastModified: source.ArchiveLastModified,
+				CreateTime:          now,
+				UpdateTime:          now,
 			}
 			if source.Kind == "folder" {
 				skill.LocalPath = dir
@@ -223,6 +231,15 @@ func (s *Library) saveDirectoryLocked(ctx context.Context, dir, target string, s
 
 		if err := addContribution(tx, skill, input.Project); err != nil {
 			return err
+		}
+
+		if target != "" && source.Kind == "zip_url" {
+			skill.ArchiveEtag = source.ArchiveETag
+			skill.ArchiveLastModified = source.ArchiveLastModified
+			skill.UpdateTime = now
+			if err := tx.UpdateSkill(skill, "archiveEtag", "archiveLastModified", "updateTime"); err != nil {
+				return err
+			}
 		}
 
 		if skill.DefaultVersionId == "" || input.MakeDefault {

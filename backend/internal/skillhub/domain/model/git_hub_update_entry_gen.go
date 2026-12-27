@@ -26,6 +26,7 @@ type CreateGitHubUpdateEntryInput struct {
 	AttemptedAt    int64
 	CheckError     string
 	SaveError      string
+	CheckState     string
 }
 
 type UpdateGitHubUpdateEntryInput struct {
@@ -40,6 +41,7 @@ type UpdateGitHubUpdateEntryInput struct {
 	AttemptedAt    int64
 	CheckError     string
 	SaveError      string
+	CheckState     string
 	UpdateMask     []string
 }
 
@@ -65,6 +67,7 @@ type GitHubUpdateEntrySnapshot struct {
 	AttemptedAt    int64
 	CheckError     string
 	SaveError      string
+	CheckState     string
 }
 
 type GitHubUpdateEntry struct {
@@ -80,6 +83,7 @@ type GitHubUpdateEntry struct {
 	attemptedAt    int64
 	checkError     string
 	saveError      string
+	checkState     string
 }
 
 func NewGitHubUpdateEntry(input CreateGitHubUpdateEntryInput) (*GitHubUpdateEntry, error) {
@@ -101,6 +105,7 @@ func NewGitHubUpdateEntry(input CreateGitHubUpdateEntryInput) (*GitHubUpdateEntr
 		attemptedAt:    input.AttemptedAt,
 		checkError:     input.CheckError,
 		saveError:      input.SaveError,
+		checkState:     input.CheckState,
 	}, nil
 }
 
@@ -118,6 +123,7 @@ func RebuildGitHubUpdateEntry(snapshot GitHubUpdateEntrySnapshot) *GitHubUpdateE
 		attemptedAt:    snapshot.AttemptedAt,
 		checkError:     snapshot.CheckError,
 		saveError:      snapshot.SaveError,
+		checkState:     snapshot.CheckState,
 	}
 }
 
@@ -155,6 +161,8 @@ func (e *GitHubUpdateEntry) ApplyUpdate(input UpdateGitHubUpdateEntryInput) erro
 			updated.checkError = input.CheckError
 		case "saveError":
 			updated.saveError = input.SaveError
+		case "checkState":
+			updated.checkState = input.CheckState
 		default:
 			return fmt.Errorf("unsupported git_hub_update_entry update field %q", path)
 		}
@@ -182,6 +190,7 @@ func (e *GitHubUpdateEntry) Snapshot() GitHubUpdateEntrySnapshot {
 		AttemptedAt:    e.attemptedAt,
 		CheckError:     e.checkError,
 		SaveError:      e.saveError,
+		CheckState:     e.checkState,
 	}
 }
 
@@ -279,4 +288,12 @@ func (e *GitHubUpdateEntry) SaveError() string {
 		return zero
 	}
 	return e.saveError
+}
+
+func (e *GitHubUpdateEntry) CheckState() string {
+	if e == nil {
+		var zero string
+		return zero
+	}
+	return e.checkState
 }
