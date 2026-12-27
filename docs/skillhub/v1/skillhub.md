@@ -3444,6 +3444,18 @@ POST /skillhub/v1/global-instructions:restore-sync
 | `disabledReason` | `string` |  | 否 |  |  |
 | `readOnly` | `boolean` |  | 否 |  | 是否为只读发现的技能（如 Antigravity 插件目录中的技能）。 |
 | `source` | `string` |  | 否 |  | 技能来源标记（如插件名）。 |
+| `securityFindings` | `Array<skillhub.v1.SecurityFinding>` |  | 否 |  | 轻量静态安全风险提示（非阻断）。 |
+
+### `skillhub.v1.SecurityFinding`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `rule` | `string` |  | 否 |  |  |
+| `severity` | `string` |  | 否 |  |  |
+| `path` | `string` |  | 否 |  |  |
+| `line` | `integer` | `Int32` | 否 |  |  |
+| `summary` | `string` |  | 否 |  |  |
+| `excerpt` | `string` |  | 否 |  |  |
 
 ### `skillhub.v1.WorkspaceTrashItem`
 

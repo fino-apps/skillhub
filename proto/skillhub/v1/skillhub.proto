@@ -614,6 +614,15 @@ message ScanProjectRequest {
   string project_path = 1 [(fino.validate) = {required: true max: 2048}];
 }
 
+message SecurityFinding {
+  string rule = 1;
+  string severity = 2;
+  string path = 3;
+  int32 line = 4;
+  string summary = 5;
+  string excerpt = 6;
+}
+
 message SkillCandidate {
   string path = 1;
   string name = 2;
@@ -630,6 +639,8 @@ message SkillCandidate {
   bool read_only = 9;
   // 技能来源标记（如插件名）。
   string source = 10;
+  // 轻量静态安全风险提示（非阻断）。
+  repeated SecurityFinding security_findings = 11;
 }
 
 message ScanProjectResponse {

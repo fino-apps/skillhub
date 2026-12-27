@@ -103,6 +103,9 @@ export function CandidatePicker({
                   </button>
                 )}
               </div>
+              {item.securityFindings && item.securityFindings.length > 0 && (
+                <SecurityFindingsNotice findings={item.securityFindings} />
+              )}
               {checked && detail?.(item)}
             </li>
           );
@@ -251,8 +254,42 @@ function directoryInput(input: HTMLInputElement | null) {
   input?.setAttribute("webkitdirectory", "");
 }
 
+const ignoredUploadDirs = new Set([".git", "node_modules", ".venv", "__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"]);
+const ignoredUploadFiles = new Set([".DS_Store", "Thumbs.db"]);
+
+function severityLabel(severity: string) {
+  if (severity === "high") return "高";
+  if (severity === "medium") return "中";
+  return "低";
+}
+
+function SecurityFindingsNotice({ findings }: { findings?: Candidate["securityFindings"] }) {
+  if (!findings?.length) return null;
+  const high = findings.filter((item) => item.severity === "high").length;
+  const medium = findings.filter((item) => item.severity === "medium").length;
+  const label = high ? `含 ${high} 项高风险提示` : medium ? `含 ${medium} 项中风险提示` : `含 ${findings.length} 项安全提示`;
+  return (
+    <details className="disclosure">
+      <summary>安全风险提示（非阻断）：{label}，共 {findings.length} 项</summary>
+      <ul>
+        {findings.map((finding, index) => (
+          <li key={`${finding.rule}-${finding.path}-${finding.line}-${index}`}>
+            <strong>[{severityLabel(finding.severity)}]</strong> {finding.summary} · <code>{finding.path}:{finding.line}</code>
+            {finding.excerpt && <div className="hint"><code>{finding.excerpt}</code></div>}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 async function archiveDirectory(files: FileList) {
-  const entries = Array.from(files).filter((file) => !file.webkitRelativePath.split("/").slice(1).includes(".git"));
+  const entries = Array.from(files).filter((file) => {
+    const parts = file.webkitRelativePath.split("/").slice(1);
+    const fileName = parts[parts.length - 1] ?? "";
+    if (ignoredUploadFiles.has(fileName)) return false;
+    return !parts.slice(0, -1).some((part) => ignoredUploadDirs.has(part)) && parts[0] !== ".git";
+  });
   if (!entries.some((file) => file.name === "SKILL.md")) {
     throw new Error("所选目录中没有找到 SKILL.md");
   }
