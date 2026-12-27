@@ -90,18 +90,22 @@ func NewGlobalInstructionsService(homeDir, dataDir string) *GlobalInstructionsSe
 }
 
 func defaultGlobalInstructionSpecs(home string) []GlobalInstructionSpec {
+	codexDir := CodexHomeDir(home)
+	claudeDir := ClaudeConfigDir(home)
+	opencodeDir := OpenCodeConfigDir(home)
+	workbuddyDir := WorkBuddyRootDir(home)
 	return []GlobalInstructionSpec{
 		{
 			Client:      "codex",
 			Label:       "Codex",
-			Path:        filepath.Join(home, ".codex", "AGENTS.md"),
-			DetectPaths: []string{filepath.Join(home, ".codex")},
+			Path:        filepath.Join(codexDir, "AGENTS.md"),
+			DetectPaths: []string{codexDir},
 		},
 		{
 			Client:      "claude",
 			Label:       "Claude Code",
-			Path:        filepath.Join(home, ".claude", "CLAUDE.md"),
-			DetectPaths: []string{filepath.Join(home, ".claude")},
+			Path:        filepath.Join(claudeDir, "CLAUDE.md"),
+			DetectPaths: []string{claudeDir},
 		},
 		{
 			Client: "gemini",
@@ -116,14 +120,14 @@ func defaultGlobalInstructionSpecs(home string) []GlobalInstructionSpec {
 		{
 			Client:      "opencode",
 			Label:       "OpenCode",
-			Path:        filepath.Join(home, ".config", "opencode", "AGENTS.md"),
-			DetectPaths: []string{filepath.Join(home, ".config", "opencode")},
+			Path:        filepath.Join(opencodeDir, "AGENTS.md"),
+			DetectPaths: []string{opencodeDir},
 		},
 		{
 			Client:      "workbuddy",
 			Label:       "WorkBuddy",
-			Path:        filepath.Join(home, ".workbuddy", "WORKBUDDY.md"),
-			DetectPaths: []string{filepath.Join(home, ".workbuddy")},
+			Path:        filepath.Join(workbuddyDir, "WORKBUDDY.md"),
+			DetectPaths: WorkBuddyRootDirs(home),
 		},
 		{
 			Client:      "copilot",

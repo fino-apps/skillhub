@@ -47,7 +47,22 @@ export default function WorkspaceSkillDetail() {
     setDirectory("");
     setSkill(null);
     setError("");
-    if (!workspace || !relative || relative.startsWith("/") || relative.includes("\\") || relative.split("/").some((part) => part === ".." || part === "")) {
+    const isAntigravityPluginPath = (() => {
+      if (!workspace?.path || !relative.startsWith("/") || relative.includes("\\")) return false;
+      const parts = relative.split("/");
+      if (parts.some((part) => part === "..")) return false;
+      const normalizedRoot = workspace.path.replace(/\/+$/, "");
+      if (!normalizedRoot.endsWith("/.gemini/config/skills")) return false;
+      const pluginsRoot = normalizedRoot.slice(0, -"/skills".length) + "/plugins/";
+      return relative.startsWith(pluginsRoot);
+    })();
+    const isValidRelative = Boolean(
+      relative &&
+      !relative.startsWith("/") &&
+      !relative.includes("\\") &&
+      !relative.split("/").some((part) => part === ".." || part === ""),
+    );
+    if (!workspace || (!isValidRelative && !isAntigravityPluginPath)) {
       setError("工作区或技能路径无效，请返回工作区重新选择。");
       return () => controller.abort();
     }

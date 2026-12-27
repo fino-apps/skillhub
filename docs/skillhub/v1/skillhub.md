@@ -3298,6 +3298,10 @@ POST /skillhub/v1/global-instructions:restore-sync
 | `problem` | `string` |  | 否 |  | 非空表示该目录需要处理后才能收录。 |
 | `treeId` | `string` |  | 否 |  | Git 预览时的目录对象标识，可用于判断同一版本的目录内容是否一致。 |
 | `contentDigest` | `string` |  | 否 |  |  |
+| `disabled` | `boolean` |  | 否 |  | 是否在对应助手配置中被禁用（如 Codex config.toml [[skills.config]] enabled = false）。 |
+| `disabledReason` | `string` |  | 否 |  |  |
+| `readOnly` | `boolean` |  | 否 |  | 是否为只读发现的技能（如 Antigravity 插件目录中的技能）。 |
+| `source` | `string` |  | 否 |  | 技能来源标记（如插件名）。 |
 
 ### `skillhub.v1.WorkspaceTrashItem`
 

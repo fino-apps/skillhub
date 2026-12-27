@@ -251,7 +251,10 @@ func (s skillhubServer) ScanProject(ctx context.Context, in *pb.ScanProjectReque
 
 	dir, err := service.LocalDirectory(in.GetProjectPath())
 	if errors.Is(err, os.ErrNotExist) {
-		return &pb.ScanProjectResponse{}, nil
+		items := service.EnrichWorkspaceCandidates(in.GetProjectPath(), nil)
+		return &pb.ScanProjectResponse{
+			Skills: mapper.ToCandidateViews(items),
+		}, nil
 	}
 	if err != nil {
 		return nil, rpcError(ctx, "ScanProject", err)
@@ -261,6 +264,7 @@ func (s skillhubServer) ScanProject(ctx context.Context, in *pb.ScanProjectReque
 	if err != nil {
 		return nil, rpcError(ctx, "ScanProject", errcode.WrapPlatformBadRequest(err))
 	}
+	items = service.EnrichWorkspaceCandidates(dir, items)
 
 	logs.Ctx(ctx).Debugw("ScanProject succeeded")
 

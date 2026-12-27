@@ -84,9 +84,13 @@ func ReadManifest(dir string) (Manifest, error) {
 type Candidate struct {
 	Path string
 	Manifest
-	Problem       string
-	TreeID        string
-	ContentDigest string
+	Problem        string
+	TreeID         string
+	ContentDigest  string
+	Disabled       bool
+	DisabledReason string
+	ReadOnly       bool
+	Source         string
 }
 
 func Scan(dir string) ([]Candidate, error) {

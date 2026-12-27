@@ -43,6 +43,7 @@ export function WorkspaceSkillActions({
   status,
   onCollect,
   onRemoved,
+  readOnly,
 }: {
   root: string;
   path: string;
@@ -52,6 +53,7 @@ export function WorkspaceSkillActions({
   status: WorkspaceLinkStatus | null;
   onCollect: () => void;
   onRemoved: (recovery: string, name: string) => void;
+  readOnly?: boolean;
 }) {
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -89,7 +91,13 @@ export function WorkspaceSkillActions({
         )}
         <Menu label={`${name} 更多操作`}>
           <button type="button" disabled={busy} onClick={onCheck}>检查技能</button>
-          <button className="danger-text" type="button" disabled={busy || !status?.workspaceDigest || path === "."} onClick={() => { setActionError(""); setConfirmDelete(true); }}>
+          <button
+            className="danger-text"
+            type="button"
+            disabled={busy || readOnly || !status?.workspaceDigest || path === "."}
+            title={readOnly ? "插件目录为只读，不支持移出" : undefined}
+            onClick={() => { setActionError(""); setConfirmDelete(true); }}
+          >
             移出工作区
           </button>
         </Menu>

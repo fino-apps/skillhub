@@ -430,23 +430,28 @@ func (s *UsageService) scanPlatformLogs(
 		return 0, nil
 	}
 
-	root := filepath.Join(s.homeDir, filepath.FromSlash(spec.LogRootRel))
-	scanned := 0
+	roots := usageLogRoots(s.homeDir, spec)
+	if len(roots) == 0 {
+		return 0, nil
+	}
 
+	scanned := 0
 	var files []string
-	if err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if errors.Is(err, os.ErrNotExist) {
+	for _, root := range roots {
+		if err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+			if errors.Is(err, os.ErrNotExist) {
+				return nil
+			}
+			if err != nil {
+				return err
+			}
+			if !d.IsDir() && matchesUsageLogFile(d.Name(), spec) {
+				files = append(files, path)
+			}
 			return nil
+		}); err != nil {
+			return 0, err
 		}
-		if err != nil {
-			return err
-		}
-		if !d.IsDir() && matchesUsageLogFile(d.Name(), spec) {
-			files = append(files, path)
-		}
-		return nil
-	}); err != nil {
-		return 0, err
 	}
 
 	for _, path := range files {
@@ -679,11 +684,7 @@ func (s *UsageService) newSkillResolver(ctx context.Context) (*skillResolver, er
 		byLowerName: make(map[string]skillMeta),
 	}
 
-	for _, rel := range userSkillRelDirs {
-		if s.homeDir != "" {
-			r.userBaseDirs = append(r.userBaseDirs, filepath.Clean(filepath.Join(s.homeDir, filepath.FromSlash(rel))))
-		}
-	}
+	r.userBaseDirs = userSkillBaseDirs(s.homeDir)
 
 	if s.library == nil {
 		return r, nil

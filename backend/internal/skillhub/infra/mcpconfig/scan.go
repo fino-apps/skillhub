@@ -101,10 +101,10 @@ func clientConfigPath(home, client, directory string) (string, bool) {
 	switch client {
 	case "codex":
 		fileName = "config.toml"
-		defaultPath = filepath.Join(home, ".codex", fileName)
+		defaultPath = filepath.Join(service.CodexHomeDir(home), fileName)
 	case "claude":
 		fileName = ".claude.json"
-		defaultPath = filepath.Join(home, fileName)
+		defaultPath = service.ClaudeConfigFile(home)
 	case "gemini":
 		fileName = "settings.json"
 		defaultPath = filepath.Join(home, ".gemini", fileName)
@@ -119,10 +119,10 @@ func clientConfigPath(home, client, directory string) (string, bool) {
 		defaultPath = filepath.Join(home, ".copilot", fileName)
 	case "opencode":
 		fileName = "opencode.json"
-		defaultPath = filepath.Join(home, ".config", "opencode", fileName)
+		defaultPath = filepath.Join(service.OpenCodeConfigDir(home), fileName)
 	case "workbuddy":
 		fileName = "mcp.json"
-		defaultPath = filepath.Join(home, ".workbuddy", fileName)
+		defaultPath = filepath.Join(service.WorkBuddyRootDir(home), fileName)
 	case "qwen":
 		fileName = "settings.json"
 		defaultPath = filepath.Join(home, ".qwen", fileName)

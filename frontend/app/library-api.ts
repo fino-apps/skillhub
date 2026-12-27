@@ -24,7 +24,18 @@ export type Skill = {
 
 export type Facets = { categories?: string[]; sourceOptions?: { key: string; label: string }[]; tags?: string[] };
 export type LibraryPage = { skills?: Skill[]; totalCount?: number; nextPageToken?: string };
-export type Candidate = { path?: string; name: string; description?: string; problem?: string; treeId?: string; contentDigest?: string };
+export type Candidate = {
+  path?: string;
+  name: string;
+  description?: string;
+  problem?: string;
+  treeId?: string;
+  contentDigest?: string;
+  disabled?: boolean;
+  disabledReason?: string;
+  readOnly?: boolean;
+  source?: string;
+};
 export type ImportResult = { addedCount?: number; existingCount?: number; failures?: { path?: string; message: string }[] };
 
 export const sourceNames: Record<string, string> = { folder: "本机目录", directory_upload: "本机目录", github: "GitHub", zip: "ZIP" };
@@ -128,7 +139,9 @@ export async function installWorkspaceSkill(directory: string, skill: Skill) {
 }
 
 export function localCandidate(root: string, relative?: string) {
-  return !relative || relative === "." ? root : root.replace(/[/\\]+$/, "") + "/" + relative;
+  if (!relative || relative === ".") return root;
+  if (/^[/\\]/.test(relative) || /^[a-zA-Z]:[/\\]/.test(relative)) return relative;
+  return root.replace(/[/\\]+$/, "") + "/" + relative;
 }
 
 export function tagsFrom(value: string) {

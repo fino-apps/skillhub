@@ -1042,6 +1042,22 @@ function SkillList({
                         {guide?.title ?? skill.name}
                       </Link>
                       {guide && <span className="skill-original-name">{skill.name}</span>}
+                      {skill.disabled && (
+                        <span
+                          className="badge entry-update-badge is-accent"
+                          title={skill.disabledReason || "已在 Codex config.toml 中禁用"}
+                        >
+                          {skill.disabledReason || "已在 Codex 中禁用"}
+                        </span>
+                      )}
+                      {skill.readOnly && (
+                        <span
+                          className="badge entry-update-badge"
+                          title={skill.source ? `来自插件「${skill.source}」（只读）` : "只读来源"}
+                        >
+                          {skill.source ? `插件 · ${skill.source}` : "只读"}
+                        </span>
+                      )}
                       {linkStatus?.linked && linkStatus.skillId && (
                         linkStatus.skillName ? (
                           <Link
@@ -1093,6 +1109,7 @@ function SkillList({
                       status={linkStatus}
                       onRemoved={onRemoved}
                       onCollect={() => setCollecting([localCandidate(root, path)])}
+                      readOnly={skill.readOnly}
                     />
                   </td>
                 </tr>
@@ -1108,7 +1125,7 @@ function SkillList({
           items={updating.flatMap((path) => {
             const skill = skills.find((item) => (item.path || ".") === path);
             const status = statuses[path];
-            if (!skill || !status?.linked || !status.skillId || !status.targetVersionId || !status.workspaceDigest) return [];
+            if (!skill || skill.readOnly || !status?.linked || !status.skillId || !status.targetVersionId || !status.workspaceDigest) return [];
             return [{
               path,
               name: skill.name,

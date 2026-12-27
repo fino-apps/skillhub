@@ -47,6 +47,16 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 		return "", ErrInvalid
 	}
 
+	if home, homeErr := os.UserHomeDir(); homeErr == nil {
+		target := path
+		if target != "" && !filepath.IsAbs(target) {
+			target = filepath.Join(root, target)
+		}
+		if IsAntigravityPluginPath(home, root) || (target != "" && IsAntigravityPluginPath(home, target)) {
+			return "", invalid(errors.New("插件目录为只读，不支持写入或删除"))
+		}
+	}
+
 	if action == "create" || action == "install" {
 		if err := os.MkdirAll(root, 0700); err != nil {
 			return "", err
