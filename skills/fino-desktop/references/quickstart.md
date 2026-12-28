@@ -55,3 +55,10 @@ VITE_API_BASE='' VITE_APP_DESKTOP=true VITE_DESKTOP_DIRECTORY_PICKER=true \
 - `isDesktop`：控制是否启用桌面专属行为（如调用 `/__desktop/theme` 同步原生浅深色外观、展示“检查更新”入口）。
 - `canPickDirectory`：仅在 `isDesktop` 且启用目录选择开关时暴露原生目录选择按钮，Web 端回退为手动输入路径或浏览器文件选择。
 - **可选主题同步**：仅在 `isDesktop` 下 `POST /__desktop/theme` 发送 `{"theme": "light" | "dark"}`，失败静默忽略，不阻塞前端主题切换。
+
+## 5. 常见冷启动踩坑
+
+- **`mygo` 被 `go mod tidy` 清理**：若在 `desktop.go` 创建前先执行过 `fino build`，其末尾的 `go mod tidy` 会清理尚未引用的 `mygo`；新增 `desktop.go` 后执行一次 `go -C backend get github.com/egoist/mygo@<version>`。
+- **`fino.db` 长文本字段**：使用 `len: 65535`，不要写 `type: "text"`。
+- **标准 CRUD 字段类型一致**：模型字段与 API 输入／视图字段类型需保持一致（例如逗号分隔标签统一用 `string`）。
+- **工具链版本**：若系统默认 Go 低于 Fino 要求，构建和 `fino doctor` 时显式指定 `GOTOOLCHAIN=go<version>`。
