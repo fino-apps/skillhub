@@ -1,6 +1,21 @@
 # 从 0 到 1 最小起步（MVP 清单）
 
-新建 Fino 桌面端项目时，先按 **MVP 必做** 跑通本地闭环，再按需叠加进阶能力，避免冷启动阶段一次堆入太多打包和发布配置。
+新建 Fino 桌面端项目时，优先使用 **`fino create --desktop`** 生成声明配置，再由 **`fino build`** 一次性产出无冲突的 `backend/` 桌面壳和 `deploy/desktop/` 打包脚本；进阶能力按需叠加。
+
+## 0. 推荐起步方式（新项目）
+
+```sh
+fino create --package=<app> --repo=github.com/<owner>/<app> --desktop
+# 定义 proto/ 后执行：
+fino build --output=./<app> --targets=api,service,frontend
+```
+
+`fino create --desktop` 会写入：
+- `fino.yaml`：`database: "sqlite"` 与 `desktop: true`；
+- `package.yaml`：锁定 `github.com/egoist/mygo@<version>`；
+- `.gitignore`：忽略 `desktop-assets/` 与 `/.fino/desktop/`。
+
+随后 `fino build` 会自动生成 `backend/mygo.json`、`cmd/<service>-server/{server,desktop,desktop_data,desktop_http,desktop_http_test}.go`（`SkipIfExists` 保护）、仅含 `buildServer` 的 `bootstrap.go`，以及 `deploy/desktop/{build.sh,README.md}`。
 
 ## 1. 范围分层：MVP vs 进阶
 
@@ -25,8 +40,6 @@ MVP 阶段可先省略 `updates`、`macos.signingIdentity` 等发布配置：
   }
 }
 ```
-
-同时在 `package.yaml` 的 `package.dependencies` 中显式锁定 `github.com/egoist/mygo@<version>`，构建脚本与后端使用同一版本。
 
 ## 3. 最小启动装配顺序
 
@@ -58,7 +71,7 @@ VITE_API_BASE='' VITE_APP_DESKTOP=true VITE_DESKTOP_DIRECTORY_PICKER=true \
 
 ## 5. 常见冷启动踩坑
 
-- **`mygo` 被 `go mod tidy` 清理**：若在 `desktop.go` 创建前先执行过 `fino build`，其末尾的 `go mod tidy` 会清理尚未引用的 `mygo`；新增 `desktop.go` 后执行一次 `go -C backend get github.com/egoist/mygo@<version>`。
+- **手动补装时 `mygo` 被清理**：使用 `fino create --desktop` + `fino build` 时 `desktop.go` 已生成，不会触发清理；仅在存量项目手动新增 `desktop.go` 前先执行过 `fino build` 时，才需补跑一次 `go -C backend get github.com/egoist/mygo@<version>`。
 - **`fino.db` 长文本字段**：使用 `len: 65535`，不要写 `type: "text"`。
 - **标准 CRUD 字段类型一致**：模型字段与 API 输入／视图字段类型需保持一致（例如逗号分隔标签统一用 `string`）。
 - **工具链版本**：若系统默认 Go 低于 Fino 要求，构建和 `fino doctor` 时显式指定 `GOTOOLCHAIN=go<version>`。

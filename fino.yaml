@@ -4,6 +4,7 @@ backend:
   skillhub-server:
     infra:
       database: "sqlite"  # mysql / postgres / sqlite
+      desktop: true
       cache: ""     # redis
       messaging: "" # nats
       storage: ""   # s3-compatible object storage
