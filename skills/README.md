@@ -9,7 +9,7 @@ Fino 上游提供的技能随 `fino create` 安装，也可用 `fino create skil
 | Skill | 用途 | 请求示例 | 来源 |
 |---|---|---|---|
 | [fino](fino/SKILL.md) | 契约、代码归属、实现、构建与发布 | `$fino 新增订单查询 RPC，并更新现有目标` | [Fino](https://github.com/fino-io/fino/tree/main/skills/generator/templates/skills/fino) |
-| [fino-desktop](fino-desktop/SKILL.md) | macOS 启动、窗口、原生能力、图标与打包 | `$fino-desktop 接入原生目录选择并验证桌面窗口` | Fino 备选模板，本项目已启用 |
+| [fino-desktop](fino-desktop/SKILL.md) | 桌面端（macOS/Windows）启动、窗口、外观同步、原生能力、自更新与打包 | `$fino-desktop 接入原生目录选择并验证桌面窗口` | Fino 备选模板，本项目已启用 |
 | [frontend-design](frontend-design/SKILL.md) | 探索业务界面的布局、视觉与交互方向 | `$frontend-design 为履约看板设计信息层级和视觉方案` | [Anthropic](https://github.com/anthropics/skills/tree/main/skills/frontend-design)，业务界面适配 |
 | [fino-frontend](fino-frontend/SKILL.md) | 按既定的紧凑工具型风格构建 Fino 业务前端，提供通用布局与交互模式 | `$fino-frontend 沿用现有界面，补齐列表筛选与批量反馈` | Fino 通用前端实践 |
 | [skillhub-frontend](skillhub-frontend/SKILL.md) | skillhub 专属前端基线，锚定外壳、语义 token、共享组件与样式类名 | `$skillhub-frontend 新增页面并复用现有外壳与 Dialog` | skillhub 项目专属 |
