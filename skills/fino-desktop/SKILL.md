@@ -11,6 +11,7 @@ description: 将 Fino Go 服务和前端封装为桌面应用（macOS 为主，�
 
 按需阅读对应专题：
 
+- [从 0 到 1 最小起步](references/quickstart.md)：MVP 与进阶分层、最小 `mygo.json` 模板、启动装配顺序与前后端桥接约定。
 - [macOS 打包与 DMG](references/macos-packaging.md)：拖拽安装与自安装取舍、App Translocation 避坑、`mkdmg` 布局与背景图 DPI、macOS Ventura 兼容、签名校验。
 - [Windows 桌面适配](references/windows-desktop.md)：Build Tag 扩展、平台桩文件、日志路径与 SQLite DSN 规范化、`build.ps1` 构建与首次打开提示。
 - [自更新与 CI 发布](references/updater-and-release.md)：`mygo.json` 更新配置、预发布切换、更新产物与校验、GitHub Actions 发布矩阵和未签名提示。
