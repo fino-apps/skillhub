@@ -62,3 +62,4 @@ VITE_API_BASE='' VITE_APP_DESKTOP=true VITE_DESKTOP_DIRECTORY_PICKER=true \
 - **`fino.db` 长文本字段**：使用 `len: 65535`，不要写 `type: "text"`。
 - **标准 CRUD 字段类型一致**：模型字段与 API 输入／视图字段类型需保持一致（例如逗号分隔标签统一用 `string`）。
 - **工具链版本**：若系统默认 Go 低于 Fino 要求，构建和 `fino doctor` 时显式指定 `GOTOOLCHAIN=go<version>`。
+- **macOS `TitleBarHiddenInset` 遮挡左上角品牌**：仅在 Desktop 模式标记 `html[data-desktop="true"]`，于侧栏与主内容区顶部预留固定高度（如 `36px`）的 `-webkit-app-region: drag` 拖拽条，内容区在拖拽条下方独立滚动（Web 端保持紧凑不留白）。
