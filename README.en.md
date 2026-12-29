@@ -8,39 +8,13 @@
 
 <p align="center"><a href="README.md">中文</a> | English</p>
 
-<p align="center"><a href="https://github.com/fino-apps/skillhub/releases">Download for macOS</a> · <a href="#getting-started">Getting started</a> · <a href="#local-development">Run from source</a></p>
+<p align="center"><a href="https://fino-apps.github.io/skillhub/demo/">Try the live demo</a> · <a href="https://github.com/fino-apps/skillhub/releases">Download for macOS</a> · <a href="#getting-started">Getting started</a> · <a href="#local-development">Run from source</a></p>
 
 **skillhub** brings 429 built-in skills, community finds, and your own project skills into one local library. Install skills in Codex, Claude Code, or other assistants and review changes before updating each workspace.
 
-![The skill library with task shortcuts and a searchable list of skills](docs/images/skillhub-library.png)
+Search for `pptx` in the demo to explore its instructions and files, then check usage trends. The demo uses sample data. Changes stay in your browser and you can reset them at any time.
 
-## Preview
-
-### Add a presentation skill to Codex
-
-Choose the presentation task, open `pptx`, and read the example. Select Codex to install the skill, then copy the suggested prompt into a new chat.
-
-![Choosing pptx, installing it in Codex, and viewing the sample prompt](docs/images/skillhub-overview.gif)
-
-### Save a community skill for later
-
-Search for `prototype` on the skills.sh leaderboard. Check the repository and description, then choose **Save only** to keep it in your library without installing it.
-
-![Previewing prototype from mattpocock/skills and finding it in the local library](docs/images/skillhub-discover.gif)
-
-### Review changes before updating a workspace
-
-Compare the installed `code-review` files with the library version. Apply the update to Codex and check that the local edits to `pdf` are still there. You can restore the previous files from **Update History**.
-
-![Reviewing the SKILL.md diff and updating only code-review in Codex](docs/images/skillhub-workspace.gif)
-
-### See which skills you use
-
-Enable local usage tracking to see the most frequently used skill, daily calls, and each assistant’s share over the last 30 days.
-
-![30 days of skill usage across Codex, Claude Code, Gemini CLI, and OpenCode](docs/images/skillhub-usage.png)
-
-*Captured in an isolated demo environment with sample data, a 1200×800 viewport, and the VS Code Plus dark theme.*
+[![The skill library with task shortcuts and a searchable list of skills](docs/images/skillhub-library.png)](https://fino-apps.github.io/skillhub/demo/)
 
 ## Getting started
 

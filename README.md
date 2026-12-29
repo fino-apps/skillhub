@@ -8,39 +8,13 @@
 
 <p align="center">中文 | <a href="README.en.md">English</a></p>
 
-<p align="center"><a href="https://github.com/fino-apps/skillhub/releases">下载 macOS 版</a> · <a href="#开始使用">开始使用</a> · <a href="#本地开发">源码运行</a></p>
+<p align="center"><a href="https://fino-apps.github.io/skillhub/demo/">在线体验</a> · <a href="https://github.com/fino-apps/skillhub/releases">下载 macOS 版</a> · <a href="#开始使用">开始使用</a> · <a href="#本地开发">源码运行</a></p>
 
 **skillhub** 将 429 个内置技能、社区收藏和项目里的技能集中到一个本地技能库。你可以把技能添加到 Codex、Claude Code 等助手，更新前先查看每个工作区的文件差异。
 
-![技能库首页的常用任务、搜索筛选和技能列表](docs/images/skillhub-library.png)
+在演示站搜索 `pptx`，查看技能说明和文件，再到「使用情况」查看调用趋势。演示使用示例数据，操作仅在当前浏览器生效，可随时点击「重置数据」。
 
-## 界面预览
-
-### 给 Codex 添加制作 PPT 的技能
-
-选择「制作 PPT」，打开 `pptx` 查看使用示例。选择 Codex 并确认安装后，就可以复制示例，在新对话中试用。
-
-![按任务找到 pptx，安装到 Codex 并查看示例指令](docs/images/skillhub-overview.gif)
-
-### 从社区收藏技能
-
-在 skills.sh 总榜搜索 `prototype`，预览来源仓库和用途。选择「仅保存」即可收录到技能库，等需要时再安装。
-
-![预览 mattpocock/skills 的 prototype 并在本地技能库中查看](docs/images/skillhub-discover.gif)
-
-### 看清差异，再更新工作区
-
-对比 Codex 中的 `code-review` 与技能库版本，确认后应用更新。回到列表可以看到，`pdf` 的本地修改仍然保留。想回退时，可从「更新记录」恢复原文件。
-
-![查看 SKILL.md 差异，仅更新 Codex 中的 code-review](docs/images/skillhub-workspace.gif)
-
-### 了解哪些技能最常用
-
-开启本机统计后，可以查看近 30 天最常用的技能、每天的调用次数，以及各助手的调用占比。
-
-![Codex、Claude Code、Gemini CLI 和 OpenCode 近 30 天的技能调用趋势](docs/images/skillhub-usage.png)
-
-*画面使用独立演示环境和示例数据录制，窗口为 1200×800，采用 VS Code Plus 深色主题。*
+[![技能库首页的常用任务、搜索筛选和技能列表](docs/images/skillhub-library.png)](https://fino-apps.github.io/skillhub/demo/)
 
 ## 开始使用
 
