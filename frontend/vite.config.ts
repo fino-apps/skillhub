@@ -2,6 +2,14 @@ import { fileURLToPath, URL } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 
+const DEMO_GTM_SNIPPET = `  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-N5XKN3SC"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    dataLayer.push({'gtm.start': new Date().getTime(), event: 'gtm.js'});
+  </script>`;
+
 export default defineConfig(({ command, mode }) => {
   const frontendDir = fileURLToPath(new URL(".", import.meta.url));
   const frontendEnv = loadEnv(mode, frontendDir, "VITE_");
@@ -24,7 +32,17 @@ export default defineConfig(({ command, mode }) => {
     define: {
       "import.meta.env.VITE_API_BASE": JSON.stringify(apiBase),
     },
-    plugins: [react()],
+    plugins: [
+      react(),
+      ...(isDemo
+        ? [{
+          name: "inject-demo-analytics",
+          transformIndexHtml(html: string) {
+            return html.replace("<head>", `<head>\n${DEMO_GTM_SNIPPET}`);
+          },
+        }]
+        : []),
+    ],
     server: {
       proxy: {
         ...(backendTarget ? { "/skillhub/": { target: backendTarget } } : {}),
