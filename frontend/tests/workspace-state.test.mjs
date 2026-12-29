@@ -4,7 +4,7 @@ import test from "node:test";
 import ts from "typescript";
 
 const source = ts.transpileModule(await readFile(new URL("../app/workspace-state.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { defaults, syncUserWorkspaces } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
+const { defaults, syncUserWorkspaces } = await import(`data:text/javascript;base64,${Buffer.from(source.replace('import { isDemo } from "@/lib/config";', "const isDemo = false;")).toString("base64")}`);
 
 test("discovers existing directories, preserves manual entries and skips duplicates", () => {
   const manual = { id: "custom", name: "My Codex", scope: "user", path: "/home/me/.codex/skills/" };

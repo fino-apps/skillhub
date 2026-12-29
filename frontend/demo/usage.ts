@@ -84,7 +84,7 @@ export function buildDemoUsageStats(params: URLSearchParams) {
       percentage: pct(calls, totalCalls),
       lastUsedAt: Math.floor((now.getTime() - (idx * 4 + offset * 24) * 3_600_000) / 1000),
       byClient: CLIENTS.map((c, cIdx) => ({ key: c.key, label: c.label, calls: clientCounts[cIdx], percentage: pct(clientCounts[cIdx], calls) })),
-      byProject: PROJECTS.map((p, pIdx) => ({ key: p.key, label: p.label, calls: projectCounts[pIdx], percentage: pct(projectCounts[pIdx], calls) })),
+      byProject: PROJECTS.map((p, pIdx) => ({ key: p.key ? "project:" + p.key : "unknown", label: p.label, calls: projectCounts[pIdx], percentage: pct(projectCounts[pIdx], calls) })),
     };
   });
 

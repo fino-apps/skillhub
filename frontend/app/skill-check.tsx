@@ -92,9 +92,9 @@ export function SkillCheck({ workspace, item, onClose, onBack }: {
   }, [directory, revision]);
 
   const assistant = workspace.scope === "user" ? findUserPreset(workspace)?.id : undefined;
-  const last = result?.linked && result.skillId ? usage?.times.get(result.skillId) : undefined;
-  const named = result && usage?.times.get(result.name.trim().toLowerCase());
-  const record = last || named;
+  const last = result?.linked && result.skillId ? usage?.records.get(result.skillId) : undefined;
+  const named = result && usage?.records.get(result.name.trim().toLowerCase());
+  const record = (last || named)?.lastUsedAt;
   const usageText = record
     ? `${last ? "此位置最近一次使用" : "同名技能最近一次使用"}：${new Date(record * 1000).toLocaleString("zh-CN")}`
     : usage ? usage.hint || "近 30 天未查到使用记录" : "正在查询使用记录…";

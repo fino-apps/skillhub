@@ -1,5 +1,5 @@
-import { BarChart3, FileText, FolderPlus, History, RefreshCw, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, ChevronDown, FileText, FolderPlus, History, RefreshCw, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import { getSkillhubMcp, listProjectRecommendations, listUserWorkspaces, listWorkspaceStatuses, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
@@ -10,10 +10,11 @@ import { Loading } from "./loading";
 import { formatRecommendationPrompt, normalizeProjectPath, workspaceProjectRoot } from "./recommendation-prompt";
 import { RecommendationGuide } from "./recommendation-guide";
 import { useRecommendationPrompt } from "./use-recommendation-runner";
-import { PageState, LoadError, CopyButton, Dialog, Failure, Menu, OperationFeedback, OverlayStack, SearchInput, useConfirm } from "./skill-ui";
+import { PageState, LoadError, CopyButton, Dialog, Failure, Menu, Popover, OperationFeedback, OverlayStack, SearchInput, useConfirm } from "./skill-ui";
 import { ProjectIcon, projectIconColors, projectIcons } from "./workspace-icons";
 import WorkspaceImport from "./workspace-import";
 import { SkillCheck, type Installed } from "./skill-check";
+import { tokenHint, useTokenCount } from "./use-token-count";
 import { useWorkspaceUsage } from "./use-workspace-usage";
 import { WorkspaceUpdates } from "./workspace-updates";
 import { WorkspaceAdd, WorkspaceBatchUpdate, WorkspaceSkillActions, WorkspaceTrash, statusLabels, type WorkspaceLinkStatus } from "./workspace-manage";
@@ -729,6 +730,16 @@ export default function WorkspacePage() {
   );
 }
 
+function ProjectUsage({ path, calls }: { path: string; calls: number }) {
+  const name = path.split(/[\\/]/).filter(Boolean).pop() || path || "项目未知";
+  return (
+    <div className="workspace-project-line" title={`近 30 天 · ${path || "项目未知"} · ${calls} 次`}>
+      <span>{name}</span>
+      <span>{calls} 次</span>
+    </div>
+  );
+}
+
 function SkillList({
   skills,
   root,
@@ -761,7 +772,12 @@ function SkillList({
   const [removeError, setRemoveError] = useState("");
   const [queryText, setQueryText] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "changed" | "unlinked" | "updatable">("all");
-  const [staleOnly, setStaleOnly] = useState(false);
+  const [usageFilter, setUsageFilter] = useState("all");
+  const [tokenSort, setTokenSort] = useState<"none" | "ascending" | "descending">("none");
+  const count = useTokenCount(skills.length > 0);
+  const tokens = useMemo(() => count && new Map(skills.map((skill) =>
+    [skill, count(skill.description?.trim() ?? "")],
+  )), [skills, count]);
   const [library, setLibrary] = useState<Map<string, Skill>>(new Map());
   const [statuses, setStatuses] = useState<Record<string, WorkspaceLinkStatus | null>>({});
   const { usage } = useWorkspaceUsage({ ...workspace, path: root }, revision);
@@ -774,8 +790,8 @@ function SkillList({
   }, [root]);
 
   useEffect(() => {
-    if (!usage) setStaleOnly(false);
-  }, [usage]);
+    if (!usageEnabled) setUsageFilter("all");
+  }, [usageEnabled]);
 
   useEffect(() => {
     const valid = skills.filter((skill) => !skill.problem);
@@ -835,14 +851,14 @@ function SkillList({
     return entry?.name === skill.name ? entry : undefined;
   }
 
-  function lastUsed(skill: Candidate) {
+  function usageRecord(skill: Candidate) {
     const id = statuses[skill.path || "."]?.skillId;
-    return (id && usage?.times.get(id)) || usage?.times.get(skill.name.trim().toLowerCase());
+    return (id && usage?.records.get(id)) || usage?.records.get(skill.name.trim().toLowerCase());
   }
 
   function isStaleSkill(skill: Candidate) {
     const status = statuses[skill.path || "."];
-    return usageEnabled && !skill.problem && !!status && !status.error && !lastUsed(skill);
+    return usageEnabled && !skill.problem && !!status && !status.error && !usageRecord(skill);
   }
 
   const hasGitHubUpdate = (skill: Candidate) => {
@@ -865,7 +881,13 @@ function SkillList({
   const matches = skills.filter((skill) => {
     const path = skill.path || ".";
     if (queryText && !matchesTask({ ...skill, purpose: linkedSkill(skill)?.purpose }, queryText)) return false;
-    if (staleOnly && !isStaleSkill(skill)) return false;
+    if (usageEnabled && usageFilter !== "all") {
+      const record = usageRecord(skill);
+      if (usageFilter === "stale" && !isStaleSkill(skill)) return false;
+      if (usageFilter === "used" && !record) return false;
+      if (usageFilter === "single" && (record?.projectCount !== 1 || record.projects.length !== 1)) return false;
+      if (usageFilter === "multiple" && (record?.projectCount ?? 0) < 2) return false;
+    }
     if (statusFilter === "changed") {
       const status = statuses[path];
       return !skill.problem && !status?.error && Boolean(status?.linked && status.state && status.state !== "equal");
@@ -880,6 +902,12 @@ function SkillList({
     return true;
   });
 
+  if (tokens && tokenSort !== "none") {
+    const direction = tokenSort === "ascending" ? 1 : -1;
+    matches.sort((a, b) => Number(!!a.problem) - Number(!!b.problem) ||
+      direction * ((tokens.get(a) ?? 0) - (tokens.get(b) ?? 0)));
+  }
+
   const updatableSelected = selected.filter((path) => {
     const status = statuses[path];
     return Boolean(status?.linked && status.skillId && status.targetVersionId && status.workspaceDigest && status.state && status.state !== "equal" && status.state !== "unavailable" && !status.error);
@@ -889,7 +917,25 @@ function SkillList({
   const hiddenCount = selected.filter((path) => !matches.some((skill) => (skill.path || ".") === path)).length;
   const allVisibleSelected = eligible.length > 0 && eligible.every((path) => selected.includes(path));
   const visibleSelected = eligible.filter((path) => selected.includes(path)).length;
-  const hasFilters = Boolean(queryText.trim() || statusFilter !== "all" || staleOnly);
+  const SortIcon = tokenSort === "none" ? ArrowUpDown : tokenSort === "descending" ? ArrowDown : ArrowUp;
+  const sortButton = (
+    <button
+      type="button"
+      className="text-button workspace-token-sort"
+      disabled={!count}
+      title={count === null ? "估算不可用" : tokenSort === "ascending" ? "恢复默认顺序" : tokenSort === "descending" ? "按 Token 数升序排列" : "按 Token 数降序排列"}
+      onClick={() => setTokenSort(tokenSort === "none" ? "descending" : tokenSort === "descending" ? "ascending" : "none")}
+    >
+      描述长度 <SortIcon size={13} aria-hidden="true" />
+    </button>
+  );
+  const usageOptions = [
+    ["all", "近 30 天使用情况"],
+    ["stale", `近 30 天无记录（${staleCount}）`],
+    ["used", "近 30 天有记录"],
+  ];
+  if (!project) usageOptions.push(["single", "仅一个项目使用"], ["multiple", "多个项目使用"]);
+  const hasFilters = Boolean(queryText.trim() || statusFilter !== "all" || usageFilter !== "all");
 
   const selectVisible = (checked: boolean) => setSelected((previous) =>
     checked ? [...previous, ...eligible.filter((path) => !previous.includes(path)).slice(0, 100 - previous.length)]
@@ -932,17 +978,16 @@ function SkillList({
             </select>
           </label>
           {usageEnabled && (
-            <button
-              type="button"
-              className="secondary library-filter-toggle"
-              aria-pressed={staleOnly}
-              onClick={() => setStaleOnly((value) => !value)}
-            >
-              近 30 天无记录（{staleCount}）
-            </button>
+            <label className="filter-facet workspace-usage-filter" data-active={usageFilter !== "all" || undefined}>
+              <span className="filter-facet-text" aria-hidden="true">{usageOptions.find(([value]) => value === usageFilter)?.[1]}</span>
+              <select aria-label="近 30 天使用情况" value={usageFilter} onChange={(event) => setUsageFilter(event.target.value)}>
+                {usageOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
           )}
+          <span className="workspace-usage-mobile-action">{sortButton}</span>
           <span className="result-count" role="status">{hasFilters ? "匹配" : "共"} {matches.length} 项</span>
-          {hasFilters && <button type="button" className="text-button" onClick={() => { setQueryText(""); setStatusFilter("all"); setStaleOnly(false); }}>清除筛选</button>}
+          {hasFilters && <button type="button" className="text-button" onClick={() => { setQueryText(""); setStatusFilter("all"); setUsageFilter("all"); }}>清除筛选</button>}
           {matches.length > 0 && <label className="workspace-mobile-select-all">{selectAll} 选择当前结果</label>}
           {usageDisabled && <span className="workspace-usage-mobile-action"><span className="workspace-usage-heading">最近使用 {enableUsage}</span></span>}
           {usage?.hint && !usageDisabled && <button className="text-button" type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>查看统计范围</button>}
@@ -990,6 +1035,7 @@ function SkillList({
             <tr>
               <th scope="col">{selectAll}</th>
               <th scope="col">技能 / 用途</th>
+              <th scope="col" className="workspace-tokens" aria-sort={tokenSort}>{sortButton}</th>
               <th scope="col"><span className="workspace-usage-heading">最近使用 {usageDisabled && enableUsage}</span></th>
               <th scope="col">操作</th>
             </tr>
@@ -1003,6 +1049,7 @@ function SkillList({
                   <tr className="data-entry" key={path}>
                     <td><input type="checkbox" aria-label={`选择 ${skill.name}`} disabled /></td>
                     <td><strong>{skill.name}</strong><span className="entry-summary">{skill.problem}</span></td>
+                    <td className="workspace-tokens">—</td>
                     <td className="workspace-usage">{usageDisabled ? "统计已关闭" : "未知"}</td>
                     <td><button type="button" className="text-button" onClick={() => setChecking({ name: skill.name, path })}>检查技能</button></td>
                   </tr>
@@ -1012,7 +1059,9 @@ function SkillList({
               const linked = linkedSkill(skill);
               const guide = linked && skillGuide(linked);
               const purpose = linked?.purpose || skill.description;
-              const last = lastUsed(skill);
+              const record = usageRecord(skill);
+              const last = record?.lastUsedAt;
+              const projectCount = record?.projectCount;
               const update = linkStatus?.githubUpdate;
               const difference = linkStatus?.state && linkStatus.state !== "equal" ? statusLabels[linkStatus.state] : "";
               const matchPrefix = linkStatus?.libraryMatch === "exact" ? "库中已有" : "库中同名";
@@ -1094,10 +1143,27 @@ function SkillList({
                     {purpose && <span className="entry-summary" title={skill.description}>{purpose}</span>}
                     {path !== "." && path !== skill.name && <span className="hint" title={path}>{path}</span>}
                   </td>
+                  <td className="workspace-tokens" title={tokenHint}>
+                    {tokens ? `${tokens.get(skill)?.toLocaleString("zh-CN")} tokens` : count === null ? "—" : "…"}
+                  </td>
                   <td className="workspace-usage">
                     {usageDisabled ? "统计已关闭"
-                      : last ? <time dateTime={new Date(last * 1000).toISOString()}>{new Date(last * 1000).toLocaleString("zh-CN", { hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })}</time>
+                      : last ? <time dateTime={new Date(last * 1000).toISOString()} title={new Date(last * 1000).toLocaleString("zh-CN")}>{new Date(last * 1000).toLocaleString("zh-CN", { hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</time>
                       : !usage || !linkStatus ? "检查中…" : linkStatus.error ? "无法判断" : usage.hint || "近 30 天无记录"}
+                    {!project && usageEnabled && record?.projects.length === 1 && <ProjectUsage {...record.projects[0]} />}
+                    {!project && usageEnabled && record && record.projects.length > 1 && (
+                      <Popover
+                        className="workspace-usage-projects"
+                        summary={<>{projectCount ? `${projectCount} 个项目` : "项目未知"} · {record.calls} 次 <ChevronDown size={13} aria-hidden="true" /></>}
+                      >
+                        <div className="popover-panel">
+                          <strong>近 30 天调用分布</strong>
+                          {record.projects.map(({ path, calls }, index) => (
+                            <ProjectUsage key={index} path={path} calls={calls} />
+                          ))}
+                        </div>
+                      </Popover>
+                    )}
                   </td>
                   <td className="row-actions-cell">
                     <WorkspaceSkillActions

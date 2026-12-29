@@ -1,3 +1,4 @@
+import { tokenHint, useTokenCount } from "./use-token-count";
 import { ArrowLeft, ChevronRight, FileText, Files, Folder, List } from "lucide-react";
 import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
@@ -186,6 +187,10 @@ export default function SkillContent({
   const markdownSource = preview && !preview.binary && !preview.tooLarge && markdown
     ? (path === "SKILL.md" ? markdownBody(preview.text ?? "") : preview.text ?? "")
     : "";
+  const count = useTokenCount(path === "SKILL.md" && !!preview && !preview.binary && !preview.tooLarge);
+  const bodyTokens = useMemo(() => count?.(markdownSource) ?? 0, [count, markdownSource]);
+  const descriptionTokens = count?.((contents.description ?? description).trim()) ?? 0;
+  const totalTokens = descriptionTokens + bodyTokens;
   const hasText = preview && !preview.binary && !preview.tooLarge && !!(markdown ? markdownSource : preview.text)?.trim();
   const headings = useMemo(() => (markdownSource ? extractHeadings(markdownSource) : []), [markdownSource]);
   const showFiles = files.length > 0;
@@ -228,6 +233,12 @@ export default function SkillContent({
               <h2 className="skill-file-title" ref={previewHeading} tabIndex={-1}>{path === "SKILL.md" ? <span title={path}>使用说明</span> : <code>{path}</code>}</h2>
               {contents.description && contents.description.trim() !== description.trim() && (
                 <details className="disclosure"><summary>原始描述</summary><p>{contents.description}</p></details>
+              )}
+              {count && totalTokens > 0 && (
+                <div className="skill-token-count" title={tokenHint}>
+                  <span>描述 {descriptionTokens.toLocaleString("zh-CN")} + 正文 {bodyTokens.toLocaleString("zh-CN")} ≈ {totalTokens.toLocaleString("zh-CN")} tokens</span>
+                  <div aria-hidden="true"><div style={{ width: `${descriptionTokens / totalTokens * 100}%` }} /></div>
+                </div>
               )}
               {preview?.text && !preview.binary && !preview.tooLarge && markdown && (
                 <CopyButton
