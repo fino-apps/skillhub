@@ -10,15 +10,13 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: skillhub-demo-pages
   cancel-in-progress: true
 
 jobs:
-  build:
+  build-and-deploy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,18 +29,15 @@ jobs:
         run: npm ci
       - working-directory: frontend
         env:
-          VITE_DEMO_BASE: /skillhub/
+          VITE_DEMO_BASE: /skillhub/demo/
         run: npm run build:demo
-      - uses: actions/upload-pages-artifact@v3
+      - name: Publish demo to fino-apps.github.io/skillhub/demo
+        uses: peaceiris/actions-gh-pages@v4
         with:
-          path: .fino/frontend
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          personal_token: ${{ secrets.DEMO_DEPLOY_TOKEN }}
+          external_repository: fino-apps/fino-apps.github.io
+          publish_branch: main
+          publish_dir: .fino/frontend
+          destination_dir: skillhub/demo
+          keep_files: true
+          commit_message: "chore(skillhub): update demo"
