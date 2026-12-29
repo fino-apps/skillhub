@@ -1,9 +1,10 @@
 import type { Dispatch, SetStateAction } from "react";
+import { isDemo } from "@/lib/config";
 
 export type Workspace = { id: string; name: string; scope: "user" | "project"; path: string; icon?: string; iconColor?: string };
 export type WorkspaceState = { items: Workspace[]; selected: string; presetsScanned?: boolean };
 export type WorkspaceContext = { state: WorkspaceState; setState: Dispatch<SetStateAction<WorkspaceState>>; storageError: boolean; libraryRevision: number };
-export const storageKey = "skillhub-workspaces-v1";
+export const storageKey = isDemo ? "skillhub-demo-workspaces-v1" : "skillhub-workspaces-v1";
 export const workspaceNavigation: { workspaceId: string; scroll: number } = { workspaceId: "", scroll: 0 };
 export const defaults: Workspace[] = [
   { id: "user-agents", name: "共享技能", scope: "user", path: "" },
@@ -31,6 +32,7 @@ export function readWorkspaces(): WorkspaceState {
       const all = [...defaults, ...preserved];
       return { items: all, selected: all.some((item) => item.id === saved.selected) ? saved.selected : defaults[0].id, presetsScanned: saved.presetsScanned === true };
     }
+    if (isDemo) return { items: defaults, selected: defaults[0].id };
     const previous = JSON.parse(localStorage.getItem("skillhub-workspace-directories") || "{}");
     const items: Workspace[] = [...defaults];
     if (typeof previous.user === "string" && previous.user) items.push({ id: "user", name: "原用户目录", scope: "user", path: previous.user });

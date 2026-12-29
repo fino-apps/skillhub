@@ -1,7 +1,8 @@
 import type { ComponentType } from "react";
-import { Link, Navigate, createBrowserRouter } from "react-router-dom";
+import { Link, Navigate, createBrowserRouter, createHashRouter, type RouteObject } from "react-router-dom";
 import AppLayout from "@/app/app-layout";
 import { Loading } from "@/app/loading";
+import { isDemo } from "@/lib/config";
 
 type PageModule = { default: ComponentType };
 
@@ -40,7 +41,7 @@ function RouteError() {
   );
 }
 
-export const router = createBrowserRouter([
+const routes: RouteObject[] = [
   {
     Component: AppLayout,
     ErrorBoundary: RouteError,
@@ -60,4 +61,6 @@ export const router = createBrowserRouter([
       { path: "*", Component: NotFoundPage },
     ],
   },
-]);
+];
+
+export const router = isDemo ? createHashRouter(routes) : createBrowserRouter(routes);

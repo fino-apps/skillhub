@@ -6,9 +6,11 @@ export default defineConfig(({ command, mode }) => {
   const frontendDir = fileURLToPath(new URL(".", import.meta.url));
   const frontendEnv = loadEnv(mode, frontendDir, "VITE_");
   const apiBase = frontendEnv.VITE_API_BASE?.trim() || "";
+  const isDemo = (process.env.VITE_SKILLHUB_DEMO || frontendEnv.VITE_SKILLHUB_DEMO) === "true";
+  const demoBase = process.env.VITE_DEMO_BASE || frontendEnv.VITE_DEMO_BASE || "/";
   let backendTarget = "";
 
-  if (command === "serve" && !apiBase) {
+  if (command === "serve" && !apiBase && !isDemo) {
     const backendDir = fileURLToPath(new URL("../backend/", import.meta.url));
     const port = process.env.SERVER_HTTP_PORT || loadEnv(mode, backendDir, "SERVER_HTTP_PORT").SERVER_HTTP_PORT || "31101";
     if (!port || !/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
@@ -18,6 +20,7 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
+    base: isDemo ? demoBase : "/",
     define: {
       "import.meta.env.VITE_API_BASE": JSON.stringify(apiBase),
     },

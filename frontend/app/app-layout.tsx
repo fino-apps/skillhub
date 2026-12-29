@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { listUserWorkspaces } from "@/generated/api-client";
 import { invalidateLibraryCache } from "./library-api";
-import { isDesktop } from "@/lib/config";
+import { isDemo, isDesktop } from "@/lib/config";
 import { Loading } from "./loading";
 import { ThemeToggle } from "./theme-toggle";
 import { formatVersionLabel, useAppUpdate } from "./use-app-update";
@@ -18,6 +18,7 @@ const discoveryLinks = [
 ] as const;
 
 const SettingsDialog = lazy(() => import("./settings-dialog"));
+const DemoBanner = lazy(() => import("@/demo/demo-banner").then((mod) => ({ default: mod.DemoBanner })));
 
 function SettingsDialogFallback({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -185,7 +186,7 @@ export default function AppLayout() {
       <aside className="desktop-sidebar">
         {isDesktop && <div className="desktop-sidebar-titlebar" aria-hidden="true" />}
         <Link className="desktop-brand" to="/" aria-label="skillhub 首页">
-          <img className="desktop-brand-mark" src="/skillhub-mark.svg?v=4" alt="" width={24} height={24} />
+          <img className="desktop-brand-mark" src={`${import.meta.env.BASE_URL}skillhub-mark.svg?v=4`} alt="" width={24} height={24} />
           <span>skillhub</span>
         </Link>
         <nav className="desktop-navigation" aria-label="主导航">
@@ -437,6 +438,7 @@ export default function AppLayout() {
       </aside>
       <div className="desktop-content">
         {isDesktop && <div className="desktop-content-titlebar" aria-hidden="true" />}
+        {isDemo && <Suspense fallback={null}><DemoBanner /></Suspense>}
         <Outlet context={{ state, setState, storageError, libraryRevision, githubCheck }} />
       </div>
       {settingsOpen && (
