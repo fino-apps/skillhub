@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"log"
 	"net"
@@ -239,6 +240,37 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 	go func() {
 		stopped <- server.Serve(listener)
 	}()
+
+	resumeCtx, stopResumeWork := context.WithCancel(ctx)
+	defer stopResumeWork()
+	var suspendedAt atomic.Int64
+	stopSuspend := mygo.Power.OnSuspend(func() {
+		suspendedAt.Store(time.Now().UnixMilli())
+	})
+	defer stopSuspend()
+
+	var resumeRunning atomic.Bool
+	stopResume := mygo.Power.OnResume(func() {
+		win := window.Load()
+		if win == nil || !resumeRunning.CompareAndSwap(false, true) {
+			return
+		}
+
+		script := fmt.Sprintf(`window.dispatchEvent(new CustomEvent("skillhub:resume", {detail: %d}))`, suspendedAt.Swap(0))
+		go func() {
+			defer resumeRunning.Store(false)
+			retryResumeNotification(resumeCtx, time.Second, func(ctx context.Context) error {
+				if win.IsDestroyed() {
+					return context.Canceled
+				}
+				attemptCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+				defer cancel()
+				_, err := win.Page().EvalContext(attemptCtx, script)
+				return err
+			})
+		}()
+	})
+	defer stopResume()
 
 	mygo.App.OnSecondInstance(func(_ []string, _ string) {
 		if win := window.Load(); win != nil {

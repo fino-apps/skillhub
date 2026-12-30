@@ -44,7 +44,7 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
   const releasesUrl = update?.releaseUrl || info?.releasesUrl || "https://github.com/fino-apps/skillhub/releases";
   const downloadUrl = update?.downloadUrl || releasesUrl;
   const canSelfUpdate = !!info?.updateSupported && update?.mode !== "manual";
-  const isInstalling = status.state === "checking" || status.state === "downloading";
+  const isInstalling = status.state === "starting" || status.state === "checking" || status.state === "downloading";
   const isReady = status.state === "ready" && !!status.canRelaunch;
   const totalBytes = Number(status.totalBytes) || 0;
   const downloadedBytes = Number(status.downloadedBytes) || 0;
@@ -76,7 +76,7 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
           <button
             type="button"
             className="secondary"
-            disabled={checking || isInstalling}
+            disabled={checking || isInstalling || isReady}
             onClick={() => void checkForUpdate()}
           >
             {checking ? (
