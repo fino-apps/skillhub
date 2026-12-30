@@ -10,6 +10,8 @@ import (
 
 	"github.com/fino-apps/skillhub/backend/infra/nacos"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/api"
+	skillhttp "github.com/fino-apps/skillhub/backend/internal/skillhub/api/http"
+	skillhubi18n "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/i18n"
 	"github.com/fino-io/finokit/config"
 	"github.com/fino-io/finokit/logs"
 	gokitmetrics "github.com/fino-io/gokit/metrics"
@@ -89,5 +91,6 @@ func serve(ctx context.Context, cfg nserver.Config) error {
 	}
 	defer closeLibrary()
 
+	skillhttp.SetErrorMessageResolver(skillhubi18n.ResolveErrorMessage)
 	return api.RunContext(ctx, cfg, server, tracer, instrumentation)
 }

@@ -18,6 +18,16 @@ export type ApiRequestOptions = Omit<RequestInit, "body" | "method"> & {
   onResponseMeta?: (meta: ApiResponseMeta) => void;
 };
 
+export type ApiClientConfig = {
+  getHeaders?: () => HeadersInit | undefined;
+};
+
+let apiClientConfig: ApiClientConfig = {};
+
+export function configureApiClient(next: ApiClientConfig) {
+  apiClientConfig = next;
+}
+
 export async function requestApi<TResponse = unknown>(
   route: ApiRoute,
   payload: ApiRequest = {},
@@ -44,7 +54,12 @@ export async function requestApi<TResponse = unknown>(
   }
 
   const body = requestBody(route, payload);
-  const headers = new Headers(requestOptions.headers);
+  const headers = new Headers(apiClientConfig.getHeaders?.());
+  if (requestOptions.headers) {
+    new Headers(requestOptions.headers).forEach((value, key) => {
+      headers.set(key, value);
+    });
+  }
   const init: RequestInit = {
     ...requestOptions,
     method: route.method,

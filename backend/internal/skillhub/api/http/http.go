@@ -18,6 +18,7 @@ import (
 	"reflect"
 	"strconv"
 	"strings"
+	"sync/atomic"
 
 	"github.com/fino-io/core/go/fino/core"
 	"github.com/fino-io/finokit/logs"
@@ -2188,6 +2189,20 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 	}
 }
 
+// ErrorMessageResolver resolves the public message for an HTTP error response.
+type ErrorMessageResolver func(ctx context.Context, err error, fallback string) string
+
+var errorMessageResolver atomic.Pointer[ErrorMessageResolver]
+
+// SetErrorMessageResolver configures an optional hook to localize HTTP error messages.
+func SetErrorMessageResolver(resolver ErrorMessageResolver) {
+	if resolver == nil {
+		errorMessageResolver.Store(nil)
+		return
+	}
+	errorMessageResolver.Store(&resolver)
+}
+
 // newErrorEncoder adapts the configured HTTP error encoder to the transport callback.
 // Responses expose public error data and use the configured envelope/status mapping.
 // Deadlines map to gateway timeout; canceled client requests do not write a response.
@@ -2222,16 +2237,26 @@ func encodeHTTPError(cfg *nhttp.Config, ctx context.Context, err error, w http.R
 	}
 
 	code := nhttp.StatusCodeFromError(err)
+	message := e.GetMessage()
+	if resolver := errorMessageResolver.Load(); resolver != nil && *resolver != nil {
+		if resolved := (*resolver)(ctx, err, message); resolved != "" {
+			message = resolved
+		}
+	}
 	var response any = struct {
 		Code    string `json:"code"`
 		Message string `json:"message"`
 	}{
 		Code:    strconv.FormatInt(int64(e.GetCode().GetCode()), 10),
-		Message: e.GetMessage(),
+		Message: message,
 	}
 
 	if enveloped := nhttp.IsEnvelopeStyle(ctx, cfg.GetStyle()); enveloped {
-		envelope := &nhttp.EnvelopedResponse{Error: e}
+		envErr := e
+		if message != e.GetMessage() {
+			envErr = core.NewErrorFrom(e.GetCode().GetCode(), message)
+		}
+		envelope := &nhttp.EnvelopedResponse{Error: envErr}
 		if !cfg.GetEnvelope().MappingCode {
 			code = http.StatusOK
 		}

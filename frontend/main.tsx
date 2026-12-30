@@ -1,10 +1,18 @@
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
+import { configureApiClient } from "@/generated/api-client";
 import { isDemo } from "@/lib/config";
 import { router } from "@/router";
 import "@/app/globals.css";
 import "@/app/ui.css";
 import "@/app/pages.css";
+
+configureApiClient({
+  getHeaders: () => {
+    const lang = document.documentElement.lang;
+    return lang ? { "X-Locale": lang } : undefined;
+  },
+});
 
 async function bootstrap() {
   if (isDemo) {

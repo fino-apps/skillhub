@@ -22,6 +22,7 @@ import (
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/api/endpoint"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/api/endpoint/middleware"
 	skillhttp "github.com/fino-apps/skillhub/backend/internal/skillhub/api/http"
+	skillhubi18n "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/i18n"
 	"github.com/fino-io/finokit/logs"
 	gokitmetrics "github.com/fino-io/gokit/metrics"
 	nserver "github.com/fino-io/gokit/server"
@@ -160,6 +161,7 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 	logs.Infow("desktop HTTP listening", "address", host)
 	origin := "http://" + host
 	launchPath := "/__launch/" + rand.Text()
+	skillhttp.SetErrorMessageResolver(skillhubi18n.ResolveErrorMessage)
 	endpoints := middleware.WrapEndpoints(endpoint.NewEndpoints(service), middleware.DefaultOptions(tracer))
 	api := skillhttp.NewHandler(endpoints, tracer, gokitmetrics.Disabled().HTTPMiddleware, nil)
 	server := &http.Server{

@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	skillhubi18n "github.com/fino-apps/skillhub/backend/internal/skillhub/infra/i18n"
 	localemw "github.com/fino-io/gokit/middleware/locale"
 	sessionmw "github.com/fino-io/gokit/middleware/session"
 	"github.com/fino-io/gokit/session"
@@ -21,5 +22,6 @@ func DefaultOptions(tracer trace.Tracer) Options {
 	return Options{
 		Tracer:           tracer,
 		EnableValidation: true,
+		LocaleResolver:   localemw.ResolverFunc(skillhubi18n.ResolveLocale),
 	}
 }
