@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useEffect, useState } from "react";
 import { mergeSkill, previewSkillMerge } from "@/generated/api-client";
 import { fetchAllSkills, message, type Skill } from "./library-api";
@@ -113,7 +114,7 @@ export default function SkillMerge({
       <div className="form-stack">
         <Failure error={loadError} />
         <div className="dialog-actions">
-          <button type="button" className="secondary" onClick={() => setAttempt((value) => value + 1)}>重试</button>
+          <button type="button" className="secondary" onClick={() => setAttempt((value) => value + 1)}>{t("common.retry")}</button>
         </div>
       </div>
     );
@@ -169,7 +170,7 @@ export default function SkillMerge({
       )}
       <Failure error={operation.error} />
       <div className="dialog-actions">
-        {onCancel && <button type="button" className="secondary" disabled={busy} onClick={onCancel}>取消</button>}
+        {onCancel && <button type="button" className="secondary" disabled={busy} onClick={onCancel}>{t("common.cancel")}</button>}
         <button type="submit" disabled={!target || busy}>
           {operation.busy === "preview" ? <Loading>正在预览…</Loading>
             : operation.busy === "merge" ? <Loading>正在合并…</Loading>

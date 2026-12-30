@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { LibraryBig } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useOutletContext } from "react-router-dom";
@@ -83,7 +84,7 @@ function MultiInstalledSkills({ results, onClose }: {
         </div>
         <div className="dialog-actions">
           <Link to="/workspace" onClick={onClose}>查看已安装技能</Link>
-          <button type="button" className="secondary" onClick={onClose}>完成</button>
+          <button type="button" className="secondary" onClick={onClose}>{t("wm.actions.done")}</button>
           <CopyButton value={example} label="复制示例" variant="primary" />
         </div>
       </div>
@@ -244,26 +245,26 @@ export function WorkspaceInstall({ skill, items, onClose }: {
       : "添加到助手";
 
   return (
-    <Dialog title="添加到 AI 助手" compact disableClose={busy} onClose={onClose}>
+    <Dialog title={t("detail.addToAssistant")} compact disableClose={busy} onClose={onClose}>
       <form className="form-stack" onSubmit={(event) => void submit(event)}>
         <div className="field-stack">
           <p>在哪里使用 <strong>{title}</strong>？</p>
-          <span className="hint">{skill ? `来源 · ${sourceLabel(skill)} · 可多选` : "可同时选择多个助手或项目"}</span>
+          <span className="hint">{skill ? `来源 · ${sourceLabel(skill)} · 可多选` : t("ui.you.can.select.multiple.assistants.or")}</span>
         </div>
         <div className="workspace-install-targets">
-          {choices([...assistants, ...users.filter((item) => item.id === "user-agents")], "我的助手与共享位置")}
+          {choices([...assistants, ...users.filter((item) => item.id === "user-agents")], t("ui.my.assistants.and.shared.locations"))}
           {presets.length > 0 && (
             <details className="disclosure" open={!assistants.length || undefined}>
-              <summary>其他助手</summary>
-              <p className="hint">这些是常用安装位置，请选择你正在使用的助手。</p>
-              {choices(presets, "其他助手")}
+              <summary>{t("ui.other.assistants")}</summary>
+              <p className="hint">{t("ui.choose.the.assistants.you.use.from")}</p>
+              {choices(presets, t("ui.other.assistants"))}
             </details>
           )}
           <details className="disclosure" open={projects.some((item) => item.id === state.selected) || undefined}>
-            <summary>仅在指定项目中使用</summary>
-            {projects.length > 0 && choices(projects, "项目工作区")}
-            {!busy && first && !isBatch && <Link to={`/workspace?add=project&addSkill=${encodeURIComponent(first.id)}`}>添加项目</Link>}
-            {!projects.length && isBatch && <p className="hint">请先在工作区添加项目。</p>}
+            <summary>{t("ui.use.only.in.selected.projects")}</summary>
+            {projects.length > 0 && choices(projects, t("ui.project.workspace"))}
+            {!busy && first && !isBatch && <Link to={`/workspace?add=project&addSkill=${encodeURIComponent(first.id)}`}>{t("nav.addProject")}</Link>}
+            {!projects.length && isBatch && <p className="hint">{t("ui.add.a.project.in.the.workspace")}</p>}
           </details>
           {targets.filter((item) => item.scope === "project" && workspaceDirectories(item).length > 1).map((item) => <label key={item.id}>
             {item.name}的技能目录
@@ -272,15 +273,15 @@ export function WorkspaceInstall({ skill, items, onClose }: {
             </select>
           </label>)}
         </div>
-        {hasShared && <p className="hint">只有支持共享技能的助手能读取这里的文件。不确定时，请直接选择助手名称。</p>}
+        {hasShared && <p className="hint">{t("ui.only.assistants.that.support.shared.skills")}</p>}
         {targets.length === 0 ? (
-          <p className="hint">请至少选择一个助手或项目。</p>
+          <p className="hint">{t("ui.select.at.least.one.assistant.or")}</p>
         ) : hasMissingPath ? (
-          loading ? <Loading>正在获取安装位置…</Loading> : <p className="hint">部分位置不可用，请取消不可用项或在工作区设置目录。</p>
+          loading ? <Loading>{t("ui.loading.install.locations")}</Loading> : <p className="hint">{t("ui.some.locations.are.unavailable.deselect.them")}</p>
         ) : (
           <details className="disclosure">
-            <summary>安装位置与版本</summary>
-            <p className="hint">使用技能库默认版本，缺少目录时自动创建。</p>
+            <summary>{t("ui.install.location.and.version")}</summary>
+            <p className="hint">{t("ui.uses.the.library.default.version.and")}</p>
             {readyTargets.length === 1 ? (
               <code>{readyTargets[0].path}</code>
             ) : (
@@ -297,8 +298,8 @@ export function WorkspaceInstall({ skill, items, onClose }: {
         )}
         <Failure error={error} />
         <div className="dialog-actions">
-          <button type="button" className="secondary" disabled={busy} onClick={onClose}>取消</button>
-          <button type="submit" disabled={!canSubmit}>{busy ? <Loading>{progress || "添加中…"}</Loading> : submitLabel}</button>
+          <button type="button" className="secondary" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>
+          <button type="submit" disabled={!canSubmit}>{busy ? <Loading>{progress || t("ui.adding")}</Loading> : submitLabel}</button>
         </div>
       </form>
     </Dialog>

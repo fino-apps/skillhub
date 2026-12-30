@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getWorkspaceLink, getWorkspaceSkill } from "@/generated/api-client";
@@ -53,7 +54,7 @@ export function InstalledSkills({ workspace, items, onClose, inWorkspace = false
         </div>
         <div className="dialog-actions">
           {!inWorkspace && <Link to="/workspace" onClick={onClose}>查看已安装技能</Link>}
-          <button type="button" className="secondary" onClick={onClose}>完成</button>
+          <button type="button" className="secondary" onClick={onClose}>{t("wm.actions.done")}</button>
           <CopyButton value={example} label="复制示例" variant="primary" />
         </div>
       </div>
@@ -156,7 +157,7 @@ export function SkillCheck({ workspace, item, onClose, onBack }: {
         </details>
         <div className="dialog-actions">
           {onBack && <button className="secondary" type="button" onClick={onBack}>返回示例</button>}
-          {error && !onBack && <button className="secondary" type="button" onClick={onClose}>关闭</button>}
+          {error && !onBack && <button className="secondary" type="button" onClick={onClose}>{t("common.close")}</button>}
           {result && <CopyButton value={prompt} label="复制验证指令" variant="primary" />}
         </div>
       </div>

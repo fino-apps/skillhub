@@ -1,3 +1,4 @@
+import { getLocale, t, type TranslationKey } from "@/i18n";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   applyGlobalInstructionsSync,
@@ -45,21 +46,14 @@ type InstructionDiff = {
 
 type SyncMode = "managed_block" | "replace";
 
-const targetStatusLabels: Record<string, string> = {
-  synced: "已同步",
-  outdated: "待更新",
-  missing: "未创建",
-  unmanaged: "未托管",
-  symlink: "软链接 · 跳过",
-  error: "错误",
+const targetStatusLabels: Record<string, TranslationKey> = {
+  synced: "global.status.synced", outdated: "global.status.outdated", missing: "global.status.missing",
+  unmanaged: "global.status.unmanaged", symlink: "global.status.symlink", error: "global.status.error",
 };
 
-const diffStatusLabels: Record<string, string> = {
-  create: "新建",
-  update: "更新",
-  unchanged: "无变化",
-  skip: "跳过",
-  error: "错误",
+const diffStatusLabels: Record<string, TranslationKey> = {
+  create: "global.status.create", update: "global.status.update", unchanged: "global.status.unchanged",
+  skip: "global.status.skip", error: "global.status.error",
 };
 
 export function GlobalInstructionsDialog({
@@ -238,16 +232,16 @@ export function GlobalInstructionsDialog({
   return (
     <>
     <Dialog
-      title="全局指令（平台级）"
+      title={t("ui.global.instructions.platform")}
       className="global-instructions-dialog"
       disableClose={busy}
       dismissOnBackdrop={!busy}
       onClose={onClose}
     >
       <div className="form-stack">
-        <p className="hint">在这里统一编辑各助手的个人指令。同步不会修改项目中的 AGENTS.md。</p>
+        <p className="hint">{t("ui.edit.personal.instructions.for.your.assistants")}</p>
         <SegmentedControl
-          label="全局指令视图"
+          label={t("ui.global.instructions.view")}
           disabled={loading || busy || !!loadError}
           value={view}
           onChange={(next) => {
@@ -258,8 +252,8 @@ export function GlobalInstructionsDialog({
             setView(next as "edit" | "preview");
           }}
           items={[
-            { value: "edit", label: "编辑与目标" },
-            { value: "preview", label: isDirty ? "保存并预览" : `同步预览${diffs.length ? ` (${writableDiffCount})` : ""}` },
+            { value: "edit", label: t("ui.edit.and.targets") },
+            { value: "preview", label: isDirty ? t("ui.save.and.preview") : `${t("global.preview")}${diffs.length ? ` (${writableDiffCount})` : ""}` },
           ]}
         />
 
@@ -275,15 +269,15 @@ export function GlobalInstructionsDialog({
         )}
 
         {loading ? (
-          <Loading>正在读取全局指令…</Loading>
+          <Loading>{t("ui.loading.global.instructions")}</Loading>
         ) : loadError ? (
-          <LoadError title="无法读取全局指令" error={loadError} retry={() => void load(Boolean(state.revision), isDirty)} />
+          <LoadError title={t("ui.unable.to.load.global.instructions")} error={loadError} retry={() => void load(Boolean(state.revision), isDirty)} />
         ) : view === "edit" ? (
           <>
             <div className="field-group">
               <div className="global-instructions-meta">
-                <label className="field-label" htmlFor="global-instructions-editor">个人全局指令主文本（Markdown）</label>
-                {state.updatedAt && <span className="hint">更新于 {new Date(state.updatedAt).toLocaleString("zh-CN")}</span>}
+                <label className="field-label" htmlFor="global-instructions-editor">{t("ui.personal.global.instructions.markdown")}</label>
+                {state.updatedAt && <span className="hint">{t("global.updated", { time: new Date(state.updatedAt).toLocaleString(getLocale()) })}</span>}
               </div>
               <textarea
                 id="global-instructions-editor"
@@ -291,21 +285,21 @@ export function GlobalInstructionsDialog({
                 rows={10}
                 readOnly={busy}
                 value={draft}
-                placeholder="例如：&#10;- 使用中文回复&#10;- 修改代码后运行相关测试"
+                placeholder={t("global.placeholder")}
                 onChange={(event) => {
                   setDraft(event.target.value);
                   setDiffs([]);
                 }}
               />
-              {state.sourcePath && <p className="hint">主文件：{state.sourcePath}</p>}
+              {state.sourcePath && <p className="hint">{t("global.source", { path: state.sourcePath })}</p>}
             </div>
 
             <div className="field-group">
               <div className="global-instructions-meta">
-                <span className="field-label">同步模式</span>
+                <span className="field-label">{t("ui.sync.mode")}</span>
               </div>
               <SegmentedControl
-                label="同步模式"
+                label={t("ui.sync.mode")}
                 disabled={busy}
                 value={mode}
                 onChange={(next) => {
@@ -313,19 +307,19 @@ export function GlobalInstructionsDialog({
                   setDiffs([]);
                 }}
                 items={[
-                  { value: "managed_block", label: "托管块合并（推荐）" },
-                  { value: "replace", label: "整文件替换" },
+                  { value: "managed_block", label: t("ui.merge.managed.block.recommended") },
+                  { value: "replace", label: t("ui.replace.entire.file") },
                 ]}
               />
               <p className="hint">
                 {mode === "managed_block"
-                  ? "只更新由 skillhub 管理的段落，保留文件中的其他指令。"
-                  : "以主文本覆盖目标文件全文（覆盖前自动备份）。"}
+                  ? t("ui.update.only.the.block.managed.by")
+                  : t("ui.replace.each.target.file.with.the")}
               </p>
             </div>
 
             <div className="field-group">
-              <span className="field-label">同步目标</span>
+              <span className="field-label">{t("ui.sync.targets")}</span>
               <div className="global-instructions-targets">
                 {targets.map((target) => {
                   const checked = selectedClients.includes(target.client);
@@ -345,13 +339,13 @@ export function GlobalInstructionsDialog({
                             <span className="global-instructions-target-title">
                               <strong>{target.label}</strong>
                               <span className="global-instructions-status" data-status={target.status}>
-                                {targetStatusLabels[target.status] ?? target.status}
+                                {targetStatusLabels[target.status] ? t(targetStatusLabels[target.status]) : target.status}
                               </span>
-                              {target.detected && <span className="hint">已检测到</span>}
+                              {target.detected && <span className="hint">{t("ui.detected")}</span>}
                             </span>
                             <code className="global-instructions-path">{target.path}</code>
                             {(target.error || target.note) && (
-                              <span className="hint">{target.error || target.note}</span>
+                              <span className="hint">{target.error || (target.note === "与 Antigravity 共用此文件，写入一次同时生效。" ? t("global.sharedNote") : target.note)}</span>
                             )}
                           </span>
                         </label>
@@ -363,7 +357,7 @@ export function GlobalInstructionsDialog({
                               disabled={busy}
                               onClick={() => void handleImport(target)}
                             >
-                              导入为主文本
+                              {t("ui.import.as.main.text")}
                             </button>
                           )}
                           {target.backupPath && !isSymlink && (
@@ -373,14 +367,14 @@ export function GlobalInstructionsDialog({
                               disabled={busy}
                               onClick={() => void handleRestore(target)}
                             >
-                              恢复备份
+                              {t("ui.restore.backup")}
                             </button>
                           )}
                         </div>
                       </div>
                       {hasContent && (
                         <details className="disclosure global-instructions-preview">
-                          <summary>查看当前内容</summary>
+                          <summary>{t("ui.view.current.content")}</summary>
                           <pre className="code-block global-instructions-code">{target.currentContent}</pre>
                         </details>
                       )}
@@ -392,13 +386,13 @@ export function GlobalInstructionsDialog({
 
             <div className="dialog-actions">
               <button type="button" className="secondary" disabled={busy} onClick={onClose}>
-                关闭
+                {t("common.close")}
               </button>
               <button type="button" className="secondary" disabled={busy || !isDirty} onClick={() => void handleSave()}>
-                保存主文本
+                {t("ui.save.main.text")}
               </button>
               <button type="button" disabled={busy || selectedClients.length === 0} onClick={() => void handlePreview()}>
-                {isDirty ? "保存并预览同步" : "预览同步"}
+                {isDirty ? t("ui.save.and.preview.sync") : t("ui.preview.sync")}
               </button>
             </div>
           </>
@@ -411,7 +405,7 @@ export function GlobalInstructionsDialog({
                     <span className="global-instructions-target-title">
                       <strong>{diff.label}</strong>
                       <span className="global-instructions-status" data-status={diff.status}>
-                        {diffStatusLabels[diff.status] ?? diff.status}
+                        {diffStatusLabels[diff.status] ? t(diffStatusLabels[diff.status]) : diff.status}
                       </span>
                     </span>
                     <code className="global-instructions-path">{diff.path}</code>
@@ -430,14 +424,14 @@ export function GlobalInstructionsDialog({
 
             <div className="dialog-actions">
               <button type="button" className="secondary" disabled={busy} onClick={() => setView("edit")}>
-                返回编辑
+                {t("ui.back.to.editing")}
               </button>
               <button
                 type="button"
                 disabled={busy || writableDiffCount === 0}
                 onClick={() => void handleApply()}
               >
-                {busy ? "正在同步…" : `确认备份并同步 (${writableDiffCount})`}
+                {busy ? t("ui.syncing") : `确认备份并同步 (${writableDiffCount})`}
               </button>
             </div>
           </>

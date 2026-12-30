@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useEffect, useState, type FormEvent } from "react";
 import { bindGitHubSource, previewImport, searchDiscovery } from "@/generated/api-client";
 import type { DiscoverySkill } from "./discovery-batch";
@@ -191,7 +192,7 @@ export default function GitHubSourceBind({
                 onChange={setDiscoveryQuery}
               />
               <button type="button" className="secondary" disabled={controlsDisabled || discoveryBusy || !discoveryQuery.trim()} onClick={() => void runDiscoverySearch(discoveryQuery)}>
-                {discoveryBusy ? <Loading>搜索中…</Loading> : "搜索"}
+                {discoveryBusy ? <Loading>搜索中…</Loading> : t("ui.search")}
               </button>
             </div>
             {discoveryError && <p className="error-text" role="alert">{discoveryError}</p>}
@@ -271,7 +272,7 @@ export default function GitHubSourceBind({
       <Failure error={error} />
 
       <div className="dialog-actions">
-        <button type="button" className="secondary" disabled={controlsDisabled} onClick={onCancel}>取消</button>
+        <button type="button" className="secondary" disabled={controlsDisabled} onClick={onCancel}>{t("common.cancel")}</button>
         <button type="submit" disabled={controlsDisabled || !link.trim()}>
           {busy ? <Loading>关联中…</Loading> : "确认关联"}
         </button>

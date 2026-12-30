@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { importSkill, previewImport } from "@/generated/api-client";
@@ -456,7 +457,7 @@ export default function DiscoveryBatch({
                 </button>
               )}
               {allDone ? (
-                <button type="button" onClick={onClose}>完成</button>
+                <button type="button" onClick={onClose}>{t("wm.actions.done")}</button>
               ) : (
                 <button type="button" disabled={!actionable || reconcileState !== "ready"} onClick={() => void commit()}>
                   收录已选择的 {actionable} 项

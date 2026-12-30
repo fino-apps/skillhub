@@ -5,19 +5,19 @@ const lark = "larksuite/cli";
 const marketing = "coreyhaines31/marketingskills";
 
 const guides: Record<string, Guide> = {
-  pptx: { repository: office, title: "制作 PPT", task: "把这份季度总结整理成 8 页汇报幻灯片，突出业绩、问题和下一步计划。", aliases: ["做PPT", "做演示", "制作幻灯片"] },
-  xlsx: { repository: office, title: "处理 Excel", task: "按部门汇总这份费用表，计算各项支出占比，生成一份新的 Excel 文件。", aliases: ["处理表格", "数据汇总"] },
-  pdf: { repository: office, title: "整理 PDF", task: "从这份 PDF 中提取表格，保留列名，并标出无法识别的内容。", aliases: ["合并PDF", "提取PDF表格"] },
+  pptx: { repository: office, title: "制作 PPT", task: "把这份季度总结整理成 8 页汇报幻灯片，突出业绩、问题和下一步计划。", aliases: ["Create presentations", "做PPT", "做演示", "制作幻灯片"] },
+  xlsx: { repository: office, title: "处理 Excel", task: "按部门汇总这份费用表，计算各项支出占比，生成一份新的 Excel 文件。", aliases: ["Work with Excel", "处理表格", "数据汇总"] },
+  pdf: { repository: office, title: "整理 PDF", task: "从这份 PDF 中提取表格，保留列名，并标出无法识别的内容。", aliases: ["Organize PDFs", "合并PDF", "提取PDF表格"] },
   docx: { repository: office, title: "编辑 Word", task: "统一这份 Word 文档的标题层级、段落间距和页码，保留原文。" },
   "internal-comms": {
     repository: office,
     title: "写工作汇报",
     task: "请按团队周报模板用中文整理本周进展、下周计划和待解决问题。只根据我提供的记录撰写。",
     inputHint: "发送前，在示例后补上团队名称、日期和工作记录。",
-    aliases: ["周报", "写周报", "工作总结", "工作汇报", "内部通知"],
+    aliases: ["Write a work report", "周报", "写周报", "工作总结", "工作汇报", "内部通知"],
   },
   "doc-coauthoring": { repository: office, title: "协作撰写方案", task: "和我一起撰写项目方案，先确认读者和目标，再列出大纲。" },
-  "lark-workflow-meeting-summary": { repository: lark, title: "整理飞书会议纪要", task: "汇总本周飞书会议纪要，列出决定、负责人和截止日期。", aliases: ["整理会议纪要"] },
+  "lark-workflow-meeting-summary": { repository: lark, title: "整理飞书会议纪要", task: "汇总本周飞书会议纪要，列出决定、负责人和截止日期。", aliases: ["Summarize Lark meetings", "整理会议纪要"] },
   "lark-workflow-standup-report": { repository: lark, title: "生成飞书日报", task: "汇总今天的工作进度，整理成明早站会可以使用的简报。" },
   "lark-doc": { repository: lark, title: "编辑飞书文档", task: "阅读我指定的飞书文档，列出需要补充的内容。" },
   "lark-sheets": { repository: lark, title: "处理飞书表格", task: "检查指定飞书表格中的重复记录，先列出结果供我确认。" },

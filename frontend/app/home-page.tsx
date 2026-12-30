@@ -200,9 +200,10 @@ function LibraryToolbar({
             <button type="button" className="text-button" aria-label={t("library.intro.hideAria")} onClick={onHideWelcome}><X size={15} aria-hidden="true" /></button>
           </div>
           <div className="action-row">
-            {commonTasks.map(({ title }) => (
-              <button type="button" className="secondary" key={title} onClick={() => set("q", title)}>{title}</button>
-            ))}
+            {commonTasks.map(({ title }, index) => {
+              const label = t((["library.task.pptx", "library.task.xlsx", "library.task.pdf", "library.task.report", "library.task.meeting"] as const)[index]);
+              return <button type="button" className="secondary" key={title} onClick={() => set("q", label)}>{label}</button>;
+            })}
           </div>
         </div>
       )}

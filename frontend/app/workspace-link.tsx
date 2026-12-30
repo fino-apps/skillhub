@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { applyWorkspaceVersion, compareSkills, deleteWorkspaceLink, getWorkspaceLink, saveWorkspaceVersion } from "@/generated/api-client";
@@ -181,7 +182,7 @@ export default function WorkspaceLink({
             {versions?.length === 0 && <p className="hint">暂无版本。</p>}
             {(status.workspaceDigest || !!versions?.length) && (
               <div className="version-columns" aria-hidden="true">
-                <span>版本</span><span>创建时间</span><span>操作</span>
+                <span>版本</span><span>创建时间</span><span>{t("library.table.colActions")}</span>
               </div>
             )}
             {(status.workspaceDigest || !!versions?.length) && (
@@ -206,7 +207,7 @@ export default function WorkspaceLink({
                           <code>{shortVersion(version, versions)}</code>
                         </Link>
                         {versionDigest(version) && <span className="skill-version-type">内容摘要</span>}
-                        {version.id === status.targetVersionId && <span className="badge is-ok">默认版本</span>}
+                        {version.id === status.targetVersionId && <span className="badge is-ok">{t("ui.default.version")}</span>}
                         {version.available && version.contentDigest && version.contentDigest === status.workspaceDigest && <span className="badge is-ok">与工作区一致</span>}
                         {!version.available && <span className="badge">快照不可用</span>}
                       </div>
@@ -254,7 +255,7 @@ export default function WorkspaceLink({
               <span>同时将新版本设为默认版本</span>
             </label>
             <div className="dialog-actions">
-              <button type="button" className="secondary" disabled={busy} onClick={() => { setDialog(null); setError(""); }}>取消</button>
+              <button type="button" className="secondary" disabled={busy} onClick={() => { setDialog(null); setError(""); }}>{t("common.cancel")}</button>
               <button type="button" disabled={busy} onClick={() => void save()}>{busy ? <Loading>保存中…</Loading> : "保存版本"}</button>
             </div>
           </div>
@@ -269,7 +270,7 @@ export default function WorkspaceLink({
                 <span>
                   {error}。{comparePhase === "compare" ? "请重试或选择其他版本。" : "请刷新状态后重试；如已开始应用，可在后端快照目录的 workspace-recovery 中查找原文件快照。"}
                 </span>
-                {comparePhase === "compare" && <button type="button" className="text-button" onClick={() => void compare(selected)}>重试</button>}
+                {comparePhase === "compare" && <button type="button" className="text-button" onClick={() => void compare(selected)}>{t("common.retry")}</button>}
               </p>
             )}
             <div className="compare-sources">
@@ -286,13 +287,13 @@ export default function WorkspaceLink({
               </label>
             </div>
             <p className="hint">删除：当前工作区 · 新增：技能库版本</p>
-            {busy && <p role="status">{comparePhase === "compare" ? <Loading>正在比较…</Loading> : <Loading>正在应用…</Loading>}</p>}
+            {busy && <p role="status">{comparePhase === "compare" ? <Loading>{t("ui.comparing")}</Loading> : <Loading>正在应用…</Loading>}</p>}
             {comparison && (comparison.files?.length ? <CompareResults files={comparison.files} /> : <p role="status">当前工作区与所选版本内容一致。</p>)}
             <div className="dialog-actions">
               {comparison && !!comparison.files?.length && (
                 <p className="compare-notice">应用会覆盖或删除差异中列出的工作区文件，可在「更新记录」中恢复原文件。</p>
               )}
-              <button type="button" className="secondary" disabled={busy} onClick={() => { setDialog(null); setError(""); }}>关闭</button>
+              <button type="button" className="secondary" disabled={busy} onClick={() => { setDialog(null); setError(""); }}>{t("common.close")}</button>
               <button type="button" disabled={busy || !comparison?.leftDigest || !comparison.files?.length} onClick={() => void apply()}>应用到工作区</button>
             </div>
           </div>

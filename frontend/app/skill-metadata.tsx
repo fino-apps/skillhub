@@ -1,9 +1,27 @@
+import { t } from "@/i18n";
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { batchUpdateSkillMetadata, updateSkill } from "@/generated/api-client";
 import { isWebURL, message, sourceLabel, tagsFrom, type Skill } from "./library-api";
 import { applyTagSuggestion, CURATED_TAG_GROUPS, matchTagSuggestions, mergeCategorySuggestions, toggleTagText, trailingTagQuery } from "./library-filter";
 import { Loading } from "./loading";
 import { Failure } from "./skill-ui";
+
+const categoryKeys = {
+  "软件开发": "metadata.category0",
+  "前端与UI": "metadata.category1",
+  "后端与数据": "metadata.category2",
+  "AI与Agent": "metadata.category3",
+  "云原生与运维": "metadata.category4",
+  "浏览器与抓取": "metadata.category5",
+  "多媒体与创作": "metadata.category6",
+  "增长与营销": "metadata.category7",
+  "办公与协作": "metadata.category8",
+} as const;
+
+function categoryLabel(value: string) {
+  const key = categoryKeys[value as keyof typeof categoryKeys];
+  return key ? t(key) : value;
+}
 
 const ALL_TAB = "全部";
 const OTHER_TAB = "其他已有";
@@ -32,11 +50,11 @@ export function CategorySuggestions({
     <div className="tag-picker-panel">
       {isFiltering && (
         <span className="tag-picker-label">
-          {visible.length > 0 ? `匹配「${trimmed}」· 点击填入` : `将作为新分类「${trimmed}」保存`}
+          {visible.length > 0 ? t("metadata.match", { query: trimmed }) : t("metadata.newCategory", { query: trimmed })}
         </span>
       )}
       {visible.length > 0 && (
-        <div className="tag-picker" role="group" aria-label="推荐与已有分类">
+        <div className="tag-picker" role="group" aria-label={t("metadata.categories")}>
           {visible.map((name) => (
             <button
               key={name}
@@ -46,7 +64,7 @@ export function CategorySuggestions({
               aria-pressed={trimmed === name}
               onClick={() => onSelect(trimmed === name ? "" : name)}
             >
-              {name}
+              {categoryLabel(name)}
             </button>
           ))}
         </div>
@@ -126,12 +144,12 @@ export function TagSuggestions({
   return (
     <div className="tag-picker-panel">
       {showMatches && (
-        <div className="tag-picker-matches" role="region" aria-label="匹配标签">
+        <div className="tag-picker-matches" role="region" aria-label={t("metadata.matchedTags")}>
           <span className="tag-picker-label">
-            {matchedTags.length > 0 ? `匹配「${trimmedQuery}」· 点击填入` : `未找到匹配「${trimmedQuery}」的推荐或已有标签`}
+            {matchedTags.length > 0 ? t("metadata.match", { query: trimmedQuery }) : t("metadata.noTags", { query: trimmedQuery })}
           </span>
           {matchedTags.length > 0 && (
-            <div className="tag-picker" role="group" aria-label="匹配标签列表">
+            <div className="tag-picker" role="group" aria-label={t("metadata.matchList")}>
               {matchedTags.map((tag) => (
                 <button
                   key={tag}
@@ -148,7 +166,7 @@ export function TagSuggestions({
           )}
         </div>
       )}
-      <div className="tag-picker-tabs" role="group" aria-label="标签分类">
+      <div className="tag-picker-tabs" role="group" aria-label={t("metadata.tagCategories")}>
         {tabs.map((tab) => (
           <button
             key={tab}
@@ -161,11 +179,11 @@ export function TagSuggestions({
               setActiveTab(tab);
             }}
           >
-            {tab}
+            {tab === ALL_TAB ? t("metadata.all") : tab === OTHER_TAB ? t("metadata.other") : categoryLabel(tab)}
           </button>
         ))}
       </div>
-      <div className="tag-picker" role="group" aria-label={`${activeTab}标签`}>
+      <div className="tag-picker" role="group" aria-label={t("metadata.tagList", { category: activeTab === ALL_TAB ? t("metadata.all") : activeTab === OTHER_TAB ? t("metadata.other") : categoryLabel(activeTab) })}>
         {visibleTags.map((tag) => (
           <button
             key={tag}
@@ -237,9 +255,9 @@ export default function SkillMetadata({
           <input name="upstreamName" defaultValue={skill.upstreamName} placeholder={sourceLabel({ ...skill, upstreamName: "" })} maxLength={120} />
         </label>
         <label>来源链接<input name="upstreamUrl" defaultValue={skill.upstreamUrl} type="url" maxLength={2048} /></label>
-        <label>分类<input name="category" value={categoryText} onChange={(event) => setCategoryText(event.target.value)} placeholder="选择下方分类，或输入新分类" maxLength={128} /></label>
+        <label>{t("library.table.colCategory")}<input name="category" value={categoryText} onChange={(event) => setCategoryText(event.target.value)} placeholder="选择下方分类，或输入新分类" maxLength={128} /></label>
         <CategorySuggestions categories={categories} value={categoryText} disabled={busy} onSelect={setCategoryText} />
-        <label>标签<input name="tags" value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder="输入关键词匹配，或按下方分类点选标签（逗号分隔）" /></label>
+        <label>{t("library.filter.tag")}<input name="tags" value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder="输入关键词匹配，或按下方分类点选标签（逗号分隔）" /></label>
         <TagSuggestions
           tags={existingTags}
           selected={tagsFrom(tagsText)}
@@ -252,8 +270,8 @@ export default function SkillMetadata({
       </fieldset>
       <Failure error={error} />
       <div className="dialog-actions">
-        {onCancel && <button type="button" className="secondary" disabled={busy} onClick={onCancel}>取消</button>}
-        <button type="submit" disabled={busy}>{busy ? <Loading>保存中…</Loading> : "保存"}</button>
+        {onCancel && <button type="button" className="secondary" disabled={busy} onClick={onCancel}>{t("common.cancel")}</button>}
+        <button type="submit" disabled={busy}>{busy ? <Loading>保存中…</Loading> : t("mcpc.service.save")}</button>
       </div>
     </form>
   );
@@ -329,7 +347,7 @@ export function BatchMetadata({
       </details>
       <fieldset disabled={busy} className="field-group">
         <label>
-          分类
+          {t("library.table.colCategory")}
           <select value={categoryMode} onChange={(event) => setCategoryMode(event.target.value)}>
             <option value="keep">保持原值</option>
             <option value="set">设为指定分类</option>
@@ -346,7 +364,7 @@ export function BatchMetadata({
           </>
         )}
         <label>
-          添加标签
+          {t("ui.add.tag")}
           <input value={addText} onChange={(event) => setAddText(event.target.value)} placeholder="输入关键词匹配，或按下方分类点选标签（逗号分隔）" aria-invalid={!!addError} aria-describedby={addError ? addErrorId : undefined} />
         </label>
         <TagSuggestions
@@ -390,7 +408,7 @@ export function BatchMetadata({
       </fieldset>
       <Failure error={error} />
       <div className="dialog-actions">
-        {onCancel && <button type="button" className="secondary" disabled={busy} onClick={onCancel}>取消</button>}
+        {onCancel && <button type="button" className="secondary" disabled={busy} onClick={onCancel}>{t("common.cancel")}</button>}
         <button type="submit" disabled={busy || !canSave}>{busy ? <Loading>保存中…</Loading> : `应用到 ${skills.length} 项`}</button>
       </div>
     </form>

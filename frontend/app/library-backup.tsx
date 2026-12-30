@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { commitLibraryImport, exportLibrary, previewDefaultLibraryImport, previewLibraryImport, previewSkillMerge } from "@/generated/api-client";
 import { sourceNames } from "./library-api";
@@ -98,7 +99,7 @@ export default function LibraryBackup({
                 disabled={busy}
                 onClick={() => void operation.run("preview", async () => setPreview(await previewDefaultLibraryImport<BackupPreview>({})))}
               >
-                重试
+                {t("common.retry")}
               </button>
             </div>
           )}
@@ -379,11 +380,11 @@ export default function LibraryBackup({
               operation.dismiss();
             }}
           >
-            {usingDefault ? "返回" : "更换备份"}
+            {usingDefault ? t("content.back") : "更换备份"}
           </button>
         )}
         <button type="submit" disabled={busy || !!unresolved || (!items.length && !appBackup) || (usingDefault && !hasActionableChanges)}>
-          {busy ? <Loading>正在导入…</Loading> : usingDefault ? "确认导入" : "确认恢复"}
+          {busy ? <Loading>{t("ui.importing")}</Loading> : usingDefault ? "确认导入" : "确认恢复"}
         </button>
       </div>
     </form>

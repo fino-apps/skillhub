@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { exportVersionToDirectory } from "@/generated/api-client";
 import { archiveURL, backendDirectoryLabel, canPickDirectory, message, sourceLabel, type Skill } from "./library-api";
 import { t } from "@/i18n";
+import { useI18n } from "@/i18n/context";
 import { Loading } from "./loading";
 
 export function Dialog({
@@ -354,7 +355,7 @@ export function SearchInput({
         <button
           type="button"
           className="search-clear"
-          aria-label={`清除${label}`}
+          aria-label={t("common.clearLabel", { label })}
           onClick={() => {
             composing.current = false;
             setComposition(null);
@@ -559,6 +560,7 @@ export function OverlayStack({ children }: { children: ReactNode }) {
 }
 
 export function BackToTop({ threshold = 420 }: { threshold?: number }) {
+  const { t } = useI18n();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -573,14 +575,14 @@ export function BackToTop({ threshold = 420 }: { threshold?: number }) {
     <button
       type="button"
       className="secondary back-to-top-button"
-      aria-label="回到顶部"
+      aria-label={t("common.backToTop")}
       onClick={() => {
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
       }}
     >
       <ArrowUp size={15} strokeWidth={1.8} aria-hidden="true" />
-      <span>回到顶部</span>
+      <span>{t("common.backToTop")}</span>
     </button>,
     document.querySelector(".desktop-app") ?? document.body,
   );
@@ -653,8 +655,8 @@ export function OperationFeedback({
         {savedPath && <p role="status">已导出到 <code>{savedPath}</code></p>}
         {action}
       </div>
-      {savedPath && <CopyButton value={savedPath} label="复制路径" errorMessage="无法复制，请选择路径后手动复制" />}
-      <button type="button" className="dialog-close" aria-label="关闭操作提示" onClick={dismiss}>
+      {savedPath && <CopyButton value={savedPath} label={t("wm.trash.copyPath")} errorMessage={t("ui.unable.to.copy.select.the.path")} />}
+      <button type="button" className="dialog-close" aria-label={t("ui.dismiss.notification")} onClick={dismiss}>
         <X size={16} strokeWidth={1.7} aria-hidden="true" />
       </button>
     </div>
@@ -710,18 +712,18 @@ export function SkillTargetPicker({
         {selected && (
           <span className="skill-picker-selected">
             <span className="badge is-accent">已选：{selected.name}</span>
-            <button type="button" className="text-button" disabled={disabled} onClick={() => onSelect("")}>清除</button>
+            <button type="button" className="text-button" disabled={disabled} onClick={() => onSelect("")}>{t("ui.clear")}</button>
           </span>
         )}
       </div>
-      {!skills && !error && <p role="status"><Loading>正在加载技能库…</Loading></p>}
+      {!skills && !error && <p role="status"><Loading>{t("ui.loading.library")}</Loading></p>}
       {error && <span className="error-text" role="alert">{error}，请重试。</span>}
       {skills && (
         <>
           <SearchInput
             value={query}
             onChange={setQuery}
-            placeholder="按名称、分类、来源或 ID 搜索…"
+            placeholder={t("ui.search.by.name.category.source.or")}
             label={`搜索${label}`}
             className="skill-picker-search"
           />
@@ -753,7 +755,7 @@ export function SkillTargetPicker({
               })}
             </div>
           ) : (
-            <p className="hint skill-picker-empty">未找到匹配的技能库条目</p>
+            <p className="hint skill-picker-empty">{t("ui.no.matching.library.skills.found")}</p>
           )}
         </>
       )}
@@ -774,10 +776,10 @@ export function ExportVersionDialog({
 }) {
   const busy = !!operation.busy;
   return (
-    <Dialog title="导出 Skill" compact disableClose={busy} onClose={onClose}>
+    <Dialog title={t("ui.export.skill")} compact disableClose={busy} onClose={onClose}>
       <div className="form-stack">
-        <p className="hint">下载 ZIP 到当前设备，解压后得到 Skill 文件夹。</p>
-        <div><a href={archiveURL(skillId, versionId)}>下载 Skill ZIP</a></div>
+        <p className="hint">{t("ui.download.a.zip.to.this.device")}</p>
+        <div><a href={archiveURL(skillId, versionId)}>{t("ui.download.skill.zip")}</a></div>
         <form
           className="form-stack"
           onSubmit={(event) => {
@@ -786,24 +788,24 @@ export function ExportVersionDialog({
             void operation.save(skillId, versionId, false, String(values.get("directory")).trim());
           }}
         >
-          <p className="hint">{canPickDirectory ? "也可以直接导出到本机目录。" : "也可以导出到后端所在机器的目录。"}</p>
+          <p className="hint">{canPickDirectory ? t("ui.you.can.also.export.directly.to") : t("ui.you.can.also.export.to.a")}</p>
           {canPickDirectory && (
             <div>
               <button type="button" className="secondary" disabled={busy} onClick={() => void operation.save(skillId, versionId, true)}>
-                选择本机目录并导出
+                {t("ui.choose.a.local.folder.and.export")}
               </button>
             </div>
           )}
           <label>
             {backendDirectoryLabel}
-            <input name="directory" disabled={busy} required pattern=".*\S.*" title="请输入目录路径" />
+            <input name="directory" disabled={busy} required pattern=".*\S.*" title={t("ui.enter.a.folder.path")} />
           </label>
           <OverlayStack>
             <OperationFeedback {...operation} floating />
           </OverlayStack>
           <div className="dialog-actions">
-            <button type="button" className="secondary" disabled={busy} onClick={onClose}>取消</button>
-            <button type="submit" disabled={busy}>{busy ? <Loading>导出中…</Loading> : "导出到此目录"}</button>
+            <button type="button" className="secondary" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>
+            <button type="submit" disabled={busy}>{busy ? <Loading>{t("ui.exporting")}</Loading> : t("ui.export.to.this.folder")}</button>
           </div>
         </form>
       </div>

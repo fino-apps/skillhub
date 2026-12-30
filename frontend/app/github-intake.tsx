@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { findGitHubSkill, importSkill, previewImport } from "@/generated/api-client";
@@ -214,7 +215,7 @@ export default function GitHubIntake({
               {preview.skillId && lookup.state === "error" && (
                 <p role="alert" className="error-text">
                   无法检查是否已保存。{" "}
-                  <button type="button" className="text-button" onClick={() => setLookupRetry((value) => value + 1)}>重试</button>
+                  <button type="button" className="text-button" onClick={() => setLookupRetry((value) => value + 1)}>{t("common.retry")}</button>
                 </p>
               )}
               {preview.skillId && lookup.state === "found" && (

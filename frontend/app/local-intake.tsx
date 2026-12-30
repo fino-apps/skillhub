@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { FileArchive, FolderPlus } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { commitUpload } from "@/generated/api-client";
@@ -51,7 +52,7 @@ export function CandidatePicker({
             type="checkbox"
             checked={allSelected}
             disabled={disabled || !available.length}
-            aria-label={available.length > importLimit ? `选择前 ${importLimit} 项` : "全选"}
+            aria-label={available.length > importLimit ? `选择前 ${importLimit} 项` : t("settings.usage.selectAll")}
             onChange={() => onChange(allSelected ? [] : available.slice(0, importLimit).map(({ path }) => path ?? ""))}
           />
           <span role="status">
@@ -183,7 +184,7 @@ export function ImportMetadataFields({
         <label>一句话用途<input name="purpose" placeholder="例如：把会议笔记整理成待办清单" maxLength={240} /></label>
         <label>来源名称<input name="upstreamName" maxLength={120} placeholder={defaultSource} defaultValue={initialSource} /></label>
         <label>来源链接<input name="upstreamUrl" type="url" maxLength={2048} defaultValue={defaultUrl} /></label>
-        <label>分类<input name="category" value={categoryText} onChange={(event) => setCategoryText(event.target.value)} placeholder="选择下方分类，或输入新分类" maxLength={128} /></label>
+        <label>{t("library.table.colCategory")}<input name="category" value={categoryText} onChange={(event) => setCategoryText(event.target.value)} placeholder="选择下方分类，或输入新分类" maxLength={128} /></label>
         <CategorySuggestions
           categories={categories}
           value={categoryText}
@@ -194,7 +195,7 @@ export function ImportMetadataFields({
           }}
         />
         <label>
-          标签
+          {t("library.filter.tag")}
           <input
             name="tags"
             value={tagsText}

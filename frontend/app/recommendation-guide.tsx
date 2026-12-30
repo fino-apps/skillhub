@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+import { useI18n } from "@/i18n/context";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Loading } from "./loading";
@@ -11,28 +13,29 @@ export function RecommendationGuide({ prompt, text, needsConnection, onClose, ch
   onClose?: () => void;
   children?: ReactNode;
 }) {
+  useI18n();
   return (
     <div className="form-stack">
       <div className="field-stack">
-        <span className="field-label">交给 AI 助手分析</span>
-        <p className="hint">将指令粘贴到已连接 skillhub 的助手中。助手提交建议后，回到项目推荐查看并选择要安装的技能。</p>
+        <span className="field-label">{t("review.have.an.ai.assistant.analyze.it")}</span>
+        <p className="hint">{t("review.paste.the.prompt.into.an.assistant")}</p>
         <p className="hint">
-          {needsConnection ? "本机连接服务尚未启动。" : "还没连接？"}
-          <Link to="/mcp" onClick={onClose}>连接 AI 助手</Link>
+          {needsConnection ? t("review.the.local.connection.service.is.not") : t("review.not.connected.yet")}
+          <Link to="/mcp" onClick={onClose}>{t("review.connect.ai.assistants")}</Link>
         </p>
       </div>
       {prompt.failed ? (
-        <p role="alert">无法读取推荐指令。<button type="button" className="text-button" onClick={prompt.retry}>重试</button></p>
-      ) : !prompt.template ? <Loading>正在准备指令…</Loading> : text && (
+        <p role="alert">{t("review.unable.to.load.the.recommendation.prompt")}<button type="button" className="text-button" onClick={prompt.retry}>{t("review.retry")}</button></p>
+      ) : !prompt.template ? <Loading>{t("review.preparing.prompt")}</Loading> : text && (
         <details className="disclosure">
-          <summary>查看完整指令</summary>
+          <summary>{t("review.view.full.prompt")}</summary>
           <pre className="code-block recommendation-prompt-preview">{text}</pre>
         </details>
       )}
       <div className="dialog-actions">
         {children}
-        {onClose && <button type="button" className="secondary" onClick={onClose}>关闭</button>}
-        <CopyButton value={text} disabled={!text} label="复制推荐指令" copiedLabel="已复制，去助手中粘贴" variant="primary" withIcon />
+        {onClose && <button type="button" className="secondary" onClick={onClose}>{t("review.close")}</button>}
+        <CopyButton value={text} disabled={!text} label={t("review.copy.recommendation.prompt")} copiedLabel={t("review.copied.paste.it.into.your.assistant")} variant="primary" withIcon />
       </div>
     </div>
   );

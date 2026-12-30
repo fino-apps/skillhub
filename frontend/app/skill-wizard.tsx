@@ -1,3 +1,4 @@
+import { getLocale, t } from "@/i18n";
 import { strToU8, zipSync } from "fflate";
 import { useState, type FormEvent } from "react";
 import { commitUpload } from "@/generated/api-client";
@@ -71,6 +72,14 @@ const wizardTemplates: readonly WizardTemplate[] = [
   },
 ];
 
+const englishTemplates: Record<string, Omit<WizardTemplate, "id">> = {
+  blank: { label: "Blank template", category: "", description: "", inputs: "", steps: "", outputs: "", constraints: "" },
+  review: { label: "Content review and rewriting", category: "Content creation", description: "Review the structure, tone, spelling, and logic of an article, report, or public-facing copy.", inputs: "Text to review, target audience, and desired tone.", steps: "1. Read the text and identify structural gaps, redundancy, and inconsistencies.\n2. List key recommendations and reasons.\n3. Produce a polished version that preserves the original meaning.", outputs: "Summarize 3–5 key changes, then provide the complete revised text.", constraints: "Do not invent data or citations; preserve proper names and key numbers." },
+  research: { label: "Research and analysis", category: "Research", description: "Research a topic or competitors and derive conclusions and actionable recommendations.", inputs: "Research topic, dimensions, and available background material.", steps: "1. Define the scope and key questions.\n2. Organize evidence and differences by dimension.\n3. Summarize opportunities, risks, and priorities.", outputs: "Use an executive summary, comparison table, insights, and next steps.", constraints: "Distinguish verified facts from inferences; identify missing data." },
+  extract: { label: "Document and data extraction", category: "Productivity", description: "Extract and organize key fields from meeting notes, contracts, reports, or long documents.", inputs: "Source text or excerpts and the fields to extract.", steps: "1. Locate evidence for each field.\n2. Normalize dates, amounts, and owners.\n3. Flag missing or ambiguous fields.", outputs: "Provide a Markdown table with field, extracted value, and source or notes.", constraints: "Never invent values; mark unmentioned fields as not mentioned." },
+  sop: { label: "Project standards and SOPs", category: "Standards", description: "Apply consistent procedures and checks to a project or business task.", inputs: "The proposal, document, or code to review and relevant context.", steps: "1. Check requirements and prohibitions against the checklist.\n2. Identify issues and provide examples of fixes.\n3. Summarize the result.", outputs: "Provide a pass or revise conclusion, issues, and recommendations.", constraints: "Follow established project standards; do not skip or relax checks." },
+};
+
 function slugifyName(name: string) {
   const ascii = name
     .trim()
@@ -93,7 +102,7 @@ function buildSkillMarkdown(fields: {
   constraints: string;
 }) {
   const name = fields.name.trim() || "custom-skill";
-  const description = fields.description.trim() || "自定义工作流技能";
+  const description = fields.description.trim() || t("wizard.description");
   const sections: string[] = [
     "---",
     `name: ${yamlScalar(name)}`,
@@ -102,15 +111,15 @@ function buildSkillMarkdown(fields: {
     "",
     `# ${name}`,
     "",
-    "## 适用场景",
+    `## ${t("wizard.scenario")}`,
     description,
   ];
 
   const blocks: Array<[string, string]> = [
-    ["输入要求", fields.inputs],
-    ["执行步骤", fields.steps],
-    ["输出格式", fields.outputs],
-    ["禁忌与注意事项", fields.constraints],
+    [t("ui.required.inputs"), fields.inputs],
+    [t("ui.steps"), fields.steps],
+    [t("ui.output.format"), fields.outputs],
+    [t("ui.constraints.and.precautions"), fields.constraints],
   ];
   for (const [heading, content] of blocks) {
     const trimmed = content.trim();
@@ -145,7 +154,8 @@ export default function SkillWizard({
   const [error, setError] = useState("");
 
   function applyTemplate(nextId: string) {
-    const tpl = wizardTemplates.find((item) => item.id === nextId);
+    const base = wizardTemplates.find((item) => item.id === nextId);
+    const tpl = base && (getLocale() === "en-US" ? { ...base, ...englishTemplates[nextId] } : base);
     if (!tpl) return;
     setTemplateId(nextId);
     setDescription(tpl.description);
@@ -171,11 +181,11 @@ export default function SkillWizard({
     const trimmedName = name.trim();
     const trimmedDesc = description.trim();
     if (!trimmedName) {
-      setError("请填写技能名称。");
+      setError(t("wizard.nameRequired"));
       return;
     }
     if (!trimmedDesc) {
-      setError("请填写适用场景与触发描述。");
+      setError(t("wizard.descriptionRequired"));
       return;
     }
 
@@ -211,8 +221,8 @@ export default function SkillWizard({
   return (
     <form className="form-stack" onSubmit={handleSubmit}>
       <div className="field-stack">
-        <span className="field-label">快速选择模板</span>
-        <div className="mcp-client-picker" role="group" aria-label="技能模板">
+        <span className="field-label">{t("ui.choose.a.template")}</span>
+        <div className="mcp-client-picker" role="group" aria-label={t("ui.skill.templates")}>
           {wizardTemplates.map((tpl) => (
             <button
               key={tpl.id}
@@ -221,7 +231,7 @@ export default function SkillWizard({
               className={templateId === tpl.id ? "is-active" : undefined}
               onClick={() => applyTemplate(tpl.id)}
             >
-              {tpl.label}
+              {getLocale() === "en-US" ? englishTemplates[tpl.id]?.label ?? tpl.label : tpl.label}
             </button>
           ))}
         </div>
@@ -232,84 +242,84 @@ export default function SkillWizard({
       <div className={showPreview ? "wizard-grid" : "form-stack"}>
         <div className="form-stack">
           <label>
-            技能名称 *
+            {t("ui.skill.name")}
             <input
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="例如：周报提炼助手、合同风险审查"
+              placeholder={t("ui.for.example.weekly.report.summarizer.contract")}
               maxLength={128}
               disabled={busy}
               required
             />
           </label>
           <label>
-            适用场景 / 触发描述 *
+            {t("ui.use.case.trigger.description")}
             <textarea
               rows={2}
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="描述什么时候调用这个技能、要解决什么问题"
+              placeholder={t("ui.describe.when.to.use.this.skill")}
               maxLength={1024}
               disabled={busy}
               required
             />
           </label>
           <label>
-            输入要求
+            {t("ui.required.inputs")}
             <textarea
               rows={2}
               value={inputs}
               onChange={(event) => setInputs(event.target.value)}
-              placeholder="需要用户提供哪些背景材料、文件或参数"
+              placeholder={t("ui.what.context.files.or.parameters.are")}
               disabled={busy}
             />
           </label>
           <label>
-            执行步骤
+            {t("ui.steps")}
             <textarea
               rows={4}
               value={steps}
               onChange={(event) => setSteps(event.target.value)}
-              placeholder="1. 先做什么&#10;2. 再做什么&#10;3. 最后如何校验"
+              placeholder={t("wizard.stepsPlaceholder")}
               disabled={busy}
             />
           </label>
           <label>
-            输出格式
+            {t("ui.output.format")}
             <textarea
               rows={2}
               value={outputs}
               onChange={(event) => setOutputs(event.target.value)}
-              placeholder="期望的结果结构（如表格、摘要+清单、Markdown 报告）"
+              placeholder={t("ui.expected.result.structure.such.as.a")}
               disabled={busy}
             />
           </label>
           <label>
-            禁忌与注意事项
+            {t("ui.constraints.and.precautions")}
             <textarea
               rows={2}
               value={constraints}
               onChange={(event) => setConstraints(event.target.value)}
-              placeholder="禁止编造数据、必须保留原术语等边界要求"
+              placeholder={t("ui.constraints.such.as.preserving.terminology.and")}
               disabled={busy}
             />
           </label>
           <label>
-            分类
+            {t("library.table.colCategory")}
             <input
               value={categoryText}
               onChange={(event) => setCategoryText(event.target.value)}
-              placeholder="选择或输入分类"
+              placeholder={t("ui.select.or.enter.a.category")}
               disabled={busy}
             />
           </label>
           <CategorySuggestions categories={categories} value={categoryText} disabled={busy} onSelect={setCategoryText} />
           <label>
-            标签
+            {t("library.filter.tag")}
             <input
               value={tagsText}
               onChange={(event) => setTagsText(event.target.value)}
-              placeholder="逗号分隔，例如：办公效率, 周报"
+              placeholder={t("ui.comma.separated.for.example.productivity.reports")}
               disabled={busy}
             />
           </label>
@@ -326,9 +336,9 @@ export default function SkillWizard({
         </div>
 
         {showPreview && (
-          <div className="compare-content" tabIndex={0} role="region" aria-label="SKILL.md 实时预览">
+          <div className="compare-content" tabIndex={0} role="region" aria-label={t("ui.skill.md.live.preview")}>
             <div className="compare-content-toolbar">
-              <span className="hint">SKILL.md 实时预览</span>
+              <span className="hint">{t("ui.skill.md.live.preview")}</span>
             </div>
             <pre className="copy-command mcp-snippet-code"><code>{markdown}</code></pre>
           </div>
@@ -337,10 +347,10 @@ export default function SkillWizard({
 
       <div className="dialog-actions">
         <button type="button" className="secondary" disabled={busy} onClick={() => setShowPreview((open) => !open)}>
-          {showPreview ? "隐藏预览" : "显示预览"}
+          {showPreview ? t("ui.hide.preview") : t("ui.show.preview")}
         </button>
         <button type="submit" disabled={busy || !name.trim() || !description.trim()}>
-          {busy ? <Loading>创建中…</Loading> : "创建并入库"}
+          {busy ? <Loading>{t("ui.creating")}</Loading> : t("ui.create.and.save.to.library")}
         </button>
       </div>
     </form>

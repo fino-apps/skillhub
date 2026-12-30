@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { FolderPlus, GitBranch } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { compareSkills, createVersion, previewImport } from "@/generated/api-client";
@@ -196,7 +197,7 @@ export default function VersionPanel({
           {preview.commit && preview.commit === skill.defaultVersion?.commitSha && (
             <>
               <p role="status">已是当前默认版本，无需更新。</p>
-              {onClose && <div className="dialog-actions"><button type="button" className="secondary" onClick={onClose}>完成</button></div>}
+              {onClose && <div className="dialog-actions"><button type="button" className="secondary" onClick={onClose}>{t("wm.actions.done")}</button></div>}
             </>
           )}
           {!skill.defaultVersion?.available && <p className="hint">默认版本不可用于比较，仍可保存此版本。</p>}

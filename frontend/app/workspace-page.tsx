@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, ChevronDown, FileText, FolderPlus, History, RefreshCw, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -575,15 +576,15 @@ export default function WorkspacePage() {
   return (
     <main className="page-shell">
       <div className="page-toolbar">
-        <h1 className="page-heading">{selected.name}</h1>
+        <h1 className="page-heading">{selected.id === "user-agents" && selected.name === "共享技能" ? t("workspace.shared") : selected.name}</h1>
       </div>
       {storageError && <p className="inline-alert" role="alert">无法保存工作区记录，请检查浏览器存储权限。</p>}
       <div className="workspace-mobile-switch">
         <label>
           <span className="sr-only">工作区</span>
           <select value={state.selected} onChange={(event) => setState((previous) => ({ ...previous, selected: event.target.value }))}>
-            <optgroup label="我的助手">{state.items.filter((item) => item.scope === "user").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
-            <optgroup label="项目">{state.items.filter((item) => item.scope === "project").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
+            <optgroup label="我的助手">{state.items.filter((item) => item.scope === "user").map((item) => <option key={item.id} value={item.id}>{item.id === "user-agents" && item.name === "共享技能" ? t("workspace.shared") : item.name}</option>)}</optgroup>
+            <optgroup label={t("ui.project")}>{state.items.filter((item) => item.scope === "project").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
           </select>
         </label>
         <Menu label={t("workspace.addMenu")}>
@@ -800,7 +801,7 @@ export default function WorkspacePage() {
               </div>
               <Failure error={feedback} />
               <div className="dialog-actions">
-                <button type="button" className="secondary" disabled={choosingDirectory || savingWorkspace} onClick={closeDialog}>取消</button>
+                <button type="button" className="secondary" disabled={choosingDirectory || savingWorkspace} onClick={closeDialog}>{t("common.cancel")}</button>
                 <button type="submit" disabled={choosingDirectory || savingWorkspace}>
                   {isExisting ? t("workspace.saveChanges") : isProject ? t("workspace.dialog.addProject") : t("workspace.addWorkspace")}
                 </button>
@@ -815,11 +816,12 @@ export default function WorkspacePage() {
 }
 
 function ProjectUsage({ path, calls }: { path: string; calls: number }) {
-  const name = path.split(/[\\/]/).filter(Boolean).pop() || path || "项目未知";
+  const { t } = useI18n();
+  const name = path.split(/[\\/]/).filter(Boolean).pop() || path || t("workspace.usage.unknownProject");
   return (
-    <div className="workspace-project-line" title={`近 30 天 · ${path || "项目未知"} · ${calls} 次`}>
+    <div className="workspace-project-line" title={t("workspace.usage.projectDetail", { name: path || t("workspace.usage.unknownProject"), count: calls })}>
       <span>{name}</span>
-      <span>{calls} 次</span>
+      <span>{t("stats.callsCount", { count: calls })}</span>
     </div>
   );
 }
@@ -1061,8 +1063,8 @@ function SkillList({
   const selectAll = (
     <input
       type="checkbox"
-      aria-label="选择当前结果中的技能"
-      title="选择当前结果中的技能（最多 100 项）"
+      aria-label={t("workspace.selectResults")}
+      title={t("workspace.selectResultsLimit")}
       ref={(input) => { if (input) input.indeterminate = visibleSelected > 0 && !allVisibleSelected; }}
       checked={allVisibleSelected}
       disabled={!eligible.length || (!visibleSelected && selected.length >= 100)}
@@ -1164,10 +1166,10 @@ function SkillList({
               if (skill.problem) {
                 return (
                   <tr className="data-entry" key={path}>
-                    <td><input type="checkbox" aria-label={`选择 ${skill.name}`} disabled /></td>
+                    <td><input type="checkbox" aria-label={t("workspace.selectSkill", { name: skill.name })} disabled /></td>
                     <td><strong>{skill.name}</strong><span className="entry-summary">{skill.problem}</span></td>
                     <td className="workspace-tokens">—</td>
-                    <td className="workspace-usage">{usageDisabled ? "统计已关闭" : "未知"}</td>
+                    <td className="workspace-usage">{usageDisabled ? t("workspace.usage.disabled") : t("ui.unknown")}</td>
                     <td><button type="button" className="text-button" onClick={() => setChecking({ name: skill.name, path })}>检查技能</button></td>
                   </tr>
                 );
@@ -1182,15 +1184,15 @@ function SkillList({
               const projectCount = record?.projectCount;
               const update = linkStatus?.githubUpdate;
               const difference = linkStatus?.state && linkStatus.state !== "equal" ? statusLabels[linkStatus.state] : "";
-              const matchPrefix = linkStatus?.libraryMatch === "exact" ? "库中已有" : "库中同名";
+              const matchPrefix = t(linkStatus?.libraryMatch === "exact" ? "workspace.matchExact" : "workspace.matchName");
               const matchLabel = linkStatus?.librarySkillName && linkStatus.librarySkillName !== skill.name ? `${matchPrefix} · ${linkStatus.librarySkillName}` : matchPrefix;
               return (
                 <tr className="data-entry" key={path} data-selected={selected.includes(path) || undefined}>
                   <td>
                     <input
                       type="checkbox"
-                      aria-label={`选择 ${skill.name}`}
-                      title={selected.length >= 100 && !selected.includes(path) ? "每次最多选择 100 项" : undefined}
+                      aria-label={t("workspace.selectSkill", { name: skill.name })}
+                      title={selected.length >= 100 && !selected.includes(path) ? t("workspace.selectLimit") : undefined}
                       checked={selected.includes(path)}
                       disabled={selected.length >= 100 && !selected.includes(path)}
                       onChange={(event) => {
@@ -1247,7 +1249,7 @@ function SkillList({
                         <Link
                           className="badge entry-update-badge"
                           to={`/skills/${linkStatus.librarySkillId}`}
-                          title={`技能库中已有${linkStatus.libraryMatch === "exact" ? "相同内容" : "同名"}条目：${linkStatus.librarySkillName || skill.name}`}
+                          title={t(linkStatus.libraryMatch === "exact" ? "workspace.matchExactTitle" : "workspace.matchNameTitle", { name: linkStatus.librarySkillName || skill.name })}
                         >
                           {matchLabel}
                         </Link>
@@ -1262,20 +1264,20 @@ function SkillList({
                     {path !== "." && path !== skill.name && <span className="hint" title={path}>{path}</span>}
                   </td>
                   <td className="workspace-tokens" title={estimate ? tokenEstimateHint(estimate) : count === null || estimate === null ? "技能内容不可用" : "正在读取技能内容"}>
-                    {estimate ? tokenEstimateTotal(estimate).toLocaleString("zh-CN") : count === null || estimate === null ? "—" : "…"}
+                    {estimate ? tokenEstimateTotal(estimate).toLocaleString(locale) : count === null || estimate === null ? "—" : "…"}
                   </td>
                   <td className="workspace-usage">
-                    {usageDisabled ? "统计已关闭"
-                      : last ? <time dateTime={new Date(last * 1000).toISOString()} title={new Date(last * 1000).toLocaleString("zh-CN")}>{new Date(last * 1000).toLocaleString("zh-CN", { hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</time>
-                      : !usage || !linkStatus ? "检查中…" : linkStatus.error ? "无法判断" : usage.hint || "近 30 天无记录"}
+                    {usageDisabled ? t("workspace.usage.disabled")
+                      : last ? <time dateTime={new Date(last * 1000).toISOString()} title={new Date(last * 1000).toLocaleString(locale)}>{new Date(last * 1000).toLocaleString(locale, { hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })}</time>
+                      : !usage || !linkStatus ? t("workspace.usage.checking") : linkStatus.error ? t("workspace.usage.unknown") : usage.hint || t("workspace.usage.empty")}
                     {!project && usageEnabled && record?.projects.length === 1 && <ProjectUsage {...record.projects[0]} />}
                     {!project && usageEnabled && record && record.projects.length > 1 && (
                       <Popover
                         className="workspace-usage-projects"
-                        summary={<>{projectCount ? `${projectCount} 个项目` : "项目未知"} · {record.calls} 次 <ChevronDown size={13} aria-hidden="true" /></>}
+                        summary={<>{projectCount ? t("workspace.usage.projects", { count: projectCount }) : t("workspace.usage.unknownProject")} · {t("stats.callsCount", { count: record.calls })} <ChevronDown size={13} aria-hidden="true" /></>}
                       >
                         <div className="popover-panel">
-                          <strong>近 30 天调用分布</strong>
+                          <strong>{t("workspace.usage.distribution")}</strong>
                           {record.projects.map(({ path, calls }, index) => (
                             <ProjectUsage key={index} path={path} calls={calls} />
                           ))}
@@ -1346,7 +1348,7 @@ function SkillList({
             <p className="confirm-message">将从当前工作区移除，可在回收站恢复；技能库中的版本不受影响。</p>
             <Failure error={removeError ? `移出失败：${removeError}` : ""} />
             <div className="dialog-actions">
-              <button type="button" className="secondary" disabled={removingBusy} onClick={() => setRemovingBatch(null)}>取消</button>
+              <button type="button" className="secondary" disabled={removingBusy} onClick={() => setRemovingBatch(null)}>{t("common.cancel")}</button>
               <button
                 type="button"
                 className="danger"

@@ -968,9 +968,7 @@ export default function StatsPage() {
                           const wideLabel = false;
                           const isHovered = hoveredHour?.dayKey === hour.dayKey;
                           const isPinned = committedHour?.dayKey === hour.dayKey;
-                          const ariaLabel = totalCalls === 0
-                            ? `${hour.label}:00–${hour.label}:59: 0 次`
-                            : `${hour.label}:00–${hour.label}:59: 共 ${totalCalls} 次 (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})`;
+                          const ariaLabel = t("stats.trend.barAria", { label: `${hour.label}:00–${hour.label}:59`, count: totalCalls, breakdown: totalCalls ? ` (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})` : "" });
                           const alignEdge = idx <= 2 ? "start" : idx >= 21 ? "end" : "center";
                           return (
                             <button
@@ -989,7 +987,7 @@ export default function StatsPage() {
                             >
                               {isHovered && (
                                 <div className="stats-bar-tooltip" data-align={alignEdge} role="tooltip">
-                                  <div className="stats-bar-tooltip-title">{hour.label}:00–{hour.label}:59 · {totalCalls} 次</div>
+                                  <div className="stats-bar-tooltip-title">{hour.label}:00–{hour.label}:59 · {t("stats.callsCount", { count: totalCalls })}</div>
                                   {segments.length > 0 && (
                                     <div className="stats-bar-tooltip-list">
                                       {segments.map((seg) => (
@@ -1039,9 +1037,9 @@ export default function StatsPage() {
                           const wideLabel = days === "30" && idx % 5 === 0;
                           const isHovered = hoveredDay?.dayKey === day.dayKey;
                           const isPinned = committedDay?.dayKey === day.dayKey;
-                          const ariaLabel = totalCalls === 0
-                            ? `${day.label}: 0 次`
-                            : `${day.label}: 共 ${totalCalls} 次 (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})`;
+                          const date = new Date(`${day.dayKey}T00:00:00`);
+                          const dayLabel = Number.isNaN(date.getTime()) ? day.label : date.toLocaleDateString(locale, { month: "short", day: "numeric" });
+                          const ariaLabel = t("stats.trend.barAria", { label: dayLabel, count: totalCalls, breakdown: totalCalls ? ` (${segments.map((s) => `${s.label} ${s.calls ?? 0}`).join(" / ")})` : "" });
                           const alignEdge = idx === 0 || (days === "30" && idx <= 2) ? "start" : idx === daily.length - 1 || (days === "30" && idx >= daily.length - 3) ? "end" : "center";
                           return (
                             <button
@@ -1060,7 +1058,7 @@ export default function StatsPage() {
                             >
                               {isHovered && (
                                 <div className="stats-bar-tooltip" data-align={alignEdge} role="tooltip">
-                                  <div className="stats-bar-tooltip-title">{formatDayDisplay(day.dayKey)} · {totalCalls} 次</div>
+                                  <div className="stats-bar-tooltip-title">{formatDayDisplay(day.dayKey)} · {t("stats.callsCount", { count: totalCalls })}</div>
                                   {segments.length > 0 && (
                                     <div className="stats-bar-tooltip-list">
                                       {segments.map((seg) => (
@@ -1092,7 +1090,7 @@ export default function StatsPage() {
                                   </div>
                                 )}
                               </div>
-                              <span className="stats-bar-label" data-major={majorLabel || undefined} data-medium={mediumLabel || undefined} data-wide={wideLabel || undefined} aria-hidden="true">{day.label}</span>
+                              <span className="stats-bar-label" data-major={majorLabel || undefined} data-medium={mediumLabel || undefined} data-wide={wideLabel || undefined} aria-hidden="true">{dayLabel}</span>
                             </button>
                           );
                         })}

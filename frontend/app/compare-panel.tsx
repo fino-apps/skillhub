@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useEffect, useState, type FormEvent } from "react";
 import ReactDiffViewer from "react-diff-viewer-continued";
 import { compareSkills, scanProject } from "@/generated/api-client";
@@ -27,7 +28,7 @@ export function CompareSnapshot({
       <div className="compare-source-readonly is-muted">
         {digest
           ? <code title={digest}>{shortVersion({ id: "", contentDigest: digest }, versions)}</code>
-          : <span>{loading ? <Loading>正在比较…</Loading> : "摘要不可用"}</span>}
+          : <span>{loading ? <Loading>{t("ui.comparing")}</Loading> : "摘要不可用"}</span>}
       </div>
     </div>
   );
@@ -62,7 +63,7 @@ export function VersionCompare({
     <div className="form-stack">
       <div className="compare-sources">
         <div className="field-stack">
-          <span className="field-label">默认版本</span>
+          <span className="field-label">{t("ui.default.version")}</span>
           <div className="compare-source-readonly" title={versionDigest(defaultVersion)}>{versionTitle(defaultVersion, versions)}</div>
         </div>
         <label className="field-stack">
@@ -78,12 +79,12 @@ export function VersionCompare({
       {error ? (
         <p className="inline-alert" role="alert">
           {error}
-          <button type="button" className="text-button" onClick={() => setRetry((value) => value + 1)}>重试</button>
+          <button type="button" className="text-button" onClick={() => setRetry((value) => value + 1)}>{t("common.retry")}</button>
         </p>
       ) : changes ? (
         changes.length ? <CompareResults files={changes} /> : <p role="status">默认版本与所选版本内容一致。</p>
       ) : (
-        <p role="status"><Loading>正在比较…</Loading></p>
+        <p role="status"><Loading>{t("ui.comparing")}</Loading></p>
       )}
     </div>
   );
@@ -264,7 +265,7 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
             <legend>基准版本</legend>
             <div className="compare-source-body">
               <div className="field-stack">
-                <span className="field-label">来源</span>
+                <span className="field-label">{t("library.table.colSource")}</span>
                 <div className="compare-source-readonly" title={skill.name}>当前技能 · {skill.name}</div>
               </div>
               <VersionSelect skill={skill} versions={versions} value={left} onChange={(value) => {
@@ -278,7 +279,7 @@ export default function ComparePanel({ skill, versions, candidate }: { skill: Sk
             <legend>对比对象</legend>
             <div className="compare-source-body">
               <label>
-                来源
+                {t("library.table.colSource")}
                 <select value={right.skillId} onChange={(event) => {
                   const id = event.target.value;
                   changeTarget({ ...right, skillId: id, versionId: id === skill.id && !skill.defaultVersion?.available ? left : "" });

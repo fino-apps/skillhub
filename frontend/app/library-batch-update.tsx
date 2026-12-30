@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { createVersion } from "@/generated/api-client";
@@ -164,7 +165,7 @@ export function LibraryBatchUpdateDialog({
               ))}
             </ul>
             <div className="dialog-actions">
-              <button type="button" className="secondary" disabled={running} onClick={onClose}>取消</button>
+              <button type="button" className="secondary" disabled={running} onClick={onClose}>{t("common.cancel")}</button>
               <button type="button" disabled={running} onClick={() => void applyTargets(items)}>
                 {runningCount ?? `更新 ${items.length} 项`}
               </button>
@@ -173,7 +174,7 @@ export function LibraryBatchUpdateDialog({
         ) : (
           <>
             <p role="status">
-              已保存 {succeeded.length}/{items.length}{makeDefault && succeeded.length > 0 ? "，并设为默认版本" : ""}
+              {t("common.saved")} {succeeded.length}/{items.length}{makeDefault && succeeded.length > 0 ? "，并设为默认版本" : ""}
               {displaySkippedCount > 0 ? `，跳过 ${displaySkippedCount} 项` : ""}
               {failed.length > 0 ? `，失败 ${failed.length} 项` : ""}。
             </p>
@@ -228,7 +229,7 @@ export function LibraryBatchUpdateDialog({
                           disabled={running}
                           onClick={() => void applyTargets([retryTarget], results)}
                         >
-                          重试
+                          {t("common.retry")}
                         </button>
                       )}
                     </div>
@@ -247,7 +248,7 @@ export function LibraryBatchUpdateDialog({
                   {runningCount ?? `重试失败项 (${retryItems.length})`}
                 </button>
               )}
-              <button type="button" disabled={running} onClick={onClose}>完成</button>
+              <button type="button" disabled={running} onClick={onClose}>{t("wm.actions.done")}</button>
             </div>
           </>
         )}

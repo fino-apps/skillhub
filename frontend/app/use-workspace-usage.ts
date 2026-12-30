@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useI18n } from "@/i18n/context";
 import { getSkillUsageSettings, getSkillUsageStats } from "@/generated/api-client";
 import { projectRootOf } from "./recommendation-prompt";
 import type { UsageSettingsData } from "./usage-settings";
@@ -26,6 +27,7 @@ type UsageRecord = ReturnType<typeof summarizeUsage>;
 export type WorkspaceUsageReason = "disabled" | "excluded" | "untracked" | "error" | "not_scanned" | "no_logs" | "unavailable";
 
 export function useWorkspaceUsage(workspace: Workspace, revision: number) {
+  const { t } = useI18n();
   const workspacePath = workspace.scope === "project" ? projectRootOf(workspace) : workspace.path;
   const [usage, setUsage] = useState<{ hint: string; reason?: WorkspaceUsageReason; records: Map<string, UsageRecord> }>();
   const [usageRevision, setUsageRevision] = useState(0);
@@ -53,22 +55,22 @@ export function useWorkspaceUsage(workspace: Workspace, revision: number) {
       let hint = "";
       if (!stats.enabled) {
         reason = "disabled";
-        hint = "统计已关闭";
+        hint = t("workspace.usage.disabled");
       } else if (excluded) {
         reason = "excluded";
-        hint = "此位置已排除";
+        hint = t("workspace.usage.excluded");
       } else if (!settings.clients?.length || (preset && !settings.clients.includes(preset))) {
         reason = "untracked";
-        hint = "助手未纳入统计";
+        hint = t("workspace.usage.untracked");
       } else if (stats.lastScanError) {
         reason = "error";
-        hint = "上次读取异常";
+        hint = t("workspace.usage.error");
       } else if (!stats.lastScannedAt) {
         reason = "not_scanned";
-        hint = "尚未读取记录";
+        hint = t("workspace.usage.not_scanned");
       } else if (!settings.trackedFiles) {
         reason = "no_logs";
-        hint = "未找到会话记录";
+        hint = t("workspace.usage.no_logs");
       }
       const records = new Map<string, UsageRecord>();
       for (const item of stats.ranking ?? []) {
@@ -77,10 +79,10 @@ export function useWorkspaceUsage(workspace: Workspace, revision: number) {
       }
       setUsage({ hint, reason, records });
     }).catch(() => {
-      if (!controller.signal.aborted) setUsage({ hint: "统计暂不可用", reason: "unavailable", records: new Map() });
+      if (!controller.signal.aborted) setUsage({ hint: t("workspace.usage.unavailable"), reason: "unavailable", records: new Map() });
     });
     return () => controller.abort();
-  }, [workspacePath, workspace.scope, preset, revision, usageRevision]);
+  }, [workspacePath, workspace.scope, preset, revision, usageRevision, t]);
 
   return { usage, workspacePath };
 }

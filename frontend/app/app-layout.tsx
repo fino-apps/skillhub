@@ -295,12 +295,12 @@ export default function AppLayout() {
                     className="workspace-nav-item workspace-nav-child"
                     key={item.id}
                     to="/workspace"
-                    title={item.name}
+                    title={item.id === "user-agents" && item.name === "共享技能" ? t("workspace.shared") : item.name}
                     aria-current={pathname.startsWith("/workspace") && state.selected === item.id ? "page" : undefined}
                     onClick={() => setState((previous) => ({ ...previous, selected: item.id }))}
                   >
                     <WorkspaceIcon item={item} />
-                    {item.name}
+                    {item.id === "user-agents" && item.name === "共享技能" ? t("workspace.shared") : item.name}
                   </Link>
                 ))}
               </div>

@@ -1,3 +1,5 @@
+import { getLocale, t } from "@/i18n";
+import { useI18n } from "@/i18n/context";
 import { FolderPlus, RefreshCw, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
@@ -115,15 +117,15 @@ function parseSectionTab(raw: string | null): SectionTab {
 }
 
 function verdictLabel(verdict?: string): string {
-  if (verdict === "remove") return "建议移出";
-  if (verdict === "replace") return "建议替换";
-  return "建议保留";
+  if (verdict === "remove") return t("review.remove.recommended");
+  if (verdict === "replace") return t("review.replace.recommended");
+  return t("review.keep.recommended");
 }
 
 function priorityLabel(priority?: string): string {
-  if (priority === "high") return "优先推荐";
-  if (priority === "low") return "按需了解";
-  return "可选";
+  if (priority === "high") return t("review.recommended");
+  if (priority === "low") return t("review.as.needed");
+  return t("review.optional");
 }
 
 function pendingTotal(item: RecommendationSummary): number {
@@ -137,20 +139,20 @@ function formatRelativeTime(raw: string): string {
   const time = new Date(raw).getTime();
   if (Number.isNaN(time)) return "";
   const minutes = Math.round((Date.now() - time) / 60000);
-  if (minutes < 1) return "刚刚";
-  if (minutes < 60) return `${minutes} 分钟前`;
+  if (minutes < 1) return t("review.just.now");
+  if (minutes < 60) return t("stats.time.minutesAgo", { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} 小时前`;
+  if (hours < 24) return t("stats.time.hoursAgo", { count: hours });
   const days = Math.round(hours / 24);
-  if (days < 30) return `${days} 天前`;
-  return new Date(raw).toLocaleDateString("zh-CN");
+  if (days < 30) return t("stats.time.daysAgo", { count: days });
+  return new Date(raw).toLocaleDateString(getLocale());
 }
 
 function formatTime(raw?: string): string {
   if (!raw) return "";
   const date = new Date(raw);
   if (Number.isNaN(date.getTime())) return raw;
-  return date.toLocaleString("zh-CN", { hour12: false });
+  return date.toLocaleString(getLocale(), { hour12: false });
 }
 
 const emptyScan = {
@@ -163,6 +165,7 @@ const emptyScan = {
 };
 
 export default function RecommendationsPage() {
+  useI18n();
   const { state: workspaceState, setState: setWorkspaceState, libraryRevision } = useOutletContext<WorkspaceContext>();
   const openingWorkspace = useRef(false);
   const navigate = useNavigate();
@@ -291,7 +294,7 @@ export default function RecommendationsPage() {
     try {
       const response = await getProjectRecommendation<{ recommendation?: RecommendationDetail }>({ recommendationId: id });
       if (request !== detailRequest.current) return;
-      setDetailError(response.recommendation ? "" : "项目推荐可能已被移除，请刷新项目列表。");
+      setDetailError(response.recommendation ? "" : t("rec.missing"));
       setDetail(response.recommendation ?? null);
     } catch (err) {
       if (request === detailRequest.current && !silent) {
@@ -618,10 +621,10 @@ export default function RecommendationsPage() {
       if (dismissed) {
         const displayName = label?.trim() || itemKey;
         setLastDismissed({ recommendationId: detail.id, kind, itemKey, label: displayName, wasSelected });
-        setNotice(`已忽略「${displayName}」`);
+        setNotice(t("rec.dismissed", { name: displayName }));
       } else {
         setLastDismissed(null);
-        setNotice(label ? `已恢复「${label}」` : "已恢复推荐项。");
+        setNotice(label ? t("rec.restored", { name: label }) : t("rec.restoredItem"));
       }
     } catch (err) {
       setError(message(err));
@@ -651,7 +654,7 @@ export default function RecommendationsPage() {
         });
       }
       setLastDismissed(null);
-      setNotice(`已撤销忽略「${target.label}」`);
+      setNotice(t("rec.undoDismiss", { name: target.label }));
     } catch (err) {
       setError(message(err));
     } finally {
@@ -688,7 +691,7 @@ export default function RecommendationsPage() {
     try {
       await trashScannedSkill(entry);
       rescanCurrentProject();
-      setNotice(`已将「${item.name}」移入工作区回收站，可在工作区恢复。`);
+      setNotice(t("rec.movedTrash", { name: item.name }));
     } catch (err) {
       setError(message(err));
     } finally {
@@ -702,9 +705,9 @@ export default function RecommendationsPage() {
     if (!entry || !versionId) return;
 
     const confirmed = await confirm({
-      title: "移出并替换技能",
-      message: `将「${item.name}」移入工作区回收站，并安装「${replacement.name}」到 ${entry.relDir}？`,
-      confirmLabel: "移出并安装",
+      title: t("rec.replaceTitle"),
+      message: t("rec.replaceConfirm", { name: item.name, replacement: replacement.name, directory: entry.relDir }),
+      confirmLabel: t("rec.removeInstall"),
     });
     if (!confirmed) return;
 
@@ -721,7 +724,7 @@ export default function RecommendationsPage() {
       });
       rescanCurrentProject();
       setLastInstalledTarget({ projectName: detail?.projectName || "", directory: entry.directory });
-      setNotice(`已将「${item.name}」替换为「${replacement.name}」。`);
+      setNotice(t("rec.replaced", { name: item.name, replacement: replacement.name }));
     } catch (err) {
       rescanCurrentProject();
       setLastInstalledTarget(null);
@@ -734,9 +737,9 @@ export default function RecommendationsPage() {
   async function batchRemoveExisting() {
     if (cleanableExistingItems.length === 0) return;
     const confirmed = await confirm({
-      title: "批量移出待清理技能",
-      message: `确认将 ${cleanableExistingItems.length} 项待整理技能移入工作区回收站吗？误删可在工作区回收站恢复。`,
-      confirmLabel: `移出 ${cleanableExistingItems.length} 项`,
+      title: t("rec.batchTitle"),
+      message: t("rec.batchConfirm", { count: cleanableExistingItems.length }),
+      confirmLabel: t("rec.removeCount", { count: cleanableExistingItems.length }),
       danger: true,
     });
     if (!confirmed) return;
@@ -763,20 +766,20 @@ export default function RecommendationsPage() {
     setBusyAction(false);
 
     if (failures.length === 0) {
-      setNotice(`已将 ${okCount} 项技能移入工作区回收站，可在工作区恢复。`);
+      setNotice(t("rec.removedCount", { count: okCount }));
     } else if (okCount > 0) {
-      setError(`已移出 ${okCount} 项技能，${failures.length} 项失败：${failures[0]}`);
+      setError(t("rec.removePartial", { count: okCount, failed: failures.length, error: failures[0] }));
     } else {
-      setError(`移出失败：${failures[0]}`);
+      setError(t("rec.removeError", { error: failures[0] }));
     }
   }
 
   async function removeRecommendation() {
     if (!detail) return;
     const confirmed = await confirm({
-      title: "删除项目推荐方案",
-      message: `确认删除「${detail.projectName}」的推荐记录吗？不会影响已安装的技能。`,
-      confirmLabel: "删除",
+      title: t("rec.deleteTitle"),
+      message: t("rec.deleteConfirm", { name: detail.projectName }),
+      confirmLabel: t("rec.delete"),
       danger: true,
     });
     if (!confirmed) return;
@@ -787,7 +790,7 @@ export default function RecommendationsPage() {
       await deleteProjectRecommendation({ recommendationId: detail.id });
       setLastInstalledTarget(null);
       setLastDismissed(null);
-      setNotice("已删除推荐方案。");
+      setNotice(t("rec.deleted"));
       const updated = new URLSearchParams(params);
       updated.delete("id");
       updated.delete("project");
@@ -890,13 +893,13 @@ export default function RecommendationsPage() {
 
     if (failures.length === 0) {
       setLastInstalledTarget({ projectName: detail.projectName, directory: targetDir });
-      setNotice(`已安装 ${okCount} 个技能到 ${targetDir}`);
+      setNotice(t("rec.installSuccess", { count: okCount, directory: targetDir }));
     } else if (okCount > 0) {
       setLastInstalledTarget({ projectName: detail.projectName, directory: targetDir });
-      setError(`已安装 ${okCount} 个技能，${failures.length} 个失败：${failures[0]}`);
+      setError(t("rec.installPartial", { count: okCount, failed: failures.length, error: failures[0] }));
     } else {
       setLastInstalledTarget(null);
-      setError(`安装失败：${failures[0]}`);
+      setError(t("rec.installError", { error: failures[0] }));
     }
   }
 
@@ -909,7 +912,7 @@ export default function RecommendationsPage() {
       const conflict = await findWorkspaceConflict(item, workspaceState.items);
       if (conflict?.kind === "workspace") {
         if (!conflict.directory) {
-          setError(`项目或技能目录与工作区「${conflict.workspace.name}」重叠，请在该工作区中调整目录。`);
+          setError(t("rec.conflict", { name: conflict.workspace.name }));
           return;
         }
         workspaceNavigation.workspaceId = conflict.workspace.id;
@@ -921,7 +924,7 @@ export default function RecommendationsPage() {
       }
       navigate("/workspace");
     } catch (error) {
-      setError(`无法检查目录是否重复：${message(error)}`);
+      setError(t("rec.checkError", { error: message(error) }));
     } finally {
       openingWorkspace.current = false;
     }
@@ -959,31 +962,31 @@ export default function RecommendationsPage() {
   const projectPicker = summaries.length > 0 ? (
     <Popover
       className="filter-popover project-switcher"
-      label="切换项目"
+      label={t("review.switch.project")}
       closeOnSelect
       onOpenChange={(open) => { if (!open) setProjectQuery(""); }}
       summary={(
         <>
-          <span className="project-switcher-name">{currentSummary?.projectName || "选择项目"}</span>
+          <span className="project-switcher-name">{currentSummary?.projectName || t("review.select.project")}</span>
           {currentSummary && (
             <span className="project-switcher-count">
-              {pendingTotal(currentSummary) > 0 ? `${pendingTotal(currentSummary)} 项待处理` : "已处理"}
+              {pendingTotal(currentSummary) > 0 ? t("rec.pending", { count: pendingTotal(currentSummary) }) : t("review.done")}
             </span>
           )}
-          {summaries.length > 1 && <span className="project-switcher-total">共 {summaries.length} 个项目</span>}
+          {summaries.length > 1 && <span className="project-switcher-total">{t("rec.projects", { count: summaries.length })}</span>}
         </>
       )}
     >
       <div className="popover-panel project-switcher-panel">
         {summaries.length + unanalyzedCount > 5 && (
           <div className="project-switcher-search">
-            <SearchInput label="搜索项目" placeholder="搜索项目名称或路径…" value={projectQuery} onChange={setProjectQuery} />
+            <SearchInput label={t("review.search.projects")} placeholder={t("review.search.project.names.or.paths")} value={projectQuery} onChange={setProjectQuery} />
           </div>
         )}
         <div className="project-switcher-list">
-          <div className="project-switcher-group" role="group" aria-label="已分析项目">
+          <div className="project-switcher-group" role="group" aria-label={t("review.analyzed.projects")}>
             {(summaries.length > 1 || unanalyzedWorkspaces.length > 0) && (
-              <span className="project-switcher-heading">已分析项目（{summaries.length}）</span>
+              <span className="project-switcher-heading">{t("rec.analyzed", { count: summaries.length })}</span>
             )}
             {sortedSummaries.map((item) => {
               const active = item.id === selectedId;
@@ -1001,17 +1004,17 @@ export default function RecommendationsPage() {
                     <code title={item.projectPath}>{compactProjectPath(item.projectPath)}</code>
                   </span>
                   <span className="project-switcher-option-meta">
-                    {pending > 0 ? <span className="badge is-accent">{pending} 项</span> : <span className="badge is-ok">已处理</span>}
+                    {pending > 0 ? <span className="badge is-accent">{t("rec.items", { count: pending })}</span> : <span className="badge is-ok">{t("review.done")}</span>}
                     {item.updateTime && <span>{formatRelativeTime(item.updateTime)}</span>}
                   </span>
                 </button>
               );
             })}
-            {sortedSummaries.length === 0 && unanalyzedWorkspaces.length === 0 && <p className="hint project-switcher-empty">没有匹配的项目</p>}
+            {sortedSummaries.length === 0 && unanalyzedWorkspaces.length === 0 && <p className="hint project-switcher-empty">{t("review.no.matching.projects")}</p>}
           </div>
           {unanalyzedWorkspaces.length > 0 && (
-            <div className="project-switcher-group" role="group" aria-label="尚未分析的项目工作区">
-              <span className="project-switcher-heading">尚未分析的项目工作区</span>
+            <div className="project-switcher-group" role="group" aria-label={t("review.project.workspaces.not.yet.analyzed")}>
+              <span className="project-switcher-heading">{t("review.project.workspaces.not.yet.analyzed")}</span>
               {unanalyzedWorkspaces.map((item) => {
                 const wsRoot = projectRootOf(item);
                 return (
@@ -1029,7 +1032,7 @@ export default function RecommendationsPage() {
                       <code>{compactProjectPath(wsRoot)}</code>
                     </span>
                     <span className="project-switcher-option-meta">
-                      <span className="project-switcher-action">获取推荐</span>
+                      <span className="project-switcher-action">{t("review.get.recommendations")}</span>
                     </span>
                   </button>
                 );
@@ -1040,7 +1043,7 @@ export default function RecommendationsPage() {
         <div className="project-switcher-footer">
           <button type="button" className="project-switcher-footer-btn" onClick={openNewPromptDialog}>
             <FolderPlus size={14} strokeWidth={1.7} aria-hidden="true" />
-            选择其他项目…
+            {t("review.choose.another.project")}
           </button>
         </div>
       </div>
@@ -1049,13 +1052,13 @@ export default function RecommendationsPage() {
 
   const pageHeader = (
     <div className="page-toolbar recommendation-page-header">
-      <h1 className="page-heading">项目推荐</h1>
+      <h1 className="page-heading">{t("review.project.recommendations")}</h1>
       {projectPicker}
       <div className="action-row">
         {summaries.length > 0 && (
           <button type="button" className="secondary icon-button" onClick={openNewPromptDialog}>
             <FolderPlus size={15} strokeWidth={1.7} aria-hidden="true" />
-            获取推荐
+            {t("review.get.recommendations")}
           </button>
         )}
         <button
@@ -1063,8 +1066,8 @@ export default function RecommendationsPage() {
           className="secondary toolbar-icon-button"
           disabled={loadingList || loadingDetail}
           aria-busy={loadingList || loadingDetail}
-          aria-label={loadingList || loadingDetail ? "刷新中…" : "刷新"}
-          title={loadingList || loadingDetail ? "刷新中…" : "刷新"}
+          aria-label={loadingList || loadingDetail ? t("review.refreshing") : t("review.refresh")}
+          title={loadingList || loadingDetail ? t("review.refreshing") : t("review.refresh")}
           onClick={() => {
             setRefreshCount((count) => count + 1);
             refreshAll();
@@ -1079,7 +1082,7 @@ export default function RecommendationsPage() {
           />
         </button>
         {detail && (
-          <Menu label="更多操作">
+          <Menu label={t("review.more.actions")}>
             <button
               type="button"
               onClick={() => openProjectWorkspace(
@@ -1087,7 +1090,7 @@ export default function RecommendationsPage() {
                 matchedWorkspace?.path || `${normalizeProjectPath(detail.projectPath)}/.agents/skills`,
               )}
             >
-              {matchedWorkspace ? "前往项目工作区" : "添加为项目工作区"}
+              {matchedWorkspace ? t("review.go.to.project.workspace") : t("review.add.as.project.workspace")}
             </button>
             <button
               type="button"
@@ -1096,12 +1099,12 @@ export default function RecommendationsPage() {
                 setPromptDialogOpen(true);
               }}
             >
-              重新分析当前项目
+              {t("review.analyze.project.again")}
             </button>
-            {promptTemplate && <CopyButton value={formatRecommendationPrompt(promptTemplate, detail.projectPath)} label="复制推荐指令" />}
+            {promptTemplate && <CopyButton value={formatRecommendationPrompt(promptTemplate, detail.projectPath)} label={t("review.copy.recommendation.prompt")} />}
             <hr />
             <button type="button" className="danger-text" disabled={busyAction} onClick={() => void removeRecommendation()}>
-              删除此项目方案
+              {t("review.delete.project.recommendations")}
             </button>
           </Menu>
         )}
@@ -1113,7 +1116,7 @@ export default function RecommendationsPage() {
     return (
       <main className="page-shell">
         {pageHeader}
-        <p role="status" className="empty-state"><Loading>正在读取项目推荐…</Loading></p>
+        <p role="status" className="empty-state"><Loading>{t("review.loading.project.recommendations")}</Loading></p>
       </main>
     );
   }
@@ -1135,8 +1138,8 @@ export default function RecommendationsPage() {
   const selectAllBox = (
     <input
       type="checkbox"
-      aria-label="选择全部未安装的本地技能"
-      title="选择全部未安装的本地技能"
+      aria-label={t("review.select.all.uninstalled.local.skills")}
+      title={t("review.select.all.uninstalled.local.skills")}
       ref={(input) => { if (input) input.indeterminate = selectedCount > 0 && !allUninstalledSelected; }}
       checked={allUninstalledSelected}
       disabled={selectableUninstalledIds.length === 0}
@@ -1154,15 +1157,15 @@ export default function RecommendationsPage() {
     if (dismissed) {
       return (
         <button type="button" className="text-button" disabled={busyAction} onClick={() => void toggleDismiss(kind, key, false, label)}>
-          恢复
+          {t("review.restore")}
         </button>
       );
     }
     return (
-      <Menu label="更多操作">
+      <Menu label={t("review.more.actions")}>
         {extraMenuActions}
         <button type="button" disabled={busyAction} onClick={() => void toggleDismiss(kind, key, true, label)}>
-          {kind === "existing" ? "忽略此建议" : "忽略此推荐"}
+          {kind === "existing" ? t("review.dismiss.suggestion") : t("review.dismiss.recommendation")}
         </button>
       </Menu>
     );
@@ -1170,9 +1173,9 @@ export default function RecommendationsPage() {
 
   const statusToasts = unmatchedRequestedProject && summaries.length > 0 ? (
     <div className="recommendation-toast" role="status">
-      <span><code>{compactProjectPath(unmatchedRequestedProject)}</code> 尚未生成推荐</span>
+      <span><code>{compactProjectPath(unmatchedRequestedProject)}</code> {t("rec.noProject")}</span>
       {promptTemplate && (
-        <CopyButton value={formatRecommendationPrompt(promptTemplate, unmatchedRequestedProject)} label="复制推荐指令" variant="secondary" withIcon />
+        <CopyButton value={formatRecommendationPrompt(promptTemplate, unmatchedRequestedProject)} label={t("review.copy.recommendation.prompt")} variant="secondary" withIcon />
       )}
     </div>
   ) : null;
@@ -1181,7 +1184,7 @@ export default function RecommendationsPage() {
     <div className="form-stack">
       {projectWorkspaces.length > 0 && (
         <div className="field-stack">
-          <span className="field-label">已有项目</span>
+          <span className="field-label">{t("review.existing.project")}</span>
           <div className="rec-chip-list">
             {projectWorkspaces.map((item) => {
               const root = projectRootOf(item);
@@ -1202,26 +1205,26 @@ export default function RecommendationsPage() {
         </div>
       )}
       <div className="field-stack">
-        <label className="field-label" htmlFor={`${idPrefix}-path`}>项目文件夹</label>
+        <label className="field-label" htmlFor={`${idPrefix}-path`}>{t("review.project.folder")}</label>
         <div className="recommendation-prompt-controls">
           <input
             id={`${idPrefix}-path`}
             type="text"
             autoFocus={inDialog}
             list="recommendation-project-paths"
-            placeholder={canPickDirectory ? "选择文件夹或粘贴完整路径" : "粘贴项目文件夹的完整路径"}
+            placeholder={canPickDirectory ? t("review.choose.a.folder.or.paste.its") : t("review.paste.the.full.path.to.the")}
             value={promptPath}
             onChange={(event) => setPromptPath(event.target.value)}
           />
           {canPickDirectory && (
             <button type="button" className="secondary icon-button" onClick={() => void pickPromptDir()}>
               <FolderPlus size={15} strokeWidth={1.7} aria-hidden="true" />
-              选择文件夹
+              {t("review.choose.folder")}
             </button>
           )}
         </div>
       </div>
-      {promptPath.trim() && !validProject && <p className="hint">请填写完整路径，例如 /Users/me/Documents/report。</p>}
+      {promptPath.trim() && !validProject && <p className="hint">{t("review.enter.an.absolute.path.such.as")}</p>}
       <RecommendationGuide
         prompt={prompt}
         text={promptText}
@@ -1247,7 +1250,7 @@ export default function RecommendationsPage() {
                 className="text-button"
                 onClick={() => openProjectWorkspace(lastInstalledTarget.projectName, lastInstalledTarget.directory)}
               >
-                前往项目工作区
+                {t("review.go.to.project.workspace")}
               </button>
             ) : lastDismissed ? (
               <button
@@ -1256,7 +1259,7 @@ export default function RecommendationsPage() {
                 disabled={busyAction}
                 onClick={() => void undoLastDismiss()}
               >
-                撤销
+                {t("review.undo")}
               </button>
             ) : undefined}
             dismiss={() => {
@@ -1269,22 +1272,22 @@ export default function RecommendationsPage() {
         )}
         {statusToasts}
         {selectedSkillIds.size > 0 && detail && (
-          <div className="action-row selection-bar" role="group" aria-label="批量安装推荐技能">
-            <span role="status">已选 {selectedSkillIds.size} 项本地技能</span>
-            <button type="button" disabled={installing} onClick={openBatchInstallDialog}>安装到项目</button>
-            <button type="button" className="text-button" disabled={installing} onClick={() => setSelectedSkillIds(new Set())}>清除选择</button>
+          <div className="action-row selection-bar" role="group" aria-label={t("review.install.recommended.skills")}>
+            <span role="status">{t("rec.selected", { count: selectedSkillIds.size })}</span>
+            <button type="button" disabled={installing} onClick={openBatchInstallDialog}>{t("review.install.to.project")}</button>
+            <button type="button" className="text-button" disabled={installing} onClick={() => setSelectedSkillIds(new Set())}>{t("review.clear.selection")}</button>
           </div>
         )}
       </OverlayStack>
 
-      {listError && <LoadError title="无法读取项目推荐" error={listError} retry={() => void loadList()} stale={!!summaries.length} />}
+      {listError && <LoadError title={t("review.unable.to.load.project.recommendations")} error={listError} retry={() => void loadList()} stale={!!summaries.length} />}
       {summaries.length === 0 ? !listError && (
         <section className="section-panel recommendation-empty">
           <div className="recommendation-empty-head">
             <Sparkles size={18} strokeWidth={1.7} aria-hidden="true" />
             <div>
-              <h2>为项目挑选合适的技能</h2>
-              <p>让 AI 助手推荐适合项目的技能。安装前由你确认。</p>
+              <h2>{t("review.choose.skills.for.your.project")}</h2>
+              <p>{t("review.ask.an.ai.assistant.to.recommend")}</p>
             </div>
           </div>
           {analysisForm("rec-empty", false)}
@@ -1292,23 +1295,23 @@ export default function RecommendationsPage() {
       ) : (
         <>
           {loadingDetail && (
-            <p role="status" className="empty-state"><Loading>正在加载推荐方案…</Loading></p>
+            <p role="status" className="empty-state"><Loading>{t("review.loading.recommendations")}</Loading></p>
           )}
 
           {!loadingDetail && detailError && (
-            <LoadError title="无法读取推荐详情" error={detailError} retry={() => void loadDetail(selectedId)} />
+            <LoadError title={t("review.unable.to.load.recommendation.details")} error={detailError} retry={() => void loadDetail(selectedId)} />
           )}
           {!loadingDetail && detail && (
-            <section aria-label="推荐详情">
+            <section aria-label={t("review.recommendation.details")}>
               <div className="recommendation-overview">
                 <div className="recommendation-path">
-                  <details className="disclosure"><summary>项目位置</summary><code>{detail.projectPath}</code></details>
-                  {detail.sourceClient && <span>来自 {detail.sourceClient}</span>}
-                  {detail.updateTime && <span>更新于 {formatTime(detail.updateTime)}</span>}
+                  <details className="disclosure"><summary>{t("review.project.location")}</summary><code>{detail.projectPath}</code></details>
+                  {detail.sourceClient && <span>{t("rec.source", { name: detail.sourceClient })}</span>}
+                  {detail.updateTime && <span>{t("rec.updated", { time: formatTime(detail.updateTime) })}</span>}
                   {activeExistingStats.total > 0 && (
-                    <span>现有技能：适用 {activeExistingStats.keep} · 建议整理 {activeExistingStats.cleanup}</span>
+                    <span>{t("rec.existing", { keep: activeExistingStats.keep, cleanup: activeExistingStats.cleanup })}</span>
                   )}
-                  {activeLocalStats.total > 0 && <span>本地技能已安装 {activeLocalStats.installed}/{activeLocalStats.total}</span>}
+                  {activeLocalStats.total > 0 && <span>{t("rec.installed", { installed: activeLocalStats.installed, total: activeLocalStats.total })}</span>}
                 </div>
                 {detail.summary && <p className="recommendation-summary">{detail.summary}</p>}
                 {(detail.projectTags ?? []).length > 0 && (
@@ -1320,70 +1323,70 @@ export default function RecommendationsPage() {
 
               <div className="filter-bar recommendation-filter-bar">
                 <Tabs
-                  label="推荐来源分组"
+                  label={t("review.recommendation.sources")}
                   value={sectionTab}
                   onChange={setSectionTab}
                   items={[
-                    { value: "all", label: `全部 (${totalVisibleCount})` },
-                    { value: "existing", label: `待整理 (${existingActionableCount})` },
-                    { value: "local", label: `技能库 (${visibleLocalSkills.length})` },
-                    { value: "discovery", label: `社区推荐 (${visibleDiscoverySkills.length})` },
-                    { value: "custom", label: `项目专属 (${visibleCustomProposals.length})` },
+                    { value: "all", label: t("rec.all", { count: totalVisibleCount }) },
+                    { value: "existing", label: t("rec.cleanup", { count: existingActionableCount }) },
+                    { value: "local", label: t("rec.library", { count: visibleLocalSkills.length }) },
+                    { value: "discovery", label: t("rec.community", { count: visibleDiscoverySkills.length }) },
+                    { value: "custom", label: t("rec.custom", { count: visibleCustomProposals.length }) },
                   ]}
                 />
                 <div className="recommendation-filter-actions">
                   {sectionTab === "existing" && keepExistingCount > 0 && (
                     <button type="button" className="text-button" onClick={() => setShowKeepExisting((v) => !v)}>
-                      {showKeepExisting ? "隐藏建议保留" : `显示建议保留 (${keepExistingCount})`}
+                      {showKeepExisting ? t("review.hide.recommended.to.keep") : t("rec.showKeep", { count: keepExistingCount })}
                     </button>
                   )}
                   {sectionTab === "existing" && cleanableExistingItems.length > 0 && (
                     <button type="button" className="secondary" disabled={busyAction} onClick={() => void batchRemoveExisting()}>
-                      批量移出 ({cleanableExistingItems.length})
+                      {t("rec.batchRemove", { count: cleanableExistingItems.length })}
                     </button>
                   )}
                   {dismissedCount > 0 && (
                     <button type="button" className="text-button" onClick={() => setShowDismissed((v) => !v)}>
-                      {showDismissed ? "隐藏已忽略" : `显示已忽略 (${dismissedCount})`}
+                      {showDismissed ? t("review.hide.dismissed") : t("rec.showDismissed", { count: dismissedCount })}
                     </button>
                   )}
                 </div>
               </div>
 
               {tabVisibleCount === 0 ? (() => {
-                let emptyTitle = "暂无待处理的推荐";
-                let emptyBody = "可重新分析项目获取新的推荐。";
+                let emptyTitle = t("review.no.recommendations.to.review");
+                let emptyBody = t("review.analyze.the.project.again.for.new");
                 if (tabDismissedCount > 0) {
-                  emptyTitle = "推荐项均已忽略";
-                  emptyBody = "可恢复已忽略的推荐，或重新分析项目。";
+                  emptyTitle = t("review.all.recommendations.dismissed");
+                  emptyBody = t("review.restore.dismissed.recommendations.or.analyze.the");
                 } else if (sectionTab === "existing") {
                   if (keepExistingCount > 0) {
-                    emptyTitle = "暂无待清理的现有技能";
-                    emptyBody = `建议保留已安装的 ${keepExistingCount} 个技能。`;
+                    emptyTitle = t("review.no.existing.skills.need.cleanup");
+                    emptyBody = t("rec.keepCount", { count: keepExistingCount });
                   } else {
-                    emptyTitle = "暂无现有技能评估记录";
-                    emptyBody = "重新分析项目后，AI 会一并盘点项目已安装的技能。";
+                    emptyTitle = t("review.no.assessment.of.existing.skills");
+                    emptyBody = t("review.analyze.the.project.again.to.assess");
                   }
                 } else if (sectionTab === "custom") {
-                  emptyTitle = "暂无项目专属技能建议";
-                  emptyBody = "如果项目中有反复执行的任务，可告诉助手，再请它推荐专属技能。";
+                  emptyTitle = t("review.no.project.specific.skill.suggestions");
+                  emptyBody = t("review.tell.your.assistant.about.repeated.tasks");
                 } else if (sectionTab === "local") {
-                  emptyTitle = "暂无匹配的本地技能推荐";
-                  emptyBody = "本地技能库中暂无需要补充的匹配项，可查看社区推荐或重新分析项目。";
+                  emptyTitle = t("review.no.matching.library.recommendations");
+                  emptyBody = t("review.check.community.recommendations.or.analyze.the");
                 } else if (sectionTab === "discovery") {
-                  emptyTitle = "暂无社区推荐";
-                  emptyBody = "可以到「发现」按任务搜索其他技能。";
+                  emptyTitle = t("review.no.community.recommendations");
+                  emptyBody = t("review.search.discover.for.skills.by.task");
                 }
                 return (
                   <PageState title={emptyTitle} description={emptyBody}>
                     {sectionTab === "existing" && !showKeepExisting && keepExistingCount > 0 && (
                       <button type="button" className="text-button" onClick={() => setShowKeepExisting(true)}>
-                        查看建议保留的 {keepExistingCount} 项
+                        {t("rec.viewKeep", { count: keepExistingCount })}
                       </button>
                     )}
                     {!showDismissed && tabDismissedCount > 0 && (
                       <button type="button" className="text-button" onClick={() => setShowDismissed(true)}>
-                        查看已忽略的 {tabDismissedCount} 项
+                        {t("rec.viewDismissed", { count: tabDismissedCount })}
                       </button>
                     )}
                   </PageState>
@@ -1391,15 +1394,15 @@ export default function RecommendationsPage() {
               })() : (
                 <>
                 {selectableUninstalledIds.length > 0 && (
-                  <label className="workspace-mobile-select-all recommendation-mobile-select-all">{selectAllBox} 全选未安装</label>
+                  <label className="workspace-mobile-select-all recommendation-mobile-select-all">{selectAllBox} {t("review.select.all.uninstalled")}</label>
                 )}
-                <table className="data-table recommendation-table" aria-label="推荐列表">
+                <table className="data-table recommendation-table" aria-label={t("review.recommendations")}>
                   <thead>
                     <tr>
                       <th scope="col">{selectAllBox}</th>
-                      <th scope="col">技能 / 理由</th>
-                      <th scope="col">类型</th>
-                      <th scope="col">操作</th>
+                      <th scope="col">{t("review.skill.reason")}</th>
+                      <th scope="col">{t("review.type")}</th>
+                      <th scope="col">{t("review.actions")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1429,7 +1432,7 @@ export default function RecommendationsPage() {
                       const replacementLabel = replacementSkill?.name || item.replacementName;
                       const summaryText = [
                         item.reason,
-                        item.verdict === "replace" && replacementLabel ? `建议替换为 ${replacementLabel}` : "",
+                        item.verdict === "replace" && replacementLabel ? t("rec.replaceWith", { name: replacementLabel }) : "",
                       ].filter(Boolean).join(" → ");
                       return (
                         <tr key={`existing:${key}`} className={`data-entry${item.dismissed ? " is-dismissed" : ""}`}>
@@ -1441,7 +1444,7 @@ export default function RecommendationsPage() {
                             <code className="recommendation-existing-dir">{item.directory}</code>
                             {scanReadyForCurrent && !scanned && (
                               <span className={checked ? "badge is-ok recommendation-state" : "badge recommendation-state"}>
-                                {checked ? "已移出" : "未能核实"}
+                                {checked ? t("review.removed") : t("review.could.not.verify")}
                               </span>
                             )}
                             {summaryText && <span className="entry-summary" title={summaryText}>{summaryText}</span>}
@@ -1459,7 +1462,7 @@ export default function RecommendationsPage() {
                                     disabled={busyAction}
                                     onClick={() => void replaceExistingItem(item, replacementSkill)}
                                   >
-                                    移出并替换
+                                    {t("review.remove.and.replace")}
                                   </button>
                                   {dismissControl(
                                     "existing",
@@ -1467,7 +1470,7 @@ export default function RecommendationsPage() {
                                     item.dismissed,
                                     item.name,
                                     <button type="button" className="danger-text" disabled={busyAction} onClick={() => void removeExistingItem(item)}>
-                                      仅移出项目
+                                      {t("review.remove.from.project.only")}
                                     </button>,
                                   )}
                                 </>
@@ -1479,7 +1482,7 @@ export default function RecommendationsPage() {
                                     disabled={busyAction}
                                     onClick={() => void removeExistingItem(item)}
                                   >
-                                    移出项目
+                                    {t("review.remove.from.project")}
                                   </button>
                                   {dismissControl("existing", key, item.dismissed, item.name)}
                                 </>
@@ -1500,13 +1503,13 @@ export default function RecommendationsPage() {
                       const versionId = item.skill?.defaultVersion?.id;
                       const canInstall = !item.dismissed && !item.missing && !isInstalled && Boolean(versionId);
                       const disabledReason = item.missing
-                        ? "该技能已从技能库删除"
+                        ? t("review.this.skill.was.removed.from.the")
                         : item.dismissed
-                          ? "已忽略"
+                          ? t("review.dismissed")
                           : isInstalled
-                            ? "该项目已安装此技能"
+                            ? t("review.this.skill.is.already.installed.in")
                             : !versionId
-                              ? "该技能暂无可安装的默认版本"
+                              ? t("review.this.skill.has.no.installable.default")
                               : undefined;
                       return (
                         <tr
@@ -1517,7 +1520,7 @@ export default function RecommendationsPage() {
                           <td>
                             <input
                               type="checkbox"
-                              aria-label={`选择 ${skillName}`}
+                              aria-label={t("workspace.selectSkill", { name: skillName })}
                               title={disabledReason}
                               checked={selectedSkillIds.has(item.skillId)}
                               disabled={!canInstall}
@@ -1530,8 +1533,8 @@ export default function RecommendationsPage() {
                             ) : (
                               <Link className="entry-title" to={`/skills/${item.skillId}`}>{skillName}</Link>
                             )}
-                            {item.missing && <span className="badge recommendation-state">已从技能库删除</span>}
-                            {isInstalled && <span className="badge is-ok recommendation-state">项目已安装</span>}
+                            {item.missing && <span className="badge recommendation-state">{t("review.removed.from.library")}</span>}
+                            {isInstalled && <span className="badge is-ok recommendation-state">{t("review.installed.in.project")}</span>}
                             {item.reason && <span className="entry-summary" title={item.reason}>{item.reason}</span>}
                           </td>
                           <td>
@@ -1546,7 +1549,7 @@ export default function RecommendationsPage() {
                                   disabled={installing}
                                   onClick={() => openInstallDialogFor([{ skillId: item.skillId, versionId, name: skillName }])}
                                 >
-                                  安装
+                                  {t("review.install")}
                                 </button>
                               ) : <span />}
                               {dismissControl("local", item.skillId, item.dismissed, skillName)}
@@ -1577,13 +1580,13 @@ export default function RecommendationsPage() {
                               <strong className="entry-title">{item.name}</strong>
                             )}
                             {isProjectInstalled ? (
-                              <span className="badge is-ok recommendation-state">项目已安装</span>
+                              <span className="badge is-ok recommendation-state">{t("review.installed.in.project")}</span>
                             ) : matchedSkill ? (
-                              <span className="badge is-ok recommendation-state">已保存</span>
+                              <span className="badge is-ok recommendation-state">{t("review.saved")}</span>
                             ) : null}
                             {item.reason && <span className="entry-summary" title={item.reason}>{item.reason}</span>}
                           </td>
-                          <td><span className="badge" title={`${item.provider || "skills.sh"} · ${item.source}`}>社区</span></td>
+                          <td><span className="badge" title={`${item.provider || "skills.sh"} · ${item.source}`}>{t("review.community")}</span></td>
                           <td className="row-actions-cell">
                             <div className="row-controls">
                               {canInstallMatched && matchedSkill && matchedVersionId ? (
@@ -1593,7 +1596,7 @@ export default function RecommendationsPage() {
                                   disabled={installing}
                                   onClick={() => openInstallDialogFor([{ skillId: matchedSkill.id, versionId: matchedVersionId, name: matchedSkill.name }])}
                                 >
-                                  安装
+                                  {t("review.install")}
                                 </button>
                               ) : !matchedSkill && !isProjectInstalled && canIntake && !item.dismissed ? (
                                 <button
@@ -1601,10 +1604,10 @@ export default function RecommendationsPage() {
                                   className="text-button"
                                   onClick={() => setIntakeSource({ url: `https://github.com/${item.source}`, skillId: item.externalId.split("/").pop() || item.name })}
                                 >
-                                  预览
+                                  {t("review.preview")}
                                 </button>
                               ) : !matchedSkill && !isProjectInstalled && !canIntake && !item.dismissed ? (
-                                <Link className="text-button" to={`/discover?q=${encodeURIComponent(item.name)}`}>去发现页搜索</Link>
+                                <Link className="text-button" to={`/discover?q=${encodeURIComponent(item.name)}`}>{t("review.search.discover")}</Link>
                               ) : <span />}
                               {dismissControl("discovery", item.externalId, item.dismissed, item.name)}
                             </div>
@@ -1622,7 +1625,7 @@ export default function RecommendationsPage() {
                           <td />
                           <td>
                             <strong className="entry-title">{proposal.suggestedName}</strong>
-                            {isCreated && <span className="badge is-ok recommendation-state">项目已存在</span>}
+                            {isCreated && <span className="badge is-ok recommendation-state">{t("review.already.in.project")}</span>}
                             {(proposal.purpose || proposal.reason) && (
                               <span className="entry-summary" title={proposal.purpose || proposal.reason}>
                                 {[proposal.purpose, proposal.reason].filter(Boolean).map((text) => text!.replace(/[。.]?\s*$/, "。")).join("")}
@@ -1630,18 +1633,18 @@ export default function RecommendationsPage() {
                             )}
                             {rules.length > 0 && (
                               <details className="recommendation-rules">
-                                <summary>关键规则（{rules.length}）</summary>
+                                <summary>{t("rec.rules", { count: rules.length })}</summary>
                                 <ul>
                                   {rules.map((rule) => <li key={rule}>{rule}</li>)}
                                 </ul>
                               </details>
                             )}
                           </td>
-                          <td><span className="badge is-accent">项目专属</span></td>
+                          <td><span className="badge is-accent">{t("review.project.specific")}</span></td>
                           <td className="row-actions-cell">
                             <div className="row-controls">
                               {!proposal.dismissed && !isCreated ? (
-                                <CopyButton value={buildCustomSkillPrompt(detail.projectPath, proposal, activeSkillsSubdir)} label="复制生成指令" />
+                                <CopyButton value={buildCustomSkillPrompt(detail.projectPath, proposal, activeSkillsSubdir)} label={t("review.copy.creation.prompt")} />
                               ) : <span />}
                               {dismissControl("custom", key, proposal.dismissed, proposal.suggestedName)}
                             </div>
@@ -1665,24 +1668,24 @@ export default function RecommendationsPage() {
       </datalist>
 
       {promptDialogOpen && (
-        <Dialog title="获取项目推荐" compact onClose={() => setPromptDialogOpen(false)}>
+        <Dialog title={t("rec.get")} compact onClose={() => setPromptDialogOpen(false)}>
           {analysisForm("rec-dialog", true)}
         </Dialog>
       )}
 
       {installItems && detail && (
         <Dialog
-          title={installItems.length === 1 ? `安装「${installItems[0].name}」到项目` : "安装推荐技能到项目"}
+          title={installItems.length === 1 ? t("rec.installOne", { name: installItems[0].name }) : t("review.install.recommended.skills.to.project")}
           compact
           disableClose={installing}
           onClose={() => setInstallItems(null)}
         >
           <form className="form-stack" onSubmit={(event) => void runInstall(event)}>
-            <p>将 {installItems.length} 个技能的默认版本安装到「{detail.projectName}」。</p>
+            <p>{t("rec.installCount", { count: installItems.length, name: detail.projectName })}</p>
             <details className="disclosure">
-              <summary>安装位置 · {normalizeProjectPath(installDirectory) === defaultInstallDirectory ? "项目默认位置" : compactProjectPath(installDirectory) || "请选择"}</summary>
+              <summary>{t("rec.location", { location: normalizeProjectPath(installDirectory) === defaultInstallDirectory ? t("review.default.project.location") : compactProjectPath(installDirectory) || t("review.select.a.location") })}</summary>
               <div className="field-group">
-                <label className="field-label" htmlFor="rec-install-dir">技能文件夹</label>
+                <label className="field-label" htmlFor="rec-install-dir">{t("review.skills.folder")}</label>
                 <div className="recommendation-prompt-controls">
                   <input
                     id="rec-install-dir"
@@ -1694,7 +1697,7 @@ export default function RecommendationsPage() {
                   />
                   {canPickDirectory && (
                     <button type="button" className="secondary" disabled={installing} onClick={() => void pickInstallDir()}>
-                      选择
+                      {t("review.select")}
                     </button>
                   )}
                 </div>
@@ -1719,9 +1722,9 @@ export default function RecommendationsPage() {
               </div>
             </details>
             <div className="dialog-actions">
-              <button type="button" className="secondary" disabled={installing} onClick={() => setInstallItems(null)}>取消</button>
+              <button type="button" className="secondary" disabled={installing} onClick={() => setInstallItems(null)}>{t("review.cancel")}</button>
               <button type="submit" disabled={installing || !installDirectory.trim()}>
-                {installing ? <Loading>安装中…</Loading> : "确认安装"}
+                {installing ? <Loading>{t("review.installing")}</Loading> : t("review.confirm.installation")}
               </button>
             </div>
           </form>
@@ -1729,18 +1732,18 @@ export default function RecommendationsPage() {
       )}
 
       {intakeSource && (
-        <Dialog title="预览社区技能" compact disableClose={intakeBusy} onClose={() => { setIntakeSource(null); setIntakeBusy(false); }}>
+        <Dialog title={t("review.preview.community.skill")} compact disableClose={intakeBusy} onClose={() => { setIntakeSource(null); setIntakeBusy(false); }}>
           <GitHubIntake
             categories={facets.categories ?? []}
             existingTags={facets.tags ?? []}
             initialLink={intakeSource.url}
             initialSkillId={intakeSource.skillId}
             onBusyChange={setIntakeBusy}
-            installLabel="安装到项目"
+            installLabel={t("review.install.to.project")}
             onInstall={async (skillId) => {
               refreshLibrary();
               const { skill } = await getSkill<{ skill: Skill }>({ skillId });
-              if (!skill.defaultVersion?.available || !skill.defaultVersion.id) throw new Error("技能已保存，但版本文件不完整，请在技能库中检查。");
+              if (!skill.defaultVersion?.available || !skill.defaultVersion.id) throw new Error(t("review.skill.saved.but.its.version.files"));
               setIntakeSource(null);
               setIntakeBusy(false);
               openInstallDialogFor([{ skillId, name: skill.name, versionId: skill.defaultVersion.id }]);
@@ -1751,9 +1754,9 @@ export default function RecommendationsPage() {
               if (!result.failures?.length) {
                 setIntakeSource(null);
                 setIntakeBusy(false);
-                setNotice(`保存完成：新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项。现在可以安装到项目。`);
+                setNotice(t("rec.saveSuccess", { added: result.addedCount ?? 0, existing: result.existingCount ?? 0 }));
               } else {
-                setNotice(`保存结果：新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项，失败 ${result.failures.length} 项。请查看失败原因。`);
+                setNotice(t("rec.savePartial", { added: result.addedCount ?? 0, existing: result.existingCount ?? 0, failed: result.failures.length }));
               }
             }}
           />

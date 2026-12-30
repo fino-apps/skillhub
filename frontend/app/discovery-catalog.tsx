@@ -1,3 +1,5 @@
+import { getLocale, t } from "@/i18n";
+import { useI18n } from "@/i18n/context";
 import { ExternalLink, ArrowLeft, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
@@ -14,6 +16,22 @@ import { useLibraryFacets } from "./use-library-facets";
 import { WorkspaceInstall } from "./workspace-install";
 
 type Source = { url: string; skillId?: string };
+
+const topicKeys = {
+  react: ["catalog.topic.react.title", "catalog.topic.react.description"],
+  nextjs: ["catalog.topic.nextjs.title", "catalog.topic.nextjs.description"],
+  design: ["catalog.topic.design.title", "catalog.topic.design.description"],
+  mobile: ["catalog.topic.mobile.title", "catalog.topic.mobile.description"],
+  "agent-workflows": ["catalog.topic.agent-workflows.title", "catalog.topic.agent-workflows.description"],
+  databases: ["catalog.topic.databases.title", "catalog.topic.databases.description"],
+  testing: ["catalog.topic.testing.title", "catalog.topic.testing.description"],
+  marketing: ["catalog.topic.marketing.title", "catalog.topic.marketing.description"],
+} as const;
+
+function topicText(id: string) {
+  const keys = topicKeys[id as keyof typeof topicKeys];
+  return keys ? { title: t(keys[0]), description: t(keys[1]) } : undefined;
+}
 
 function formatTopicCount(value?: string) {
   const raw = value?.trim() ?? "";
@@ -34,6 +52,7 @@ function skillsShURL(id: string) {
 }
 
 export default function DiscoveryCatalog({ view }: { view: "topics" | "official" }) {
+  const { locale } = useI18n();
   const [params, setParams] = useSearchParams();
   const slug = params.get("item") ?? "";
   const query = params.get("q") ?? "";
@@ -82,7 +101,7 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
       },
       (err: unknown) => {
         if (controller.signal.aborted) return;
-        setError(err instanceof Error ? err.message : "请稍后重试。");
+        setError(err instanceof Error ? err.message : t("review.please.try.again.later"));
         setLoading(false);
       },
     );
@@ -104,9 +123,9 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
   const searchedItems = useMemo(() => {
     const keyword = query.trim().toLowerCase();
     return allItems.filter((item) =>
-      !keyword || [item.title, item.id, item.description].some((value) => value?.toLowerCase().includes(keyword)),
+      !keyword || [item.title, item.id, item.description, ...(kind === "topics" ? Object.values(topicText(item.id) ?? {}) : [])].some((value) => value?.toLowerCase().includes(keyword)),
     );
-  }, [allItems, query]);
+  }, [allItems, query, kind, locale]);
 
   const topicEntries = useMemo(
     () => searchedItems.map((item) => {
@@ -128,8 +147,8 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
     ? topicEntries.filter((entry) => entry.installed?.kind !== "skill")
     : topicEntries;
 
-  const title = slug ? catalog?.title || slug : view === "topics" ? "主题" : "官方技能";
-  const label = kind === "topics" ? "主题" : kind === "official" ? "发布者" : kind === "creator" ? "仓库" : "技能";
+  const title = slug ? (view === "topics" ? topicText(slug)?.title : undefined) || catalog?.title || slug : view === "topics" ? t("review.topics") : t("review.official.skills");
+  const label = kind === "topics" ? t("review.topics") : kind === "official" ? t("review.publishers") : kind === "creator" ? t("review.repositories") : t("review.skills");
   const hasActiveFilters = Boolean(query) || (kind === "topic" && hideInstalled);
   const refreshing = loading && Boolean(catalog);
 
@@ -178,7 +197,7 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
 
   async function installSavedSkill(skillId: string) {
     const { skill } = await getSkill<{ skill: Skill }>({ skillId });
-    if (!skill.defaultVersion?.available) throw new Error("已保存的版本文件不完整，请前往技能库恢复。");
+    if (!skill.defaultVersion?.available) throw new Error(t("review.the.saved.version.is.incomplete.restore"));
     setInstall(skill);
   }
 
@@ -186,7 +205,7 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
     <main className="page-shell discovery-catalog">
       {slug && (
         <Link className="detail-back" to={`/discover?view=${view}${returnQuery ? `&q=${encodeURIComponent(returnQuery)}` : ""}`}>
-          <ArrowLeft size={14} strokeWidth={1.7} aria-hidden="true" /> {view === "topics" ? "主题" : "官方技能"}
+          <ArrowLeft size={14} strokeWidth={1.7} aria-hidden="true" /> {view === "topics" ? t("review.topics") : t("review.official.skills")}
         </Link>
       )}
       <div className="page-toolbar">
@@ -197,8 +216,8 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
             className="secondary toolbar-icon-button"
             disabled={loading}
             aria-busy={loading}
-            aria-label={loading ? "刷新中…" : "刷新"}
-            title={loading ? "刷新中…" : "刷新"}
+            aria-label={loading ? t("review.refreshing") : t("review.refresh")}
+            title={loading ? t("review.refreshing") : t("review.refresh")}
             onClick={refreshCatalog}
           >
             <RefreshCw className={loading ? "is-loading" : ""} size={15} strokeWidth={1.7} aria-hidden="true" />
@@ -207,7 +226,7 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
       </div>
 
       <div className="filter-bar discover-filter-bar">
-        <SearchInput label={`搜索${label}`} placeholder={`搜索${label}`} value={query} onChange={updateQuery} shortcut />
+        <SearchInput label={t("catalog.search", { label })} placeholder={t("catalog.search", { label })} value={query} onChange={updateQuery} shortcut />
         {kind === "topic" && (installedCount > 0 || hideInstalled) && (
           <button
             type="button"
@@ -215,49 +234,49 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
             aria-pressed={hideInstalled}
             onClick={toggleHideInstalled}
           >
-            只看未保存
+            {t("review.unsaved.only")}
           </button>
         )}
         <div className="filter-bar-status" role="status">
           <span className="result-count">
             {refreshing ? (
-              <Loading>正在加载，暂显示此前内容…</Loading>
+              <Loading>{t("review.loading.showing.previous.results")}</Loading>
             ) : catalog ? (
               kind === "topic" && hideInstalled
-                ? `未保存 ${visibleEntries.length} / ${searchedItems.length} 项`
-                : `共 ${visibleEntries.length} 项`
+                ? t("catalog.unsavedCount", { shown: visibleEntries.length, total: searchedItems.length })
+                : t("catalog.count", { count: visibleEntries.length })
             ) : ""}
           </span>
           {hasActiveFilters && (
-            <button type="button" className="text-button" onClick={clearFilters}>清除筛选</button>
+            <button type="button" className="text-button" onClick={clearFilters}>{t("review.clear.filters")}</button>
           )}
         </div>
       </div>
 
       <OverlayStack>
-        <OperationFeedback {...operation} floating action={operation.notice ? <Link to="/">查看技能库</Link> : undefined} />
+        <OperationFeedback {...operation} floating action={operation.notice ? <Link to="/">{t("review.view.library")}</Link> : undefined} />
       </OverlayStack>
 
       {catalog && error && (
         <div className="inline-alert" role="alert">
-          刷新失败，仍显示{dataSource === "bundled" ? "内置数据" : "上次加载的内容"}。{error}
+          {t("catalog.refreshFailure", { source: t(dataSource === "bundled" ? "catalog.bundled" : "catalog.previous"), error })}
         </div>
       )}
-      {!catalog && !error && <div className="empty-state" role="status"><Loading>正在加载目录…</Loading></div>}
+      {!catalog && !error && <div className="empty-state" role="status"><Loading>{t("review.loading.catalog")}</Loading></div>}
       {!catalog && error && (
-        <PageState kind="error" title="暂时无法加载目录" description={error}>
-          <button type="button" className="secondary" onClick={refreshCatalog}>重新加载</button>
+        <PageState kind="error" title={t("review.unable.to.load.catalog")} description={error}>
+          <button type="button" className="secondary" onClick={refreshCatalog}>{t("review.reload")}</button>
         </PageState>
       )}
       {catalog && visibleEntries.length === 0 && (
         kind === "topic" && hideInstalled && searchedItems.length > 0 ? (
-          <PageState title="这些技能都已保存" description="可以在技能库中查看说明或添加到助手。">
-            <Link to="/">查看技能库</Link>
-            <button type="button" className="text-button" onClick={toggleHideInstalled}>显示全部</button>
+          <PageState title={t("review.all.these.skills.are.saved")} description={t("review.view.their.descriptions.or.add.them")}>
+            <Link to="/">{t("review.view.library")}</Link>
+            <button type="button" className="text-button" onClick={toggleHideInstalled}>{t("review.show.all")}</button>
           </PageState>
         ) : (
-          <PageState kind="search" title={`没有找到匹配的${label}`} description="试试其他关键词。">
-            {query && <button type="button" className="text-button" onClick={() => updateQuery("")}>清除搜索</button>}
+          <PageState kind="search" title={t("catalog.noMatch", { label })} description={t("review.try.another.search")}>
+            {query && <button type="button" className="text-button" onClick={() => updateQuery("")}>{t("review.clear.search")}</button>}
           </PageState>
         )
       )}
@@ -265,22 +284,23 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
       {catalog && visibleEntries.length > 0 && (
         <table
           className={`data-table discover-table discovery-catalog-table is-${kind}`}
-          aria-label={`${label}列表`}
+          aria-label={t("catalog.list", { label })}
           aria-busy={loading}
           data-refreshing={refreshing || undefined}
         >
           <thead>
             <tr>
-              <th scope="col">{kind === "topics" ? "主题 / 说明" : kind === "creator" ? "仓库" : label}</th>
-              {kind === "official" && <th scope="col" className="col-source">代表仓库</th>}
-              {kind === "official" && <th scope="col" className="col-count col-repos">仓库数</th>}
-              {kind === "topic" && <th scope="col" className="col-source">来源</th>}
-              {kind !== "topic" && <th scope="col" className="col-count">{kind === "creator" ? "安装量" : "技能数"}</th>}
-              <th scope="col" className="col-actions">操作</th>
+              <th scope="col">{kind === "topics" ? t("review.topic.description") : kind === "creator" ? t("review.repositories") : label}</th>
+              {kind === "official" && <th scope="col" className="col-source">{t("review.featured.repository")}</th>}
+              {kind === "official" && <th scope="col" className="col-count col-repos">{t("review.repositories2")}</th>}
+              {kind === "topic" && <th scope="col" className="col-source">{t("review.source")}</th>}
+              {kind !== "topic" && <th scope="col" className="col-count">{kind === "creator" ? t("review.installs") : t("review.skills2")}</th>}
+              <th scope="col" className="col-actions">{t("review.actions")}</th>
             </tr>
           </thead>
           <tbody>
             {visibleEntries.map(({ item, sourceName, github, installed }) => {
+              const topic = kind === "topics" ? topicText(item.id) : undefined;
               const detailLink = `/discover?view=${view}&item=${encodeURIComponent(item.id)}${query ? `&from=${encodeURIComponent(query)}` : ""}`;
               const sourceURL = github ? `https://github.com/${sourceName}` : "";
               const repoURL = kind === "official" ? repoSourceURL(item.id, item.description) : "";
@@ -295,33 +315,33 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
                   <td>
                     <div className="entry-headline">
                       {kind === "topics" || kind === "official" ? (
-                        <Link className="entry-title" to={detailLink}>{item.title}</Link>
+                        <Link className="entry-title" to={detailLink}>{topic?.title ?? item.title}</Link>
                       ) : kind === "topic" ? (
                         <a className="entry-title" href={skillURL} target="_blank" rel="noreferrer">
-                          {guide?.title ?? item.title} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
+                          {getLocale() === "en-US" ? item.title : guide?.title ?? item.title} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
                         </a>
                       ) : (
                         <a className="entry-title" href={creatorRepoURL} target="_blank" rel="noreferrer">
                           {item.title} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
                         </a>
                       )}
-                      {guide && <span className="skill-original-name">{item.title}</span>}
+                      {guide && getLocale() !== "en-US" && <span className="skill-original-name">{item.title}</span>}
                       {installed?.kind === "skill" && (
-                        <Link className="badge is-ok discover-installed-link" to={`/skills/${encodeURIComponent(installed.skillId)}`} title="查看本地技能详情">
-                          已保存
+                        <Link className="badge is-ok discover-installed-link" to={`/skills/${encodeURIComponent(installed.skillId)}`} title={t("review.view.saved.skill")}>
+                          {t("review.saved")}
                         </Link>
                       )}
                       {installed?.kind === "repo" && (
-                        <span className="badge" title="已保存这个来源的其他技能">同来源</span>
+                        <span className="badge" title={t("review.other.skills.from.this.source.are")}>{t("review.same.source")}</span>
                       )}
                     </div>
 
                     {kind !== "official" && item.description && (
-                      <span className="entry-summary" title={item.description}>{item.description}</span>
+                      <span className="entry-summary" title={topic?.description ?? item.description}>{topic?.description ?? item.description}</span>
                     )}
 
                     <div className="mobile-meta">
-                      {kind === "topics" && topicCount && <span>{topicCount} 项技能</span>}
+                      {kind === "topics" && topicCount && <span>{t("catalog.skillsCount", { count: topicCount })}</span>}
                       {kind === "official" && (
                         <>
                           {item.description && (
@@ -337,7 +357,7 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
                               <span className="mobile-meta-sep" aria-hidden="true">·</span>
                             </>
                           )}
-                          <span>{item.detail ? `${item.detail} 个仓库` : ""}{item.detail && item.count ? " · " : ""}{item.count ? `${item.count} 项技能` : ""}</span>
+                          <span>{item.detail ? t("catalog.repositoriesCount", { count: item.detail }) : ""}{item.detail && item.count ? " · " : ""}{item.count ? t("catalog.skillsCount", { count: item.count }) : ""}</span>
                         </>
                       )}
                       {kind === "topic" && (
@@ -351,7 +371,7 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
                         </span>
                       )}
                       {kind === "creator" && creatorInstalls?.label && (
-                        <span title={creatorInstalls.exact}>{creatorInstalls.label} 次安装</span>
+                        <span title={creatorInstalls.exact}>{t("catalog.installsCount", { count: creatorInstalls.label })}</span>
                       )}
                     </div>
                   </td>
@@ -382,7 +402,7 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
                           <ExternalLink className="inline-icon" size={13} strokeWidth={1.7} aria-hidden="true" />
                         </a>
                       ) : (
-                        <span className="source-kind discover-site-source" title="自托管站点来源，暂不支持直接导入">{sourceName}</span>
+                        <span className="source-kind discover-site-source" title={t("review.direct.import.from.self.hosted.sites")}>{sourceName}</span>
                       )}
                     </td>
                   )}
@@ -396,16 +416,16 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
                   <td className="col-actions">
                     <div className="row-controls">
                       {kind === "topics" || kind === "official" ? (
-                        <Link className="text-button" to={detailLink}>查看</Link>
+                        <Link className="text-button" to={detailLink}>{t("review.view")}</Link>
                       ) : kind === "topic" && !github ? (
                         <a
                           href={skillURL}
                           target="_blank"
                           rel="noreferrer"
-                          title="非 GitHub 来源，暂不支持直接导入"
-                          aria-label={`在 skills.sh 查看 ${item.title}，暂不支持导入`}
+                          title={t("review.direct.import.from.non.github.sources")}
+                          aria-label={t("catalog.viewSource", { name: item.title })}
                         >
-                          原站查看 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
+                          {t("review.view.source")} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
                         </a>
                       ) : installed?.kind === "skill" ? (
                         <>
@@ -415,15 +435,15 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
                             disabled={!!operation.busy}
                             onClick={() => void operation.run(installed.skillId, () => installSavedSkill(installed.skillId))}
                           >
-                            添加到助手
+                            {t("review.add.to.assistant")}
                           </button>
-                          <Menu label={`${item.title} 更多操作`}>
-                            <button type="button" onClick={() => openImport(item)}>重新导入</button>
+                          <Menu label={t("catalog.more", { name: item.title })}>
+                            <button type="button" onClick={() => openImport(item)}>{t("review.import.again")}</button>
                           </Menu>
                         </>
                       ) : (
-                        <button type="button" className="text-button" aria-label={`预览 ${item.title}`} onClick={() => openImport(item)}>
-                          预览
+                        <button type="button" className="text-button" aria-label={t("catalog.preview", { name: item.title })} onClick={() => openImport(item)}>
+                          {t("review.preview")}
                         </button>
                       )}
                     </div>
@@ -437,7 +457,7 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
 
       {install && <WorkspaceInstall skill={install} onClose={() => setInstall(null)} />}
       {source && (
-        <Dialog title={source.skillId ? "预览社区技能" : "导入 GitHub"} compact disableClose={busy} onClose={() => setSource(null)}>
+        <Dialog title={source.skillId ? t("review.preview.community.skill") : t("review.import.from.github")} compact disableClose={busy} onClose={() => setSource(null)}>
           <GitHubIntake
             initialLink={source.url}
             initialSkillId={source.skillId}
@@ -449,7 +469,7 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
             existingTags={facets.tags ?? []}
             onBusyChange={setBusy}
             onComplete={(result) => {
-              operation.setNotice(`新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项。`);
+              operation.setNotice(t("catalog.importResult", { added: result.addedCount ?? 0, existing: result.existingCount ?? 0 }));
               if (!result.failures?.length) finishIntake();
             }}
           />

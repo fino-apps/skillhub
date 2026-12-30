@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { commitWorkspaceImport, compareSkills, getWorkspaceLink, previewWorkspaceImport, setWorkspaceLink } from "@/generated/api-client";
@@ -224,7 +225,7 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
                 {row.error && (
                   <div className="inline-alert" role="alert">
                     <span>{row.error}</span>
-                    <button type="button" className="text-button" disabled={busy} onClick={() => void refresh(row.directory)}>重新预览</button>
+                    <button type="button" className="text-button" disabled={busy} onClick={() => void refresh(row.directory)}>{t("ui.preview.again")}</button>
                   </div>
                 )}
                 {row.preview && !row.done && (
@@ -270,7 +271,7 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
                                       <CompareResults files={comparison.changes} />
                                     </div>
                                   ) : <p className="hint">内容相同。</p>
-                                ) : <p role="status"><Loading>正在比较…</Loading></p>}
+                                ) : <p role="status"><Loading>{t("ui.comparing")}</Loading></p>}
                               </div>
                             )}
                           </div>
@@ -284,10 +285,10 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
           })}
         </div>
         <div className="dialog-actions">
-          <button type="button" className="secondary" disabled={busy} onClick={onClose}>关闭</button>
+          <button type="button" className="secondary" disabled={busy} onClick={onClose}>{t("common.close")}</button>
           {!allLinked && (
             <button type="button" disabled={loading || busy || !canCommit} onClick={() => void commit()}>
-              {busy ? <Loading>处理中…</Loading> : "确认处理"}
+              {busy ? <Loading>{t("ui.processing")}</Loading> : "确认处理"}
             </button>
           )}
         </div>

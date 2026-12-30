@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { Info, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { applyMcpSync, deleteMcpServer, deleteMcpSyncBackup, importMcpCandidate, keepMcpSyncConflict, listMcpServers, listMcpSyncHistory, previewMcpSync, restoreMcpSync, saveMcpServer, scanMcpClients, testMcpServer } from "@/generated/api-client";
@@ -384,33 +385,33 @@ export default function McpServers({
   return (
     <>
       <div className="detail-layout has-sidebar">
-        <section className="detail-main section-panel" aria-label="MCP 服务列表">
+        <section className="detail-main section-panel" aria-label={t("mcp.serverList")}>
           <div className="mcp-search-row">
-            <SearchInput label="搜索服务" placeholder="搜索名称或说明…" value={keyword} onChange={setKeyword} shortcut />
+            <SearchInput label={t("ui.search.servers")} placeholder={t("ui.search.names.or.descriptions")} value={keyword} onChange={setKeyword} shortcut />
             <span role="status" className="result-count">
-              {loading ? <Loading>正在读取…</Loading> : loadError ? "读取失败" : `${query ? "匹配" : "共"} ${visibleServers.length} 项`}
+              {loading ? <Loading>{t("ui.loading")}</Loading> : loadError ? t("ui.failed.to.load") : t(query ? "mcp.matches" : "mcp.serverCount", { count: visibleServers.length })}
             </span>
-            {keyword && <button type="button" className="text-button" onClick={() => setKeyword("")}>清除搜索</button>}
+            {keyword && <button type="button" className="text-button" onClick={() => setKeyword("")}>{t("stats.ranking.clearSearch")}</button>}
             <div className="action-row">
-              <button type="button" className="secondary" disabled={busy} onClick={() => void scan()}>从客户端导入</button>
-              <button type="button" disabled={busy} onClick={() => { setDraft(emptyDraft()); setDialogError(""); }}>添加服务</button>
+              <button type="button" className="secondary" disabled={busy} onClick={() => void scan()}>{t("ui.import.from.clients")}</button>
+              <button type="button" disabled={busy} onClick={() => { setDraft(emptyDraft()); setDialogError(""); }}>{t("ui.add.server")}</button>
             </div>
           </div>
           <div className="version-table">
             {loading ? (
-              <p role="status"><Loading>正在读取服务…</Loading></p>
+              <p role="status"><Loading>{t("ui.loading.servers")}</Loading></p>
             ) : loadError ? (
               <div className="mcp-load-error" role="alert">
-                <span>读取服务失败：{loadError}</span>
-                <button type="button" className="secondary" onClick={() => void load()}>重试</button>
+                <span>{t("mcp.loadError", { error: loadError })}</span>
+                <button type="button" className="secondary" onClick={() => void load()}>{t("common.retry")}</button>
               </div>
             ) : servers.length === 0 ? (
-              <p className="hint">暂无服务，可从客户端导入或添加。支持扫描与同步 {supportedSyncClients.length} 个客户端（{supportedSyncClients.map((client) => clientLabels[client] ?? client).join("、")}）。</p>
+              <p className="hint">{t("mcp.empty", { count: supportedSyncClients.length, clients: supportedSyncClients.map((client) => clientLabels[client] ?? client).join(", ") })}</p>
             ) : visibleServers.length === 0 ? (
-              <p className="hint">没有匹配的服务，请尝试其他关键词。</p>
+              <p className="hint">{t("ui.no.matching.servers.try.another.search")}</p>
             ) : (
               <>
-                <div className="mcp-server-columns" aria-hidden="true"><span>服务</span><span>操作</span></div>
+                <div className="mcp-server-columns" aria-hidden="true"><span>{t("ui.server")}</span><span>{t("library.table.colActions")}</span></div>
                 <ul className="mcp-server-list">
                   {visibleServers.map((server) => (
                     <li key={server.id}>
@@ -420,20 +421,20 @@ export default function McpServers({
                             <button type="button" className="mcp-server-select" aria-pressed={selectedServer?.id === server.id} onClick={() => setSelectedServerId(server.id)}>
                               {server.name}
                             </button>
-                            <span className="badge">{server.transport === "stdio" ? "本地命令" : "远程 HTTP"}</span>
+                            <span className="badge">{server.transport === "stdio" ? t("ui.local.command") : t("ui.remote.http")}</span>
                           </div>
                           {server.description && <p>{server.description}</p>}
                         </div>
                         <div className="mcp-row-actions">
                           <button type="button" className="text-button" disabled={busy} onClick={() => void test(server)}>
-                            {testingServer === server.id ? <Loading>测试中…</Loading> : "测试连接"}
+                            {testingServer === server.id ? <Loading>{t("settings.proxy.testing")}</Loading> : t("settings.proxy.testConnection")}
                           </button>
-                          <button type="button" className="text-button" disabled={busy} onClick={() => edit(server)}>编辑</button>
+                          <button type="button" className="text-button" disabled={busy} onClick={() => edit(server)}>{t("detail.edit")}</button>
                           <Menu label={`${server.name} 更多操作`}>
-                            <button type="button" disabled={busy || !syncAvailable} onClick={() => void previewSync(server)}>预览同步</button>
-                            <button type="button" disabled={busy || !syncAvailable} onClick={() => void previewSync(server, [], true)}>移除客户端配置</button>
-                            <button type="button" disabled={busy || !syncAvailable} onClick={() => void showHistory(server)}>同步记录</button>
-                            <button type="button" className="danger-text" disabled={busy} onClick={() => void remove(server)}>删除</button>
+                            <button type="button" disabled={busy || !syncAvailable} onClick={() => void previewSync(server)}>{t("ui.preview.sync")}</button>
+                            <button type="button" disabled={busy || !syncAvailable} onClick={() => void previewSync(server, [], true)}>{t("ui.remove.client.configuration")}</button>
+                            <button type="button" disabled={busy || !syncAvailable} onClick={() => void showHistory(server)}>{t("ui.sync.history")}</button>
+                            <button type="button" className="danger-text" disabled={busy} onClick={() => void remove(server)}>{t("library.actions.delete")}</button>
                           </Menu>
                         </div>
                       </div>
@@ -445,27 +446,27 @@ export default function McpServers({
           </div>
         </section>
 
-        <aside className="page-detail-sidebar" aria-label="服务预览">
-          <h2>服务预览</h2>
+        <aside className="page-detail-sidebar" aria-label={t("ui.server.preview")}>
+          <h2>{t("ui.server.preview")}</h2>
           {loading || loadError ? (
-            <p className="hint">{loading ? <Loading>正在读取服务…</Loading> : "服务列表读取失败，请重试。"}</p>
+            <p className="hint">{loading ? <Loading>{t("ui.loading.servers")}</Loading> : t("ui.could.not.load.servers.try.again")}</p>
           ) : selectedServer ? (
             <>
               <dl className="detail-facts">
-                <dt>名称</dt><dd>{selectedServer.name}</dd>
-                <dt>类型</dt><dd>{selectedServer.transport === "stdio" ? "本地命令" : "远程 HTTP"}</dd>
-                {selectedServer.description && <><dt>说明</dt><dd>{selectedServer.description}</dd></>}
-                <dt>{selectedServer.transport === "stdio" ? "命令" : "服务地址"}</dt>
+                <dt>{t("workspace.dialog.nameLabel")}</dt><dd>{selectedServer.name}</dd>
+                <dt>{t("review.type")}</dt><dd>{selectedServer.transport === "stdio" ? t("ui.local.command") : t("ui.remote.http")}</dd>
+                {selectedServer.description && <><dt>{t("ui.description")}</dt><dd>{selectedServer.description}</dd></>}
+                <dt>{selectedServer.transport === "stdio" ? t("ui.command") : t("mcpc.info.url")}</dt>
                 <dd><code>{selectedServer.transport === "stdio" ? [selectedServer.command, ...(selectedServer.args ?? [])].filter(Boolean).join(" ") : selectedServer.url}</code></dd>
               </dl>
 
               {syncPlan?.server.id === selectedServer?.id && (
-                <section className="mcp-panel-result" aria-label="同步预览">
-                  <h2>{syncPlan.remove ? "移除客户端配置" : "同步"} {syncPlan.server.name}</h2>
+                <section className="mcp-panel-result" aria-label={t("ui.sync.preview")}>
+                  <h2>{syncPlan.remove ? t("ui.remove.client.configuration") : t("ui.sync")} {syncPlan.server.name}</h2>
                   <p className="hint">预览不会启动服务。目标文件及其受保护备份可能包含明文凭据；未受管理的同名配置需单独接管。</p>
                   {syncPlan.targets[0]?.backupDirectory && <p className="hint">备份目录：<code>{syncPlan.targets[0].backupDirectory}</code></p>}
-                  <div className="field-group" role="group" aria-label="选择客户端">
-                    <span className="field-label">选择客户端</span>
+                  <div className="field-group" role="group" aria-label={t("ui.select.clients")}>
+                    <span className="field-label">{t("ui.select.clients")}</span>
                     <div className="action-row">
                       {supportedSyncClients.map((client) => (
                         <label className="checkbox-row" key={client}>
@@ -482,7 +483,7 @@ export default function McpServers({
                           <span>{clientLabels[client] ?? client}</span>
                         </label>
                       ))}
-                      <button type="button" className="secondary" disabled={busy || !syncClients.length} onClick={() => void previewSync(syncPlan.server, [], syncPlan.remove)}>重新预览</button>
+                      <button type="button" className="secondary" disabled={busy || !syncClients.length} onClick={() => void previewSync(syncPlan.server, [], syncPlan.remove)}>{t("ui.preview.again")}</button>
                     </div>
                   </div>
                   <ul>
@@ -504,7 +505,7 @@ export default function McpServers({
                               if (ok) void previewSync(syncPlan.server, [...takeoverClients, target.client]);
                             })()}
                           >
-                            接管并预览
+                            {t("ui.take.over.and.preview")}
                           </button>
                         )}
                       </li>
@@ -516,17 +517,17 @@ export default function McpServers({
                         <li key={result.client}>
                           {result.client}：{result.status === "restored" ? "已恢复同步前配置" : syncLabels[result.status] ?? result.status}
                           {result.status === "complete" && result.operationId && (
-                            <> <button type="button" className="secondary" disabled={busy} onClick={() => void restoreSync(syncPlan.server, result.client, result.operationId!)}>恢复同步前配置</button></>
+                            <> <button type="button" className="secondary" disabled={busy} onClick={() => void restoreSync(syncPlan.server, result.client, result.operationId!)}>{t("ui.restore.configuration.before.sync")}</button></>
                           )}
                         </li>
                       ))}
                     </ul>
                   )}
                   <div className="dialog-actions">
-                    <button type="button" className="secondary" disabled={busy} onClick={() => setSyncPlan(null)}>关闭</button>
+                    <button type="button" className="secondary" disabled={busy} onClick={() => setSyncPlan(null)}>{t("common.close")}</button>
                     {syncPlan.token && (
                       <button type="button" className={syncPlan.remove ? "danger" : undefined} disabled={busy} onClick={() => void applySync()}>
-                        {syncPlan.remove ? "确认移除" : "确认同步"}
+                        {syncPlan.remove ? t("ui.confirm.removal") : t("ui.confirm.sync")}
                       </button>
                     )}
                   </div>
@@ -534,37 +535,37 @@ export default function McpServers({
               )}
 
               {syncHistory?.server.id === selectedServer?.id && (
-                <section className="mcp-panel-result" aria-label="同步记录">
+                <section className="mcp-panel-result" aria-label={t("ui.sync.history")}>
                   <h2>{syncHistory.server.name} 的同步记录</h2>
                   <p className="hint">每次显示 50 条记录。恢复前会检查文件是否发生过后续更改；备份可能含明文凭据。</p>
-                  {syncHistory.operations.length === 0 ? <p className="hint">暂无同步记录。</p> : (
+                  {syncHistory.operations.length === 0 ? <p className="hint">{t("ui.no.sync.history")}</p> : (
                     <ul>
                       {syncHistory.operations.map((item) => (
                         <li key={item.operationId}>
                           <strong>{item.client}</strong> · {item.createTime} · {item.status === "complete" ? "已完成" : item.status === "conflict" ? "需要处理冲突" : item.status === "aborted" ? "已结束（未确认写入）" : "待恢复检查"} <small>{item.path}</small>
                           <div className="action-row">
-                            {item.restoreAvailable && <button type="button" className="secondary" disabled={busy} onClick={() => void restoreSync(syncHistory.server, item.client, item.operationId)}>检查并恢复</button>}
-                            {item.backupAvailable && <button type="button" className="secondary danger-text" disabled={busy} onClick={() => void deleteBackup(syncHistory.server, item.client, item.operationId)}>删除备份</button>}
-                            {item.status === "conflict" && <button type="button" className="secondary" disabled={busy} onClick={() => void keepConflict(syncHistory.server, item.client, item.operationId)}>保留当前文件</button>}
+                            {item.restoreAvailable && <button type="button" className="secondary" disabled={busy} onClick={() => void restoreSync(syncHistory.server, item.client, item.operationId)}>{t("ui.check.and.restore")}</button>}
+                            {item.backupAvailable && <button type="button" className="secondary danger-text" disabled={busy} onClick={() => void deleteBackup(syncHistory.server, item.client, item.operationId)}>{t("ui.delete.backup")}</button>}
+                            {item.status === "conflict" && <button type="button" className="secondary" disabled={busy} onClick={() => void keepConflict(syncHistory.server, item.client, item.operationId)}>{t("ui.keep.current.file")}</button>}
                           </div>
                         </li>
                       ))}
                     </ul>
                   )}
                   <div className="dialog-actions">
-                    {syncHistory.nextBeforeOperationId && <button type="button" className="secondary" disabled={busy} onClick={() => void showHistory(syncHistory.server, syncHistory.nextBeforeOperationId)}>加载更多</button>}
-                    <button type="button" className="secondary" onClick={() => setSyncHistory(null)}>关闭</button>
+                    {syncHistory.nextBeforeOperationId && <button type="button" className="secondary" disabled={busy} onClick={() => void showHistory(syncHistory.server, syncHistory.nextBeforeOperationId)}>{t("discover.actions.loadMore")}</button>}
+                    <button type="button" className="secondary" onClick={() => setSyncHistory(null)}>{t("common.close")}</button>
                   </div>
                 </section>
               )}
 
               {testResult?.id === selectedServer?.id && (
-                <section className="mcp-panel-result" aria-live="polite" aria-label="连接测试结果">
+                <section className="mcp-panel-result" aria-live="polite" aria-label={t("ui.connection.test.result")}>
                   <div className="mcp-result-heading">
                     <span className={`mcp-result-status${testResult.status === "ok" ? " is-success" : " is-error"}`}>
-                      {testResult.status === "ok" ? "测试成功" : "测试失败"}
+                      {testResult.status === "ok" ? t("ui.test.succeeded") : t("ui.test.failed")}
                     </span>
-                    <button type="button" className="text-button" onClick={() => setTestResult(null)}>清除</button>
+                    <button type="button" className="text-button" onClick={() => setTestResult(null)}>{t("ui.clear")}</button>
                   </div>
                   <time className="mcp-result-time" dateTime={testResult.testedAt.toISOString()}>
                     {testResult.testedAt.toLocaleString("zh-CN", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}
@@ -573,7 +574,7 @@ export default function McpServers({
                     <>
                       <p className="mcp-result-hint mcp-result-warning">
                         <Info size={13} strokeWidth={1.7} aria-hidden="true" />
-                        <span>不代表客户端已连接。</span>
+                        <span>{t("ui.this.does.not.mean.the.client")}</span>
                       </p>
                       <details className="mcp-tools">
                         <summary>工具（{testResult.tools?.length ?? 0}）</summary>
@@ -597,17 +598,17 @@ export default function McpServers({
                 </section>
               )}
             </>
-          ) : <p className="hint">选择服务查看详情。</p>}
+          ) : <p className="hint">{t("ui.select.a.server.to.view.details")}</p>}
         </aside>
       </div>
 
       {sources && (
-        <Dialog title="从客户端导入" workflow disableClose={busy || scanning} onClose={() => { setSources(null); setDialogError(""); }}>
+        <Dialog title={t("ui.import.from.clients")} workflow disableClose={busy || scanning} onClose={() => { setSources(null); setDialogError(""); }}>
           <div className="form-stack">
             <p className="hint">以下服务来自本机 {supportedSyncClients.length} 个客户端配置（{supportedSyncClients.map((client) => clientLabels[client] ?? client).join("、")}）。选择后可导入 skillhub；扫描不会启动服务。</p>
             <Failure error={dialogError} />
             {importable.length === 0 ? (
-              <p className="mcp-import-empty">没有可直接导入的服务。</p>
+              <p className="mcp-import-empty">{t("ui.no.servers.available.for.direct.import")}</p>
             ) : (
               <ul className="mcp-import-list">
                 {importable.map(({ source, candidate }) => {
@@ -617,7 +618,7 @@ export default function McpServers({
                     <li key={`${source.client}:${candidate.name}`}>
                       <div>
                         <strong>{candidate.name}</strong>
-                        <p>{source.client} · {candidate.transport === "stdio" ? "本地命令" : "远程 HTTP"}</p>
+                        <p>{source.client} · {candidate.transport === "stdio" ? t("ui.local.command") : t("ui.remote.http")}</p>
                       </div>
                       <button
                         type="button"
@@ -625,7 +626,7 @@ export default function McpServers({
                         disabled={busy || scanning || !candidate.token || imported || exists}
                         onClick={() => void importCandidate(candidate)}
                       >
-                        {imported ? "已导入" : exists ? "已存在" : "导入"}
+                        {imported ? t("ui.imported") : exists ? t("ui.already.exists") : t("stats.ranking.import")}
                       </button>
                     </li>
                   );
@@ -635,7 +636,7 @@ export default function McpServers({
             {unsupported.length > 0 && (
               <details className="mcp-import-details">
                 <summary>无法导入的服务（{unsupported.length}）</summary>
-                <p>这些配置包含 skillhub 暂不支持的选项，无法完整导入。</p>
+                <p>{t("ui.these.configurations.contain.options.skillhub.does")}</p>
                 <ul>
                   {unsupported.map(({ source, candidate }) => (
                     <li key={`${source.client}:${candidate.name}`}>
@@ -647,15 +648,15 @@ export default function McpServers({
               </details>
             )}
             <details className="mcp-import-details">
-              <summary>查看扫描来源</summary>
+              <summary>{t("ui.view.scanned.sources")}</summary>
               <ul>
                 {sources.map((source) => (
                   <li key={source.client}>
                     <strong>{source.client}</strong>
                     <span>
-                      {source.status === "ok" ? (source.candidates?.length ? `发现 ${source.candidates.length} 个服务` : "没有服务")
-                        : source.status === "missing" ? "未发现配置文件"
-                        : source.status === "invalid" ? "配置格式无效" : "无法读取配置"}
+                      {source.status === "ok" ? (source.candidates?.length ? `发现 ${source.candidates.length} 个服务` : t("ui.no.servers"))
+                        : source.status === "missing" ? t("ui.configuration.file.not.found")
+                        : source.status === "invalid" ? t("ui.invalid.configuration.format") : t("ui.unable.to.read.configuration")}
                     </span>
                     <code>{source.path}</code>
                   </li>
@@ -667,8 +668,8 @@ export default function McpServers({
                 type="button"
                 className="secondary icon-button mcp-refresh"
                 disabled={busy || scanning}
-                aria-label="重新扫描"
-                title="重新扫描"
+                aria-label={t("workspace.rescan")}
+                title={t("workspace.rescan")}
                 aria-busy={scanning}
                 onClick={() => void scan()}
               >
@@ -680,56 +681,56 @@ export default function McpServers({
                   aria-hidden="true"
                 />
               </button>
-              <button type="button" className="secondary" disabled={busy || scanning} onClick={() => { setSources(null); setDialogError(""); }}>关闭</button>
+              <button type="button" className="secondary" disabled={busy || scanning} onClick={() => { setSources(null); setDialogError(""); }}>{t("common.close")}</button>
             </div>
           </div>
         </Dialog>
       )}
 
       {draft && (
-        <Dialog title={draft.id ? "编辑服务" : "添加服务"} className="mcp-dialog" disableClose={busy} onClose={() => { setDraft(null); setDialogError(""); }}>
+        <Dialog title={draft.id ? t("ui.edit.server") : t("ui.add.server")} className="mcp-dialog" disableClose={busy} onClose={() => { setDraft(null); setDialogError(""); }}>
           <form className="form-stack" onSubmit={(event) => void save(event)}>
             <Failure error={dialogError} />
             <div className="mcp-form-identity">
               <label>
-                名称
+                {t("workspace.dialog.nameLabel")}
                 <input required maxLength={128} readOnly={!!draft.id} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-                {draft.id && <span className="hint">创建后不可修改</span>}
+                {draft.id && <span className="hint">{t("ui.cannot.be.changed.after.creation")}</span>}
               </label>
               <label>
-                类型
+                {t("review.type")}
                 <select value={draft.transport} onChange={(e) => setDraft({ ...draft, transport: e.target.value, variables: [] })}>
-                  <option value="stdio">本地命令（stdio）</option>
-                  <option value="http">远程 HTTP</option>
+                  <option value="stdio">{t("ui.local.command.stdio")}</option>
+                  <option value="http">{t("ui.remote.http")}</option>
                 </select>
               </label>
             </div>
             {draft.transport === "stdio" ? (
               <>
-                <label>命令<input required value={draft.command} onChange={(e) => setDraft({ ...draft, command: e.target.value })} /></label>
-                <label>参数（每行一个）<textarea rows={3} value={draft.args} onChange={(e) => setDraft({ ...draft, args: e.target.value })} /></label>
+                <label>{t("ui.command")}<input required value={draft.command} onChange={(e) => setDraft({ ...draft, command: e.target.value })} /></label>
+                <label>{t("ui.arguments.one.per.line")}<textarea rows={3} value={draft.args} onChange={(e) => setDraft({ ...draft, args: e.target.value })} /></label>
               </>
             ) : (
-              <label>服务 URL<input type="url" required value={draft.url} onChange={(e) => setDraft({ ...draft, url: e.target.value })} /></label>
+              <label>{t("ui.server.url")}<input type="url" required value={draft.url} onChange={(e) => setDraft({ ...draft, url: e.target.value })} /></label>
             )}
-            <label>说明（可选）<input value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>
+            <label>{t("ui.description.optional")}<input value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></label>
             <fieldset className="mcp-variables">
-              <legend>{draft.transport === "stdio" ? "环境变量" : "请求头"}</legend>
+              <legend>{draft.transport === "stdio" ? t("ui.environment.variables") : t("ui.headers")}</legend>
               {draft.variables.map((variable, index) => (
                 <div className="mcp-variable" key={index}>
-                  <input aria-label="名称" placeholder="名称" required value={variable.name} readOnly={variable.saved} onChange={(e) => setDraft({ ...draft, variables: draft.variables.map((v, i) => i === index ? { ...v, name: e.target.value } : v) })} />
-                  <input aria-label={`${variable.name || "变量"}的值`} type="password" placeholder={variable.saved ? "已保存，留空保持不变" : "值"} value={variable.value ?? ""} onChange={(e) => setDraft({ ...draft, variables: draft.variables.map((v, i) => i === index ? { ...v, value: v.saved && !e.target.value ? undefined : e.target.value } : v) })} />
-                  <button type="button" className="secondary" onClick={() => setDraft({ ...draft, variables: draft.variables.filter((_, i) => i !== index) })}>移除</button>
+                  <input aria-label={t("workspace.dialog.nameLabel")} placeholder={t("workspace.dialog.nameLabel")} required value={variable.name} readOnly={variable.saved} onChange={(e) => setDraft({ ...draft, variables: draft.variables.map((v, i) => i === index ? { ...v, name: e.target.value } : v) })} />
+                  <input aria-label={`${variable.name || "变量"}的值`} type="password" placeholder={variable.saved ? t("ui.saved.leave.blank.to.keep") : t("ui.value")} value={variable.value ?? ""} onChange={(e) => setDraft({ ...draft, variables: draft.variables.map((v, i) => i === index ? { ...v, value: v.saved && !e.target.value ? undefined : e.target.value } : v) })} />
+                  <button type="button" className="secondary" onClick={() => setDraft({ ...draft, variables: draft.variables.filter((_, i) => i !== index) })}>{t("ui.remove")}</button>
                 </div>
               ))}
               <button type="button" className="secondary" onClick={() => setDraft({ ...draft, variables: [...draft.variables, { name: "", value: "" }] })}>
-                {draft.transport === "stdio" ? "添加环境变量" : "添加请求头"}
+                {draft.transport === "stdio" ? t("ui.add.environment.variable") : t("ui.add.header")}
               </button>
-              <p className="hint">值可能以明文保存在本机数据库。已保存的值留空保持不变。</p>
+              <p className="hint">{t("ui.values.may.be.stored.in.plaintext")}</p>
             </fieldset>
             <div className="dialog-actions">
-              <button type="button" className="secondary" disabled={busy} onClick={() => { setDraft(null); setDialogError(""); }}>取消</button>
-              <button type="submit" disabled={busy}>{busy ? <Loading>正在保存…</Loading> : "保存"}</button>
+              <button type="button" className="secondary" disabled={busy} onClick={() => { setDraft(null); setDialogError(""); }}>{t("common.cancel")}</button>
+              <button type="submit" disabled={busy}>{busy ? <Loading>{t("ui.saving")}</Loading> : t("mcpc.service.save")}</button>
             </div>
           </form>
         </Dialog>
