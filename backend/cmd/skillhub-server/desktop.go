@@ -6,18 +6,14 @@ import (
 	"context"
 	"crypto/rand"
 	"embed"
-	"encoding/base64"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
-	"log"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -26,76 +22,19 @@ import (
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/api/endpoint"
 	"github.com/fino-apps/skillhub/backend/internal/skillhub/api/endpoint/middleware"
 	skillhttp "github.com/fino-apps/skillhub/backend/internal/skillhub/api/http"
-	"github.com/fino-io/finokit/config"
-	"github.com/fino-io/finokit/config/source/memory"
-	"github.com/fino-io/finokit/db"
 	"github.com/fino-io/finokit/logs"
 	gokitmetrics "github.com/fino-io/gokit/metrics"
 	nserver "github.com/fino-io/gokit/server"
 	"go.opentelemetry.io/otel/trace/noop"
-	gormlogger "gorm.io/gorm/logger"
 )
+
+const desktopMode = true
 
 //go:embed all:desktop-assets
 var desktopAssets embed.FS
 
 func loadConfig() (nserver.Config, error) {
 	return nserver.Config{HttpAddr: "127.0.0.1:0"}, nil
-}
-
-func sqliteDSN(data string) string {
-	path := filepath.ToSlash(filepath.Join(data, "catalog.db"))
-	if !strings.HasPrefix(path, "/") {
-		path = "/" + path
-	}
-	dsn := url.URL{
-		Scheme:   "file",
-		Path:     path,
-		RawQuery: "_journal_mode=WAL&_busy_timeout=5000&_foreign_keys=on",
-	}
-	return dsn.String()
-}
-
-func desktopLogDir(data string) (string, string, error) {
-	if runtime.GOOS == "windows" {
-		if cacheDir, err := os.UserCacheDir(); err == nil && cacheDir != "" {
-			dir := filepath.Join(cacheDir, "skillhub", "Logs")
-			return dir, filepath.Join(dir, "app.log"), nil
-		}
-		dir := filepath.Join(data, "logs")
-		return dir, filepath.Join(dir, "app.log"), nil
-	}
-
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", "", err
-	}
-	return filepath.Join(home, "Library", "Logs", "skillhub"), "~/Library/Logs/skillhub/app.log", nil
-}
-
-func configureDesktop(data, logPath string) error {
-	var paginationKey [32]byte
-	rand.Read(paginationKey[:])
-	settings, err := json.Marshal(map[string]any{
-		"db": map[string]string{
-			"driver": "sqlite",
-			"dsn":    sqliteDSN(data),
-		},
-		"pagination": map[string]string{"encodedKey": base64.StdEncoding.EncodeToString(paginationKey[:])},
-		"logs": map[string]any{
-			"level":  "info",
-			"output": "file",
-			"file":   map[string]string{"path": logPath},
-		},
-	})
-	if err != nil {
-		return err
-	}
-
-	if err := config.InitDefault(config.WithWatcherDisabled(), config.WithSource(memory.NewSource(memory.WithJSON(settings)))); err != nil {
-		return err
-	}
-	return logs.NewConfig()
 }
 
 func serve(ctx context.Context, cfg nserver.Config) (err error) {
@@ -174,18 +113,10 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 		return err
 	}
 
-	deps, err := newInfra()
+	tracer := noop.NewTracerProvider().Tracer("skillhub-desktop")
+	deps, err := newInfra(tracer, gokitmetrics.Disabled())
 	if err != nil {
 		return err
-	}
-	if provider, ok := deps.DB.(*db.DB); ok {
-		provider.DB.Logger = gormlogger.New(
-			log.New(os.Stderr, "", log.LstdFlags),
-			gormlogger.Config{
-				LogLevel:             gormlogger.Warn,
-				ParameterizedQueries: true,
-			},
-		)
 	}
 	defer func() {
 		err = errors.Join(err, deps.close())
@@ -229,9 +160,8 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 	logs.Infow("desktop HTTP listening", "address", host)
 	origin := "http://" + host
 	launchPath := "/__launch/" + rand.Text()
-	tracer := noop.NewTracerProvider().Tracer("skillhub-desktop")
 	endpoints := middleware.WrapEndpoints(endpoint.NewEndpoints(service), middleware.DefaultOptions(tracer))
-	api := skillhttp.NewHandler(endpoints, tracer, gokitmetrics.Disabled().HTTPMiddleware)
+	api := skillhttp.NewHandler(endpoints, tracer, gokitmetrics.Disabled().HTTPMiddleware, nil)
 	server := &http.Server{
 		Handler:           desktopHandler(host, launchPath, rand.Text(), assets, api, setDesktopTheme),
 		ReadHeaderTimeout: 5 * time.Second,

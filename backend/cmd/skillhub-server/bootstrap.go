@@ -67,7 +67,7 @@ func serve(ctx context.Context, cfg nserver.Config) error {
 		return err
 	}
 
-	infra, err := newInfra()
+	infra, err := newInfra(tracer, instrumentation)
 	if err != nil {
 		return err
 	}
