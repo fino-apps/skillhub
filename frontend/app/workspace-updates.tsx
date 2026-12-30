@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { listWorkspaceUpdates, restoreWorkspaceUpdate } from "@/generated/api-client";
+import { useI18n } from "@/i18n/context";
 import { message } from "./library-api";
 import { Loading } from "./loading";
 import { Dialog, OperationFeedback, OverlayStack, useConfirm, useSkillOperation } from "./skill-ui";
@@ -11,6 +12,7 @@ export function WorkspaceUpdates({ root, onClose, onChanged }: {
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const { locale, t } = useI18n();
   const [items, setItems] = useState<Update[]>([]);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -31,39 +33,39 @@ export function WorkspaceUpdates({ root, onClose, onChanged }: {
 
   async function restore(item: Update) {
     const ok = await confirm({
-      title: "恢复到这次操作之前？",
-      message: `将替换「${item.directory}」中的技能文件，并备份当前内容。技能库中的版本不受影响。`,
-      confirmLabel: "确认恢复",
+      title: t("wup.confirmTitle"),
+      message: t("wup.confirmMessage", { dir: item.directory }),
+      confirmLabel: t("wup.confirmLabel"),
     });
     if (!ok) return;
     await operation.run(item.id, async () => {
       await restoreWorkspaceUpdate({ directory: item.directory, id: item.id });
-      operation.setNotice("已恢复。可通过最新记录撤销这次恢复。");
+      operation.setNotice(t("wup.restoredNotice"));
       setRevision((value) => value + 1);
       onChanged();
     });
   }
 
   return (
-    <Dialog title="更新记录" compact disableClose={!!operation.busy} onClose={onClose}>
+    <Dialog title={t("wup.title")} compact disableClose={!!operation.busy} onClose={onClose}>
       <div className="form-stack">
-        <p className="hint">可逐次回到更新前。若文件或关联已改变，恢复会停止，避免覆盖新修改。</p>
+        <p className="hint">{t("wup.intro")}</p>
         <OverlayStack>
           <OperationFeedback {...operation} floating />
         </OverlayStack>
-        {loading ? <Loading>正在读取记录…</Loading> : error ? (
-          <p role="alert">{error} <button type="button" className="text-button" onClick={() => setRevision((value) => value + 1)}>重试</button></p>
-        ) : !items.length ? <p className="hint">暂无更新记录。移出的技能请到回收站恢复。</p> : (
+        {loading ? <Loading>{t("wup.loading")}</Loading> : error ? (
+          <p role="alert">{error} <button type="button" className="text-button" onClick={() => setRevision((value) => value + 1)}>{t("common.retry")}</button></p>
+        ) : !items.length ? <p className="hint">{t("wup.empty")}</p> : (
           <div className="workspace-trash-list">
             {items.map((item) => (
               <div key={item.id} className="workspace-trash-item">
                 <div className="workspace-trash-info">
                   <strong title={item.directory}>{item.directory.split("/").pop()}</strong>
-                  <span className="hint">{item.restored ? "恢复" : "更新"} · {new Date(item.updatedAt).toLocaleString("zh-CN")}</span>
-                  <details className="disclosure"><summary>文件位置</summary><code>{item.directory}</code></details>
+                  <span className="hint">{item.restored ? t("wup.kindRestore") : t("wup.kindUpdate")} · {new Date(item.updatedAt).toLocaleString(locale)}</span>
+                  <details className="disclosure"><summary>{t("wup.location")}</summary><code>{item.directory}</code></details>
                 </div>
                 <button type="button" className="secondary" disabled={!!operation.busy} onClick={() => void restore(item)}>
-                  {operation.busy === item.id ? "恢复中…" : item.restored ? "撤销恢复" : "恢复更新前版本"}
+                  {operation.busy === item.id ? t("wup.restoring") : item.restored ? t("wup.undoRestore") : t("wup.restorePrevious")}
                 </button>
               </div>
             ))}

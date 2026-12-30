@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { checkGitHubUpdates, getGitHubUpdate, listGitHubUpdates, setGitHubUpdate } from "@/generated/api-client";
+import { useI18n } from "@/i18n/context";
 import { isTimeoutError, message, withRequestTimeout } from "./library-api";
 import { Loading } from "./loading";
 import { Dialog, Failure } from "./skill-ui";
@@ -287,42 +288,43 @@ export function GitHubUpdateAction({
     }
   }
 
+  const { locale, t } = useI18n();
   const labels: Record<string, string> = {
-    unchecked: "尚未检查",
-    current: "与默认版本一致",
-    available: "发现新版本",
-    saved: "新版本已保存，待切换默认版本",
-    unknown: "版本信息不完整，暂时无法对比",
+    unchecked: t("ghUpdate.stateUnchecked"),
+    current: t("ghUpdate.stateCurrent"),
+    available: t("ghUpdate.stateAvailable"),
+    saved: t("ghUpdate.stateSaved"),
+    unknown: t("ghUpdate.stateUnknown"),
   };
 
   return (
     <>
-      <button type="button" className="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>来源更新</button>
+      <button type="button" className="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>{t("ghUpdate.button")}</button>
       {open && (
-        <Dialog title="来源更新" workflow disableClose={busy === "save"} onClose={close}>
+        <Dialog title={t("ghUpdate.button")} workflow disableClose={busy === "save"} onClose={close}>
           <div className="form-stack">
             <dl className="github-update-summary">
               <div>
-                <dt>更新状态</dt>
+                <dt>{t("ghUpdate.statusLabel")}</dt>
                 <dd className="github-update-status">
                   <span role="status">
-                    {checking ? <Loading>检查中…</Loading>
-                      : upstreamRemoved ? "上游已删除（已暂停自动重试）"
-                      : update ? labels[update.state] || "尚未检查"
-                      : error ? "读取失败" : <Loading>读取中…</Loading>}
-                    {!checking && !upstreamRemoved && update?.checkError ? (update.checkedAt ? "（上次结果可能过期）" : "（首次检查失败）") : ""}
+                    {checking ? <Loading>{t("ghUpdate.checking")}</Loading>
+                      : upstreamRemoved ? t("ghUpdate.upstreamRemoved")
+                      : update ? labels[update.state] || t("ghUpdate.stateUnchecked")
+                      : error ? t("ghUpdate.loadFailed") : <Loading>{t("common.loading")}</Loading>}
+                    {!checking && !upstreamRemoved && update?.checkError ? (update.checkedAt ? t("ghUpdate.staleHint") : t("ghUpdate.firstCheckFailed")) : ""}
                   </span>
                   {update && (update.state === "available" || (update.state === "saved" && update.matchingVersionId)) && (
                     <button type="button" className="github-update-preview" disabled={!!busy} onClick={() => { close(); onOpen(update); }}>
-                      {update.state === "available" ? "查看更新" : "查看已保存版本"}
+                      {update.state === "available" ? t("ghUpdate.viewUpdate") : t("ghUpdate.viewSaved")}
                     </button>
                   )}
                 </dd>
               </div>
               {update?.checkedAt && (
                 <div>
-                  <dt>上次成功检查</dt>
-                  <dd>{new Date(Number(update.checkedAt) * 1000).toLocaleString("zh-CN")}</dd>
+                  <dt>{t("ghUpdate.lastChecked")}</dt>
+                  <dd>{new Date(Number(update.checkedAt) * 1000).toLocaleString(locale)}</dd>
                 </div>
               )}
             </dl>

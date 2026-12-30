@@ -640,8 +640,8 @@ export default function StatsPage() {
   const activeTotalCallsCount = Number(activeTotalCalls);
   const clientBreakdown = useMemo(() => aggregateBreakdown(ranking, "byClient", activeTotalCallsCount), [ranking, activeTotalCallsCount]);
   const projectBreakdown = useMemo(() => aggregateBreakdown(ranking, "byProject", activeTotalCallsCount), [ranking, activeTotalCallsCount]);
-  const comparisonStatus = previousResult?.key !== queryKey ? "正在加载上一区间…" : "上一区间数据加载失败";
-  const comparisonTitle = previous ? `对比 ${previous.rangeStart} – ${previous.rangeEnd}` : undefined;
+  const comparisonStatus = previousResult?.key !== queryKey ? t("stats.compare.loading") : t("stats.compare.failed");
+  const comparisonTitle = previous ? t("stats.compare.title", { start: previous.rangeStart, end: previous.rangeEnd }) : undefined;
   const currentScopeValue = workspacePath ? `${workspaceScope}:${workspacePath}` : "";
   const projectNames = new Map(workspaceState.items.filter((item) => item.scope === "project").map((item) => [projectRootOf(item), item.name]));
   const workspaces = (statsResult?.data.workspaces ?? []).map((item) => ({
@@ -650,34 +650,34 @@ export default function StatsPage() {
   }));
   const hasCurrentScope = workspaces.some((ws) => `${ws.workspaceScope}:${ws.workspacePath}` === currentScopeValue);
   const workspaceOptions = [
-    ...(currentScopeValue && !hasCurrentScope ? [{ workspaceScope, workspacePath, label: workspaceLabel || workspacePath.split("/").pop() || "当前工作区", calls: undefined }] : []),
+    ...(currentScopeValue && !hasCurrentScope ? [{ workspaceScope, workspacePath, label: workspaceLabel || workspacePath.split("/").pop() || t("stats.scope.currentWorkspace"), calls: undefined }] : []),
     ...workspaces,
   ];
 
   const clientNames = settings?.availableClients.filter((item) => settings.clients.includes(item.id)).map((item) => item.label) ?? [];
-  const scopeText = !stats && loadError ? "统计范围暂不可用" : !stats ? "正在读取统计范围…" : !stats.enabled ? "本机统计已关闭"
-    : !settings ? "数据来自本机记录" : clientNames.length > 3 ? `正在统计 ${clientNames.length} 个助手`
-    : clientNames.join("、") || "未选择助手";
+  const scopeText = !stats && loadError ? t("stats.scope.unavailable") : !stats ? t("stats.scope.loading") : !stats.enabled ? t("stats.scope.disabled")
+    : !settings ? t("stats.scope.local") : clientNames.length > 3 ? t("stats.scope.trackingCount", { count: clientNames.length })
+    : clientNames.join("、") || t("stats.scope.noneSelected");
 
   const periodControls = (
     <>
-      <div className="stats-period-toolbar" aria-label="统计时间范围">
+      <div className="stats-period-toolbar" aria-label={t("stats.period.aria")}>
         <SegmentedControl
           value={days}
-          label="时间范围"
-          items={[{ value: "7", label: "7 天" }, { value: "30", label: "30 天" }]}
+          label={t("stats.period.label")}
+          items={[{ value: "7", label: t("stats.period.days7") }, { value: "30", label: t("stats.period.days30") }]}
           onChange={(value) => changePeriod(value === "30" ? "30" : "7", 0)}
         />
         {totalCallsCount > 0 && <div className="stats-controls">
           <StatsSelect
-            label="分组维度"
+            label={t("stats.group.label")}
             value={effectiveGroupBy}
             onChange={(value) => setGroupBy(value as "client" | "project" | "skill" | "model")}
             options={[
-              { value: "client", label: "按平台" },
-              { value: "model", label: "按模型" },
-              ...(!isWorkspaceScoped ? [{ value: "project", label: "按项目" }] : []),
-              { value: "skill", label: "按技能" },
+              { value: "client", label: t("stats.group.client") },
+              { value: "model", label: t("stats.group.model") },
+              ...(!isWorkspaceScoped ? [{ value: "project", label: t("stats.group.project") }] : []),
+              { value: "skill", label: t("stats.group.skill") },
             ]}
           />
         </div>}
@@ -852,7 +852,7 @@ export default function StatsPage() {
                       {isHourlyView ? t("stats.trend.hourlyDesc", { day: formatDayDisplay(hourlyDayKey) }) : t("stats.trend.dailyDesc")}
                     </p>
                   </div>
-                  <Link className="text-button" to="/workspace">管理已安装技能 →</Link>
+                  <Link className="text-button" to="/workspace">{t("stats.trend.manageInstalled")}</Link>
                 </div>
 
                 {periodControls}
@@ -861,27 +861,34 @@ export default function StatsPage() {
                   <div className="stats-range-label">
                     {isHourlyView ? (
                       <>
-                        <span className="stats-selected-total">{selectedTotal.toLocaleString()} 次</span>
+                        <span className="stats-selected-total">{t("stats.callsCount", { count: selectedTotal.toLocaleString(locale) })}</span>
                         <span className="stats-summary-sub" role="status">
                           {hourlyLoading && !hourlyStats
-                            ? "正在加载时段数据…"
+                            ? t("stats.trend.loadingHour")
                             : committedHour
-                              ? `${formatDayDisplay(hourlyDayKey)} ${committedHour.label}:00–${committedHour.label}:59 · 占当天 ${formatPercent(activeTotalCallsCount > 0 ? selectedTotal / activeTotalCallsCount * 100 : 0)} · 已固定`
-                              : `${formatDayDisplay(hourlyDayKey)} · 24 小时 · 点击柱体固定时段`}
+                              ? t("stats.trend.pinnedHour", {
+                                day: formatDayDisplay(hourlyDayKey),
+                                hour: committedHour.label,
+                                pct: formatPercent(activeTotalCallsCount > 0 ? selectedTotal / activeTotalCallsCount * 100 : 0),
+                              })
+                              : t("stats.trend.hintHour", { day: formatDayDisplay(hourlyDayKey) })}
                         </span>
                       </>
                     ) : (
                       <>
-                        <span className="stats-selected-total">{selectedTotal.toLocaleString()} 次</span>
+                        <span className="stats-selected-total">{t("stats.callsCount", { count: selectedTotal.toLocaleString(locale) })}</span>
                         {committedDay ? (
                           <span className="stats-summary-sub" role="status">
                             {selectedTotal > 0
-                              ? `${formatDayDisplay(committedDay.dayKey)} · 占区间 ${formatPercent(totalCallsCount > 0 ? selectedTotal / totalCallsCount * 100 : 0)} · 已固定`
-                              : `${formatDayDisplay(committedDay.dayKey)} · 当天没有调用记录`}
+                              ? t("stats.trend.pinnedDay", {
+                                day: formatDayDisplay(committedDay.dayKey),
+                                pct: formatPercent(totalCallsCount > 0 ? selectedTotal / totalCallsCount * 100 : 0),
+                              })
+                              : t("stats.trend.emptyDay", { day: formatDayDisplay(committedDay.dayKey) })}
                           </span>
                         ) : (
                           <span className="stats-summary-sub" title={comparisonTitle}>
-                            区间总调用 · {previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus}
+                            {t("stats.trend.rangeTotal", { comparison: previous ? formatComparison(totalCallsCount, previous.totalCalls ?? 0) : comparisonStatus })}
                           </span>
                         )}
                       </>
@@ -900,7 +907,7 @@ export default function StatsPage() {
                               chartRef.current?.focus();
                             }}
                           >
-                            返回当天
+                            {t("stats.trend.backToDay")}
                           </button>
                         )}
                         <button
@@ -913,7 +920,7 @@ export default function StatsPage() {
                             chartRef.current?.focus();
                           }}
                         >
-                          返回 {days} 天
+                          {t("stats.trend.backToDays", { days })}
                         </button>
                       </>
                     ) : (
@@ -931,17 +938,17 @@ export default function StatsPage() {
                                 chartRef.current?.focus();
                               }}
                             >
-                              查看 24 小时
+                              {t("stats.trend.view24h")}
                             </button>
                           )}
-                          <button type="button" className="stats-range-back" onClick={() => { setSelectedDayKey(""); setHoveredDayKey(""); chartRef.current?.focus(); }}>取消固定</button>
+                          <button type="button" className="stats-range-back" onClick={() => { setSelectedDayKey(""); setHoveredDayKey(""); chartRef.current?.focus(); }}>{t("stats.trend.unpin")}</button>
                         </>
                       )
                     )}
                   </div>
                 </div>
 
-                <div ref={chartRef} className="stats-chart" role="group" aria-label={isHourlyView ? `${formatDayDisplay(hourlyDayKey)} 24 小时使用分布` : "按日期查看使用趋势"} tabIndex={-1}>
+                <div ref={chartRef} className="stats-chart" role="group" aria-label={isHourlyView ? t("stats.trend.chartHourlyAria", { day: formatDayDisplay(hourlyDayKey) }) : t("stats.trend.chartDailyAria")} tabIndex={-1}>
                   <div className="stats-chart-frame">
                     <div className="stats-y-axis" aria-hidden="true">
                       {chartScale.ticks.map((tick) => (
@@ -1094,7 +1101,10 @@ export default function StatsPage() {
 
                 {legend.length > 0 ? (
                   <div className="stats-distribution-summary">
-                    <p className="stats-legend-caption">{isHourlyView ? (committedHour ? "该时段调用分布" : "当天调用分布") : (committedDay ? "当天调用分布" : "区间调用分布")} · 占比按对应时间内的总调用计算</p>
+                    <p className="stats-legend-caption">
+                      {(isHourlyView ? (committedHour ? t("stats.trend.distHourPinned") : t("stats.trend.distDay")) : (committedDay ? t("stats.trend.distDay") : t("stats.trend.distRange")))}
+                      {t("stats.trend.distCaptionSuffix")}
+                    </p>
                     <div
                       className="stats-distribution-bar"
                       role="img"
@@ -1103,7 +1113,7 @@ export default function StatsPage() {
                           .filter((item) => (selectedSegments.get(item.key) ?? 0) > 0)
                           .map((item) => `${item.label} ${formatPercent((selectedSegments.get(item.key) ?? 0) / selectedTotal * 100)}`)
                           .join("，")
-                        : "暂无调用记录"}
+                        : t("stats.trend.noCallsAria")}
                     >
                       {selectedTotal > 0 && legend.map((item) => {
                         const calls = selectedSegments.get(item.key) ?? 0;
@@ -1114,7 +1124,7 @@ export default function StatsPage() {
                             key={item.key}
                             className="stats-distribution-seg"
                             data-dim={activeSeriesKey && activeSeriesKey !== item.key ? "true" : undefined}
-                            title={`${item.label} · ${formatPercent(pct)} · ${calls} 次`}
+                            title={`${item.label} · ${formatPercent(pct)} · ${t("stats.callsCount", { count: calls })}`}
                             style={{
                               flexGrow: calls,
                               backgroundColor: colorMap.get(item.key) ?? "var(--accent)",
@@ -1140,7 +1150,7 @@ export default function StatsPage() {
                             <span className="stats-legend-bar" style={{ backgroundColor: colorMap.get(item.key) ?? "var(--accent)" }} aria-hidden="true" />
                             <div className="stats-legend-meta">
                               <span className="stats-legend-name" title={item.label}>{item.label}</span>
-                              <span className="stats-legend-val">{formatPercent(pct)} · {calls} 次</span>
+                              <span className="stats-legend-val">{formatPercent(pct)} · {t("stats.callsCount", { count: calls })}</span>
                             </div>
                           </div>
                         );
@@ -1148,26 +1158,26 @@ export default function StatsPage() {
                     </div>
                   </div>
                 ) : (
-                  <p className="stats-empty-note">当前时间段内暂无调用记录。</p>
+                  <p className="stats-empty-note">{t("stats.trend.emptyNote")}</p>
                 )}
               </section>
 
               <section className="section-panel stats-ranking-panel" aria-labelledby="usage-ranking-heading">
                 <div className="stats-panel-head">
                   <div>
-                    <h2 id="usage-ranking-heading">技能使用排行</h2>
+                    <h2 id="usage-ranking-heading">{t("stats.ranking.title")}</h2>
                     <p className="stats-panel-desc">
                       {isDayScoped
-                        ? `按 ${formatDayDisplay(activeDayKey)} 当天的调用次数排序，展开可查看平台、模型与工作区明细。`
-                        : "按所选时间范围内的调用次数排序，展开可查看平台、模型与工作区明细。"}
+                        ? t("stats.ranking.descDay", { day: formatDayDisplay(activeDayKey) })
+                        : t("stats.ranking.descRange")}
                     </p>
                   </div>
                   {ranking.length > 0 && (
                     <div className="stats-rank-search">
                       <SearchInput
                         name="rank-q"
-                        label="筛选技能"
-                        placeholder="搜索技能名称…"
+                        label={t("stats.ranking.filterLabel")}
+                        placeholder={t("stats.ranking.filterPlaceholder")}
                         value={rankQuery}
                         onChange={setRankQuery}
                       />
@@ -1176,22 +1186,22 @@ export default function StatsPage() {
                 </div>
 
                 {ranking.length === 0 ? (
-                  <p className="stats-empty-note">当前范围内没有可排名的技能。</p>
+                  <p className="stats-empty-note">{t("stats.ranking.empty")}</p>
                 ) : filteredRanking.length === 0 ? (
-                  <PageState kind="search" title="没有匹配的技能" description="试试更短的名称，或查看完整排行。">
-                    <button type="button" className="text-button" onClick={() => setRankQuery("")}>清除搜索</button>
+                  <PageState kind="search" title={t("stats.ranking.noMatchTitle")} description={t("stats.ranking.noMatchDesc")}>
+                    <button type="button" className="text-button" onClick={() => setRankQuery("")}>{t("stats.ranking.clearSearch")}</button>
                   </PageState>
                 ) : (
                   <>
-                    <div className="stats-table-scroll" role="region" aria-label="技能使用排行表" tabIndex={0}>
+                    <div className="stats-table-scroll" role="region" aria-label={t("stats.ranking.tableAria")} tabIndex={0}>
                       <table className="data-table stats-ranking-table">
                         <thead>
                           <tr>
-                            <th>技能</th>
-                            <th className="stats-num-col" title="技能描述与正文的预估 token 数；已入库技能使用当前默认版本">tokens</th>
-                            <th className="stats-num-col">占总调用 %</th>
-                            <th className="stats-num-col">调用次数</th>
-                            <th className="stats-num-col">最近调用</th>
+                            <th>{t("stats.ranking.colSkill")}</th>
+                            <th className="stats-num-col" title={t("stats.ranking.colTokensTitle")}>tokens</th>
+                            <th className="stats-num-col">{t("stats.ranking.colPct")}</th>
+                            <th className="stats-num-col">{t("stats.ranking.colCalls")}</th>
+                            <th className="stats-num-col">{t("stats.ranking.colRecent")}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1211,7 +1221,7 @@ export default function StatsPage() {
                                         type="button"
                                         className="text-button stats-expand-btn"
                                         aria-expanded={isOpen}
-                                        aria-label={isOpen ? `收起 ${item.skillName} 明细` : `展开 ${item.skillName} 明细`}
+                                        aria-label={isOpen ? t("stats.ranking.collapseAria", { name: item.skillName }) : t("stats.ranking.expandAria", { name: item.skillName })}
                                         onClick={(event) => {
                                           event.stopPropagation();
                                           toggleRank(rowKey);
@@ -1222,18 +1232,18 @@ export default function StatsPage() {
                                       <span className="stats-skill-name">{item.skillName}</span>
                                       {!item.skillId && (
                                         <>
-                                          <span className="badge stats-untracked-badge" title="技能库中未匹配到同名或关联目录的技能">未入库</span>
+                                          <span className="badge stats-untracked-badge" title={t("stats.ranking.untrackedTitle")}>{t("stats.ranking.untracked")}</span>
                                           {skillDir && (
                                             <button
                                               type="button"
                                               className="text-button stats-import-btn"
-                                              title={`从 ${skillDir} 导入`}
+                                              title={t("stats.ranking.importFrom", { dir: skillDir })}
                                               onClick={(event) => {
                                                 event.stopPropagation();
                                                 setImportDir(skillDir);
                                               }}
                                             >
-                                              导入
+                                              {t("stats.ranking.import")}
                                             </button>
                                           )}
                                         </>
@@ -1242,9 +1252,9 @@ export default function StatsPage() {
                                         <Link
                                           className="stats-skill-link"
                                           to={`/skills/${encodeURIComponent(item.skillId)}`}
-                                          state={{ backTo: `${location.pathname}${location.search}`, backLabel: "使用情况" }}
-                                          title="查看技能详情"
-                                          aria-label={`查看 ${item.skillName} 详情`}
+                                          state={{ backTo: `${location.pathname}${location.search}`, backLabel: t("stats.heading") }}
+                                          title={t("stats.ranking.viewDetail")}
+                                          aria-label={t("stats.ranking.viewDetailAria", { name: item.skillName })}
                                           onClick={(event) => event.stopPropagation()}
                                         >
                                           <ExternalLink size={13} strokeWidth={1.7} aria-hidden="true" />
@@ -1262,27 +1272,27 @@ export default function StatsPage() {
                                     <td colSpan={5}>
                                       <div className="stats-rank-detail">
                                         <div>
-                                          <span className="stats-detail-title">按平台分布</span>
+                                          <span className="stats-detail-title">{t("stats.ranking.byClient")}</span>
                                           <div className="stats-detail-chips">
                                             {(item.byClient ?? []).map((c) => (
-                                              <div key={c.key} className="stats-detail-item"><span>{c.label}</span><span>{c.calls} 次 · {formatPercent(c.percentage)}</span></div>
+                                              <div key={c.key} className="stats-detail-item"><span>{c.label}</span><span>{t("stats.callsCount", { count: c.calls })} · {formatPercent(c.percentage)}</span></div>
                                             ))}
                                           </div>
                                         </div>
                                         <div>
-                                          <span className="stats-detail-title">按工作区分布</span>
+                                          <span className="stats-detail-title">{t("stats.ranking.byWorkspace")}</span>
                                           <div className="stats-detail-chips">
                                             {(item.byProject ?? []).map((p) => (
-                                              <div key={p.key} className="stats-detail-item"><span>{p.label}</span><span>{p.calls} 次 · {formatPercent(p.percentage)}</span></div>
+                                              <div key={p.key} className="stats-detail-item"><span>{p.label}</span><span>{t("stats.callsCount", { count: p.calls })} · {formatPercent(p.percentage)}</span></div>
                                             ))}
                                           </div>
                                         </div>
                                         {(item.byModel?.length ?? 0) > 0 && (
                                           <div>
-                                            <span className="stats-detail-title">按模型分布</span>
+                                            <span className="stats-detail-title">{t("stats.ranking.byModel")}</span>
                                             <div className="stats-detail-chips">
                                               {(item.byModel ?? []).map((m) => (
-                                                <div key={m.key} className="stats-detail-item"><span>{m.label}</span><span>{m.calls} 次 · {formatPercent(m.percentage)}</span></div>
+                                                <div key={m.key} className="stats-detail-item"><span>{m.label}</span><span>{t("stats.callsCount", { count: m.calls })} · {formatPercent(m.percentage)}</span></div>
                                               ))}
                                             </div>
                                           </div>
@@ -1290,7 +1300,7 @@ export default function StatsPage() {
                                       </div>
                                       {skillDir && (
                                         <div className="stats-source-path">
-                                          <span className="stats-detail-title">来源路径</span>
+                                          <span className="stats-detail-title">{t("stats.ranking.sourcePath")}</span>
                                           <code title={skillDir}>{skillDir}</code>
                                         </div>
                                       )}
@@ -1306,7 +1316,7 @@ export default function StatsPage() {
                     {!rankQuery.trim() && ranking.length > 10 && (
                       <div className="load-more">
                         <button type="button" className="secondary" onClick={() => setShowAllRows((v) => !v)}>
-                          {showAllRows ? "收起列表" : `显示更多（共 ${ranking.length} 项）`}
+                          {showAllRows ? t("stats.ranking.collapseList") : t("stats.ranking.showMore", { count: ranking.length })}
                         </button>
                       </div>
                     )}
@@ -1316,24 +1326,24 @@ export default function StatsPage() {
               <section className="section-panel stats-distribution-panel" aria-labelledby="usage-distribution-heading">
                 <div className="stats-panel-head">
                   <div>
-                    <h2 id="usage-distribution-heading">{isDayScoped ? `${formatDayDisplay(activeDayKey)} 平台与工作区分布` : "平台与工作区分布"}</h2>
-                    <p className="stats-panel-desc">{isDayScoped ? `${formatDayDisplay(activeDayKey)} 当天各平台和工作区的调用占比。` : "所选时间范围内各平台和工作区的调用占比。"}</p>
+                    <h2 id="usage-distribution-heading">{isDayScoped ? t("stats.dist.titleDay", { day: formatDayDisplay(activeDayKey) }) : t("stats.dist.titleRange")}</h2>
+                    <p className="stats-panel-desc">{isDayScoped ? t("stats.dist.descDay", { day: formatDayDisplay(activeDayKey) }) : t("stats.dist.descRange")}</p>
                   </div>
                 </div>
                 <div className="stats-distribution-grid">
-                  {([ ["平台", clientBreakdown], ["工作区", projectBreakdown] ] as const).map(([label, items]) => (
-                    <div className="stats-distribution-group" key={label}>
+                  {([["client", t("stats.dist.platform"), clientBreakdown], ["project", t("stats.dist.workspace"), projectBreakdown]] as const).map(([key, label, items]) => (
+                    <div className="stats-distribution-group" key={key}>
                       <h3>{label}</h3>
-                      {items.length === 0 ? <p className="stats-empty-note">暂无分布数据。</p> : (showAllDistributions ? items : items.slice(0, 5)).map((item, index) => (
+                      {items.length === 0 ? <p className="stats-empty-note">{t("stats.dist.empty")}</p> : (showAllDistributions ? items : items.slice(0, 5)).map((item, index) => (
                         <div className="stats-distribution-item" key={item.key}>
                           <div className="stats-distribution-line">
                             <span title={item.label}>{item.label}</span>
-                            <span>{item.calls} 次 · {formatPercent(item.percentage)}</span>
+                            <span>{t("stats.callsCount", { count: item.calls })} · {formatPercent(item.percentage)}</span>
                           </div>
                           <div className="stats-distribution-track" aria-hidden="true">
                             <span style={{
                               width: `${item.percentage}%`,
-                              backgroundColor: ((label === "平台" && effectiveGroupBy === "client") || (label === "工作区" && effectiveGroupBy === "project"))
+                              backgroundColor: ((key === "client" && effectiveGroupBy === "client") || (key === "project" && effectiveGroupBy === "project"))
                                 ? colorMap.get(item.key) ?? chartPalette[index % chartPalette.length]
                                 : chartPalette[index % chartPalette.length],
                             }} />
@@ -1345,7 +1355,7 @@ export default function StatsPage() {
                 </div>
                 {(clientBreakdown.length > 5 || projectBreakdown.length > 5) && (
                   <button type="button" className="text-button stats-distribution-more" onClick={() => setShowAllDistributions((value) => !value)}>
-                    {showAllDistributions ? "收起分布" : "显示全部分布"}
+                    {showAllDistributions ? t("stats.dist.collapse") : t("stats.dist.showAll")}
                   </button>
                 )}
               </section>

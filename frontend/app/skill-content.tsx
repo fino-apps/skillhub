@@ -4,6 +4,7 @@ import { isValidElement, useEffect, useMemo, useRef, useState, type ReactNode } 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { getVersionContent, getVersionFile, getWorkspaceSkill } from "@/generated/api-client";
+import { useI18n } from "@/i18n/context";
 import { canPickDirectory, message } from "./library-api";
 import { Loading } from "./loading";
 import SkillCode, { fileLanguage } from "./skill-code";
@@ -68,17 +69,18 @@ function HeadingList({ headings, onSelect }: { headings: MarkdownHeading[]; onSe
 }
 
 function ImagePreview({ src, path, size }: { src: string; path: string; size: number }) {
+  const { t } = useI18n();
   const [dimensions, setDimensions] = useState("");
   const [failed, setFailed] = useState(false);
-  const sizeLabel = size < 1024 ? `${size} 字节` : `${(size / 1024).toFixed(1)} KB`;
+  const sizeLabel = size < 1024 ? t("content.bytesLabel", { size }) : `${(size / 1024).toFixed(1)} KB`;
   return (
     <figure className="skill-image-preview">
       <div className="skill-image-stage">
-        {failed ? <p role="status">无法显示此图片，请下载后查看。</p> : (
+        {failed ? <p role="status">{t("content.imageError")}</p> : (
           <img
             src={src}
             alt={path}
-            onLoad={(event) => setDimensions(`${event.currentTarget.naturalWidth} × ${event.currentTarget.naturalHeight} 像素`)}
+            onLoad={(event) => setDimensions(t("content.imageDimensions", { width: event.currentTarget.naturalWidth, height: event.currentTarget.naturalHeight }))}
             onError={() => setFailed(true)}
           />
         )}
@@ -103,6 +105,7 @@ export default function SkillContent({
   workspaceDirectory?: string;
   sidebar?: ReactNode;
 }) {
+  const { locale, t } = useI18n();
   const [listError, setListError] = useState("");
   const [listRevision, setListRevision] = useState(0);
   const [fileRevision, setFileRevision] = useState(0);
@@ -197,8 +200,8 @@ export default function SkillContent({
   const showToc = headings.length >= 3;
   const headingSlug = createSlugger();
   const largeFileMessage = workspaceDirectory
-    ? `请在${canPickDirectory ? "本机" : "后端所在机器上"}查看。`
-    : "可下载 ZIP 后查看。";
+    ? (canPickDirectory ? t("content.tooLargeLocal") : t("content.tooLargeHost"))
+    : t("content.tooLargeZip");
   const image = preview?.imageData && /^(?:image\/png|image\/jpeg|image\/gif|image\/webp)$/.test(preview.imageType ?? "")
     ? `data:${preview.imageType};base64,${preview.imageData}` : "";
   const selectFile = (file: string) => { setFilesOpen(false); setTocMobileOpen(false); open(file); };
@@ -209,34 +212,34 @@ export default function SkillContent({
         <div className="skill-mobile-drawers">
           {showFiles && (
             <details className="skill-file-mobile" open={filesOpen} onToggle={(event) => setFilesOpen(event.currentTarget.open)}>
-              <summary><Files className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 文件 <span className="hint">{files.length}</span></summary>
+              <summary><Files className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> {t("content.files")} <span className="hint">{files.length}</span></summary>
               <FileTree tree={tree} selected={path} onSelect={selectFile} />
             </details>
           )}
           {showToc && (
             <details className="skill-file-mobile" open={tocMobileOpen} onToggle={(event) => setTocMobileOpen(event.currentTarget.open)}>
-              <summary><List className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 目录 <span className="hint">{headings.length}</span></summary>
+              <summary><List className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> {t("content.toc")} <span className="hint">{headings.length}</span></summary>
               <HeadingList headings={headings} onSelect={() => setTocMobileOpen(false)} />
             </details>
           )}
         </div>
       )}
-      <section className="skill-content" ref={reader} tabIndex={-1} aria-label="文件预览">
-        {!available ? <PageState title="暂时无法预览" description="这个版本的文件不完整，请检查技能来源或选择其他版本。" /> : (
+      <section className="skill-content" ref={reader} tabIndex={-1} aria-label={t("content.previewAria")}>
+        {!available ? <PageState title={t("content.unavailableTitle")} description={t("content.unavailableDesc")} /> : (
           <div className="skill-file-reader">
             <div className="skill-content-tools">
               {history.length > 0 && (
                 <button type="button" className="text-button" onClick={back}>
-                  <ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 返回
+                  <ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> {t("content.back")}
                 </button>
               )}
-              <h2 className="skill-file-title" ref={previewHeading} tabIndex={-1}>{path === "SKILL.md" ? <span title={path}>使用说明</span> : <code>{path}</code>}</h2>
+              <h2 className="skill-file-title" ref={previewHeading} tabIndex={-1}>{path === "SKILL.md" ? <span title={path}>{t("content.instructions")}</span> : <code>{path}</code>}</h2>
               {contents.description && contents.description.trim() !== description.trim() && (
-                <details className="disclosure"><summary>原始描述</summary><p>{contents.description}</p></details>
+                <details className="disclosure"><summary>{t("content.originalDesc")}</summary><p>{contents.description}</p></details>
               )}
               {count && totalTokens > 0 && (
                 <div className="skill-token-count" title={tokenHint}>
-                  <span>描述 {descriptionTokens.toLocaleString("zh-CN")} + 正文 {bodyTokens.toLocaleString("zh-CN")} ≈ {totalTokens.toLocaleString("zh-CN")} tokens</span>
+                  <span>{t("content.tokensSummary", { desc: descriptionTokens.toLocaleString(locale), body: bodyTokens.toLocaleString(locale), total: totalTokens.toLocaleString(locale) })}</span>
                   <div aria-hidden="true"><div style={{ width: `${descriptionTokens / totalTokens * 100}%` }} /></div>
                 </div>
               )}
@@ -246,28 +249,28 @@ export default function SkillContent({
                   variant="secondary"
                   withIcon
                   className="skill-content-copy"
-                  label="复制原文"
-                  errorMessage="复制失败，请手动选择"
+                  label={t("content.copySource")}
+                  errorMessage={t("content.copyFailed")}
                 />
               )}
             </div>
             {listError && !error && (
               <div className="inline-alert" role="alert">
-                <span>无法读取文件列表。{listError}</span>
-                <button type="button" className="secondary" onClick={() => setListRevision((value) => value + 1)}>重试列表</button>
+                <span>{t("content.listError")}{listError}</span>
+                <button type="button" className="secondary" onClick={() => setListRevision((value) => value + 1)}>{t("content.retryList")}</button>
               </div>
             )}
-            {error && <LoadError title="无法预览这个文件" error={error} retry={() => {
+            {error && <LoadError title={t("content.previewErrorTitle")} error={error} retry={() => {
               if (listError) setListRevision((value) => value + 1);
               setFileRevision((value) => value + 1);
             }} />}
-            {!preview && !error && <p role="status" className="empty-state"><Loading>读取中…</Loading></p>}
+            {!preview && !error && <p role="status" className="empty-state"><Loading>{t("common.loading")}</Loading></p>}
             {preview?.binary && !preview.tooLarge && (image
               ? <ImagePreview key={path} src={image} path={path} size={preview.size ?? 0} />
-              : <PageState title="暂不支持预览此格式" description={`二进制文件 · ${preview.size ?? 0} 字节`} />)}
-            {preview?.tooLarge && <PageState title="文件过大，无法预览" description={largeFileMessage} />}
+              : <PageState title={t("content.binaryTitle")} description={t("content.binaryDesc", { size: preview.size ?? 0 })} />)}
+            {preview?.tooLarge && <PageState title={t("content.tooLargeTitle")} description={largeFileMessage} />}
             {preview && !preview.binary && !preview.tooLarge && !hasText && (
-              <PageState title="暂无正文" description="这个文件没有可显示的文字。" />
+              <PageState title={t("content.emptyTitle")} description={t("content.emptyDesc")} />
             )}
             {preview && hasText && (markdown ? (
               <article className="skill-markdown">
@@ -283,7 +286,7 @@ export default function SkillContent({
                     const language = Array.isArray(classes) ? String(classes.find((name) => String(name).startsWith("language-")) ?? "").replace(/^language-/, "") : "";
                     return <SkillCode text={text} language={language} />;
                   },
-                  table({ children }) { return <div className="skill-markdown-table" tabIndex={0} role="region" aria-label="表格，可横向滚动"><table>{children}</table></div>; },
+                  table({ children }) { return <div className="skill-markdown-table" tabIndex={0} role="region" aria-label={t("content.tableAria")}><table>{children}</table></div>; },
                   a({ href, children }) {
                     if (!href) return <span>{children}</span>;
                     if (href.startsWith("#")) return <a href={href}>{children}</a>;
@@ -307,19 +310,19 @@ export default function SkillContent({
             <details className="skill-file-sidebar">
               <summary className="skill-toc-summary">
                 <ChevronRight className="skill-file-chevron" size={14} strokeWidth={1.7} aria-hidden="true" />
-                技能文件 <span className="hint">{files.length}</span>
+                {t("content.skillFiles")} <span className="hint">{files.length}</span>
               </summary>
-              <nav aria-label="文件目录"><FileTree tree={tree} selected={path} onSelect={selectFile} /></nav>
+              <nav aria-label={t("content.fileTreeAria")}><FileTree tree={tree} selected={path} onSelect={selectFile} /></nav>
             </details>
           )}
           {showToc && (
             <details className="skill-toc-sidebar">
               <summary className="skill-toc-summary">
                 <ChevronRight className="skill-file-chevron" size={14} strokeWidth={1.7} aria-hidden="true" />
-                <span>目录</span>
+                <span>{t("content.toc")}</span>
                 <span className="hint">{headings.length}</span>
               </summary>
-              <nav aria-label="文档目录">
+              <nav aria-label={t("content.docTocAria")}>
                 <HeadingList headings={headings} />
               </nav>
             </details>

@@ -28,12 +28,13 @@ type UserResult = { id: string; name: string; path: string; skills?: Candidate[]
 const EmojiPicker = lazy(() => import("emoji-picker-react"));
 
 function UserPresetPicker({ item, home, onChange }: { item: Workspace; home: string; onChange: (item: Workspace) => void }) {
+  const { t } = useI18n();
   const [selected, setSelected] = useState("");
 
   return (
     <div className="field-stack">
-      <span className="field-label">快速选择</span>
-      <div className="preset-grid" role="group" aria-label="快速选择工作区">
+      <span className="field-label">{t("workspace.quickSelect")}</span>
+      <div className="preset-grid" role="group" aria-label={t("workspace.quickSelectAria")}>
         {userPresets.map((preset) => (
           <button
             key={preset.name}
@@ -47,7 +48,7 @@ function UserPresetPicker({ item, home, onChange }: { item: Workspace; home: str
         ))}
         <button type="button" aria-pressed={!selected} onClick={() => setSelected("")}>
           <SlidersHorizontal size={18} strokeWidth={1.7} aria-hidden="true" />
-          <span>自定义</span>
+          <span>{t("workspace.custom")}</span>
         </button>
       </div>
     </div>
@@ -592,19 +593,19 @@ export default function WorkspacePage() {
       </div>
 
       <div className="workspace-layout">
-        <section aria-label="工作区详情">
+        <section aria-label={t("workspace.detailsAria")}>
           <div className="workspace-detail-heading">
             <div className="workspace-target" title={selectedPath || undefined}>
               {selectedPath ? (
-                <>{selected.scope === "project" ? "技能目录" : "安装位置"}：<code>{selectedPath}</code></>
-              ) : defaultWorkspace ? (userError ? "无法获取目录" : <Loading>正在获取目录…</Loading>) : "请先设置安装位置"}
+                <>{selected.scope === "project" ? t("workspace.skillDirLabel") : t("workspace.installLocation")}：<code>{selectedPath}</code></>
+              ) : defaultWorkspace ? (userError ? t("workspace.dirUnavailable") : <Loading>{t("workspace.dirLoading")}</Loading>) : t("workspace.dirUnset")}
             </div>
             {selected.scope === "project" && workspaceDirectories(selected).length > 1 && <label>切换技能目录 <select value={selectedPath} onChange={(event) => { setActiveDirectory(event.target.value); setUndo(null); }}>{workspaceDirectories(selected).map((dir) => <option key={dir} value={dir}>{dir}</option>)}</select></label>}
             <div className="action-row">
               <button type="button" disabled={!selectedPath} onClick={() => { setInitialSkillId(""); setAdding(true); }}>{t("workspace.addSkill")}</button>
               {(() => {
                 const scanning = busy || (defaultWorkspace && userLoading);
-                const scanLabel = scanning ? "扫描中…" : defaultWorkspace || result ? "重新扫描" : "扫描";
+                const scanLabel = scanning ? t("workspace.state.scanning") : defaultWorkspace || result ? t("workspace.rescan") : t("workspace.scan");
                 return (
                   <button
                     className="secondary toolbar-icon-button"
@@ -663,8 +664,8 @@ export default function WorkspacePage() {
                   <button
                     type="button"
                     className="secondary toolbar-icon-button"
-                    aria-label="使用情况"
-                    title="使用情况"
+                    aria-label={t("workspace.usage")}
+                    title={t("workspace.usage")}
                     onClick={() => navigate(`/stats?${params.toString()}`)}
                   >
                     <BarChart3 size={15} strokeWidth={1.7} aria-hidden="true" />
@@ -675,8 +676,8 @@ export default function WorkspacePage() {
                 <button
                   type="button"
                   className="secondary toolbar-icon-button"
-                  aria-label="全局指令"
-                  title="全局指令"
+                  aria-label={t("workspace.globalInstructions")}
+                  title={t("workspace.globalInstructions")}
                   onClick={() => setGlobalInstructionsOpen(true)}
                 >
                   <FileText size={15} strokeWidth={1.7} aria-hidden="true" />
@@ -782,7 +783,7 @@ export default function WorkspacePage() {
                     <span>{canPickDirectory ? t("workspace.dialog.localFolder") : t("workspace.dialog.backendFolder")}</span>
                     {canPickDirectory && (
                       <button type="button" className="secondary" disabled={choosingDirectory || savingWorkspace} onClick={() => void chooseDirectory()}>
-                        {choosingDirectory ? <Loading>正在打开…</Loading> : editing.path ? "更换" : "添加文件夹"}
+                        {choosingDirectory ? <Loading>{t("workspace.opening")}</Loading> : editing.path ? t("workspace.changeDir") : t("workspace.addFolder")}
                       </button>
                     )}
                   </div>
@@ -801,7 +802,7 @@ export default function WorkspacePage() {
               <div className="dialog-actions">
                 <button type="button" className="secondary" disabled={choosingDirectory || savingWorkspace} onClick={closeDialog}>取消</button>
                 <button type="submit" disabled={choosingDirectory || savingWorkspace}>
-                  {isExisting ? "保存更改" : isProject ? "添加项目" : "添加工作区"}
+                  {isExisting ? t("workspace.saveChanges") : isProject ? t("workspace.dialog.addProject") : t("workspace.addWorkspace")}
                 </button>
               </div>
             </form>
