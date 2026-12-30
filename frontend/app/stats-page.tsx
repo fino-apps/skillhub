@@ -2,6 +2,7 @@ import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, RefreshCw } from 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
 import { deleteSkillUsageWorkspace, setSkillUsageExclusion, getSkill, getVersionContent, getVersionFile, getWorkspaceSkill, getSkillUsageSettings, getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
+import { t as translateGlobal } from "@/i18n";
 import { useI18n } from "@/i18n/context";
 import { normalizeSettings, UsageClients, type UsageSettingsData } from "./usage-settings";
 import { isUsageRebuildRequiredError, message, type Skill } from "./library-api";
@@ -125,6 +126,7 @@ function WorkspaceSelect({ value, options, onChange }: {
   options: { value: string; label: string; detail?: string; group?: string; path?: string }[];
   onChange: (value: string) => void;
 }) {
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const selected = options.find((option) => option.value === value);
   const search = query.trim().toLowerCase();
@@ -133,12 +135,12 @@ function WorkspaceSelect({ value, options, onChange }: {
   return (
     <Popover
       className="filter-popover workspace-switcher"
-      label={`统计范围：${selected?.label ?? value}`}
+      label={t("stats.select.scopeAria", { label: selected?.label ?? value })}
       summary={(
         <>
           <span className="workspace-switcher-name" title={selected?.label ?? value}>{selected?.label ?? value}</span>
-          {selected?.detail && <span className="workspace-switcher-count">{selected.detail}调用</span>}
-          {options.length > 1 && <span className="workspace-switcher-total">共 {options.length - 1} 个工作区</span>}
+          {selected?.detail && <span className="workspace-switcher-count">{selected.detail}</span>}
+          {options.length > 1 && <span className="workspace-switcher-total">{t("stats.select.totalWorkspaces", { count: options.length - 1 })}</span>}
         </>
       )}
       closeOnSelect
@@ -146,9 +148,9 @@ function WorkspaceSelect({ value, options, onChange }: {
     >
       <div className="popover-panel workspace-switcher-panel">
         <div className="workspace-switcher-search">
-          <SearchInput label="搜索工作区" placeholder="搜索工作区名称或路径…" value={query} onChange={setQuery} />
+          <SearchInput label={t("stats.select.searchLabel")} placeholder={t("stats.select.searchPlaceholder")} value={query} onChange={setQuery} />
         </div>
-        <div className="workspace-switcher-list" role="group" aria-label="统计范围">
+        <div className="workspace-switcher-list" role="group" aria-label={t("stats.select.scopeLabel")}>
           {filtered.map((option, index) => (
             <Fragment key={option.value}>
               {option.group && option.group !== filtered[index - 1]?.group && <div className="workspace-switcher-heading">{option.group}</div>}
@@ -161,7 +163,7 @@ function WorkspaceSelect({ value, options, onChange }: {
               </button>
             </Fragment>
           ))}
-          {filtered.length === 0 && <p className="hint workspace-switcher-empty">没有匹配的工作区</p>}
+          {filtered.length === 0 && <p className="hint workspace-switcher-empty">{t("stats.select.empty")}</p>}
         </div>
       </div>
     </Popover>
@@ -175,9 +177,9 @@ function formatPercent(value: number) {
 }
 
 function formatComparison(current: number, previous: number) {
-  if (previous === 0) return "上一区间无记录";
+  if (previous === 0) return translateGlobal("stats.compare.noPrev");
   const change = (current - previous) / previous * 100;
-  return `较上一区间 ${change > 0 ? "+" : ""}${change.toFixed(1)}%`;
+  return translateGlobal("stats.compare.delta", { delta: `${change > 0 ? "+" : ""}${change.toFixed(1)}%` });
 }
 
 function aggregateBreakdown(ranking: UsageSkillRankItem[], field: "byClient" | "byProject", total: number) {
@@ -197,12 +199,12 @@ function aggregateBreakdown(ranking: UsageSkillRankItem[], field: "byClient" | "
 function formatRelativeTime(unix: number) {
   if (!unix) return "—";
   const diff = Math.max(0, Math.floor(Date.now() / 1000) - unix);
-  if (diff < 60) return "刚刚";
-  if (diff < 3600) return `${Math.floor(diff / 60)} 分钟前`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)} 小时前`;
+  if (diff < 60) return translateGlobal("stats.time.justNow");
+  if (diff < 3600) return translateGlobal("stats.time.minutesAgo", { count: Math.floor(diff / 60) });
+  if (diff < 86400) return translateGlobal("stats.time.hoursAgo", { count: Math.floor(diff / 3600) });
   const days = Math.floor(diff / 86400);
-  if (days < 30) return `${days} 天前`;
-  return new Date(unix * 1000).toLocaleDateString("zh-CN");
+  if (days < 30) return translateGlobal("stats.time.daysAgo", { count: days });
+  return new Date(unix * 1000).toLocaleDateString(document.documentElement.lang || "zh-CN");
 }
 
 function formatDayDisplay(dayKey: string) {

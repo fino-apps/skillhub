@@ -331,56 +331,56 @@ export function GitHubUpdateAction({
             <Failure error={actionError || error} />
             {upstreamRemoved && (
               <div className="form-stack">
-                <Failure error="上游仓库或技能目录已删除，系统已停止自动重试。你可以暂停检查、更换来源或保留当前本地版本。" />
+                <Failure error={t("ghUpdate.removedNotice")} />
                 <div className="dialog-actions github-update-actions">
                   {draft?.policy !== "off" && (
                     <button type="button" className="secondary" disabled={controlsBusy} onClick={() => void pauseChecks()}>
-                      暂停检查
+                      {t("ghUpdate.pauseChecks")}
                     </button>
                   )}
                   {onChangeSource && (
                     <button type="button" className="secondary" disabled={controlsBusy} onClick={() => { close(); onChangeSource(); }}>
-                      更换来源
+                      {t("ghUpdate.changeSource")}
                     </button>
                   )}
                 </div>
-                {update?.checkError && <details><summary>查看错误详情</summary><p>{update.checkError}</p></details>}
+                {update?.checkError && <details><summary>{t("ghUpdate.viewErrorDetails")}</summary><p>{update.checkError}</p></details>}
               </div>
             )}
             {!checking && !upstreamRemoved && !actionError && update?.checkError && (
-              <div><Failure error={isTimeoutError(update.checkError) ? update.checkError : "本次检查失败，请检查网络、仓库或设置后重试。"} /><details><summary>查看错误详情</summary><p>{update.checkError}</p></details></div>
+              <div><Failure error={isTimeoutError(update.checkError) ? update.checkError : t("ghUpdate.checkFailedHint")} /><details><summary>{t("ghUpdate.viewErrorDetails")}</summary><p>{update.checkError}</p></details></div>
             )}
-            {update?.saveError && <Failure error={`自动保存失败：${update.saveError}`} />}
+            {update?.saveError && <Failure error={t("ghUpdate.autoSaveFailed", { error: update.saveError })} />}
             {draft && (
               <form className="form-stack" onSubmit={save} onChange={() => setSaved(false)}>
                 <label className="setting-row">
-                  <span>更新方式</span>
+                  <span>{t("ghUpdate.policyLabel")}</span>
                   <select value={draft.policy} disabled={controlsBusy} onChange={(event) => setDraft({ ...draft, policy: event.target.value })}>
-                    <option value="follow">跟随全局设置</option>
-                    <option value="off">暂停自动检查</option>
-                    <option value="notify">自动检查并提示</option>
-                    <option value="save">自动保存新版本</option>
+                    <option value="follow">{t("ghUpdate.policyFollow")}</option>
+                    <option value="off">{t("ghUpdate.policyOff")}</option>
+                    <option value="notify">{t("ghUpdate.policyNotify")}</option>
+                    <option value="save">{t("ghUpdate.policySave")}</option>
                   </select>
                 </label>
                 <details className="disclosure">
-                  <summary>指定跟踪版本{draft.ref ? "（已指定）" : "（选填）"}</summary>
+                  <summary>{t("ghUpdate.refSummary")}{draft.ref ? t("ghUpdate.refSpecified") : t("ghUpdate.refOptional")}</summary>
                   <label>
-                    分支、标签或提交编号
-                    <input value={draft.ref} maxLength={200} disabled={controlsBusy} placeholder="仓库默认分支" onChange={(event) => setDraft({ ...draft, ref: event.target.value })} />
+                    {t("ghUpdate.refLabel")}
+                    <input value={draft.ref} maxLength={200} disabled={controlsBusy} placeholder={t("ghUpdate.refPlaceholder")} onChange={(event) => setDraft({ ...draft, ref: event.target.value })} />
                   </label>
                 </details>
-                {changed && <p className="hint">请先保存设置，再检查更新。</p>}
+                {changed && <p className="hint">{t("ghUpdate.saveBeforeCheck")}</p>}
                 <div className="dialog-actions github-update-actions">
                   {onBrowseRepo && (
                     <button type="button" className="secondary" disabled={!!busy} onClick={() => { close(); onBrowseRepo(); }}>
-                      查看同仓库其他技能
+                      {t("ghUpdate.browseRepo")}
                     </button>
                   )}
                   <button type="button" className={changed ? "secondary" : undefined} disabled={controlsBusy || changed} onClick={() => void check()}>
-                    <span aria-live="polite">{checking ? <Loading>检查中…</Loading> : "立即检查"}</span>
+                    <span aria-live="polite">{checking ? <Loading>{t("ghUpdate.checking")}</Loading> : t("ghUpdate.checkNow")}</span>
                   </button>
                   <button type="submit" className={changed ? undefined : "secondary"} disabled={controlsBusy || !changed}>
-                    <span aria-live="polite">{busy === "save" ? <Loading>保存中…</Loading> : saved ? "已保存" : "保存设置"}</span>
+                    <span aria-live="polite">{busy === "save" ? <Loading>{t("common.saving")}</Loading> : saved ? t("common.saved") : t("common.saveSettings")}</span>
                   </button>
                 </div>
               </form>

@@ -597,7 +597,7 @@ export default function WorkspacePage() {
           <div className="workspace-detail-heading">
             <div className="workspace-target" title={selectedPath || undefined}>
               {selectedPath ? (
-                <>{selected.scope === "project" ? t("workspace.skillDirLabel") : t("workspace.installLocation")}：<code>{selectedPath}</code></>
+                <>{selected.scope === "project" ? t("workspace.skillDirLabel") : t("workspace.installLocation")}: <code>{selectedPath}</code></>
               ) : defaultWorkspace ? (userError ? t("workspace.dirUnavailable") : <Loading>{t("workspace.dirLoading")}</Loading>) : t("workspace.dirUnset")}
             </div>
             {selected.scope === "project" && workspaceDirectories(selected).length > 1 && <label>切换技能目录 <select value={selectedPath} onChange={(event) => { setActiveDirectory(event.target.value); setUndo(null); }}>{workspaceDirectories(selected).map((dir) => <option key={dir} value={dir}>{dir}</option>)}</select></label>}

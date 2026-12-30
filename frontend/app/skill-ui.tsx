@@ -400,9 +400,9 @@ export function useCopyFeedback(resetMs = 2000) {
 
 export function CopyButton({
   value,
-  label = "复制",
-  copiedLabel = "已复制",
-  errorMessage = "无法复制，请手动选择复制",
+  label = t("common.copy"),
+  copiedLabel = t("common.copied"),
+  errorMessage = t("common.copyError"),
   variant = "text",
   withIcon = false,
   className = "",

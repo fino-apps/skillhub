@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { refractor } from "refractor/core";
+import { useI18n } from "@/i18n/context";
 import { CopyButton } from "./skill-ui";
 
 type Syntax = Parameters<typeof refractor.register>[0];
@@ -79,6 +80,7 @@ function highlighted(text: string, normalized: string): ReactNode {
 }
 
 export default function SkillCode({ text, language = "" }: { text: string; language?: string }) {
+  const { t } = useI18n();
   const normalized = normalizeLanguage(language);
   const [ready, setReady] = useState(() => !normalized || refractor.registered(normalized));
 
@@ -98,8 +100,8 @@ export default function SkillCode({ text, language = "" }: { text: string; langu
   return (
     <div className="code-block">
       <div className="code-toolbar">
-        <span>{language || "文本"}</span>
-        <CopyButton value={text} variant="secondary" errorMessage="复制失败，请手动选择" />
+        <span>{language || t("common.text")}</span>
+        <CopyButton value={text} variant="secondary" errorMessage={t("common.copyError")} />
       </div>
       <pre tabIndex={0}><code>{ready ? highlighted(text, normalized) : text}</code></pre>
     </div>

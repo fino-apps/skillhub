@@ -970,7 +970,7 @@ export default function McpConnect({
                   {preset
                     ? <img className={"monochrome" in preset ? "workspace-brand-monochrome" : undefined} src={preset.icon} alt="" />
                     : <SlidersHorizontal size={18} strokeWidth={1.7} aria-hidden="true" />}
-                  <span>{item.label}</span>
+                  <span>{item.id === "other" ? t("mcpc.client.other") : item.label}</span>
                 </button>
               );
             })}
