@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { checkGitHubUpdates, getGitHubUpdate, listGitHubUpdates, setGitHubUpdate } from "@/generated/api-client";
-import { message, withRequestTimeout } from "./library-api";
+import { isTimeoutError, message, withRequestTimeout } from "./library-api";
 import { Loading } from "./loading";
 import { Dialog, Failure } from "./skill-ui";
 
@@ -346,7 +346,7 @@ export function GitHubUpdateAction({
               </div>
             )}
             {!checking && !upstreamRemoved && !actionError && update?.checkError && (
-              <div><Failure error={update.checkError.includes("检查超时") ? update.checkError : "本次检查失败，请检查网络、仓库或设置后重试。"} /><details><summary>查看错误详情</summary><p>{update.checkError}</p></details></div>
+              <div><Failure error={isTimeoutError(update.checkError) ? update.checkError : "本次检查失败，请检查网络、仓库或设置后重试。"} /><details><summary>查看错误详情</summary><p>{update.checkError}</p></details></div>
             )}
             {update?.saveError && <Failure error={`自动保存失败：${update.saveError}`} />}
             {draft && (

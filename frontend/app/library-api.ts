@@ -1,4 +1,5 @@
 import { listSkills, listVersions, listWorkspaceStatuses, manageWorkspaceSkill, selectLocalDirectory, uploadZip } from "@/generated/api-client";
+import { t } from "@/i18n";
 import { cachedFetch, invalidateCache } from "./request-cache";
 import { apiRoutes } from "@/generated/api-routes";
 import { config } from "@/lib/config";
@@ -80,14 +81,30 @@ export function repositorySourceKey(repositoryUrl?: string): string | undefined 
   return `repo:${normalized}`;
 }
 
-export function message(error: unknown) {
-  if (!(error instanceof Error)) return "操作失败，请重试";
-  const text = error.message.trim();
-  if (error.name === "TimeoutError" || /^HTTP (408|504)\b/.test(text)) return "请求超时，请先刷新确认最新状态。";
-  if (/^HTTP 50[23]\b/i.test(text) || (error instanceof TypeError && /fetch|network/i.test(text))) {
-    return "暂时无法连接 skillhub，请确认应用正在运行后重试。";
+export function isTimeoutError(error: unknown) {
+  if (error instanceof Error) {
+    if (error.name === "TimeoutError") return true;
+    return /^HTTP (408|504)\b/.test(error.message.trim()) || /(timeout|timed out|deadline exceeded|检查超时|请求超时)/i.test(error.message);
   }
-  return text || "操作失败，请重试";
+  if (typeof error === "string") {
+    return /^HTTP (408|504)\b/.test(error.trim()) || /(timeout|timed out|deadline exceeded|检查超时|请求超时)/i.test(error);
+  }
+  return false;
+}
+
+export function isUsageRebuildRequiredError(error: unknown) {
+  const text = error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  return /(usage_rebuild_required|rebuild.*history|手动重建历史统计)/i.test(text);
+}
+
+export function message(error: unknown) {
+  if (!(error instanceof Error)) return t("error.generic");
+  const text = error.message.trim();
+  if (error.name === "TimeoutError" || /^HTTP (408|504)\b/.test(text)) return t("error.timeout");
+  if (/^HTTP 50[23]\b/i.test(text) || (error instanceof TypeError && /fetch|network/i.test(text))) {
+    return t("error.unreachable");
+  }
+  return text || t("error.generic");
 }
 
 export async function withRequestTimeout<T>(
@@ -144,16 +161,21 @@ export async function installWorkspaceSkill(directory: string, skill: Skill) {
     const path = result.directory?.split("/").pop() || skillName;
     return { name: skillName, path, skill, existing: false };
   } catch (error) {
-    if (!message(error).includes("目标目录已存在")) throw error;
+    // 忽略后端错误文案语言差异：直接探测目标目录是否存在；
     // 同名目录可能来自其他来源，只有关联、版本和文件内容全部一致才算已安装。
     if (skillName && !/[\\/]/.test(skillName) && !/^\.{1,2}$/.test(skillName)) {
-      const result = await listWorkspaceStatuses<{ statuses?: { linked?: boolean; skillId?: string; targetVersionId?: string; state?: string }[] }>({
+      const result = await listWorkspaceStatuses<{ statuses?: { linked?: boolean; skillId?: string; targetVersionId?: string; state?: string; error?: string }[] }>({
         directories: [localCandidate(directory, skillName)],
       }).catch(() => undefined);
       const current = result?.statuses?.[0];
-      if (current?.linked && current.skillId === skillId && current.targetVersionId === versionId && current.state === "equal") return { name: skillName, path: skillName, skill, existing: true };
+      if (current && !current.error) {
+        if (current.linked && current.skillId === skillId && current.targetVersionId === versionId && current.state === "equal") {
+          return { name: skillName, path: skillName, skill, existing: true };
+        }
+        throw new Error(`这个位置已有「${skillName}」同名文件夹，未覆盖原文件。请到「已安装」核对内容，或选择其他位置。`);
+      }
     }
-    throw new Error(`这个位置已有「${skillName}」同名文件夹，未覆盖原文件。请到「已安装」核对内容，或选择其他位置。`);
+    throw error;
   }
 }
 

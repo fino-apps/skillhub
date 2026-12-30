@@ -23,10 +23,11 @@ function summarizeUsage(item: UsageRank) {
 }
 
 type UsageRecord = ReturnType<typeof summarizeUsage>;
+export type WorkspaceUsageReason = "disabled" | "excluded" | "untracked" | "error" | "not_scanned" | "no_logs" | "unavailable";
 
 export function useWorkspaceUsage(workspace: Workspace, revision: number) {
   const workspacePath = workspace.scope === "project" ? projectRootOf(workspace) : workspace.path;
-  const [usage, setUsage] = useState<{ hint: string; records: Map<string, UsageRecord> }>();
+  const [usage, setUsage] = useState<{ hint: string; reason?: WorkspaceUsageReason; records: Map<string, UsageRecord> }>();
   const [usageRevision, setUsageRevision] = useState(0);
   const preset = workspace.scope === "user" ? findUserPreset(workspace)?.id : undefined;
   useEffect(() => {
@@ -48,18 +49,35 @@ export function useWorkspaceUsage(workspace: Workspace, revision: number) {
     ]).then(([stats, settings]) => {
       if (controller.signal.aborted) return;
       const excluded = settings.exclusions?.some((item) => item.workspaceScope === workspace.scope && item.workspacePath === workspacePath);
-      const hint = !stats.enabled ? "统计已关闭" : excluded ? "此位置已排除"
-        : !settings.clients?.length || (preset && !settings.clients.includes(preset)) ? "助手未纳入统计"
-        : stats.lastScanError ? "上次读取异常" : !stats.lastScannedAt ? "尚未读取记录"
-        : !settings.trackedFiles ? "未找到会话记录" : "";
+      let reason: WorkspaceUsageReason | undefined;
+      let hint = "";
+      if (!stats.enabled) {
+        reason = "disabled";
+        hint = "统计已关闭";
+      } else if (excluded) {
+        reason = "excluded";
+        hint = "此位置已排除";
+      } else if (!settings.clients?.length || (preset && !settings.clients.includes(preset))) {
+        reason = "untracked";
+        hint = "助手未纳入统计";
+      } else if (stats.lastScanError) {
+        reason = "error";
+        hint = "上次读取异常";
+      } else if (!stats.lastScannedAt) {
+        reason = "not_scanned";
+        hint = "尚未读取记录";
+      } else if (!settings.trackedFiles) {
+        reason = "no_logs";
+        hint = "未找到会话记录";
+      }
       const records = new Map<string, UsageRecord>();
       for (const item of stats.ranking ?? []) {
         const key = item.skillId || item.skillName?.trim().toLowerCase();
         if (key && item.lastUsedAt) records.set(key, summarizeUsage(item));
       }
-      setUsage({ hint, records });
+      setUsage({ hint, reason, records });
     }).catch(() => {
-      if (!controller.signal.aborted) setUsage({ hint: "统计暂不可用", records: new Map() });
+      if (!controller.signal.aborted) setUsage({ hint: "统计暂不可用", reason: "unavailable", records: new Map() });
     });
     return () => controller.abort();
   }, [workspacePath, workspace.scope, preset, revision, usageRevision]);
