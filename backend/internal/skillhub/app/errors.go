@@ -18,23 +18,48 @@ func failure(err error) error {
 	var workspace *service.WorkspaceOperationError
 	switch {
 	case errors.As(err, &workspace):
+		switch workspace.Code {
+		case service.WorkspaceErrTargetExists:
+			return errcode.WrapWorkspaceTargetExists(
+				err,
+				errorx.WithMessageParam("dir", workspace.Params["dir"]),
+			)
+		case service.WorkspaceErrSnapshotUnavailable:
+			return errcode.WrapWorkspaceSnapshotUnavailable(err)
+		case service.WorkspaceErrInvalidSkillSpec:
+			return errcode.WrapWorkspaceInvalidSkillSpec(err)
+		case service.WorkspaceErrCrossDevice:
+			return errcode.WrapWorkspaceCrossDevice(err)
+		}
 		if errors.Is(err, service.ErrInvalid) {
 			return errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(workspace.Message))
 		}
 		return errcode.WrapPlatformInternalServerError(err, errorx.WithExtraMessage(workspace.Message))
 	case errors.As(err, &snapshot):
-		return errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(snapshot.Error()))
+		return errcode.WrapInvalidBackupSnapshot(
+			err,
+			errorx.WithMessageParam("versionId", string(snapshot.VersionID)),
+		)
 	case errors.As(err, &checkout):
-		return errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(checkout.Stage+"失败，"+checkout.Hint))
+		return errcode.WrapGitHubCheckoutFailed(
+			err,
+			errorx.WithMessageParam("stage", checkout.Stage),
+			errorx.WithMessageParam("hint", checkout.Hint),
+		)
 	case errors.As(err, &lfs):
-		return errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(lfs.Error()))
+		return errcode.WrapLFSPointerDetected(
+			err,
+			errorx.WithMessageParam("path", lfs.Path),
+		)
 	case errors.Is(err, repo.ErrNotFound):
 		return errcode.WrapPlatformNotFound(err)
 	case errors.Is(err, repo.ErrMcpBackupLimit):
 		return errcode.WrapPlatformBadRequest(err, errorx.WithExtraMessage(err.Error()))
 	case errors.Is(err, repo.ErrPageToken), errors.Is(err, service.ErrInvalid):
 		return errcode.WrapPlatformBadRequest(err)
-	case errors.Is(err, service.ErrUsageRebuildRequired), errors.Is(err, repo.ErrMcpAccessVersion):
+	case errors.Is(err, service.ErrUsageRebuildRequired):
+		return errcode.WrapUsageRebuildRequired(err)
+	case errors.Is(err, repo.ErrMcpAccessVersion):
 		return errcode.WrapPlatformConflict(err, errorx.WithExtraMessage(err.Error()))
 	case errors.Is(err, service.ErrConflict):
 		return errcode.WrapPlatformConflict(err)
@@ -53,11 +78,18 @@ func rpcError(ctx context.Context, operation string, err error) error {
 	switch {
 	case errors.Is(err, repo.ErrPageToken):
 		reason = "invalid_page_token"
-	case errcode.IsPlatformBadRequest(mapped):
+	case errcode.IsPlatformBadRequest(mapped),
+		errcode.IsInvalidBackupSnapshot(mapped),
+		errcode.IsGitHubCheckoutFailed(mapped),
+		errcode.IsLFSPointerDetected(mapped),
+		errcode.IsWorkspaceTargetExists(mapped),
+		errcode.IsWorkspaceSnapshotUnavailable(mapped),
+		errcode.IsWorkspaceInvalidSkillSpec(mapped),
+		errcode.IsWorkspaceCrossDevice(mapped):
 		reason = "invalid_input"
 	case errcode.IsPlatformNotFound(mapped):
 		reason = "not_found"
-	case errcode.IsPlatformConflict(mapped):
+	case errcode.IsPlatformConflict(mapped), errcode.IsUsageRebuildRequired(mapped):
 		reason = "conflict"
 	}
 	if reason != "" {

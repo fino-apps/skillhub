@@ -19,9 +19,18 @@ import (
 
 // WorkspaceOperationError contains a user-facing action and keeps the original cause for logs.
 type WorkspaceOperationError struct {
+	Code    string
+	Params  map[string]string
 	Message string
 	Err     error
 }
+
+const (
+	WorkspaceErrTargetExists        = "target_exists"
+	WorkspaceErrSnapshotUnavailable = "snapshot_unavailable"
+	WorkspaceErrInvalidSkillSpec    = "invalid_skill_spec"
+	WorkspaceErrCrossDevice         = "cross_device"
+)
 
 func (e *WorkspaceOperationError) Error() string {
 	return e.Message
@@ -32,6 +41,15 @@ func (e *WorkspaceOperationError) Unwrap() error {
 
 func workspaceInvalid(message string) error {
 	return &WorkspaceOperationError{
+		Message: message,
+		Err:     ErrInvalid,
+	}
+}
+
+func workspaceInvalidCoded(code, message string, params map[string]string) error {
+	return &WorkspaceOperationError{
+		Code:    code,
+		Params:  params,
 		Message: message,
 		Err:     ErrInvalid,
 	}
@@ -85,15 +103,27 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 
 			digest = row.ContentDigest
 			if digest == "" || validateBackupSnapshot(data, digest) != nil {
-				return "", workspaceInvalid("技能版本快照不可用，请先在技能库中修复")
+				return "", workspaceInvalidCoded(
+					WorkspaceErrSnapshotUnavailable,
+					"技能版本快照不可用，请先在技能库中修复",
+					nil,
+				)
 			}
 		} else if !workspaceSkillName.MatchString(name) || len(name) > 64 || strings.TrimSpace(description) == "" {
-			return "", workspaceInvalid("名称须使用小写字母、数字和连字符，并填写用途")
+			return "", workspaceInvalidCoded(
+				WorkspaceErrInvalidSkillSpec,
+				"名称须使用小写字母、数字和连字符，并填写用途",
+				nil,
+			)
 		}
 		dir := filepath.Join(base, name)
 		if err := os.Mkdir(dir, 0700); err != nil {
 			if errors.Is(err, os.ErrExist) {
-				return "", workspaceInvalid(fmt.Sprintf("目标目录已存在：%s，请选择其他 Skill 或目录", dir))
+				return "", workspaceInvalidCoded(
+					WorkspaceErrTargetExists,
+					fmt.Sprintf("目标目录已存在：%s，请选择其他 Skill 或目录", dir),
+					map[string]string{"dir": dir},
+				)
 			}
 			return "", err
 		}
@@ -249,7 +279,11 @@ func (s *Library) ManageWorkspaceSkill(ctx context.Context, action, root, name, 
 		if err := os.Rename(dir, recovered); err != nil {
 			_ = os.RemoveAll(recoveryDir)
 			if errors.Is(err, syscall.EXDEV) {
-				return "", workspaceInvalid("技能目录与回收站不在同一文件系统，无法安全删除")
+				return "", workspaceInvalidCoded(
+					WorkspaceErrCrossDevice,
+					"技能目录与回收站不在同一文件系统，无法安全删除",
+					nil,
+				)
 			}
 			return "", err
 		}

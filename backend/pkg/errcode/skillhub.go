@@ -221,3 +221,163 @@ func WrapDeleteSkillhubsFailed(err error, opts ...errorx.Option) error {
 func IsDeleteSkillhubsFailed(err error) bool {
 	return DeleteSkillhubsFailed.Is(err)
 }
+
+// backup snapshot archive is missing or fails integrity check
+var InvalidBackupSnapshot = errorx.Define(
+	100061061,
+	"invalid backup snapshot for version {versionId}",
+	errorx.CountInSLA(false),
+	errorx.HTTPStatus(400),
+)
+
+func NewInvalidBackupSnapshot(opts ...errorx.Option) error {
+	return InvalidBackupSnapshot.New(opts...)
+}
+
+func WrapInvalidBackupSnapshot(err error, opts ...errorx.Option) error {
+	return InvalidBackupSnapshot.Wrap(err, opts...)
+}
+
+func IsInvalidBackupSnapshot(err error) bool {
+	return InvalidBackupSnapshot.Is(err)
+}
+
+// github repository checkout failed with actionable hint
+var GitHubCheckoutFailed = errorx.Define(
+	100061062,
+	"github checkout failed during {stage}: {hint}",
+	errorx.CountInSLA(false),
+	errorx.HTTPStatus(400),
+)
+
+func NewGitHubCheckoutFailed(opts ...errorx.Option) error {
+	return GitHubCheckoutFailed.New(opts...)
+}
+
+func WrapGitHubCheckoutFailed(err error, opts ...errorx.Option) error {
+	return GitHubCheckoutFailed.Wrap(err, opts...)
+}
+
+func IsGitHubCheckoutFailed(err error) bool {
+	return GitHubCheckoutFailed.Is(err)
+}
+
+// skill archive contains an unresolved Git LFS pointer file
+var LFSPointerDetected = errorx.Define(
+	100061063,
+	"file {path} is a Git LFS pointer",
+	errorx.CountInSLA(false),
+	errorx.HTTPStatus(400),
+)
+
+func NewLFSPointerDetected(opts ...errorx.Option) error {
+	return LFSPointerDetected.New(opts...)
+}
+
+func WrapLFSPointerDetected(err error, opts ...errorx.Option) error {
+	return LFSPointerDetected.Wrap(err, opts...)
+}
+
+func IsLFSPointerDetected(err error) bool {
+	return LFSPointerDetected.Is(err)
+}
+
+// selected assistants have legacy usage records that require manual rebuild
+var UsageRebuildRequired = errorx.Define(
+	100061064,
+	"usage rebuild required",
+	errorx.CountInSLA(false),
+	errorx.HTTPStatus(409),
+)
+
+func NewUsageRebuildRequired(opts ...errorx.Option) error {
+	return UsageRebuildRequired.New(opts...)
+}
+
+func WrapUsageRebuildRequired(err error, opts ...errorx.Option) error {
+	return UsageRebuildRequired.Wrap(err, opts...)
+}
+
+func IsUsageRebuildRequired(err error) bool {
+	return UsageRebuildRequired.Is(err)
+}
+
+// target workspace directory already exists
+var WorkspaceTargetExists = errorx.Define(
+	100061065,
+	"target directory already exists: {dir}",
+	errorx.CountInSLA(false),
+	errorx.HTTPStatus(400),
+)
+
+func NewWorkspaceTargetExists(opts ...errorx.Option) error {
+	return WorkspaceTargetExists.New(opts...)
+}
+
+func WrapWorkspaceTargetExists(err error, opts ...errorx.Option) error {
+	return WorkspaceTargetExists.Wrap(err, opts...)
+}
+
+func IsWorkspaceTargetExists(err error) bool {
+	return WorkspaceTargetExists.Is(err)
+}
+
+// skill version snapshot is missing or invalid when installing to workspace
+var WorkspaceSnapshotUnavailable = errorx.Define(
+	100061066,
+	"skill version snapshot unavailable",
+	errorx.CountInSLA(false),
+	errorx.HTTPStatus(400),
+)
+
+func NewWorkspaceSnapshotUnavailable(opts ...errorx.Option) error {
+	return WorkspaceSnapshotUnavailable.New(opts...)
+}
+
+func WrapWorkspaceSnapshotUnavailable(err error, opts ...errorx.Option) error {
+	return WorkspaceSnapshotUnavailable.Wrap(err, opts...)
+}
+
+func IsWorkspaceSnapshotUnavailable(err error) bool {
+	return WorkspaceSnapshotUnavailable.Is(err)
+}
+
+// skill name or description does not satisfy workspace creation rules
+var WorkspaceInvalidSkillSpec = errorx.Define(
+	100061067,
+	"invalid skill name or description",
+	errorx.CountInSLA(false),
+	errorx.HTTPStatus(400),
+)
+
+func NewWorkspaceInvalidSkillSpec(opts ...errorx.Option) error {
+	return WorkspaceInvalidSkillSpec.New(opts...)
+}
+
+func WrapWorkspaceInvalidSkillSpec(err error, opts ...errorx.Option) error {
+	return WorkspaceInvalidSkillSpec.Wrap(err, opts...)
+}
+
+func IsWorkspaceInvalidSkillSpec(err error) bool {
+	return WorkspaceInvalidSkillSpec.Is(err)
+}
+
+// workspace directory and trash directory are on different filesystems
+var WorkspaceCrossDevice = errorx.Define(
+	100061068,
+	"directory and trash are not on the same filesystem",
+	errorx.CountInSLA(false),
+	errorx.HTTPStatus(400),
+)
+
+func NewWorkspaceCrossDevice(opts ...errorx.Option) error {
+	return WorkspaceCrossDevice.New(opts...)
+}
+
+func WrapWorkspaceCrossDevice(err error, opts ...errorx.Option) error {
+	return WorkspaceCrossDevice.Wrap(err, opts...)
+}
+
+func IsWorkspaceCrossDevice(err error) bool {
+	return WorkspaceCrossDevice.Is(err)
+}

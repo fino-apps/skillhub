@@ -67,3 +67,52 @@ errorCode:
     message: 'delete resources failed'
     description: failed to delete resource in service
     countInSLA: true
+  # 1060-1069: User-facing domain errors (1060 reserved)
+  - name: InvalidBackupSnapshot
+    code: 1061
+    message: 'invalid backup snapshot for version {versionId}'
+    description: backup snapshot archive is missing or fails integrity check
+    countInSLA: false
+    httpStatus: 400
+  - name: GitHubCheckoutFailed
+    code: 1062
+    message: 'github checkout failed during {stage}: {hint}'
+    description: github repository checkout failed with actionable hint
+    countInSLA: false
+    httpStatus: 400
+  - name: LFSPointerDetected
+    code: 1063
+    message: 'file {path} is a Git LFS pointer'
+    description: skill archive contains an unresolved Git LFS pointer file
+    countInSLA: false
+    httpStatus: 400
+  - name: UsageRebuildRequired
+    code: 1064
+    message: 'usage rebuild required'
+    description: selected assistants have legacy usage records that require manual rebuild
+    countInSLA: false
+    httpStatus: 409
+  - name: WorkspaceTargetExists
+    code: 1065
+    message: 'target directory already exists: {dir}'
+    description: target workspace directory already exists
+    countInSLA: false
+    httpStatus: 400
+  - name: WorkspaceSnapshotUnavailable
+    code: 1066
+    message: 'skill version snapshot unavailable'
+    description: skill version snapshot is missing or invalid when installing to workspace
+    countInSLA: false
+    httpStatus: 400
+  - name: WorkspaceInvalidSkillSpec
+    code: 1067
+    message: 'invalid skill name or description'
+    description: skill name or description does not satisfy workspace creation rules
+    countInSLA: false
+    httpStatus: 400
+  - name: WorkspaceCrossDevice
+    code: 1068
+    message: 'directory and trash are not on the same filesystem'
+    description: workspace directory and trash directory are on different filesystems
+    countInSLA: false
+    httpStatus: 400
