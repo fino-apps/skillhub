@@ -19,7 +19,7 @@ export default function GitHubIntake({
   existingTags,
   onComplete,
   onInstall,
-  installLabel = "添加到助手",
+  installLabel = t("library.actions.addToAssistant"),
   onBusyChange,
   initialLink = "",
   initialSkillId,
@@ -155,46 +155,46 @@ export default function GitHubIntake({
   return (
     <div className="form-stack">
       {initialSkillId && (
-        <p className="hint">来自 {preview?.source.repositoryUrl ?? initialLink}。请确认信任此来源后再添加。</p>
+        <p className="hint">{t("intake.trustAdd", { source: preview?.source.repositoryUrl ?? initialLink ?? "" })}</p>
       )}
       <details className="disclosure" open={!initialSkillId && !preview}>
-        <summary>{preview ? "更换来源或调整扫描选项" : initialSkillId ? "来源与扫描选项" : "从 GitHub 导入"}</summary>
+        <summary>{preview ? t("intake.change.source.or.scan.options") : initialSkillId ? t("intake.source.and.scan.options") : t("intake.import.from.github")}</summary>
         <form className="form-stack" onSubmit={inspect} onChange={() => { setPreview(null); setFeedback(null); }}>
           <fieldset className="field-group" disabled={busy}>
             <label>
-              仓库或技能文件夹链接
+              {t("intake.repository.or.skill.folder.url")}
               <input name="link" type="url" defaultValue={initialLink} placeholder="https://github.com/owner/repo" required />
             </label>
             <details className="disclosure">
-              <summary>指定版本或仓库路径（选填）</summary>
+              <summary>{t("intake.specify.version.or.repository.path.optional")}</summary>
               <div className="field-group">
-                <label>分支、标签或提交编号<input name="ref" maxLength={200} /></label>
-                <label>仓库内路径<input name="path" placeholder="skills/example" maxLength={1024} /></label>
+                <label>{t("remaining.branch.tag.or.commit")}<input name="ref" maxLength={200} /></label>
+                <label>{t("intake.path.in.repository")}<input name="path" placeholder="skills/example" maxLength={1024} /></label>
               </div>
             </details>
           </fieldset>
           <div className="dialog-actions">
             <button className={preview ? "secondary" : undefined} type="submit" disabled={busy}>
-              {busy && !preview ? <Loading>扫描中…</Loading> : "预览技能"}
+              {busy && !preview ? <Loading>{t("remaining.scanning")}</Loading> : t("intake.preview.skills")}
             </button>
           </div>
         </form>
       </details>
-      {initialSkillId && busy && !preview && <Loading>正在查找技能…</Loading>}
+      {initialSkillId && busy && !preview && <Loading>{t("intake.finding.skills")}</Loading>}
       <Failure error={error} />
       <ImportFeedback result={feedback} />
       {preview && (
         <div className="intake-preview form-stack">
-          {!initialSkillId && <p className="hint">来自 {preview.source.repositoryUrl.replace("https://github.com/", "")}，请确认信任此来源后再保存。</p>}
+          {!initialSkillId && <p className="hint">{t("intake.trustSave", { source: preview.source.repositoryUrl.replace("https://github.com/", "") })}</p>}
           <div className="intake-results-heading">
-            <h3>{preview.result.skills?.length ? "确认要保存的技能" : "扫描结果"}</h3>
-            <details className="disclosure"><summary>来源版本</summary><code className="git-commit">{preview.result.resolvedCommitSha}</code></details>
+            <h3>{preview.result.skills?.length ? t("intake.select.skills.to.save") : t("intake.scan.results")}</h3>
+            <details className="disclosure"><summary>{t("remaining.source.version")}</summary><code className="git-commit">{preview.result.resolvedCommitSha}</code></details>
           </div>
           {(preview.result.skills?.length ?? 0) > 0 ? (
             <form className="form-stack" onSubmit={save}>
               {preview.skillId && (preview.matchCount ?? 0) > 1 && (
                 <p className="hint" role="status">
-                  找到多个与 {preview.skillId} 匹配的技能，请确认要保存的技能。
+                  {t("intake.multiple", { name: preview.skillId })}
                 </p>
               )}
               <CandidatePicker
@@ -207,20 +207,20 @@ export default function GitHubIntake({
               />
               {hiddenProblems.length > 0 && (
                 <div className="hint" role="status">
-                  其他需要处理的目录：
-                  <ul>{hiddenProblems.map((item) => <li key={item.path}>{item.path || "仓库根目录"} · {item.problem}</li>)}</ul>
+                  {t("intake.other.directories.requiring.attention")}
+                  <ul>{hiddenProblems.map((item) => <li key={item.path}>{item.path || t("intake.repository.root")} · {item.problem}</li>)}</ul>
                 </div>
               )}
-              {preview.skillId && lookup.state === "loading" && <p role="status"><Loading>正在检查技能库…</Loading></p>}
+              {preview.skillId && lookup.state === "loading" && <p role="status"><Loading>{t("remaining.checking.library")}</Loading></p>}
               {preview.skillId && lookup.state === "error" && (
                 <p role="alert" className="error-text">
-                  无法检查是否已保存。{" "}
+                  {t("intake.unable.to.check.whether.it.is")}{" "}
                   <button type="button" className="text-button" onClick={() => setLookupRetry((value) => value + 1)}>{t("common.retry")}</button>
                 </p>
               )}
               {preview.skillId && lookup.state === "found" && (
                 <div className="dialog-actions">
-                  <Link to={`/skills/${lookup.skillId}`}>已保存 · 查看技能</Link>
+                  <Link to={`/skills/${lookup.skillId}`}>{t("intake.saved.view.skill")}</Link>
                   {onInstall && lookup.skillId && <button type="submit" name="install" disabled={busy}>{installLabel}</button>}
                 </div>
               )}
@@ -239,17 +239,17 @@ export default function GitHubIntake({
                       className={onInstall && selected.length === 1 ? "secondary" : undefined}
                       disabled={busy || !selected.length || (!!preview.skillId && selected.length === 1 && lookup.state !== "missing")}
                     >
-                      {busy ? <Loading>保存中…</Loading> : onInstall && selected.length === 1 ? "仅保存" : `保存 ${selected.length} 项`}
+                      {busy ? <Loading>{t("common.saving")}</Loading> : onInstall && selected.length === 1 ? t("intake.save.only") : t("intake.saveCount", { count: selected.length })}
                     </button>
                     {onInstall && selected.length === 1 && (
-                      <button type="submit" name="install" disabled={busy || lookup.state !== "missing"}>保存并{installLabel}</button>
+                      <button type="submit" name="install" disabled={busy || lookup.state !== "missing"}>{t("intake.saveAnd", { action: installLabel })}</button>
                     )}
                   </div>
                 </>
               )}
             </form>
           ) : (
-            <p className="hint" role="status">没有找到技能。请检查链接指向的文件夹中是否有 SKILL.md。</p>
+            <p className="hint" role="status">{t("intake.no.skills.found.check.for.skill2")}</p>
           )}
         </div>
       )}

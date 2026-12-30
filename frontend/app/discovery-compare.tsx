@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useEffect, useState } from "react";
 import { compareSkills } from "@/generated/api-client";
 import { CompareResults, type Change } from "./compare-panel";
@@ -60,29 +61,29 @@ export default function DiscoveryCompare({
   }, [source, commit, candidates, left, right, retry]);
 
   const options = candidates.map((candidate, index) => (
-    <option value={index} key={`${candidate.path}:${index}`}>{candidate.path || "仓库根目录"}</option>
+    <option value={index} key={`${candidate.path}:${index}`}>{candidate.path || t("intake.repository.root")}</option>
   ));
 
   return (
-    <Dialog title="查看候选目录差异" onClose={onClose} disableClose={busy}>
+    <Dialog title={t("disc.compareTitle")} onClose={onClose} disableClose={busy}>
       <div className="form-stack">
         <div className="compare-sources">
           <label className="field-stack">
-            <span className="field-label">基准目录</span>
+            <span className="field-label">{t("disc.baseDir")}</span>
             <select value={left} disabled={busy} onChange={(event) => setLeft(event.target.value)}>{options}</select>
           </label>
           <label className="field-stack">
-            <span className="field-label">对比目录</span>
+            <span className="field-label">{t("disc.compareDir")}</span>
             <select value={right} disabled={busy} onChange={(event) => setRight(event.target.value)}>{options}</select>
           </label>
         </div>
-        <p className="hint">固定 Git Commit：<code className="git-commit">{commit.slice(0, 12)}</code> · 删除：基准目录 · 新增：对比目录</p>
-        {left === right && <p className="hint">请选择两个不同的目录以对比差异。</p>}
-        {busy && <p role="status"><Loading>正在比较文件差异…</Loading></p>}
+        <p className="hint">{t("disc.diffHint", { commit: commit.slice(0, 12) })}</p>
+        {left === right && <p className="hint">{t("disc.chooseTwo")}</p>}
+        {busy && <p role="status"><Loading>{t("disc.comparing")}</Loading></p>}
         {error && (
           <div className="inline-alert">
             <Failure error={error} />
-            <button type="button" className="text-button" onClick={() => setRetry((value) => value + 1)}>重新比较</button>
+            <button type="button" className="text-button" onClick={() => setRetry((value) => value + 1)}>{t("disc.retry")}</button>
           </div>
         )}
         {files && <CompareResults files={files} />}

@@ -44,7 +44,7 @@ export function CandidatePicker({
 
   return (
     <fieldset className="candidate-picker">
-      <legend className="sr-only">确认要保存的技能</legend>
+      <legend className="sr-only">{t("intake.select.skills.to.save")}</legend>
       {!single && items.length > 1 && (
         <label className="checkbox-row candidate-selection">
           <input
@@ -52,12 +52,11 @@ export function CandidatePicker({
             type="checkbox"
             checked={allSelected}
             disabled={disabled || !available.length}
-            aria-label={available.length > importLimit ? `选择前 ${importLimit} 项` : t("settings.usage.selectAll")}
+            aria-label={available.length > importLimit ? t("intake.selectFirst", { count: importLimit }) : t("settings.usage.selectAll")}
             onChange={() => onChange(allSelected ? [] : available.slice(0, importLimit).map(({ path }) => path ?? ""))}
           />
           <span role="status">
-            全选（已选 <span className="candidate-selection-count">{selected.length}</span> / {available.length} 项
-            {available.length > importLimit && "，每次最多 100 项"}）
+            {t("intake.selectSummary", { selected: selected.length, total: available.length, limit: available.length > importLimit ? t("intake.selectLimit") : "" })}
           </span>
         </label>
       )}
@@ -82,7 +81,7 @@ export function CandidatePicker({
                   <span className="candidate-item-content">
                     <span className="candidate-item-header">
                       <strong>{item.name}</strong>
-                      {(showPath || item.problem) && <small>{path || "仓库根目录"}</small>}
+                      {(showPath || item.problem) && <small>{path || t("intake.repository.root")}</small>}
                     </span>
                     {description && (
                       <span
@@ -101,7 +100,7 @@ export function CandidatePicker({
                     aria-expanded={isExpanded}
                     onClick={() => setExpanded((current) => ({ ...current, [path]: !current[path] }))}
                   >
-                    {isExpanded ? "收起" : "展开"}
+                    {isExpanded ? t("intake.collapse") : t("intake.expand")}
                   </button>
                 )}
               </div>
@@ -122,8 +121,7 @@ export function ImportFeedback({ result }: { result: ImportResult | null }) {
   return (
     <div className="import-feedback">
       <p role="status">
-        新增 {result.addedCount ?? 0} 项，已有 {result.existingCount ?? 0} 项
-        {result.failures?.length ? `，失败 ${result.failures.length} 项` : ""}。
+        {t("intake.result", { added: result.addedCount ?? 0, existing: result.existingCount ?? 0, failed: result.failures?.length ? t("intake.failedSuffix", { count: result.failures.length }) : "" })}
       </p>
       {result.failures && result.failures.length > 0 && (
         <ul>
@@ -165,8 +163,8 @@ export function ImportMetadataFields({
     const values = form ? importMetadataValues(form) : { purpose: "", upstreamName: "", upstreamUrl: "", notes: "" };
     const category = nextCategory.trim();
     const tags = tagsFrom(nextTags);
-    const classification = [category, tags.length ? `${tags.length} 个标签` : ""].filter(Boolean).join(" · ");
-    setSummary(classification || (values.purpose || values.upstreamName || values.upstreamUrl || values.notes ? "已填写" : ""));
+    const classification = [category, tags.length ? t("intake.tagCount", { count: tags.length }) : ""].filter(Boolean).join(" · ");
+    setSummary(classification || (values.purpose || values.upstreamName || values.upstreamUrl || values.notes ? t("intake.completed") : ""));
   }
 
   return (
@@ -177,14 +175,14 @@ export function ImportMetadataFields({
       onToggle={(event) => setOpen(event.currentTarget.open)}
       onChange={() => refreshSummary()}
     >
-      <summary>整理信息{summary ? <span title={summary}>{summary}</span> : "（选填）"}</summary>
+      <summary>{t("intake.organization.details")}{summary ? <span title={summary}>{summary}</span> : t("ghUpdate.refOptional")}</summary>
       <fieldset className="field-group" disabled={disabled} aria-describedby={hintId}>
-        <legend className="sr-only">整理信息</legend>
-        <span className="hint" id={hintId}>以下信息会应用到本次新保存的技能。</span>
-        <label>一句话用途<input name="purpose" placeholder="例如：把会议笔记整理成待办清单" maxLength={240} /></label>
-        <label>来源名称<input name="upstreamName" maxLength={120} placeholder={defaultSource} defaultValue={initialSource} /></label>
-        <label>来源链接<input name="upstreamUrl" type="url" maxLength={2048} defaultValue={defaultUrl} /></label>
-        <label>{t("library.table.colCategory")}<input name="category" value={categoryText} onChange={(event) => setCategoryText(event.target.value)} placeholder="选择下方分类，或输入新分类" maxLength={128} /></label>
+        <legend className="sr-only">{t("intake.organization.details")}</legend>
+        <span className="hint" id={hintId}>{t("intake.these.details.apply.to.skills.saved")}</span>
+        <label>{t("intake.purpose")}<input name="purpose" placeholder={t("intake.for.example.turn.meeting.notes.into")} maxLength={240} /></label>
+        <label>{t("intake.source.name")}<input name="upstreamName" maxLength={120} placeholder={defaultSource} defaultValue={initialSource} /></label>
+        <label>{t("intake.source.url")}<input name="upstreamUrl" type="url" maxLength={2048} defaultValue={defaultUrl} /></label>
+        <label>{t("library.table.colCategory")}<input name="category" value={categoryText} onChange={(event) => setCategoryText(event.target.value)} placeholder={t("intake.choose.a.category.below.or.enter")} maxLength={128} /></label>
         <CategorySuggestions
           categories={categories}
           value={categoryText}
@@ -200,7 +198,7 @@ export function ImportMetadataFields({
             name="tags"
             value={tagsText}
             onChange={(event) => setTagsText(event.target.value)}
-            placeholder="输入或选择标签，多个标签用逗号分隔"
+            placeholder={t("intake.enter.or.select.tags.separated.by")}
           />
         </label>
         <TagSuggestions
@@ -217,7 +215,7 @@ export function ImportMetadataFields({
             });
           }}
         />
-        <label>备注<textarea name="notes" rows={3} maxLength={4096} /></label>
+        <label>{t("detail.notes")}<textarea name="notes" rows={3} maxLength={4096} /></label>
       </fieldset>
     </details>
   );
@@ -240,9 +238,9 @@ export function readImportMetadata(form: HTMLFormElement) {
   const { tags, upstreamUrl } = metadata;
   let error = "";
   if (tags.length > 100 || tags.some((tag) => [...tag].length > 128)) {
-    error = "最多填写 100 个标签，每个标签最多 128 个字符";
+    error = t("intake.enter.up.to.100.tags.each");
   } else if (upstreamUrl && !isWebURL(upstreamUrl)) {
-    error = "请输入以 http:// 或 https:// 开头的来源链接";
+    error = t("intake.enter.a.source.url.starting.with");
   }
   if (error) {
     const details = form.querySelector<HTMLDetailsElement>(".file-import-metadata");
@@ -257,19 +255,19 @@ function directoryInput(input: HTMLInputElement | null) {
 }
 
 function severityLabel(severity: string) {
-  if (severity === "high") return "高";
-  if (severity === "medium") return "中";
-  return "低";
+  if (severity === "high") return t("intake.high");
+  if (severity === "medium") return t("intake.medium");
+  return t("intake.low");
 }
 
 function SecurityFindingsNotice({ findings }: { findings?: Candidate["securityFindings"] }) {
   if (!findings?.length) return null;
   const high = findings.filter((item) => item.severity === "high").length;
   const medium = findings.filter((item) => item.severity === "medium").length;
-  const label = high ? `含 ${high} 项高风险提示` : medium ? `含 ${medium} 项中风险提示` : `含 ${findings.length} 项安全提示`;
+  const label = high ? t("intake.highRisk", { count: high }) : medium ? t("intake.mediumRisk", { count: medium }) : t("intake.risks", { count: findings.length });
   return (
     <details className="disclosure">
-      <summary>安全风险提示（非阻断）：{label}，共 {findings.length} 项</summary>
+      <summary>{t("intake.riskSummary", { label, count: findings.length })}</summary>
       <ul>
         {findings.map((finding, index) => (
           <li key={`${finding.rule}-${finding.path}-${finding.line}-${index}`}>
@@ -290,11 +288,11 @@ async function archiveDirectory(files: FileList) {
     return !parts.slice(0, -1).some((part) => ignoredSkillDirs.has(part)) && parts[0] !== ".git";
   });
   if (!entries.some((file) => file.name === "SKILL.md")) {
-    throw new Error("所选目录中没有找到 SKILL.md");
+    throw new Error(t("intake.no.skill.md.found.in.the"));
   }
   const sizeLimit = 64 * 1024 * 1024;
   if (entries.length > 10000 || entries.reduce((total, file) => total + file.size, 0) > sizeLimit) {
-    throw new Error("所选目录最多支持 10000 个文件，文件总大小不能超过 64 MiB");
+    throw new Error(t("intake.the.selected.directory.may.contain.at"));
   }
 
   const { zip } = await import("fflate");
@@ -305,7 +303,7 @@ async function archiveDirectory(files: FileList) {
     zip(contents, (error, data) => error ? reject(error) : resolve(data));
   });
   if (archive.byteLength > sizeLimit) {
-    throw new Error("打包后超过 64 MiB，请选择更小的目录");
+    throw new Error(t("intake.the.archive.exceeds.64.mib.choose"));
   }
   const root = entries[0].webkitRelativePath.split("/")[0];
   return new File([archive], `${root}.zip`, { type: "application/zip" });
@@ -320,9 +318,9 @@ export function DefaultVersionOption({ checked, onChange, disabled }: {
     <div className="field-stack">
       <label className="checkbox-row">
         <input type="checkbox" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
-        <span>同时将新版本设为默认版本</span>
+        <span>{t("remaining.also.set.the.new.version.as")}</span>
       </label>
-      <p className="hint">设为默认后，之后的安装和导出会使用新版本。已安装的文件保持不变。</p>
+      <p className="hint">{t("intake.future.installations.and.exports.use.the")}</p>
     </div>
   );
 }
@@ -384,7 +382,7 @@ export function UploadIntake({
       const existingDigests = Object.fromEntries(versions);
       const checkedCandidates = skillId
         ? candidates.map((item) => item.contentDigest && existingDigests[skillId]?.includes(item.contentDigest)
-          ? { ...item, problem: "已有相同内容，无需重复导入。" }
+          ? { ...item, problem: t("intake.identical.content.already.exists.no.import") }
           : item)
         : candidates;
       setDigests(existingDigests);
@@ -458,21 +456,21 @@ export function UploadIntake({
         {sourceName && !choosing && (
           <div className="file-import-source">
             <span title={sourceName}>{sourceName}</span>
-            <button type="button" className="text-button" disabled={busy} onClick={() => setChoosing(true)}>更换文件</button>
+            <button type="button" className="text-button" disabled={busy} onClick={() => setChoosing(true)}>{t("intake.choose.another.file")}</button>
           </div>
         )}
         <div hidden={!choosing}>
           <div className="field-card">
             <div className="field-card-heading">
               <button type="button" className="secondary icon-button" disabled={busy} onClick={() => fileInput.current?.click()}>
-                <FolderPlus size={16} strokeWidth={1.7} aria-hidden="true" /> 选择文件夹
+                <FolderPlus size={16} strokeWidth={1.7} aria-hidden="true" /> {t("review.choose.folder")}
               </button>
               <button type="button" className="secondary icon-button" disabled={busy} onClick={() => zipInput.current?.click()}>
-                <FileArchive size={16} strokeWidth={1.7} aria-hidden="true" /> 选择 ZIP 文件
+                <FileArchive size={16} strokeWidth={1.7} aria-hidden="true" /> {t("intake.choose.zip.file")}
               </button>
             </div>
             <div className="field-card-value" title={sourceName || undefined}>
-              {sourceName || "请选择包含 SKILL.md 的文件夹或压缩包，预览后再保存。"}
+              {sourceName || t("intake.choose.a.folder.or.archive.containing")}
             </div>
           </div>
           <input
@@ -498,14 +496,14 @@ export function UploadIntake({
       </div>
       <Failure error={error} />
       <ImportFeedback result={result} />
-      {busy && !uploadId && <p role="status"><Loading>正在读取{directory ? "目录" : "ZIP 文件"}…</Loading></p>}
-      {uploadId && items.length === 0 && !result && <p className="hint" role="status">没有找到技能。请检查文件夹或压缩包中是否有 SKILL.md，再重新选择。</p>}
+      {busy && !uploadId && <p role="status"><Loading>{t("intake.loadingSource", { source: t(directory ? "intake.directory" : "intake.zip") })}</Loading></p>}
+      {uploadId && items.length === 0 && !result && <p className="hint" role="status">{t("intake.no.skills.found.check.for.skill")}</p>}
       {items.length > 0 && (
         <form key={uploadId} className="form-stack intake-preview" onSubmit={commit}>
           <div className="intake-results-heading">
-            <h3>{skillId ? "选择要导入的版本内容" : "确认要保存的技能"}</h3>
+            <h3>{skillId ? t("intake.select.version.content.to.import") : t("intake.select.skills.to.save")}</h3>
           </div>
-          {directory && !skillId && <p className="hint">保存时会核对文件，相同内容不会重复创建版本。</p>}
+          {directory && !skillId && <p className="hint">{t("intake.files.are.checked.when.saving.identical")}</p>}
           <CandidatePicker
             items={items}
             selected={selected}
@@ -518,10 +516,10 @@ export function UploadIntake({
               const path = item.path ?? "";
               return (
                 <fieldset className="import-matches" disabled={busy}>
-                  <legend>技能库里已有同名技能，如何保存？</legend>
+                  <legend>{t("intake.a.skill.with.this.name.exists")}</legend>
                   <label className="radio-row">
                     <input type="radio" name={`target-${path}`} checked={!targets[path]} onChange={() => setTargets((current) => ({ ...current, [path]: "" }))} />
-                    <span>单独保存为新技能</span>
+                    <span>{t("intake.save.separately.as.a.new.skill")}</span>
                   </label>
                   {matches.map((skill) => (
                     <label className="radio-row" key={skill.id}>
@@ -533,17 +531,17 @@ export function UploadIntake({
                         onChange={() => setTargets((current) => ({ ...current, [path]: skill.id }))}
                       />
                       <span>
-                        存为已有技能的新版本，保留原默认版本{" "}
+                        {t("intake.save.as.a.new.version.of")}{" "}
                         {item.contentDigest && digests[skill.id]?.includes(item.contentDigest) && (
-                          <span className="import-match-notice">已有相同内容，无需重复导入。</span>
+                          <span className="import-match-notice">{t("intake.identical.content.already.exists.no.import")}</span>
                         )}
                         <small>
-                          来源：{sourceLabel(skill) === "未标注" ? sourceNames[skill.importKind ?? ""] || "未标注" : sourceLabel(skill)}
+                          {t("intake.source", { source: sourceLabel(skill) === "未标注" ? t("intake.unspecifiedSource") : sourceLabel(skill) === sourceNames.folder ? t("common.localDirectory") : sourceLabel(skill) === sourceNames.zip_url ? t("library.dialog.sourceArchiveUrl") : sourceLabel(skill) })}
                           {skill.localPath ? ` · ${skill.localPath}` : skill.repositoryPath ? ` · ${skill.repositoryPath}` : ""}
                         </small>
                         {skill.defaultVersion && (
                           <small>
-                            默认版本保存于 {versionLabel(skill.defaultVersion)}
+                            {t("intake.defaultSaved", { date: versionLabel(skill.defaultVersion) })}
                           </small>
                         )}
                         {skill.description && skill.description !== item.description && <small>{skill.description}</small>}
@@ -566,7 +564,7 @@ export function UploadIntake({
           {skillId && <DefaultVersionOption checked={makeDefault} onChange={setMakeDefault} disabled={busy} />}
           <div className="dialog-actions">
             <button type="submit" disabled={busy || !selected.length}>
-              {busy ? (skillId ? <Loading>导入中…</Loading> : <Loading>保存中…</Loading>) : skillId ? "保存新版本" : `保存 ${selected.length} 项`}
+              {busy ? (skillId ? <Loading>{t("intake.importing")}</Loading> : <Loading>{t("common.saving")}</Loading>) : skillId ? t("remaining.save.new.version") : t("intake.saveCount", { count: selected.length })}
             </button>
           </div>
         </form>

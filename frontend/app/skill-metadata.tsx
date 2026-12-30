@@ -231,7 +231,7 @@ export default function SkillMetadata({
     const values = Object.fromEntries(new FormData(event.currentTarget));
     const url = String(values.upstreamUrl ?? "").trim();
     if (url && !isWebURL(url)) {
-      setError("请输入以 http:// 或 https:// 开头的来源链接");
+      setError(t("intake.enter.a.source.url.starting.with"));
       return;
     }
     setBusy(true);
@@ -249,15 +249,15 @@ export default function SkillMetadata({
   return (
     <form className="form-stack" onSubmit={save}>
       <fieldset disabled={busy} className="field-group">
-        <label>短用途<input name="purpose" defaultValue={skill.purpose} maxLength={240} /></label>
+        <label>{t("intake.short.purpose")}<input name="purpose" defaultValue={skill.purpose} maxLength={240} /></label>
         <label>
-          来源名称
+          {t("intake.source.name")}
           <input name="upstreamName" defaultValue={skill.upstreamName} placeholder={sourceLabel({ ...skill, upstreamName: "" })} maxLength={120} />
         </label>
-        <label>来源链接<input name="upstreamUrl" defaultValue={skill.upstreamUrl} type="url" maxLength={2048} /></label>
-        <label>{t("library.table.colCategory")}<input name="category" value={categoryText} onChange={(event) => setCategoryText(event.target.value)} placeholder="选择下方分类，或输入新分类" maxLength={128} /></label>
+        <label>{t("intake.source.url")}<input name="upstreamUrl" defaultValue={skill.upstreamUrl} type="url" maxLength={2048} /></label>
+        <label>{t("library.table.colCategory")}<input name="category" value={categoryText} onChange={(event) => setCategoryText(event.target.value)} placeholder={t("intake.choose.a.category.below.or.enter")} maxLength={128} /></label>
         <CategorySuggestions categories={categories} value={categoryText} disabled={busy} onSelect={setCategoryText} />
-        <label>{t("library.filter.tag")}<input name="tags" value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder="输入关键词匹配，或按下方分类点选标签（逗号分隔）" /></label>
+        <label>{t("library.filter.tag")}<input name="tags" value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder={t("intake.search.or.select.tags.by.category")} /></label>
         <TagSuggestions
           tags={existingTags}
           selected={tagsFrom(tagsText)}
@@ -266,12 +266,12 @@ export default function SkillMetadata({
           disabled={busy}
           onToggle={(tag, replaceTrailing) => setTagsText((current) => (replaceTrailing ? applyTagSuggestion(current, tag) : toggleTagText(current, tag)))}
         />
-        <label>备注<textarea className="metadata-notes" name="notes" defaultValue={skill.notes} rows={1} maxLength={4096} /></label>
+        <label>{t("detail.notes")}<textarea className="metadata-notes" name="notes" defaultValue={skill.notes} rows={1} maxLength={4096} /></label>
       </fieldset>
       <Failure error={error} />
       <div className="dialog-actions">
         {onCancel && <button type="button" className="secondary" disabled={busy} onClick={onCancel}>{t("common.cancel")}</button>}
-        <button type="submit" disabled={busy}>{busy ? <Loading>保存中…</Loading> : t("mcpc.service.save")}</button>
+        <button type="submit" disabled={busy}>{busy ? <Loading>{t("common.saving")}</Loading> : t("mcpc.service.save")}</button>
       </div>
     </form>
   );
@@ -279,7 +279,7 @@ export default function SkillMetadata({
 
 function tagLimitError(tags: string[]) {
   return tags.length > 100 || tags.some((tag) => [...tag].length > 128)
-    ? "最多填写 100 个标签，每个标签最多 128 个字符"
+    ? t("intake.enter.up.to.100.tags.each")
     : "";
 }
 
@@ -317,7 +317,7 @@ export function BatchMetadata({
   const removeTags = tagsFrom(removeText);
   const conflicts = removeTags.filter((tag) => addTags.includes(tag));
   const addError = tagLimitError(addTags);
-  const removeError = tagLimitError(removeTags) || (conflicts.length ? `同一标签不能同时添加和移除：${conflicts.join("、")}` : "");
+  const removeError = tagLimitError(removeTags) || (conflicts.length ? t("metadata.conflicts", { tags: conflicts.join(", ") }) : "");
   const hasChanges = category !== undefined || addTags.length > 0 || removeTags.length > 0;
   const canSave = skills.length > 0 && hasChanges && (categoryMode !== "set" || !!category) && !addError && !removeError;
   const existingTags = [...new Set(skills.flatMap((skill) => skill.tags ?? []))]
@@ -342,30 +342,30 @@ export function BatchMetadata({
   return (
     <form className="form-stack" onSubmit={save} onChange={() => setError("")}>
       <details className="disclosure batch-scope">
-        <summary>已选 {skills.length} 项 Skill</summary>
+        <summary>{t("metadata.selected", { count: skills.length })}</summary>
         <ul>{skills.map(({ id, name }) => <li key={id}>{name}</li>)}</ul>
       </details>
       <fieldset disabled={busy} className="field-group">
         <label>
           {t("library.table.colCategory")}
           <select value={categoryMode} onChange={(event) => setCategoryMode(event.target.value)}>
-            <option value="keep">保持原值</option>
-            <option value="set">设为指定分类</option>
-            <option value="clear">设为未分类</option>
+            <option value="keep">{t("intake.keep.existing.value")}</option>
+            <option value="set">{t("intake.set.a.category")}</option>
+            <option value="clear">{t("intake.set.as.uncategorized")}</option>
           </select>
         </label>
         {categoryMode === "set" && (
           <>
             <label>
-              分类名称
-              <input value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder="选择下方分类，或输入新分类" maxLength={128} required />
+              {t("intake.category.name")}
+              <input value={categoryName} onChange={(event) => setCategoryName(event.target.value)} placeholder={t("intake.choose.a.category.below.or.enter")} maxLength={128} required />
             </label>
             <CategorySuggestions categories={categories} value={categoryName} disabled={busy} onSelect={setCategoryName} />
           </>
         )}
         <label>
           {t("ui.add.tag")}
-          <input value={addText} onChange={(event) => setAddText(event.target.value)} placeholder="输入关键词匹配，或按下方分类点选标签（逗号分隔）" aria-invalid={!!addError} aria-describedby={addError ? addErrorId : undefined} />
+          <input value={addText} onChange={(event) => setAddText(event.target.value)} placeholder={t("intake.search.or.select.tags.by.category")} aria-invalid={!!addError} aria-describedby={addError ? addErrorId : undefined} />
         </label>
         <TagSuggestions
           tags={libraryTags}
@@ -377,18 +377,18 @@ export function BatchMetadata({
         />
         {addError && <p id={addErrorId} className="error-text" role="alert">{addError}</p>}
         <label>
-          移除标签
+          {t("intake.remove.tags")}
           <input
             value={removeText}
             onChange={(event) => setRemoveText(event.target.value)}
-            placeholder="输入标签或点选下方已有标签（逗号分隔，可多选）"
+            placeholder={t("intake.enter.tags.or.select.existing.tags")}
             aria-invalid={!!removeError}
             aria-describedby={removeError ? removeErrorId : undefined}
           />
         </label>
         {existingTags.length > 0 && (
           <div className="tag-picker-panel">
-            <div className="tag-picker" role="group" aria-label="已选 Skill 的已有标签">
+            <div className="tag-picker" role="group" aria-label={t("intake.existing.tags.on.selected.skills")}>
               {existingTags.map((tag) => (
                 <button
                   key={tag}
@@ -409,7 +409,7 @@ export function BatchMetadata({
       <Failure error={error} />
       <div className="dialog-actions">
         {onCancel && <button type="button" className="secondary" disabled={busy} onClick={onCancel}>{t("common.cancel")}</button>}
-        <button type="submit" disabled={busy || !canSave}>{busy ? <Loading>保存中…</Loading> : `应用到 ${skills.length} 项`}</button>
+        <button type="submit" disabled={busy || !canSave}>{busy ? <Loading>{t("common.saving")}</Loading> : t("metadata.apply", { count: skills.length })}</button>
       </div>
     </form>
   );

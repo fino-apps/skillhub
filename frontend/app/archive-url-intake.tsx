@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useEffect, useState, type FormEvent } from "react";
 import { commitArchiveUrl, previewArchiveUrl } from "@/generated/api-client";
 import { message, type Candidate, type ImportResult } from "./library-api";
@@ -86,7 +87,7 @@ export default function ArchiveUrlIntake({
     <div className="form-stack">
       <form className="form-stack" onSubmit={inspect}>
         <label>
-          HTTPS ZIP 直链地址
+          {t("intake.direct.https.zip.url")}
           <input
             type="url"
             value={urlInput}
@@ -96,10 +97,10 @@ export default function ArchiveUrlIntake({
             required
           />
         </label>
-        <p className="hint">仅支持公开的 HTTPS 压缩包直链（最大 64 MiB，自动拦截内网/回环地址）。导入后会记录 ETag / Last-Modified 以支持更新检查。</p>
+        <p className="hint">{t("intake.only.public.direct.https.archive.links")}</p>
         <div className="dialog-actions">
           <button className={preview ? "secondary" : undefined} type="submit" disabled={busy || !urlInput.trim()}>
-            {busy && !preview ? <Loading>下载预览中…</Loading> : "预览压缩包"}
+            {busy && !preview ? <Loading>{t("intake.downloading.preview")}</Loading> : t("intake.preview.archive")}
           </button>
         </div>
       </form>
@@ -108,7 +109,7 @@ export default function ArchiveUrlIntake({
       {preview && (
         <div className="intake-preview form-stack">
           <div className="intake-results-heading">
-            <h3>{preview.skills?.length ? "确认要保存的技能" : "未在压缩包中找到有效技能"}</h3>
+            <h3>{preview.skills?.length ? t("intake.select.skills.to.save") : t("intake.no.valid.skills.found.in.the")}</h3>
           </div>
           {(preview.skills?.length ?? 0) > 0 && (
             <form className="form-stack" onSubmit={save}>
@@ -121,7 +122,7 @@ export default function ArchiveUrlIntake({
               <ImportMetadataFields categories={categories} existingTags={existingTags} defaultSource="ZIP 直链" disabled={busy} />
               <div className="dialog-actions">
                 <button type="submit" disabled={busy || !selected.length}>
-                  {busy ? <Loading>保存中…</Loading> : `保存 ${selected.length} 项技能`}
+                  {busy ? <Loading>{t("common.saving")}</Loading> : t("intake.saveSkills", { count: selected.length })}
                 </button>
               </div>
             </form>

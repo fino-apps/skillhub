@@ -2,7 +2,7 @@ import { Check, ChevronRight, Pencil, RefreshCw, SlidersHorizontal } from "lucid
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { applySkillhubMcpConfig, getMcpAccess, getSkillhubMcp, previewSkillhubMcpConfig, setMcpAccess, setSkillhubMcp, testSkillhubMcp } from "@/generated/api-client";
-import type { TranslationKey } from "@/i18n";
+import { t as translateGlobal, type TranslationKey } from "@/i18n";
 import { useI18n } from "@/i18n/context";
 import { message } from "./library-api";
 import { TextDiffViewer } from "./compare-panel";
@@ -283,23 +283,23 @@ const clientProfiles: readonly ClientProfile[] = [
 ];
 
 const readTools = [
-  { name: "search_skills", desc: "按关键词、分类、标签检索本地技能库摘要" },
-  { name: "list_skill_facets", desc: "列出技能库现有的分类与标签字典" },
-  { name: "get_skill", desc: "读取技能元信息与默认版本" },
-  { name: "list_skill_versions", desc: "列出技能已保存的版本列表" },
-  { name: "list_skill_files", desc: "列出指定版本下的文件目录" },
-  { name: "read_skill_file", desc: "读取指定版本中的文本文件内容" },
-  { name: "search_discovery_skills", desc: "在 skills.sh 检索公开技能" },
-  { name: "get_project_recommendations", desc: "读取项目的现有技能推荐记录" },
-  { name: "submit_project_recommendations", desc: "提交项目技能审计与推荐方案" },
+  { name: "search_skills", descKey: "mcp.searchSkills" },
+  { name: "list_skill_facets", descKey: "mcp.listFacets" },
+  { name: "get_skill", descKey: "mcp.getSkill" },
+  { name: "list_skill_versions", descKey: "mcp.listVersions" },
+  { name: "list_skill_files", descKey: "mcp.listFiles" },
+  { name: "read_skill_file", descKey: "mcp.readFile" },
+  { name: "search_discovery_skills", descKey: "mcp.searchDiscovery" },
+  { name: "get_project_recommendations", descKey: "mcp.getRecommendations" },
+  { name: "submit_project_recommendations", descKey: "mcp.submitRecommendations" },
 ] as const;
 
 const gatedTools = [
-  { name: "organize_skill_metadata", desc: "更新技能分类、用途与标签（需开启写权限）" },
+  { name: "organize_skill_metadata", descKey: "mcp.organize" },
 ] as const;
 
 const mcpPrompts = [
-  { name: "recommend_project_skills", desc: "分析当前项目并推荐适配技能" },
+  { name: "recommend_project_skills", descKey: "mcp.promptRecommendations" },
 ] as const;
 
 function getConfigBadgeLabel({
@@ -361,11 +361,11 @@ function formatClientLabel(name: string) {
 function formatRelativeTime(iso?: string) {
   if (!iso) return "";
   const seconds = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000));
-  if (Number.isNaN(seconds) || seconds < 60) return "刚刚";
+  if (Number.isNaN(seconds) || seconds < 60) return translateGlobal("stats.time.justNow");
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} 分钟前`;
+  if (minutes < 60) return translateGlobal("stats.time.minutesAgo", { count: minutes });
   const hours = Math.floor(minutes / 60);
-  return hours < 24 ? `${hours} 小时前` : `${Math.floor(hours / 24)} 天前`;
+  return hours < 24 ? translateGlobal("stats.time.hoursAgo", { count: hours }) : translateGlobal("stats.time.daysAgo", { count: Math.floor(hours / 24) });
 }
 
 function mergeConnection(current: McpConnection | null, result: Partial<McpConnection>): McpConnection | null {
@@ -440,7 +440,7 @@ export default function McpConnect({
   useEffect(() => () => checkController.current?.abort(), []);
 
   const profile = clientProfiles.find((item) => item.id === client) ?? clientProfiles[0];
-  const clientName = profile.id === "other" ? "其他客户端" : profile.label;
+  const clientName = profile.id === "other" ? t("mcp.otherClient") : profile.label;
   const defaultDirectory = profile.supportsCheck ? profile.defaultPath.slice(0, -(profile.fileName.length + 1)) : "";
   const customDirectory = directories[client] ?? "";
   const checkedDirectory = checkedDirectories[client];
@@ -530,7 +530,7 @@ export default function McpConnect({
         token: result.token ?? "",
       }));
     } catch (err) {
-      if (!controller.signal.aborted) setConfigCheckError(`检查失败：${message(err)}。请重试。`);
+      if (!controller.signal.aborted) setConfigCheckError(t("mcp.checkError", { error: message(err) }));
     } finally {
       if (checkController.current === controller) setRefreshingConfig(false);
     }
@@ -577,9 +577,9 @@ export default function McpConnect({
   async function rotateToken() {
     if (busy || !mcpConnection) return;
     const ok = await confirm({
-      title: "重置连接密钥？",
-      message: "原密钥将立即失效，已配置的助手需要重新连接。",
-      confirmLabel: "确认重置",
+      title: t("mcp.rotateTitle"),
+      message: t("mcp.rotateMessage"),
+      confirmLabel: t("mcp.rotateConfirm"),
     });
     if (!ok) return;
     setBusy(true);
@@ -604,7 +604,7 @@ export default function McpConnect({
       setCheckedDirectories({});
       setClientStatuses({});
       setConfigCheckError("");
-      onNotice("已重置连接密钥，请重新连接助手。");
+      onNotice(t("mcp.rotateNotice"));
     } catch (err) {
       onError(message(err));
     } finally {
@@ -621,23 +621,23 @@ export default function McpConnect({
     try {
       const result = await testSkillhubMcp<{ status: string; tools?: { name: string; description?: string }[] }>({});
       const messages: Record<string, string> = {
-        stopped: "服务未运行，请先启用 MCP 服务。",
-        unavailable: "当前环境不支持 skillhub MCP。",
-        authentication_failed: "服务认证失败，请重新测试；仍失败时检查服务配置。",
-        timeout: "连接超时，请检查本机服务状态。",
-        failed: "连接失败，请检查本机服务状态和端口。",
+        stopped: t("mcp.stopped"),
+        unavailable: t("mcp.unavailable"),
+        authentication_failed: t("mcp.authFailed"),
+        timeout: t("mcp.timeout"),
+        failed: t("mcp.failed"),
       };
       if (result.status === "ok") {
-        onNotice("本机服务正常。助手是否在线，请查看连接状态。");
+        onNotice(t("mcp.serviceOk"));
         setTestSynced(true);
         setLiveTools(result.tools ?? null);
       } else {
         setTestSynced(false);
-        onError(messages[result.status] ?? "连接检查失败，请重试。");
+        onError(messages[result.status] ?? t("mcp.testFailed"));
       }
     } catch (err) {
       setTestSynced(false);
-      onError(`连接检查失败：${message(err)}`);
+      onError(t("mcp.testError", { error: message(err) }));
     } finally {
       setBusy(false);
       setCheckingConnection(false);
@@ -658,7 +658,7 @@ export default function McpConnect({
       );
       setMcpConnection((current) => mergeConnection(current, result));
     } catch (err) {
-      onError(`刷新连接状态失败：${message(err)}`);
+      onError(t("mcp.refreshError", { error: message(err) }));
     } finally {
       setRefreshingStatus(false);
     }
@@ -683,15 +683,15 @@ export default function McpConnect({
       if (status === "unchanged") {
         setCheckedDirectories((current) => ({ ...current, [client]: directory }));
         setClientStatuses((current) => ({ ...current, [client]: "match" }));
-        onNotice(`${profile.label} 配置已与当前服务一致，无需写入。`);
+        onNotice(t("mcp.alreadyMatched", { name: profile.label }));
         return;
       }
       if (status !== "create" && status !== "update") {
         const reason = status === "invalid"
-          ? `配置文件 ${result.path ?? configFilePath} 格式无效，请修复或手动合并。`
+          ? t("mcp.invalidConfig", { path: result.path ?? configFilePath })
           : status === "unsupported"
-            ? `配置文件 ${result.path ?? configFilePath} 包含暂不支持自动改写的布局或注释，请展开“手动配置与文件位置”后复制配置。`
-            : `无法读取或写入 ${result.path ?? configFilePath}，请检查路径与文件权限。`;
+            ? t("mcp.unsupportedConfig", { path: result.path ?? configFilePath })
+            : t("mcp.ioError", { path: result.path ?? configFilePath });
         onError(reason);
         return;
       }
@@ -766,17 +766,17 @@ export default function McpConnect({
   }
 
   const descMap = new Map<string, string>([
-    ...readTools.map((item) => [item.name, item.desc] as const),
-    ...gatedTools.map((item) => [item.name, item.desc] as const),
+    ...readTools.map((item) => [item.name, t(item.descKey)] as const),
+    ...gatedTools.map((item) => [item.name, t(item.descKey)] as const),
   ]);
   const liveByName = new Map((liveTools ?? []).map((item) => [item.name, item]));
   const readonlyItems = readTools.map((item) => ({
     name: item.name,
-    desc: descMap.get(item.name) ?? liveByName.get(item.name)?.description ?? item.desc,
+    desc: descMap.get(item.name) ?? liveByName.get(item.name)?.description ?? t(item.descKey),
   }));
   const gatedItems = gatedTools.map((item) => ({
     name: item.name,
-    desc: descMap.get(item.name) ?? liveByName.get(item.name)?.description ?? item.desc,
+    desc: descMap.get(item.name) ?? liveByName.get(item.name)?.description ?? t(item.descKey),
   }));
   const extraTools = (liveTools ?? [])
     .filter((item) => !descMap.has(item.name))
@@ -852,7 +852,7 @@ export default function McpConnect({
               {mcpPrompts.map((prompt) => (
                 <li key={prompt.name}>
                   <code>{prompt.name}</code>
-                  <span>{prompt.desc}</span>
+                  <span>{t(prompt.descKey)}</span>
                   <span className="mcp-role-pill is-prompt">{t("mcpc.service.rolePrompt")}</span>
                 </li>
               ))}
@@ -1013,7 +1013,7 @@ export default function McpConnect({
                     <input
                       type="text"
                       value={directoryDraft}
-                      placeholder={profile.dirPlaceholder}
+                      placeholder={profile.id === "roo" ? t("mcp.rooPath") : profile.dirPlaceholder.startsWith("留空使用 ") ? t("mcp.defaultPath", { path: profile.dirPlaceholder.slice(5) }) : profile.dirPlaceholder}
                       disabled={busy}
                       autoFocus
                       aria-label={t("mcpc.manual.dirAria")}

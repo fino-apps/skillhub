@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { RefreshCw, Trash2 } from "lucide-react";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { previewImport } from "@/generated/api-client";
@@ -70,14 +71,14 @@ export default function TeamSubscriptions({
     const trimmedUrl = url.trim();
     const trimmedName = name.trim();
     if (!trimmedUrl) {
-      setFormError("请输入团队 GitHub 仓库或目录链接。");
+      setFormError(t("team.urlRequired"));
       return;
     }
     try {
       const parsed = parseGitHubLocation(trimmedUrl);
       const normalizedUrl = trimmedUrl.replace(/\/+$/, "");
       if (items.some((item) => item.url.replace(/\/+$/, "").toLowerCase() === normalizedUrl.toLowerCase())) {
-        setFormError("该订阅源已存在。");
+        setFormError(t("team.exists"));
         return;
       }
       const defaultName = trimmedName || parsed.skillPath.split("/").filter(Boolean).pop() || parsed.repositoryUrl.split("/").pop() || "团队订阅源";
@@ -117,7 +118,7 @@ export default function TeamSubscriptions({
     try {
       const parsed = JSON.parse(await file.text());
       if (!Array.isArray(parsed)) {
-        throw new Error("订阅清单格式无效，应为 JSON 数组。");
+        throw new Error(t("team.invalidManifest"));
       }
       const existing = new Set(items.map((item) => item.url.replace(/\/+$/, "").toLowerCase()));
       const added: TeamSubscription[] = [];
@@ -135,9 +136,9 @@ export default function TeamSubscriptions({
       }
       if (added.length > 0) {
         persist([...added, ...items]);
-        setNotice(`已导入 ${added.length} 个团队订阅源。`);
+        setNotice(t("team.imported", { count: added.length }));
       } else {
-        setNotice("未发现新的订阅源（可能已存在）。");
+        setNotice(t("team.noNew"));
       }
     } catch (err) {
       setFormError(message(err));
@@ -193,20 +194,20 @@ export default function TeamSubscriptions({
 
   return (
     <div className="form-stack">
-      <p className="hint">将团队共享的 GitHub 仓库或子目录保存为只读订阅源，检查更新后可自主预览差异并导入，无需中心化账号体系。</p>
+      <p className="hint">{t("team.help")}</p>
 
       <form className="form-stack" onSubmit={addSubscription}>
         <label>
-          订阅名称
+          {t("team.name")}
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="例如：前端规范库、产品 SOP"
+            placeholder={t("team.namePlaceholder")}
             maxLength={64}
           />
         </label>
         <label>
-          GitHub 仓库或目录链接 *
+          {t("team.url")}
           <input
             value={url}
             onChange={(event) => setUrl(event.target.value)}
@@ -217,11 +218,11 @@ export default function TeamSubscriptions({
         <Failure error={formError} />
         {notice && <p className="hint" role="status">{notice}</p>}
         <div className="action-row">
-          <button type="submit">添加订阅源</button>
+          <button type="submit">{t("team.add")}</button>
           {items.length > 0 && (
             <button type="button" className="secondary" disabled={checkingAll} onClick={() => void checkAll()}>
               <RefreshCw size={14} strokeWidth={1.7} aria-hidden="true" />
-              <span>{checkingAll ? "检查中…" : "检查全部更新"}</span>
+              <span>{checkingAll ? t("team.checking") : t("team.checkAll")}</span>
             </button>
           )}
           <input
@@ -234,18 +235,18 @@ export default function TeamSubscriptions({
             onChange={(event) => void importList(event)}
           />
           <button type="button" className="secondary" onClick={() => importInputRef.current?.click()}>
-            导入清单
+            {t("team.importManifest")}
           </button>
           {items.length > 0 && (
             <button type="button" className="secondary" onClick={exportList}>
-              导出清单
+              {t("team.exportManifest")}
             </button>
           )}
         </div>
       </form>
 
       {items.length === 0 ? (
-        <p className="empty-state">暂无团队订阅源。添加后可一键检查仓库新增或变更的技能。</p>
+        <p className="empty-state">{t("team.empty")}</p>
       ) : (
         <ul className="candidate-list">
           {items.map((sub) => {
@@ -258,22 +259,22 @@ export default function TeamSubscriptions({
                       <strong>{sub.name}</strong>
                       {state?.checked && (
                         <span className={`badge${state.hasChange ? " is-accent" : " is-ok"}`}>
-                          {state.hasChange ? "有更新" : "已是最新"}
+                          {state.hasChange ? t("team.update") : t("team.latest")}
                         </span>
                       )}
                       {typeof (state?.skillCount ?? sub.lastSkillCount) === "number" && (
-                        <small>{state?.skillCount ?? sub.lastSkillCount} 项可用技能</small>
+                        <small>{t("team.skillCount", { count: state?.skillCount ?? sub.lastSkillCount ?? 0 })}</small>
                       )}
                     </div>
                     <small>{sub.url}</small>
                     {(state?.commitSha || sub.lastCommitSha) && (
-                      <small>当前提交：<code>{(state?.commitSha || sub.lastCommitSha || "").slice(0, 7)}</code></small>
+                      <small>{t("team.commit")}<code>{(state?.commitSha || sub.lastCommitSha || "").slice(0, 7)}</code></small>
                     )}
                     {state?.error && <span className="error-text">{state.error}</span>}
                   </div>
                   <div className="action-row">
                     <button type="button" className="secondary" disabled={state?.busy || checkingAll} onClick={() => void checkOne(sub)}>
-                      {state?.busy ? <Loading>检查中…</Loading> : "检查"}
+                      {state?.busy ? <Loading>{t("team.checking")}</Loading> : t("team.check")}
                     </button>
                     <button
                       type="button"
@@ -291,13 +292,13 @@ export default function TeamSubscriptions({
                         onSelectForImport(sub.url);
                       }}
                     >
-                      预览导入
+                      {t("team.preview")}
                     </button>
                     <button
                       type="button"
                       className="secondary toolbar-icon-button"
-                      aria-label={`移除订阅 ${sub.name}`}
-                      title="移除订阅"
+                      aria-label={t("team.removeAria", { name: sub.name })}
+                      title={t("team.remove")}
                       onClick={() => removeSubscription(sub.id)}
                     >
                       <Trash2 size={14} strokeWidth={1.7} aria-hidden="true" />

@@ -8,17 +8,17 @@ import { Failure, SearchInput } from "./skill-ui";
 
 function parseGitHubInput(raw: string, overrideRef: string, overridePath: string) {
   const trimmed = raw.trim();
-  if (!trimmed) throw new Error("请输入 GitHub 仓库地址或 owner/repo");
+  if (!trimmed) throw new Error(t("intake.enter.a.github.repository.url.or"));
   const normalized = /^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(trimmed) ? `https://github.com/${trimmed}` : trimmed;
   let url: URL;
   try {
     url = new URL(normalized);
   } catch {
-    throw new Error("请输入有效的 GitHub 仓库链接或 owner/repo");
+    throw new Error(t("intake.enter.a.valid.github.repository.url"));
   }
   const [owner, repo, route, ...rest] = url.pathname.split("/").filter(Boolean);
   if (url.protocol !== "https:" || url.hostname.toLowerCase() !== "github.com" || !owner || !repo || (route && route !== "tree")) {
-    throw new Error("请输入有效的 GitHub 仓库或目录链接");
+    throw new Error(t("intake.enter.a.valid.github.repository.or"));
   }
   return {
     repositoryUrl: `https://github.com/${owner}/${repo.replace(/\.git$/i, "")}`,
@@ -137,22 +137,22 @@ export default function GitHubSourceBind({
     <form className="form-stack" onSubmit={(event) => void submit(event)}>
       <div className="dialog-summary">
         <p className="hint">
-          关联后，此 Skill 将作为 GitHub 来源参与更新检查与版本追踪；已有本地版本与贡献项目会保留。
+          {t("intake.linking.enables.github.update.checks.and")}
         </p>
       </div>
 
       <label className="field-stack">
-        <span className="field-label">GitHub 仓库或目录</span>
+        <span className="field-label">{t("intake.github.repository.or.folder")}</span>
         <div className="inline-input-action">
           <input
             type="text"
-            placeholder="owner/repo 或 https://github.com/owner/repo"
+            placeholder={t("intake.owner.repo.or.https.github.com")}
             value={link}
             disabled={controlsDisabled}
             onChange={(event) => setLink(event.target.value)}
           />
           <button type="button" className="secondary" disabled={controlsDisabled || !link.trim()} onClick={() => void scanRepo()}>
-            {scanning ? <Loading>扫描中…</Loading> : "扫描目录"}
+            {scanning ? <Loading>{t("remaining.scanning")}</Loading> : t("intake.scan.directories")}
           </button>
         </div>
       </label>
@@ -170,7 +170,7 @@ export default function GitHubSourceBind({
             }
           }}
         >
-          {discoveryOpen ? "收起发现搜索" : "不确定仓库？从发现搜索同名 Skill"}
+          {discoveryOpen ? t("intake.hide.discover.search") : t("intake.not.sure.of.the.repository.search")}
         </button>
 
         {discoveryOpen && (
@@ -185,18 +185,18 @@ export default function GitHubSourceBind({
               }}
             >
               <SearchInput
-                label="搜索发现目录"
-                placeholder="输入 Skill 名称搜索…"
+                label={t("intake.search.discover")}
+                placeholder={t("intake.search.by.skill.name")}
                 value={discoveryQuery}
                 className="bind-discovery-search"
                 onChange={setDiscoveryQuery}
               />
               <button type="button" className="secondary" disabled={controlsDisabled || discoveryBusy || !discoveryQuery.trim()} onClick={() => void runDiscoverySearch(discoveryQuery)}>
-                {discoveryBusy ? <Loading>搜索中…</Loading> : t("ui.search")}
+                {discoveryBusy ? <Loading>{t("intake.searching")}</Loading> : t("ui.search")}
               </button>
             </div>
             {discoveryError && <p className="error-text" role="alert">{discoveryError}</p>}
-            {discoveryResults && discoveryResults.length === 0 && <p className="hint">未找到匹配的发现条目。</p>}
+            {discoveryResults && discoveryResults.length === 0 && <p className="hint">{t("intake.no.matching.discover.entries.found")}</p>}
             {discoveryResults && discoveryResults.length > 0 && (
               <ul className="bind-discovery-list">
                 {discoveryResults.slice(0, 8).map((item) => (
@@ -214,7 +214,7 @@ export default function GitHubSourceBind({
                         <strong>{item.name}</strong>
                         <small>{item.source}</small>
                       </span>
-                      {Number(item.installs ?? 0) > 0 && <span className="badge">{item.installs} 安装</span>}
+                      {Number(item.installs ?? 0) > 0 && <span className="badge">{t("intake.installs", { count: item.installs ?? 0 })}</span>}
                     </button>
                   </li>
                 ))}
@@ -226,19 +226,19 @@ export default function GitHubSourceBind({
 
       {candidates && (
         <div className="field-stack">
-          <span className="field-label">选择仓库内目录（共 {candidates.length} 个可用）</span>
+          <span className="field-label">{t("intake.candidateCount", { count: candidates.length })}</span>
           {candidates.length === 0 ? (
-            <p className="hint">未在仓库中扫描到有效 Skill，可直接填写下方目录路径。</p>
+            <p className="hint">{t("intake.no.valid.skills.found.in.the2")}</p>
           ) : (
             <select
               value={skillPath}
               disabled={controlsDisabled}
               onChange={(event) => setSkillPath(event.target.value)}
             >
-              <option value="">仓库根目录</option>
+              <option value="">{t("intake.repository.root")}</option>
               {candidates.map((candidate) => (
                 <option key={candidate.path || "."} value={candidate.path ?? ""}>
-                  {candidate.name} · {candidate.path || "仓库根目录"}
+                  {candidate.name} · {candidate.path || t("intake.repository.root")}
                 </option>
               ))}
             </select>
@@ -248,20 +248,20 @@ export default function GitHubSourceBind({
 
       <div className="bind-source-fields">
         <label className="field-stack">
-          <span className="field-label">仓库内目录（可选，留空表示根目录）</span>
+          <span className="field-label">{t("intake.directory.in.repository.optional.leave.blank")}</span>
           <input
             type="text"
-            placeholder="例如 skills/my-skill"
+            placeholder={t("intake.for.example.skills.my.skill")}
             value={skillPath}
             disabled={controlsDisabled}
             onChange={(event) => setSkillPath(event.target.value)}
           />
         </label>
         <label className="field-stack">
-          <span className="field-label">分支或 Tag（可选）</span>
+          <span className="field-label">{t("intake.branch.or.tag.optional")}</span>
           <input
             type="text"
-            placeholder="默认仓库主分支"
+            placeholder={t("intake.repository.default.branch")}
             value={ref}
             disabled={controlsDisabled}
             onChange={(event) => setRef(event.target.value)}
@@ -274,7 +274,7 @@ export default function GitHubSourceBind({
       <div className="dialog-actions">
         <button type="button" className="secondary" disabled={controlsDisabled} onClick={onCancel}>{t("common.cancel")}</button>
         <button type="submit" disabled={controlsDisabled || !link.trim()}>
-          {busy ? <Loading>关联中…</Loading> : "确认关联"}
+          {busy ? <Loading>{t("intake.linking")}</Loading> : t("intake.confirm.link")}
         </button>
       </div>
     </form>

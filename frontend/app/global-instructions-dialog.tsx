@@ -91,7 +91,7 @@ export function GlobalInstructionsDialog({
       }
       setFeedback(null);
     } catch (error) {
-      if (!signal?.aborted) setLoadError(message(error) || "读取全局指令失败。");
+      if (!signal?.aborted) setLoadError(message(error) || t("global.loadError"));
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
@@ -123,17 +123,17 @@ export function GlobalInstructionsDialog({
 
     if (draft.trim() && draft !== content) {
       const ok = await confirm({
-        title: `从 ${target.label} 导入主文本`,
-        message: "当前编辑框已有内容，导入将替换编辑框中的草稿（点击保存或同步前不会改写磁盘）。",
-        confirmLabel: "替换草稿",
-        cancelLabel: "取消",
+        title: t("global.importTitle", { name: target.label }),
+        message: t("global.importMessage"),
+        confirmLabel: t("global.replaceDraft"),
+        cancelLabel: t("common.cancel"),
       });
       if (!ok) return;
     }
 
     setDraft(content);
     setDiffs([]);
-    setFeedback({ kind: "ok", text: `已将 ${target.label} 的现有内容载入编辑框，保存或预览同步后生效。` });
+    setFeedback({ kind: "ok", text: t("global.imported", { name: target.label }) });
   }
 
   async function saveDraft(): Promise<InstructionState | null> {
@@ -148,9 +148,9 @@ export function GlobalInstructionsDialog({
     setFeedback(null);
     try {
       await saveDraft();
-      setFeedback({ kind: "ok", text: "已保存个人全局指令主文本。" });
+      setFeedback({ kind: "ok", text: t("global.saved") });
     } catch (error) {
-      setFeedback({ kind: "error", text: message(error) || "保存全局指令失败。" });
+      setFeedback({ kind: "error", text: message(error) || t("global.saveError") });
     } finally {
       setBusy(false);
     }
@@ -158,7 +158,7 @@ export function GlobalInstructionsDialog({
 
   async function handlePreview() {
     if (selectedClients.length === 0) {
-      setFeedback({ kind: "error", text: "请至少选择一个同步目标。" });
+      setFeedback({ kind: "error", text: t("global.selectTarget") });
       return;
     }
 
@@ -175,7 +175,7 @@ export function GlobalInstructionsDialog({
       setDiffs(response.diffs ?? []);
       setView("preview");
     } catch (error) {
-      setFeedback({ kind: "error", text: message(error) || "生成同步预览失败。" });
+      setFeedback({ kind: "error", text: message(error) || t("global.previewError") });
     } finally {
       setBusy(false);
     }
@@ -195,9 +195,9 @@ export function GlobalInstructionsDialog({
       setDiffs([]);
       await load(true);
       setView("edit");
-      setFeedback({ kind: "ok", text: `已备份并同步 ${writableDiffCount} 个目标文件。` });
+      setFeedback({ kind: "ok", text: t("global.syncDone", { count: writableDiffCount }) });
     } catch (error) {
-      setFeedback({ kind: "error", text: message(error) || "应用同步失败。" });
+      setFeedback({ kind: "error", text: message(error) || t("global.syncError") });
     } finally {
       setBusy(false);
     }
@@ -205,10 +205,10 @@ export function GlobalInstructionsDialog({
 
   async function handleRestore(target: InstructionTarget) {
     const ok = await confirm({
-      title: `恢复 ${target.label} 备份`,
-      message: `将用最近一次备份覆盖 ${target.path}。`,
-      confirmLabel: "确认恢复",
-      cancelLabel: "取消",
+      title: t("global.restoreTitle", { name: target.label }),
+      message: t("global.restoreMessage", { path: target.path }),
+      confirmLabel: t("global.restoreConfirm"),
+      cancelLabel: t("common.cancel"),
     });
     if (!ok) return;
 
@@ -221,9 +221,9 @@ export function GlobalInstructionsDialog({
       });
       await load(true, true);
       setDiffs([]);
-      setFeedback({ kind: "ok", text: `已恢复 ${target.label} 的最近备份。` });
+      setFeedback({ kind: "ok", text: t("global.restored", { name: target.label }) });
     } catch (error) {
-      setFeedback({ kind: "error", text: message(error) || "恢复备份失败。" });
+      setFeedback({ kind: "error", text: message(error) || t("global.restoreError") });
     } finally {
       setBusy(false);
     }
@@ -413,7 +413,7 @@ export function GlobalInstructionsDialog({
                   {diff.warning && <p className="hint">{diff.warning}</p>}
                   {(diff.status === "create" || diff.status === "update") && (
                     <TextDiffViewer
-                      label={`${diff.label} 同步差异`}
+                      label={t("global.diffLabel", { name: diff.label })}
                       oldValue={diff.currentContent ?? ""}
                       newValue={diff.nextContent ?? ""}
                     />
@@ -431,7 +431,7 @@ export function GlobalInstructionsDialog({
                 disabled={busy || writableDiffCount === 0}
                 onClick={() => void handleApply()}
               >
-                {busy ? t("ui.syncing") : `确认备份并同步 (${writableDiffCount})`}
+                {busy ? t("ui.syncing") : t("global.confirmSync", { count: writableDiffCount })}
               </button>
             </div>
           </>

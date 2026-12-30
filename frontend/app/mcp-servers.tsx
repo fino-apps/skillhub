@@ -1,4 +1,4 @@
-import { t } from "@/i18n";
+import { t, type TranslationKey } from "@/i18n";
 import { Info, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { applyMcpSync, deleteMcpServer, deleteMcpSyncBackup, importMcpCandidate, keepMcpSyncConflict, listMcpServers, listMcpSyncHistory, previewMcpSync, restoreMcpSync, saveMcpServer, scanMcpClients, testMcpServer } from "@/generated/api-client";
@@ -16,18 +16,44 @@ type SyncTarget = { client: string; path: string; status: string; changedFields?
 type SyncPlan = { server: Server; remove: boolean; token?: string; targets: SyncTarget[]; results?: { client: string; status: string; operationId?: string }[] };
 type SyncHistory = { server: Server; operations: { client: string; path: string; status: string; operationId: string; createTime?: string; backupAvailable?: boolean; restoreAvailable?: boolean }[]; nextBeforeOperationId?: string };
 
-const syncLabels: Record<string, string> = {
-  add: "新增", update: "更新", remove: "移除已管理配置", unchanged: "无需更改",
-  takeover: "接管并写入", unmanaged: "已有同名配置，尚未接管", modified: "客户端配置已被修改",
-  conflict: "配置归属冲突", unavailable: "路径不可用", unsupported: "格式或字段不支持安全修改",
-  recovery_required: "存在待处理的恢复冲突", backup_full: "备份已达到 500 份，请在同步记录中清理",
-  complete: "操作成功", failed: "操作失败",
+const syncLabels: Record<string, TranslationKey> = {
+  "add": "servers.field.add",
+  "update": "servers.field.update",
+  "remove": "servers.field.remove",
+  "unchanged": "servers.field.unchanged",
+  "takeover": "servers.field.takeover",
+  "unmanaged": "servers.field.unmanaged",
+  "modified": "servers.field.modified",
+  "conflict": "servers.field.conflict",
+  "unavailable": "servers.field.unavailable",
+  "unsupported": "servers.field.unsupported",
+  "recovery_required": "servers.field.recovery_required",
+  "backup_full": "servers.field.backup_full",
+  "complete": "servers.field.complete",
+  "failed": "servers.field.failed",
 };
-const syncFields: Record<string, string> = { command: "命令", args: "参数", url: "服务地址", env: "环境变量", headers: "请求头" };
-const unsupportedLabels: Record<string, string> = {
-  env_http_headers: "通过环境变量读取请求头", env_vars: "继承指定环境变量", startup_timeout_sec: "自定义启动超时",
-  transport: "连接类型", "transport fields": "连接配置", args: "命令参数", url: "服务地址",
+const syncFields: Record<string, TranslationKey> = {
+  "command": "servers.field.command",
+  "args": "servers.field.args",
+  "url": "servers.field.url",
+  "env": "servers.field.env",
+  "headers": "servers.field.headers",
 };
+const unsupportedLabels: Record<string, TranslationKey> = {
+  "env_http_headers": "servers.field.env_http_headers",
+  "env_vars": "servers.field.env_vars",
+  "startup_timeout_sec": "servers.field.startup_timeout_sec",
+  "transport": "servers.field.transport",
+  "transport fields": "servers.field.transport_fields",
+  "args": "servers.field.args",
+  "url": "servers.field.url",
+};
+
+function localizedLabel(labels: Record<string, TranslationKey>, value: string) {
+  const key = labels[value];
+  return key ? t(key) : value;
+}
+
 const supportedSyncClients = [
   "codex",
   "claude",
@@ -151,7 +177,7 @@ export default function McpServers({
       setDraft(null);
       setTestResult(null);
       await load();
-      onNotice("服务已保存。");
+      onNotice(t("servers.saved"));
     } catch (err) {
       setDialogError(message(err));
     } finally {
@@ -162,9 +188,9 @@ export default function McpServers({
   async function remove(server: Server) {
     if (busy) return;
     const ok = await confirm({
-      title: `删除服务「${server.name}」？`,
-      message: "客户端配置会保留并解除管理。请先处理同步冲突并清理该服务的备份。",
-      confirmLabel: "删除",
+      title: t("servers.deleteTitle", { name: server.name }),
+      message: t("servers.deleteMessage"),
+      confirmLabel: t("detail.delete"),
       danger: true,
     });
     if (!ok) return;
@@ -174,9 +200,9 @@ export default function McpServers({
       await deleteMcpServer({ serverId: server.id });
       setTestResult(null);
       await load();
-      onNotice(`已删除服务「${server.name}」。`);
+      onNotice(t("servers.deleted", { name: server.name }));
     } catch (err) {
-      onError(`${message(err)}。如有未完成的同步或备份，请先在同步记录中处理。`);
+      onError(t("servers.deleteError", { error: message(err) }));
     } finally {
       setBusy(false);
     }
@@ -186,9 +212,9 @@ export default function McpServers({
     if (busy) return;
     const target = server.transport === "stdio" ? JSON.stringify([server.command, ...(server.args ?? [])], null, 2) : server.url;
     const ok = await confirm({
-      title: server.transport === "stdio" ? "启动本地命令并测试连接？" : "连接远程服务并测试？",
-      message: `${target}\n\n仅在信任此服务时继续。`,
-      confirmLabel: "继续测试",
+      title: server.transport === "stdio" ? t("servers.testLocal") : t("servers.testRemote"),
+      message: t("servers.trust", { target: target || "" }),
+      confirmLabel: t("servers.testConfirm"),
     });
     if (!ok) return;
     setSelectedServerId(server.id);
@@ -230,9 +256,9 @@ export default function McpServers({
   async function importCandidate(candidate: Candidate) {
     if (!candidate.token || busy) return;
     const ok = await confirm({
-      title: `导入「${candidate.name}」？`,
-      message: "配置中的凭据将以明文保存在本机数据库。",
-      confirmLabel: "导入",
+      title: t("servers.importTitle", { name: candidate.name }),
+      message: t("servers.importMessage"),
+      confirmLabel: t("stats.ranking.import"),
     });
     if (!ok) return;
     setBusy(true);
@@ -242,7 +268,7 @@ export default function McpServers({
       await load();
       setImportedTokens((tokens) => [...tokens, candidate.token!]);
     } catch (err) {
-      setDialogError(`${message(err)}。若配置已更改或服务同名，请重新扫描并检查现有服务。`);
+      setDialogError(t("servers.importError", { error: message(err) }));
     } finally {
       setBusy(false);
     }
@@ -270,9 +296,9 @@ export default function McpServers({
   async function applySync() {
     if (!syncPlan?.token || busy) return;
     const ok = await confirm({
-      title: syncPlan.remove ? "确认移除已管理的客户端配置？" : "确认写入客户端配置？",
-      message: "配置文件和备份可能包含明文凭据。",
-      confirmLabel: syncPlan.remove ? "确认移除" : "确认同步",
+      title: syncPlan.remove ? t("servers.removeConfigTitle") : t("servers.syncTitle"),
+      message: t("servers.syncMessage"),
+      confirmLabel: syncPlan.remove ? t("ui.confirm.removal") : t("ui.confirm.sync"),
       danger: syncPlan.remove,
     });
     if (!ok) return;
@@ -282,7 +308,7 @@ export default function McpServers({
       const result = await applyMcpSync<{ results?: { client: string; status: string; operationId?: string }[] }>({ serverId: syncPlan.server.id, token: syncPlan.token });
       setSyncPlan({ ...syncPlan, token: undefined, results: result.results ?? [] });
     } catch (err) {
-      onError(`${message(err)}。请重新预览后再试。`);
+      onError(t("servers.previewRetry", { error: message(err) }));
     } finally {
       setBusy(false);
     }
@@ -313,9 +339,9 @@ export default function McpServers({
   async function restoreSync(server: Server, client: string, operationId: string) {
     if (busy) return;
     const ok = await confirm({
-      title: `恢复 ${client} 同步前的配置？`,
-      message: "如果配置文件在同步后发生过修改，系统将拒绝恢复。",
-      confirmLabel: "检查并恢复",
+      title: t("servers.restoreTitle", { client }),
+      message: t("servers.restoreMessage"),
+      confirmLabel: t("ui.check.and.restore"),
     });
     if (!ok) return;
     setBusy(true);
@@ -323,14 +349,14 @@ export default function McpServers({
     onNotice("");
     try {
       await restoreMcpSync({ serverId: server.id, client, operationId });
-      onNotice(`${client} 已恢复到本次操作之前的配置。`);
+      onNotice(t("servers.restored", { client }));
       setSyncPlan((plan) => plan?.server.id === server.id ? { ...plan, token: undefined, results: plan.results?.map((item) => item.operationId === operationId ? { ...item, status: "restored", operationId: undefined } : item) } : plan);
       if (syncHistory?.server.id === server.id) {
         const result = await listMcpSyncHistory<{ operations?: SyncHistory["operations"]; nextBeforeOperationId?: string }>({ serverId: server.id });
         setSyncHistory({ server, operations: result.operations ?? [], nextBeforeOperationId: result.nextBeforeOperationId });
       }
     } catch (err) {
-      onError(`${message(err)}。配置可能已变化，请检查后再操作。`);
+      onError(t("servers.changedError", { error: message(err) }));
     } finally {
       setBusy(false);
     }
@@ -339,9 +365,9 @@ export default function McpServers({
   async function keepConflict(server: Server, client: string, operationId: string) {
     if (busy) return;
     const ok = await confirm({
-      title: `保留 ${client} 当前文件？`,
-      message: "此操作会结束这条中断记录但不会修改文件，之后请重新预览同步状态。",
-      confirmLabel: "保留当前文件",
+      title: t("servers.keepTitle", { client }),
+      message: t("servers.keepMessage"),
+      confirmLabel: t("ui.keep.current.file"),
     });
     if (!ok) return;
     setBusy(true);
@@ -351,7 +377,7 @@ export default function McpServers({
       await keepMcpSyncConflict({ serverId: server.id, client, operationId });
       setSyncHistory((history) => history?.server.id === server.id ? { ...history, operations: history.operations.map((item) => item.operationId === operationId ? { ...item, status: "aborted" } : item) } : history);
       setSyncPlan(null);
-      onNotice(`${client} 已保留当前文件，请重新预览同步状态。`);
+      onNotice(t("servers.kept", { client }));
     } catch (err) {
       onError(message(err));
     } finally {
@@ -362,9 +388,9 @@ export default function McpServers({
   async function deleteBackup(server: Server, client: string, operationId: string) {
     if (busy) return;
     const ok = await confirm({
-      title: `永久删除 ${client} 的备份？`,
-      message: "删除后将无法用此记录恢复原配置；客户端当前配置不受影响。",
-      confirmLabel: "永久删除",
+      title: t("servers.deleteBackupTitle", { client }),
+      message: t("servers.deleteBackupMessage"),
+      confirmLabel: t("servers.permanentDelete"),
       danger: true,
     });
     if (!ok) return;
@@ -374,7 +400,7 @@ export default function McpServers({
     try {
       await deleteMcpSyncBackup({ serverId: server.id, client, operationId });
       setSyncHistory((history) => history?.server.id === server.id ? { ...history, operations: history.operations.map((item) => item.operationId === operationId ? { ...item, backupAvailable: false, restoreAvailable: false } : item) } : history);
-      onNotice(`${client} 的备份已删除，客户端配置未更改。`);
+      onNotice(t("servers.deletedBackup", { client }));
     } catch (err) {
       onError(message(err));
     } finally {
@@ -430,7 +456,7 @@ export default function McpServers({
                             {testingServer === server.id ? <Loading>{t("settings.proxy.testing")}</Loading> : t("settings.proxy.testConnection")}
                           </button>
                           <button type="button" className="text-button" disabled={busy} onClick={() => edit(server)}>{t("detail.edit")}</button>
-                          <Menu label={`${server.name} 更多操作`}>
+                          <Menu label={t("catalog.more", { name: server.name })}>
                             <button type="button" disabled={busy || !syncAvailable} onClick={() => void previewSync(server)}>{t("ui.preview.sync")}</button>
                             <button type="button" disabled={busy || !syncAvailable} onClick={() => void previewSync(server, [], true)}>{t("ui.remove.client.configuration")}</button>
                             <button type="button" disabled={busy || !syncAvailable} onClick={() => void showHistory(server)}>{t("ui.sync.history")}</button>
@@ -463,8 +489,8 @@ export default function McpServers({
               {syncPlan?.server.id === selectedServer?.id && (
                 <section className="mcp-panel-result" aria-label={t("ui.sync.preview")}>
                   <h2>{syncPlan.remove ? t("ui.remove.client.configuration") : t("ui.sync")} {syncPlan.server.name}</h2>
-                  <p className="hint">预览不会启动服务。目标文件及其受保护备份可能包含明文凭据；未受管理的同名配置需单独接管。</p>
-                  {syncPlan.targets[0]?.backupDirectory && <p className="hint">备份目录：<code>{syncPlan.targets[0].backupDirectory}</code></p>}
+                  <p className="hint">{t("servers.previewHelp")}</p>
+                  {syncPlan.targets[0]?.backupDirectory && <p className="hint">{t("servers.backupDir")}<code>{syncPlan.targets[0].backupDirectory}</code></p>}
                   <div className="field-group" role="group" aria-label={t("ui.select.clients")}>
                     <span className="field-label">{t("ui.select.clients")}</span>
                     <div className="action-row">
@@ -489,8 +515,8 @@ export default function McpServers({
                   <ul>
                     {syncPlan.targets.map((target) => (
                       <li key={target.client}>
-                        <strong>{clientLabels[target.client] ?? target.client}</strong> · {syncLabels[target.status] ?? target.status} <small>{target.path}</small>
-                        {!!target.changedFields?.length && <span> · 变更字段：{target.changedFields.map((field) => syncFields[field] ?? field).join("、")}（值已隐藏）</span>}
+                        <strong>{clientLabels[target.client] ?? target.client}</strong> · {localizedLabel(syncLabels, target.status)} <small>{target.path}</small>
+                        {!!target.changedFields?.length && <span>{t("servers.changedFields", { fields: target.changedFields.map((field) => localizedLabel(syncFields, field)).join(", ") })}</span>}
                         {!syncPlan.remove && (target.status === "unmanaged" || target.status === "modified") && !syncPlan.results && (
                           <button
                             type="button"
@@ -498,9 +524,9 @@ export default function McpServers({
                             disabled={busy}
                             onClick={() => void (async () => {
                               const ok = await confirm({
-                                title: `接管 ${target.client} 当前配置？`,
-                                message: "接管并重新预览后，确认同步将覆盖该客户端中的同名服务条目。",
-                                confirmLabel: "接管并预览",
+                                title: t("servers.takeoverTitle", { client: target.client }),
+                                message: t("servers.takeoverMessage"),
+                                confirmLabel: t("ui.take.over.and.preview"),
                               });
                               if (ok) void previewSync(syncPlan.server, [...takeoverClients, target.client]);
                             })()}
@@ -515,7 +541,7 @@ export default function McpServers({
                     <ul aria-live="polite">
                       {syncPlan.results.map((result) => (
                         <li key={result.client}>
-                          {result.client}：{result.status === "restored" ? "已恢复同步前配置" : syncLabels[result.status] ?? result.status}
+                          {result.client}：{result.status === "restored" ? t("servers.preSyncRestored") : localizedLabel(syncLabels, result.status)}
                           {result.status === "complete" && result.operationId && (
                             <> <button type="button" className="secondary" disabled={busy} onClick={() => void restoreSync(syncPlan.server, result.client, result.operationId!)}>{t("ui.restore.configuration.before.sync")}</button></>
                           )}
@@ -536,13 +562,13 @@ export default function McpServers({
 
               {syncHistory?.server.id === selectedServer?.id && (
                 <section className="mcp-panel-result" aria-label={t("ui.sync.history")}>
-                  <h2>{syncHistory.server.name} 的同步记录</h2>
-                  <p className="hint">每次显示 50 条记录。恢复前会检查文件是否发生过后续更改；备份可能含明文凭据。</p>
+                  <h2>{t("servers.history", { name: syncHistory.server.name })}</h2>
+                  <p className="hint">{t("servers.historyHelp")}</p>
                   {syncHistory.operations.length === 0 ? <p className="hint">{t("ui.no.sync.history")}</p> : (
                     <ul>
                       {syncHistory.operations.map((item) => (
                         <li key={item.operationId}>
-                          <strong>{item.client}</strong> · {item.createTime} · {item.status === "complete" ? "已完成" : item.status === "conflict" ? "需要处理冲突" : item.status === "aborted" ? "已结束（未确认写入）" : "待恢复检查"} <small>{item.path}</small>
+                          <strong>{item.client}</strong> · {item.createTime} · {item.status === "complete" ? t("servers.completed") : item.status === "conflict" ? t("servers.conflict") : item.status === "aborted" ? t("servers.aborted") : t("servers.recoveryCheck")} <small>{item.path}</small>
                           <div className="action-row">
                             {item.restoreAvailable && <button type="button" className="secondary" disabled={busy} onClick={() => void restoreSync(syncHistory.server, item.client, item.operationId)}>{t("ui.check.and.restore")}</button>}
                             {item.backupAvailable && <button type="button" className="secondary danger-text" disabled={busy} onClick={() => void deleteBackup(syncHistory.server, item.client, item.operationId)}>{t("ui.delete.backup")}</button>}
@@ -577,7 +603,7 @@ export default function McpServers({
                         <span>{t("ui.this.does.not.mean.the.client")}</span>
                       </p>
                       <details className="mcp-tools">
-                        <summary>工具（{testResult.tools?.length ?? 0}）</summary>
+                        <summary>{t("servers.tools", { count: testResult.tools?.length ?? 0 })}</summary>
                         <ul>
                           {testResult.tools?.map((tool) => (
                             <li key={tool.name}>
@@ -589,10 +615,10 @@ export default function McpServers({
                     </>
                   ) : (
                     <p className="mcp-result-hint">
-                      {testResult.status === "timeout" ? "连接超时，请检查服务是否可用。"
-                        : testResult.status === "command_not_found" ? "找不到启动命令，请检查命令路径。"
-                        : testResult.status === "authentication_failed" ? "认证失败，请检查凭据及服务权限。"
-                        : "无法连接，请检查服务配置、网络及认证信息。"}
+                      {testResult.status === "timeout" ? t("servers.timeout")
+                        : testResult.status === "command_not_found" ? t("servers.commandNotFound")
+                        : testResult.status === "authentication_failed" ? t("servers.authFailed")
+                        : t("servers.connectError")}
                     </p>
                   )}
                 </section>
@@ -605,7 +631,7 @@ export default function McpServers({
       {sources && (
         <Dialog title={t("ui.import.from.clients")} workflow disableClose={busy || scanning} onClose={() => { setSources(null); setDialogError(""); }}>
           <div className="form-stack">
-            <p className="hint">以下服务来自本机 {supportedSyncClients.length} 个客户端配置（{supportedSyncClients.map((client) => clientLabels[client] ?? client).join("、")}）。选择后可导入 skillhub；扫描不会启动服务。</p>
+            <p className="hint">{t("servers.importHelp", { count: supportedSyncClients.length, clients: supportedSyncClients.map((client) => clientLabels[client] ?? client).join(", ") })}</p>
             <Failure error={dialogError} />
             {importable.length === 0 ? (
               <p className="mcp-import-empty">{t("ui.no.servers.available.for.direct.import")}</p>
@@ -635,13 +661,13 @@ export default function McpServers({
             )}
             {unsupported.length > 0 && (
               <details className="mcp-import-details">
-                <summary>无法导入的服务（{unsupported.length}）</summary>
+                <summary>{t("servers.unsupported", { count: unsupported.length })}</summary>
                 <p>{t("ui.these.configurations.contain.options.skillhub.does")}</p>
                 <ul>
                   {unsupported.map(({ source, candidate }) => (
                     <li key={`${source.client}:${candidate.name}`}>
                       <strong>{candidate.name}</strong>
-                      <span>{source.client} · {candidate.unsupported?.map((field) => unsupportedLabels[field] ?? field).join("、")}</span>
+                      <span>{source.client} · {candidate.unsupported?.map((field) => localizedLabel(unsupportedLabels, field)).join("、")}</span>
                     </li>
                   ))}
                 </ul>
@@ -654,7 +680,7 @@ export default function McpServers({
                   <li key={source.client}>
                     <strong>{source.client}</strong>
                     <span>
-                      {source.status === "ok" ? (source.candidates?.length ? `发现 ${source.candidates.length} 个服务` : t("ui.no.servers"))
+                      {source.status === "ok" ? (source.candidates?.length ? t("servers.found", { count: source.candidates.length }) : t("ui.no.servers"))
                         : source.status === "missing" ? t("ui.configuration.file.not.found")
                         : source.status === "invalid" ? t("ui.invalid.configuration.format") : t("ui.unable.to.read.configuration")}
                     </span>
@@ -719,7 +745,7 @@ export default function McpServers({
               {draft.variables.map((variable, index) => (
                 <div className="mcp-variable" key={index}>
                   <input aria-label={t("workspace.dialog.nameLabel")} placeholder={t("workspace.dialog.nameLabel")} required value={variable.name} readOnly={variable.saved} onChange={(e) => setDraft({ ...draft, variables: draft.variables.map((v, i) => i === index ? { ...v, name: e.target.value } : v) })} />
-                  <input aria-label={`${variable.name || "变量"}的值`} type="password" placeholder={variable.saved ? t("ui.saved.leave.blank.to.keep") : t("ui.value")} value={variable.value ?? ""} onChange={(e) => setDraft({ ...draft, variables: draft.variables.map((v, i) => i === index ? { ...v, value: v.saved && !e.target.value ? undefined : e.target.value } : v) })} />
+                  <input aria-label={t("servers.variableValue", { name: variable.name || t("servers.variable") })} type="password" placeholder={variable.saved ? t("ui.saved.leave.blank.to.keep") : t("ui.value")} value={variable.value ?? ""} onChange={(e) => setDraft({ ...draft, variables: draft.variables.map((v, i) => i === index ? { ...v, value: v.saved && !e.target.value ? undefined : e.target.value } : v) })} />
                   <button type="button" className="secondary" onClick={() => setDraft({ ...draft, variables: draft.variables.filter((_, i) => i !== index) })}>{t("ui.remove")}</button>
                 </div>
               ))}

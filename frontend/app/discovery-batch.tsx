@@ -25,8 +25,8 @@ type SavedBatch = { skills: DiscoverySkill[]; groups: Group[] };
 const batchStorageKey = "skillhub-discovery-batch-v1";
 
 function requestError(error: unknown): string {
-  if (error instanceof Error && error.name === "TimeoutError") return "请求超时，请检查网络后重试";
-  if (error instanceof TypeError && /fetch|network/i.test(error.message)) return "无法连接服务，请检查网络或后端状态后重试";
+  if (error instanceof Error && error.name === "TimeoutError") return t("intake.request.timed.out.check.your.network");
+  if (error instanceof TypeError && /fetch|network/i.test(error.message)) return t("intake.unable.to.connect.check.the.network");
   return message(error);
 }
 
@@ -234,9 +234,9 @@ export default function DiscoveryBatch({
 
   async function discardBatch() {
     const accepted = await confirm({
-      title: "放弃当前批次",
-      message: "将清除浏览器中保存的批量导入进度，已收录进技能库的技能不受影响。",
-      confirmLabel: "放弃进度",
+      title: t("intake.discard.current.batch"),
+      message: t("intake.this.clears.saved.batch.progress.in"),
+      confirmLabel: t("intake.discard.progress"),
       danger: true,
     });
     if (!accepted) return;
@@ -260,20 +260,20 @@ export default function DiscoveryBatch({
   const importSeconds = groups.reduce((sum, group) => sum + (group.importMs ?? 0), 0) / 1000;
 
   const issueBreakdown = [
-    counts.scan_pending > 0 ? `待扫描 ${counts.scan_pending}` : "",
-    counts.scan_failed > 0 ? `扫描失败 ${counts.scan_failed}` : "",
-    counts.failed > 0 ? `收录失败 ${counts.failed}` : "",
-    counts.duplicate > 0 ? `重复目录 ${counts.duplicate}` : "",
-    counts.unmatched > 0 ? `未匹配 ${counts.unmatched}` : "",
-    counts.ambiguous > 0 ? `多候选 ${counts.ambiguous}` : "",
-    counts.needs_choice > 0 ? `待选择 ${counts.needs_choice}` : "",
+    counts.scan_pending > 0 ? t("batch.scanPending", { count: counts.scan_pending }) : "",
+    counts.scan_failed > 0 ? t("batch.scanFailed", { count: counts.scan_failed }) : "",
+    counts.failed > 0 ? t("batch.importFailed", { count: counts.failed }) : "",
+    counts.duplicate > 0 ? t("batch.duplicates", { count: counts.duplicate }) : "",
+    counts.unmatched > 0 ? t("batch.unmatched", { count: counts.unmatched }) : "",
+    counts.ambiguous > 0 ? t("batch.ambiguous", { count: counts.ambiguous }) : "",
+    counts.needs_choice > 0 ? t("batch.needsChoice", { count: counts.needs_choice }) : "",
   ].filter(Boolean);
 
   const filterItems = [
-    { value: "all" as const, label: `全部 (${skills.length})` },
-    { value: "issues" as const, label: `待处理 (${issueCount})` },
-    { value: "ready" as const, label: `可收录 (${counts.ready})` },
-    { value: "done" as const, label: `已完成 (${counts.done})` },
+    { value: "all" as const, label: t("batch.all", { count: skills.length }) },
+    { value: "issues" as const, label: t("batch.issues", { count: issueCount }) },
+    { value: "ready" as const, label: t("batch.ready", { count: counts.ready }) },
+    { value: "done" as const, label: t("batch.done", { count: counts.done }) },
   ];
 
   const visibleGroups = groups.filter((group) => filter === "all" || group.items.some((item) => {
@@ -282,15 +282,15 @@ export default function DiscoveryBatch({
   }));
 
   return (
-    <Dialog title="批量导入发现技能" onClose={onClose} disableClose={!!busy}>
+    <Dialog title={t("intake.batch.import.discovered.skills")} onClose={onClose} disableClose={!!busy}>
       <div className="form-stack">
         <div className="discover-batch-summary" role="status">
           <div className="discover-batch-stats">
-            <span>共 <strong>{skills.length}</strong> 项</span>
-            <span>可收录 <strong>{counts.ready}</strong></span>
-            <span>待处理 <strong>{issueCount}</strong></span>
-            <span>已完成 <strong>{counts.done}</strong></span>
-            {busy && <Loading>{busy}…</Loading>}
+            <span>{t("batch.total", { count: skills.length })}</span>
+            <span>{t("batch.readyCount", { count: counts.ready })}</span>
+            <span>{t("batch.issueCount", { count: issueCount })}</span>
+            <span>{t("batch.doneCount", { count: counts.done })}</span>
+            {busy && <Loading>{t(busy === "扫描中" ? "batch.scanning" : "batch.importing")}</Loading>}
           </div>
           {issueBreakdown.length > 0 && (
             <p className="hint">{issueBreakdown.join(" · ")}</p>
@@ -298,31 +298,31 @@ export default function DiscoveryBatch({
         </div>
 
         <details className="discover-batch-details">
-          <summary>批量说明与统计</summary>
+          <summary>{t("intake.batch.information.and.statistics")}</summary>
           <div className="discover-batch-details-body">
             <p className="hint">
-              本批累计：新增 {added}，已有 {existing}；扫描耗时 {scanSeconds.toFixed(1)}s，收录耗时 {importSeconds.toFixed(1)}s（并发累加，不含恢复核对）。
+              {t("batch.summary", { added, existing, scan: scanSeconds.toFixed(1), imported: importSeconds.toFixed(1) })}
             </p>
             <p className="hint">
-              按仓库扫描一次，版本与内容一致的候选自动选中；未匹配或存在多候选时请核对目录。已有技能保留原快照，如需更新请在技能详情中创建新版本。
+              {t("intake.each.repository.is.scanned.once.matching")}
             </p>
           </div>
         </details>
 
-        {reconcileState === "checking" && <p role="status"><Loading>正在核对已保存的批次与技能库…</Loading></p>}
+        {reconcileState === "checking" && <p role="status"><Loading>{t("intake.checking.saved.batch.against.the.library")}</Loading></p>}
         {reconcileState === "error" && (
           <p className="inline-alert" role="alert">
-            无法核对技能库，已保留保存的进度。请检查连接后{" "}
-            <button type="button" className="text-button" onClick={() => setReconcileRetry((value) => value + 1)}>重新核对</button>。
+            {t("batch.reconcileError")}
+            <button type="button" className="text-button" onClick={() => setReconcileRetry((value) => value + 1)}>{t("intake.check.again")}</button>。
           </p>
         )}
-        {storageError && <p className="inline-alert" role="alert">浏览器无法保存进度，关闭页面后无法恢复。</p>}
+        {storageError && <p className="inline-alert" role="alert">{t("intake.the.browser.cannot.save.progress.it")}</p>}
 
-        <SegmentedControl label="筛选批量条目" items={filterItems} value={filter} onChange={setFilter} />
+        <SegmentedControl label={t("intake.filter.batch.items")} items={filterItems} value={filter} onChange={setFilter} />
 
         <div className="discover-batch-list">
           {visibleGroups.length === 0 && (
-            <p className="hint discover-batch-empty">当前筛选下没有条目。</p>
+            <p className="hint discover-batch-empty">{t("intake.no.items.match.this.filter")}</p>
           )}
           {visibleGroups.map((group) => {
             const groupItems = group.items.filter((item) => {
@@ -343,8 +343,8 @@ export default function DiscoveryBatch({
                   </strong>
                   <span>
                     {group.commit
-                      ? `已扫描 · ${group.items.length} 项${(group.added ?? 0) + (group.existing ?? 0) > 0 ? ` · 新增 ${group.added ?? 0} · 已有 ${group.existing ?? 0}` : ""}`
-                      : group.error ? "扫描失败" : "待扫描"}
+                      ? t("batch.scanned", { count: group.items.length, outcome: (group.added ?? 0) + (group.existing ?? 0) > 0 ? t("batch.outcome", { added: group.added ?? 0, existing: group.existing ?? 0 }) : "" })
+                      : group.error ? t("intake.scan.failed") : t("intake.pending.scan")}
                   </span>
                 </div>
                 {group.commit && <p className="hint">Commit <code className="git-commit">{group.commit.slice(0, 12)}</code></p>}
@@ -353,23 +353,23 @@ export default function DiscoveryBatch({
                     <span>{group.error}</span>
                     {!busy && reconcileState === "ready" && (
                       <button type="button" className="text-button" onClick={() => void (group.commit ? commit(group.source) : scan(group.source))}>
-                        重试此仓库
+                        {t("intake.retry.this.repository")}
                       </button>
                     )}
                   </p>
                 )}
                 {duplicates.has(group.source) && (
-                  <p className="inline-alert" role="alert">多个榜单技能选择了同一目录，请调整选择或跳过重复项；其他仓库仍可收录。</p>
+                  <p className="inline-alert" role="alert">{t("intake.multiple.ranked.skills.select.the.same")}</p>
                 )}
                 {group.candidates?.filter((candidate) => candidate.problem).map((candidate) => (
-                  <p className="hint" key={candidate.path}>{candidate.path || "仓库根目录"} · {candidate.problem}</p>
+                  <p className="hint" key={candidate.path}>{candidate.path || t("intake.repository.root")} · {candidate.problem}</p>
                 ))}
                 {group.commit && groupItems.map((item) => {
                   if (item.done) {
                     return (
                       <div className="discover-batch-done" key={item.skill.id}>
                         <span>{item.skill.name}</span>
-                        <span className="badge is-ok">已收录</span>
+                        <span className="badge is-ok">{t("intake.saved")}</span>
                       </div>
                     );
                   }
@@ -388,25 +388,25 @@ export default function DiscoveryBatch({
                             disabled={!!busy}
                             onClick={() => setComparison({ source: group.source, commit: group.commit!, candidates: validMatches })}
                           >
-                            比较候选目录
+                            {t("intake.compare.candidate.directories")}
                           </button>
                         )}
                       </div>
                       {item.error && <p className="error-text" role="alert">{item.error}</p>}
                       {matches.length > 1 && !item.choice && (
-                        <p className="hint">发现多个候选目录，请核对路径或点击上方“比较候选目录”。</p>
+                        <p className="hint">{t("intake.multiple.candidate.directories.found.review.the")}</p>
                       )}
                       {!item.choice && (group.candidates?.length ?? 0) > 4 && (
                         <input
                           type="search"
-                          aria-label={`筛选 ${item.skill.name} 的候选目录`}
-                          placeholder="搜索候选名称或路径…"
+                          aria-label={t("batch.filterCandidates", { name: item.skill.name })}
+                          placeholder={t("intake.search.candidate.names.or.paths")}
                           value={searches[item.skill.id] ?? ""}
                           onChange={(event) => setSearches((current) => ({ ...current, [item.skill.id]: event.target.value }))}
                         />
                       )}
                       <select
-                        aria-label={`为 ${item.skill.name} 选择候选目录`}
+                        aria-label={t("batch.selectCandidate", { name: item.skill.name })}
                         value={item.choice}
                         disabled={!!busy || reconcileState !== "ready"}
                         onChange={(event) => {
@@ -418,14 +418,14 @@ export default function DiscoveryBatch({
                         }}
                       >
                         <option value="">
-                          {matches.length > 1 ? "多个匹配，请选择目录或跳过" : matches.length === 0 ? "未匹配，请选择目录或跳过" : "跳过此项"}
+                          {matches.length > 1 ? t("intake.multiple.matches.select.a.directory.or") : matches.length === 0 ? t("intake.no.match.select.a.directory.or") : t("intake.skip.this.item")}
                         </option>
                         {(group.candidates ?? [])
                           .map((candidate, index) => ({ candidate, index }))
                           .filter(({ candidate, index }) => String(index + 1) === item.choice || (search ? `${candidate.name} ${candidate.path ?? ""}`.toLowerCase().includes(search) : !matches.length || matches.includes(candidate)))
                           .map(({ candidate, index }) => (
                             <option value={String(index + 1)} key={`${candidate.path}:${index}`} disabled={!!candidate.problem}>
-                              {candidate.name} · {candidate.path || "仓库根目录"}{candidate.problem ? "（需要处理）" : ""}
+                              {candidate.name} · {candidate.path || t("intake.repository.root")}{candidate.problem ? t("intake.needs.attention") : ""}
                             </option>
                           ))}
                       </select>
@@ -435,7 +435,7 @@ export default function DiscoveryBatch({
                     </div>
                   );
                 })}
-                {group.commit && !group.candidates?.length && <p className="hint">仓库中没有找到可收录的 Skill。</p>}
+                {group.commit && !group.candidates?.length && <p className="hint">{t("intake.no.importable.skills.found.in.the")}</p>}
               </section>
             );
           })}
@@ -443,24 +443,24 @@ export default function DiscoveryBatch({
 
         <div className="dialog-actions discover-batch-actions">
           {busy ? (
-            <button type="button" className="secondary" onClick={() => controller.current?.abort()}>停止</button>
+            <button type="button" className="secondary" onClick={() => controller.current?.abort()}>{t("intake.stop")}</button>
           ) : (
             <>
               {!allDone && (
                 <button type="button" className="text-button danger-text discover-batch-discard" onClick={() => void discardBatch()}>
-                  放弃进度
+                  {t("intake.discard.progress")}
                 </button>
               )}
               {pendingScans > 0 && (
                 <button type="button" className="secondary" disabled={reconcileState !== "ready"} onClick={() => void scan()}>
-                  扫描或重试 {pendingScans} 个仓库
+                  {t("batch.scanRepos", { count: pendingScans })}
                 </button>
               )}
               {allDone ? (
                 <button type="button" onClick={onClose}>{t("wm.actions.done")}</button>
               ) : (
                 <button type="button" disabled={!actionable || reconcileState !== "ready"} onClick={() => void commit()}>
-                  收录已选择的 {actionable} 项
+                  {t("batch.importSelected", { count: actionable })}
                 </button>
               )}
             </>

@@ -154,7 +154,7 @@ export async function pickDirectory() {
 
 export async function installWorkspaceSkill(directory: string, skill: Skill) {
   const { id: skillId, name: skillName, defaultVersion } = skill;
-  if (!defaultVersion?.available || !defaultVersion.id) throw new Error("所选技能的默认版本不可用，请重新选择。");
+  if (!defaultVersion?.available || !defaultVersion.id) throw new Error(t("operation.defaultVersionUnavailable"));
   const versionId = defaultVersion.id;
   try {
     const result = await manageWorkspaceSkill<{ directory?: string }>({ action: "install", directory, skillId, versionId });
@@ -172,7 +172,7 @@ export async function installWorkspaceSkill(directory: string, skill: Skill) {
         if (current.linked && current.skillId === skillId && current.targetVersionId === versionId && current.state === "equal") {
           return { name: skillName, path: skillName, skill, existing: true };
         }
-        throw new Error(`这个位置已有「${skillName}」同名文件夹，未覆盖原文件。请到「已安装」核对内容，或选择其他位置。`);
+        throw new Error(t("operation.folderConflict", { name: skillName }));
       }
     }
     throw error;
@@ -207,7 +207,7 @@ export async function fetchAllSkills(signal?: AbortSignal, force = false) {
         items.push(...(result.skills ?? []));
         pageToken = result.nextPageToken ?? "";
         if (pageToken && seenTokens.has(pageToken)) {
-          throw new Error("技能列表加载中断，请重试。");
+          throw new Error(t("operation.skillListInterrupted"));
         }
         if (pageToken) seenTokens.add(pageToken);
       } while (pageToken);
@@ -230,7 +230,7 @@ export async function fetchAllVersions(skillId: string, signal?: AbortSignal) {
     versions.push(...(result.versions ?? []));
     pageToken = result.nextPageToken ?? "";
     if (pageToken && seenTokens.has(pageToken)) {
-      throw new Error("版本列表加载中断，请重试。");
+      throw new Error(t("operation.versionListInterrupted"));
     }
     if (pageToken) seenTokens.add(pageToken);
   } while (pageToken);
