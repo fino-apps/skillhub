@@ -780,7 +780,7 @@ export default function WorkspacePage() {
                     <span>{canPickDirectory ? "本机文件夹" : "后端所在机器的文件夹"}</span>
                     {canPickDirectory && (
                       <button type="button" className="secondary" disabled={choosingDirectory || savingWorkspace} onClick={() => void chooseDirectory()}>
-                        {editing.path ? "更换" : "添加文件夹"}
+                        {choosingDirectory ? <Loading>正在打开…</Loading> : editing.path ? "更换" : "添加文件夹"}
                       </button>
                     )}
                   </div>

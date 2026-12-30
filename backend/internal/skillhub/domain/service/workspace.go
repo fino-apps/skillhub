@@ -431,14 +431,9 @@ func (s *Library) PickDirectory(ctx context.Context) (string, error) {
 }
 
 func PickDirectory(ctx context.Context) (string, error) {
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "darwin":
-		cmd = exec.CommandContext(ctx, "osascript", "-e", "POSIX path of (choose folder)")
-	case "linux":
-		cmd = exec.CommandContext(ctx, "zenity", "--file-selection", "--directory")
-	default:
-		return "", errors.New("当前平台不支持目录选择器")
+	cmd, err := pickDirectoryCommand(ctx, runtime.GOOS)
+	if err != nil {
+		return "", err
 	}
 
 	out, err := cmd.Output()
@@ -449,6 +444,18 @@ func PickDirectory(ctx context.Context) (string, error) {
 		return "", err
 	}
 	return strings.TrimSpace(string(out)), nil
+}
+
+func pickDirectoryCommand(ctx context.Context, goos string) (*exec.Cmd, error) {
+	switch goos {
+	case "darwin":
+		const script = `const app = Application.currentApplication(); app.includeStandardAdditions = true; app.activate(); app.chooseFolder().toString();`
+		return exec.CommandContext(ctx, "osascript", "-l", "JavaScript", "-e", script), nil
+	case "linux":
+		return exec.CommandContext(ctx, "zenity", "--file-selection", "--directory"), nil
+	default:
+		return nil, errors.New("当前平台不支持目录选择器")
+	}
 }
 
 func isPickDirectoryCanceled(goos string, err error) bool {
