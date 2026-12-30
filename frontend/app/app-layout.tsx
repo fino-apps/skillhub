@@ -17,8 +17,13 @@ const discoveryLinks = [
   { value: "official", label: "官方技能", href: "/discover?view=official", icon: BadgeCheck },
 ] as const;
 
-const SettingsDialog = lazy(() => import("./settings-dialog"));
+const loadSettingsDialog = () => import("./settings-dialog");
+const SettingsDialog = lazy(loadSettingsDialog);
 const DemoBanner = lazy(() => import("@/demo/demo-banner").then((mod) => ({ default: mod.DemoBanner })));
+
+function preloadSettingsDialog() {
+  void loadSettingsDialog().catch(() => {});
+}
 
 function SettingsDialogFallback({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -116,6 +121,15 @@ export default function AppLayout() {
   const [libraryRevision, setLibraryRevision] = useState(0);
   const appUpdate = useAppUpdate();
   const githubCheck = useGitHubLibraryCheck(pathname === "/" ? search : "");
+
+  useEffect(() => {
+    if (typeof window.requestIdleCallback === "function") {
+      const id = window.requestIdleCallback(preloadSettingsDialog, { timeout: 2000 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = window.setTimeout(preloadSettingsDialog, 1000);
+    return () => window.clearTimeout(id);
+  }, []);
 
   useEffect(() => {
     try {
@@ -395,6 +409,8 @@ export default function AppLayout() {
             aria-label={appUpdate.hasVisibleUpdate ? "设置，有新版本可用" : "设置"}
             aria-haspopup="dialog"
             aria-expanded={settingsOpen}
+            onPointerEnter={preloadSettingsDialog}
+            onFocus={preloadSettingsDialog}
             onClick={() => {
               setSettingsSubview("menu");
               setSettingsOpen(true);
