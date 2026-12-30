@@ -63,7 +63,7 @@ Server 和 sidecar 通过 `backend/infra/nacos.LoadServiceConfig` 加载配置�
 
 Nacos API 地址填写 `host:port`，SDK 的 gRPC 端口为 API 端口加 1000。默认 Group 为 `DEFAULT_GROUP`，Data ID 为 `<service>.yaml`，public 命名空间 ID 留空。发布时合并 `backend/configs/` 的顶层 YAML，保留环境变量占位符，凭据通过部署环境提供。远端配置成功加载后作为完整配置使用。
 
-生成器保留已有 `bootstrap.go` 和 `.env.example`。更新启动配置时合并对应改动并保留项目装配、环境配置和分页密钥。
+生成器更新带生成标记的 `server.go`，保留无标记的 `server.go`、`bootstrap.go` 。生成服务时，`backend/` 和 `deploy/compose/` 各自从同目录的 `.env.example` 初始化缺失的 `.env`，重建会保留已有文件。更新启动配置时合并对应改动并保留项目装配、环境配置和分页密钥。
 
 ## 最小验证
 
