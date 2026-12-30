@@ -5,6 +5,10 @@ export type Workspace = { id: string; name: string; scope: "user" | "project"; p
 export function workspaceDirectories(workspace: Workspace): string[] {
   return [workspace.path, ...(Array.isArray(workspace.extraDirectories) ? workspace.extraDirectories : [])].filter((path): path is string => typeof path === "string" && Boolean(path));
 }
+export function applyDetectedDirectory(workspace: Workspace | null, id: string, requestedPath: string, detectedPath: string): Workspace | null {
+  if (!workspace || workspace.id !== id || (workspace.path.trim().replace(/\/+$/, "") || "/") !== requestedPath) return workspace;
+  return { ...workspace, path: detectedPath };
+}
 export function workspaceRecoveryURL(workspace: Workspace, kind: "history" | "trash"): string {
   return `/workspace?${new URLSearchParams({ recover: kind, workspace: workspace.id, root: workspace.path })}`;
 }

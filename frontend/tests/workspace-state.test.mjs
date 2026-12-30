@@ -4,7 +4,13 @@ import test from "node:test";
 import ts from "typescript";
 
 const source = ts.transpileModule(await readFile(new URL("../app/workspace-state.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { defaults, syncUserWorkspaces, workspaceDirectories, workspaceRecoveryURL } = await import(`data:text/javascript;base64,${Buffer.from(source.replace('import { isDemo } from "@/lib/config";', "const isDemo = false;")).toString("base64")}`);
+const { applyDetectedDirectory, defaults, syncUserWorkspaces, workspaceDirectories, workspaceRecoveryURL } = await import(`data:text/javascript;base64,${Buffer.from(source.replace('import { isDemo } from "@/lib/config";', "const isDemo = false;")).toString("base64")}`);
+
+test("directory detection keeps a manually changed project root and ignores stale paths", () => {
+  const workspace = { id: "project", scope: "project", name: "Project", path: "/repo/project", projectRoot: "/custom/root" };
+  assert.deepEqual(applyDetectedDirectory(workspace, "project", "/repo/project", "/repo/project/skills"), { ...workspace, path: "/repo/project/skills" });
+  assert.equal(applyDetectedDirectory(workspace, "project", "/old/path", "/old/path/skills"), workspace);
+});
 
 test("recovery links retain the workspace and the selected additional directory", () => {
   const url = new URL(workspaceRecoveryURL({ id: "project-id", path: "/project/other skills" }, "trash"), "http://localhost");

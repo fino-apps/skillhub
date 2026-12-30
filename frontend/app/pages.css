@@ -1797,6 +1797,27 @@ button.text-button.workspace-usage-action {
   min-width: 0;
 }
 
+.workspace-directory-row {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.workspace-directory-row > input {
+  flex: 1;
+  min-width: 0;
+}
+
+.workspace-directory-row > button {
+  flex: none;
+}
+
+.workspace-add-directory {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .project-name-row > input {
   flex: 1;
   border-radius: 0 6px 6px 0;
