@@ -2239,6 +2239,10 @@ button.text-button.workspace-usage-action {
     font-size: 12px;
   }
 
+  .workspace-skill-table td.workspace-tokens::before {
+    content: "tokens：";
+  }
+
   .workspace-skill-table td:nth-child(4) {
     grid-column: 2 / 4;
     grid-row: 2;
@@ -5509,7 +5513,7 @@ details.usage-status-card {
 }
 
 .stats-ranking-table {
-  min-width: 560px;
+  min-width: 680px;
   margin-top: 0;
 }
 
@@ -5523,7 +5527,17 @@ details.usage-status-card {
 }
 
 .stats-ranking-table th:first-child {
-  width: 43%;
+  width: 35%;
+}
+
+@container app-content (max-width: 560px) {
+  .stats-ranking-table {
+    min-width: 560px;
+  }
+
+  .stats-ranking-table th:first-child {
+    width: 28%;
+  }
 }
 
 .stats-ranking-table .stats-num-col {

@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, ChevronDown, FileText, Fold
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
-import { getSkillhubMcp, listProjectRecommendations, listUserWorkspaces, listWorkspaceStatuses, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
+import { getWorkspaceSkill, getSkillhubMcp, listProjectRecommendations, listUserWorkspaces, listWorkspaceStatuses, manageWorkspaceSkill, scanProject } from "@/generated/api-client";
 import { cachedFetch } from "./request-cache";
 import { canPickDirectory, fetchAllSkills, localCandidate, message, pickDirectory, type Candidate, type Skill } from "./library-api";
 import { hasTaskGuide, matchesTask, skillGuide } from "./skill-guide";
@@ -14,7 +14,7 @@ import { PageState, LoadError, CopyButton, Dialog, Failure, Menu, Popover, Opera
 import { ProjectIcon, projectIconColors, projectIcons } from "./workspace-icons";
 import WorkspaceImport from "./workspace-import";
 import { SkillCheck, type Installed } from "./skill-check";
-import { tokenHint, useTokenCount } from "./use-token-count";
+import { estimateSkillTokens, tokenEstimateHint, tokenEstimateTotal, useTokenCount, type TokenEstimate } from "./use-token-count";
 import { useWorkspaceUsage } from "./use-workspace-usage";
 import { WorkspaceUpdates } from "./workspace-updates";
 import { WorkspaceAdd, WorkspaceBatchUpdate, WorkspaceSkillActions, WorkspaceTrash, statusLabels, type WorkspaceLinkStatus } from "./workspace-manage";
@@ -775,9 +775,39 @@ function SkillList({
   const [usageFilter, setUsageFilter] = useState("all");
   const [tokenSort, setTokenSort] = useState<"none" | "ascending" | "descending">("none");
   const count = useTokenCount(skills.length > 0);
-  const tokens = useMemo(() => count && new Map(skills.map((skill) =>
-    [skill, count(skill.description?.trim() ?? "")],
-  )), [skills, count]);
+  const [tokens, setTokens] = useState<Record<string, TokenEstimate | null>>({});
+
+  useEffect(() => {
+    if (!count) return;
+    const counter = count;
+    const controller = new AbortController();
+    const pending = skills.filter((skill) => !skill.problem);
+    let next = 0;
+    setTokens({});
+    async function load() {
+      while (next < pending.length && !controller.signal.aborted) {
+        const skill = pending[next++];
+        const path = skill.path || ".";
+        const directory = localCandidate(root, path);
+        let result: TokenEstimate | null = null;
+        try {
+          const options = { signal: controller.signal };
+          const [details, file] = await Promise.all([
+            getWorkspaceSkill<{ description?: string }>({ directory }, options),
+            getWorkspaceSkill<{ text?: string; binary?: boolean; tooLarge?: boolean }>({ directory, filePath: "SKILL.md" }, options),
+          ]);
+          if (!file.binary && !file.tooLarge) {
+            result = estimateSkillTokens(counter, details.description ?? skill.description ?? "", file.text ?? "");
+          }
+        } catch {
+          // Unavailable content has no token estimate.
+        }
+        if (!controller.signal.aborted) setTokens((current) => ({ ...current, [path]: result }));
+      }
+    }
+    void Promise.all(Array.from({ length: Math.min(4, pending.length) }, load));
+    return () => controller.abort();
+  }, [count, root, skills, revision]);
   const [library, setLibrary] = useState<Map<string, Skill>>(new Map());
   const [statuses, setStatuses] = useState<Record<string, WorkspaceLinkStatus | null>>({});
   const { usage } = useWorkspaceUsage({ ...workspace, path: root }, revision);
@@ -902,10 +932,14 @@ function SkillList({
     return true;
   });
 
-  if (tokens && tokenSort !== "none") {
+  if (count && tokenSort !== "none") {
     const direction = tokenSort === "ascending" ? 1 : -1;
-    matches.sort((a, b) => Number(!!a.problem) - Number(!!b.problem) ||
-      direction * ((tokens.get(a) ?? 0) - (tokens.get(b) ?? 0)));
+    matches.sort((a, b) => {
+      const aTokens = tokens[a.path || "."];
+      const bTokens = tokens[b.path || "."];
+      if (!aTokens || !bTokens) return Number(!aTokens) - Number(!bTokens);
+      return direction * (tokenEstimateTotal(aTokens) - tokenEstimateTotal(bTokens));
+    });
   }
 
   const updatableSelected = selected.filter((path) => {
@@ -926,7 +960,7 @@ function SkillList({
       title={count === null ? "估算不可用" : tokenSort === "ascending" ? "恢复默认顺序" : tokenSort === "descending" ? "按 Token 数升序排列" : "按 Token 数降序排列"}
       onClick={() => setTokenSort(tokenSort === "none" ? "descending" : tokenSort === "descending" ? "ascending" : "none")}
     >
-      描述长度 <SortIcon size={13} aria-hidden="true" />
+      tokens <SortIcon size={13} aria-hidden="true" />
     </button>
   );
   const usageOptions = [
@@ -1055,6 +1089,7 @@ function SkillList({
                   </tr>
                 );
               }
+              const estimate = tokens[path];
               const linkStatus = statuses[path] ?? null;
               const linked = linkedSkill(skill);
               const guide = linked && skillGuide(linked);
@@ -1143,8 +1178,8 @@ function SkillList({
                     {purpose && <span className="entry-summary" title={skill.description}>{purpose}</span>}
                     {path !== "." && path !== skill.name && <span className="hint" title={path}>{path}</span>}
                   </td>
-                  <td className="workspace-tokens" title={tokenHint}>
-                    {tokens ? `${tokens.get(skill)?.toLocaleString("zh-CN")} tokens` : count === null ? "—" : "…"}
+                  <td className="workspace-tokens" title={estimate ? tokenEstimateHint(estimate) : count === null || estimate === null ? "技能内容不可用" : "正在读取技能内容"}>
+                    {estimate ? tokenEstimateTotal(estimate).toLocaleString("zh-CN") : count === null || estimate === null ? "—" : "…"}
                   </td>
                   <td className="workspace-usage">
                     {usageDisabled ? "统计已关闭"

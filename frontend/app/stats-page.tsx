@@ -1,9 +1,10 @@
 import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, RefreshCw } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
-import { deleteSkillUsageWorkspace, setSkillUsageExclusion, getSkillUsageSettings, getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
+import { deleteSkillUsageWorkspace, setSkillUsageExclusion, getSkill, getVersionContent, getVersionFile, getWorkspaceSkill, getSkillUsageSettings, getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
 import { normalizeSettings, UsageClients, type UsageSettingsData } from "./usage-settings";
-import { message } from "./library-api";
+import { message, type Skill } from "./library-api";
+import { estimateSkillTokens, tokenEstimateHint, tokenEstimateTotal, useTokenCount, type Counter, type TokenEstimate } from "./use-token-count";
 import { Loading } from "./loading";
 import { workspaceProjectRoot } from "./recommendation-prompt";
 import type { WorkspaceContext } from "./workspace-state";
@@ -217,6 +218,53 @@ function skillDirFromFilePath(filePath?: string) {
   return dir.startsWith("/") || /^[A-Za-z]:[/\\]/.test(dir) ? dir : "";
 }
 
+type SkillTokenContent = { description?: string; text?: string; binary?: boolean; tooLarge?: boolean };
+
+function SkillTokenEstimate({ skillId, filePath, count }: {
+  skillId: string;
+  filePath?: string;
+  count: Counter | null | undefined;
+}) {
+  const [estimate, setEstimate] = useState<TokenEstimate | null>();
+
+  useEffect(() => {
+    if (!count) return;
+    const counter = count;
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    setEstimate(undefined);
+    async function load() {
+      let details: SkillTokenContent;
+      let file: SkillTokenContent;
+      if (skillId) {
+        const { skill } = await getSkill<{ skill: Skill }>({ skillId }, options);
+        const versionId = skill.defaultVersion?.id;
+        if (!versionId || !skill.defaultVersion?.available) { if (!controller.signal.aborted) setEstimate(null); return; }
+        [details, file] = await Promise.all([
+          getVersionContent<SkillTokenContent>({ skillId, versionId }, options),
+          getVersionFile<SkillTokenContent>({ skillId, versionId, path: "SKILL.md" }, options),
+        ]);
+        details.description ??= skill.description;
+      } else {
+        const directory = skillDirFromFilePath(filePath);
+        if (!directory) { if (!controller.signal.aborted) setEstimate(null); return; }
+        [details, file] = await Promise.all([
+          getWorkspaceSkill<SkillTokenContent>({ directory }, options),
+          getWorkspaceSkill<SkillTokenContent>({ directory, filePath: "SKILL.md" }, options),
+        ]);
+      }
+      if (!controller.signal.aborted) {
+        setEstimate(file.binary || file.tooLarge ? null : estimateSkillTokens(counter, details.description ?? "", file.text ?? ""));
+      }
+    }
+    void load().catch(() => { if (!controller.signal.aborted) setEstimate(null); });
+    return () => controller.abort();
+  }, [skillId, filePath, count]);
+
+  if (!estimate) return <span title={count === null || estimate === null ? "技能内容不可用" : "正在读取技能内容"}>{count === null || estimate === null ? "—" : "…"}</span>;
+  return <span title={tokenEstimateHint(estimate)}>{tokenEstimateTotal(estimate).toLocaleString("zh-CN")}</span>;
+}
+
 function calcChartScale(maxValue: number) {
   if (maxValue <= 0) return { ceiling: 3, ticks: [3, 2, 1, 0] };
   const rawStep = maxValue / 3;
@@ -232,6 +280,7 @@ export default function StatsPage() {
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { state: workspaceState } = useOutletContext<WorkspaceContext>();
+  const countTokens = useTokenCount(true);
   const workspacePath = searchParams.get("workspacePath") || "";
   const workspaceScope = searchParams.get("workspaceScope") || "";
   const workspaceLabel = searchParams.get("workspaceLabel") || "";
@@ -1138,6 +1187,7 @@ export default function StatsPage() {
                         <thead>
                           <tr>
                             <th>技能</th>
+                            <th className="stats-num-col" title="技能描述与正文的预估 token 数；已入库技能使用当前默认版本">tokens</th>
                             <th className="stats-num-col">占总调用 %</th>
                             <th className="stats-num-col">调用次数</th>
                             <th className="stats-num-col">最近调用</th>
@@ -1201,13 +1251,14 @@ export default function StatsPage() {
                                       )}
                                     </div>
                                   </td>
+                                  <td className="stats-num-col"><SkillTokenEstimate skillId={item.skillId} filePath={item.skillFilePath} count={countTokens} /></td>
                                   <td className="stats-num-col">{formatPercent(item.percentage)}</td>
                                   <td className="stats-num-col">{item.calls}</td>
                                   <td className="stats-num-col">{formatRelativeTime(item.lastUsedAt)}</td>
                                 </tr>
                                 {isOpen && (
                                   <tr className="stats-rank-detail-row">
-                                    <td colSpan={4}>
+                                    <td colSpan={5}>
                                       <div className="stats-rank-detail">
                                         <div>
                                           <span className="stats-detail-title">按平台分布</span>
