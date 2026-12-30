@@ -2,6 +2,7 @@ import { ExternalLink, RefreshCw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { getSkill, listDiscovery, searchDiscovery } from "@/generated/api-client";
+import { useI18n } from "@/i18n/context";
 import { useLibraryFacets } from "./use-library-facets";
 import DiscoveryBatch, { isGitHubSource, readDiscoveryBatch, type DiscoverySkill } from "./discovery-batch";
 import {
@@ -24,11 +25,11 @@ const RECOMMENDED_REPOS = [
 ] as const;
 
 const examples = [
-  ["做演示文稿", "pptx"],
-  ["处理表格", "xlsx"],
-  ["整理 PDF", "pdf"],
-  ["写周报", "周报"],
-  ["写营销文案", "copywriting"],
+  ["discover.example.pptx", "pptx"],
+  ["discover.example.xlsx", "xlsx"],
+  ["discover.example.pdf", "pdf"],
+  ["discover.example.weekly", "周报"],
+  ["discover.example.copywriting", "copywriting"],
 ] as const;
 
 const PAGE_STEP = 100;
@@ -43,6 +44,7 @@ export default function DiscoverPage() {
 }
 
 function DiscoveryLeaderboard() {
+  const { t } = useI18n();
   const { libraryRevision } = useOutletContext<{ libraryRevision: number }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get("q") ?? "";
@@ -127,7 +129,7 @@ function DiscoveryLeaderboard() {
         (error: unknown) => {
           if (controller.signal.aborted) return;
           setFailedScope(targetScope);
-          setFailureMessage(error instanceof Error ? error.message : "请检查网络连接，或到 skills.sh 查看。");
+          setFailureMessage(error instanceof Error ? error.message : t("discover.error.network"));
           setLoading(false);
         },
       );
@@ -229,7 +231,7 @@ function DiscoveryLeaderboard() {
 
   async function installSavedSkill(skillId: string) {
     const { skill } = await getSkill<{ skill: Skill }>({ skillId });
-    if (!skill.defaultVersion?.available) throw new Error("已保存的版本文件不完整，请前往技能库恢复。");
+    if (!skill.defaultVersion?.available) throw new Error(t("discover.error.incompleteVersion"));
     setInstall(skill);
   }
 
@@ -303,27 +305,27 @@ function DiscoveryLeaderboard() {
   return (
     <main className="page-shell">
       <div className="page-toolbar">
-        <h1 className="page-heading">{searching ? "发现" : "总榜"}</h1>
+        <h1 className="page-heading">{searching ? t("discover.heading.discover") : t("discover.heading.allTime")}</h1>
         <div className="action-row">
-          <button type="button" className="secondary toolbar-icon-button" disabled={loading || shortQuery} aria-busy={loading} aria-label={loading ? "刷新中…" : "刷新"} title={loading ? "刷新中…" : "刷新"} onClick={refreshDiscovery}>
+          <button type="button" className="secondary toolbar-icon-button" disabled={loading || shortQuery} aria-busy={loading} aria-label={loading ? t("discover.actions.refreshing") : t("discover.actions.refresh")} title={loading ? t("discover.actions.refreshing") : t("discover.actions.refresh")} onClick={refreshDiscovery}>
             <RefreshCw className={loading ? "is-loading" : ""} size={15} strokeWidth={1.7} aria-hidden="true" />
           </button>
-          <Menu label="更多发现">
+          <Menu label={t("discover.actions.more")}>
             {!showExamples && <>
               <button type="button" onClick={() => {
                 setShowExamples(true);
                 try { localStorage.removeItem("skillhub-hide-discover-tasks"); } catch { /* 仅本次显示 */ }
-              }}>显示任务快捷入口</button>
+              }}>{t("discover.actions.showExamples")}</button>
               <div className="discover-menu-divider" role="separator" />
             </>}
             {compactNavigation && <>
-              <div className="discover-menu-group">发现</div>
-              <Link to="/discover?view=topics">主题</Link>
-              <Link to="/discover?view=official">官方技能</Link>
-              <Link to="/discover/recommendations">项目推荐</Link>
+              <div className="discover-menu-group">{t("discover.menu.discover")}</div>
+              <Link to="/discover?view=topics">{t("discover.menu.topics")}</Link>
+              <Link to="/discover?view=official">{t("discover.menu.official")}</Link>
+              <Link to="/discover/recommendations">{t("discover.menu.recommendations")}</Link>
               <div className="discover-menu-divider" role="separator" />
             </>}
-            <div className="discover-menu-group">推荐仓库</div>
+            <div className="discover-menu-group">{t("discover.menu.recommendedRepos")}</div>
             {RECOMMENDED_REPOS.map((item) => (
               <button key={item.repo} type="button" onClick={() => selectSource(item.url)}>
                 <span className="discover-recommend-name">{item.name}</span>
@@ -332,15 +334,15 @@ function DiscoveryLeaderboard() {
             ))}
             <div className="discover-menu-divider" role="separator" />
             <div className="discover-menu-group">skills.sh</div>
-            <a href="https://www.skills.sh/packs" target="_blank" rel="noreferrer">技能包 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
-            <a href="https://www.skills.sh/audits" target="_blank" rel="noreferrer">安全审计 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
-            <a href="https://www.skills.sh/" target="_blank" rel="noreferrer">打开 skills.sh <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
+            <a href="https://www.skills.sh/packs" target="_blank" rel="noreferrer">{t("discover.menu.packs")} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
+            <a href="https://www.skills.sh/audits" target="_blank" rel="noreferrer">{t("discover.menu.audits")} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
+            <a href="https://www.skills.sh/" target="_blank" rel="noreferrer">{t("discover.menu.openSite")} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /></a>
           </Menu>
         </div>
       </div>
 
       <div className="filter-bar discover-filter-bar">
-        <SearchInput label="搜索 skills.sh" placeholder="搜索社区技能，如 PDF、Excel" value={query} onChange={updateQuery} shortcut />
+        <SearchInput label={t("discover.filter.searchLabel")} placeholder={t("discover.filter.searchPlaceholder")} value={query} onChange={updateQuery} shortcut />
         {(installedCount > 0 || hideInstalled) && (
           <button
             type="button"
@@ -348,48 +350,48 @@ function DiscoveryLeaderboard() {
             aria-pressed={hideInstalled}
             onClick={toggleHideInstalled}
           >
-            只看未保存
+            {t("discover.filter.uninstalledOnly")}
           </button>
         )}
         <div className="filter-bar-status" role="status">
           {shortQuery ? (
-            <span className="discover-search-hint">输入至少 2 个字符以搜索</span>
+            <span className="discover-search-hint">{t("discover.filter.shortQuery")}</span>
           ) : (
             <span className="result-count">
               {refreshing ? (
                 <Loading>
                   {showingStale
-                    ? (searching ? "正在搜索 skills.sh，暂显示此前结果…" : "正在加载榜单，暂显示此前结果…")
-                    : "正在加载…"}
+                    ? (searching ? t("discover.filter.searchingStale") : t("discover.filter.loadingStale"))
+                    : t("discover.filter.loading")}
                 </Loading>
               ) : hasCurrentData ? (
                 hideInstalled
-                  ? `未保存 ${filteredResults.length} / ${results.length} 项`
-                  : `共 ${results.length} 项`
+                  ? t("discover.filter.uninstalledCount", { filtered: filteredResults.length, total: results.length })
+                  : t("discover.filter.totalCount", { total: results.length })
               ) : ""}
             </span>
           )}
           {hasActiveFilters && (
-            <button type="button" className="text-button" onClick={clearFilters}>清除筛选</button>
+            <button type="button" className="text-button" onClick={clearFilters}>{t("discover.filter.clear")}</button>
           )}
         </div>
       </div>
 
       {localMatch && (
         <div className="discover-examples">
-          <span>技能库已有</span>
+          <span>{t("discover.localMatch.label")}</span>
           <Link to={`/skills/${encodeURIComponent(localMatch.id)}`}>{skillGuide(localMatch)?.title}</Link>
-          <button type="button" className="text-button" onClick={() => setInstall(localMatch)}>添加到助手</button>
+          <button type="button" className="text-button" onClick={() => setInstall(localMatch)}>{t("discover.actions.addToAssistant")}</button>
         </div>
       )}
 
       {!searching && showExamples && (
-        <div className="discover-examples" role="group" aria-label="按任务搜索">
-          <span>按任务搜索</span>
-          {examples.map(([label, keyword]) => (
-            <button type="button" className="text-button" key={keyword} onClick={() => updateQuery(keyword)}>{label}</button>
+        <div className="discover-examples" role="group" aria-label={t("discover.examples.label")}>
+          <span>{t("discover.examples.label")}</span>
+          {examples.map(([labelKey, keyword]) => (
+            <button type="button" className="text-button" key={keyword} onClick={() => updateQuery(keyword)}>{t(labelKey)}</button>
           ))}
-          <button type="button" className="text-button discover-examples-close" aria-label="隐藏任务搜索" onClick={() => {
+          <button type="button" className="text-button discover-examples-close" aria-label={t("discover.examples.hideAria")} onClick={() => {
             setShowExamples(false);
             try { localStorage.setItem("skillhub-hide-discover-tasks", "1"); } catch { /* 仅本次隐藏 */ }
           }}><X size={15} aria-hidden="true" /></button>
@@ -400,29 +402,29 @@ function DiscoveryLeaderboard() {
         <OperationFeedback
           {...operation}
           floating
-          action={operation.notice ? <Link to="/">查看技能库</Link> : undefined}
+          action={operation.notice ? <Link to="/">{t("discover.actions.viewLibrary")}</Link> : undefined}
         />
         {hasCurrentData && selected.size > 0 && (
-          <div className="action-row selection-bar" role="group" aria-label="批量导入操作">
-            <span role="status">已选 {selected.size} 项</span>
-            <button type="button" onClick={startBatchImport}>批量导入</button>
-            <button type="button" className="text-button" onClick={clearSelection}>清除选择</button>
+          <div className="action-row selection-bar" role="group" aria-label={t("discover.batch.aria")}>
+            <span role="status">{t("discover.batch.selected", { count: selected.size })}</span>
+            <button type="button" onClick={startBatchImport}>{t("discover.actions.batchImport")}</button>
+            <button type="button" className="text-button" onClick={clearSelection}>{t("discover.actions.clearSelection")}</button>
           </div>
         )}
       </OverlayStack>
 
       {loading && !showTable && (
         <div className="empty-state" role="status">
-          {searching ? <Loading>正在搜索技能…</Loading> : <Loading>正在加载榜单…</Loading>}
+          {searching ? <Loading>{t("discover.loading.search")}</Loading> : <Loading>{t("discover.loading.board")}</Loading>}
         </div>
       )}
 
-      {refreshError && <div className="inline-alert" role="alert">刷新失败，仍显示上次的内容。{failureMessage}</div>}
+      {refreshError && <div className="inline-alert" role="alert">{t("discover.error.refreshFailed")}{failureMessage}</div>}
       {hasError && (
-        <PageState kind="error" title="暂时无法加载社区技能" description={failureMessage}>
-          <button type="button" className="secondary" onClick={refreshDiscovery}>重新加载</button>
+        <PageState kind="error" title={t("discover.error.loadFailed")} description={failureMessage}>
+          <button type="button" className="secondary" onClick={refreshDiscovery}>{t("discover.actions.reload")}</button>
           <a className="source-external-link" href="https://skills.sh/" target="_blank" rel="noreferrer">
-            <span>打开数据源</span>
+            <span>{t("discover.actions.openDataSource")}</span>
             <ExternalLink className="inline-icon" size={13} strokeWidth={1.7} aria-hidden="true" />
           </a>
         </PageState>
@@ -432,7 +434,7 @@ function DiscoveryLeaderboard() {
         <>
           <table
             className="data-table discover-table"
-            aria-label={displaySearching ? "搜索结果" : "技能榜单"}
+            aria-label={displaySearching ? t("discover.table.searchResults") : t("discover.table.leaderboard")}
             aria-busy={loading}
             data-refreshing={refreshing || undefined}
           >
@@ -442,7 +444,7 @@ function DiscoveryLeaderboard() {
                   <input
                     ref={selectAllRef}
                     type="checkbox"
-                    aria-label={selectable.length ? `选择全部 ${selectable.length} 项 GitHub 结果` : "暂无可批量导入的结果"}
+                    aria-label={selectable.length ? t("discover.table.selectAllAria", { count: selectable.length }) : t("discover.table.selectNoneAria")}
                     checked={allSelected}
                     disabled={!selectable.length || refreshing}
                     onChange={(event) => {
@@ -451,11 +453,11 @@ function DiscoveryLeaderboard() {
                     }}
                   />
                 </th>
-                {!displaySearching && <th scope="col" className="col-rank">排名</th>}
-                <th scope="col">技能</th>
-                <th scope="col" className="col-source">来源</th>
-                <th scope="col" className="col-count">安装量</th>
-                <th scope="col">操作</th>
+                {!displaySearching && <th scope="col" className="col-rank">{t("discover.table.colRank")}</th>}
+                <th scope="col">{t("discover.table.colSkill")}</th>
+                <th scope="col" className="col-source">{t("discover.table.colSource")}</th>
+                <th scope="col" className="col-count">{t("discover.table.colInstalls")}</th>
+                <th scope="col">{t("discover.table.colActions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -470,9 +472,9 @@ function DiscoveryLeaderboard() {
                     <td>
                       <input
                         type="checkbox"
-                        aria-label={`选择 ${skill.name}`}
+                        aria-label={t("discover.table.selectSkill", { name: skill.name })}
                         disabled={!sourceURL || refreshing}
-                        title={!sourceURL ? "仅支持从 GitHub 仓库批量导入" : undefined}
+                        title={!sourceURL ? t("discover.table.githubOnlyTitle") : undefined}
                         checked={selected.has(skill.id)}
                         onChange={() => {}}
                         onClick={(event) => handleSelectRow(index, skill.id, event)}
@@ -480,7 +482,7 @@ function DiscoveryLeaderboard() {
                     </td>
                     {!displaySearching && (
                       <td className="col-rank">
-                        <span aria-label={`排名 ${rank}`}>{rank}</span>
+                        <span aria-label={t("discover.table.rankAria", { rank })}>{rank}</span>
                       </td>
                     )}
                     <td>
@@ -493,13 +495,13 @@ function DiscoveryLeaderboard() {
                           <Link
                             className="badge is-ok discover-installed-link"
                             to={`/skills/${encodeURIComponent(installed.skillId)}`}
-                            title="查看本地技能详情"
+                            title={t("discover.table.savedTitle")}
                           >
-                            已保存
+                            {t("discover.table.savedBadge")}
                           </Link>
                         )}
                         {installed?.kind === "repo" && (
-                          <span className="badge" title="已保存这个来源的其他技能">同来源</span>
+                          <span className="badge" title={t("discover.table.sameRepoTitle")}>{t("discover.table.sameRepoBadge")}</span>
                         )}
                       </div>
                       <div className="mobile-meta">
@@ -512,7 +514,7 @@ function DiscoveryLeaderboard() {
                           ) : skill.source}
                         </span>
                         <span className="mobile-meta-sep" aria-hidden="true">·</span>
-                        <span title={installs.exact}>{installs.label} 次安装</span>
+                        <span title={installs.exact}>{t("discover.table.installsSuffix", { count: installs.label })}</span>
                       </div>
                     </td>
                     <td className="col-source">
@@ -522,7 +524,7 @@ function DiscoveryLeaderboard() {
                           <ExternalLink className="inline-icon" size={13} strokeWidth={1.7} aria-hidden="true" />
                         </a>
                       ) : (
-                        <span className="source-kind discover-site-source" title="自托管站点来源，暂不支持直接导入">{skill.source}</span>
+                        <span className="source-kind discover-site-source" title={t("discover.table.siteSourceTitle")}>{skill.source}</span>
                       )}
                     </td>
                     <td className="col-count" title={installs.exact}>{installs.label}</td>
@@ -531,21 +533,21 @@ function DiscoveryLeaderboard() {
                         {installed?.kind === "skill" ? (
                           <>
                             <button type="button" className="text-button" disabled={!!operation.busy} onClick={() => void operation.run(installed.skillId, () => installSavedSkill(installed.skillId))}>
-                              添加到助手
+                              {t("discover.actions.addToAssistant")}
                             </button>
-                            {sourceURL && <Menu label={`${skill.name} 更多操作`}><button type="button" onClick={openSource}>重新导入</button></Menu>}
+                            {sourceURL && <Menu label={t("discover.table.moreForSkill", { name: skill.name })}><button type="button" onClick={openSource}>{t("discover.actions.reimport")}</button></Menu>}
                           </>
                         ) : sourceURL ? (
-                          <button type="button" className="text-button" aria-label={`预览 ${skill.name}`} onClick={openSource}>预览</button>
+                          <button type="button" className="text-button" aria-label={t("discover.actions.previewAria", { name: skill.name })} onClick={openSource}>{t("discover.actions.preview")}</button>
                         ) : (
                           <a
                             href={url}
                             target="_blank"
                             rel="noreferrer"
-                            title="非 GitHub 来源，暂不支持直接导入"
-                            aria-label={`在 skills.sh 查看 ${skill.name}，暂不支持导入`}
+                            title={t("discover.table.nonGitHubTitle")}
+                            aria-label={t("discover.actions.viewUpstreamAria", { name: skill.name })}
                           >
-                            原站查看 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
+                            {t("discover.actions.viewUpstream")} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
                           </a>
                         )}
                       </div>
@@ -557,34 +559,34 @@ function DiscoveryLeaderboard() {
           </table>
           {visibleCount < filteredResults.length ? (
             <div ref={loadMore} className="load-more">
-              <span>已显示 {visibleCount} / {filteredResults.length} 项</span>
+              <span>{t("discover.list.shownCount", { shown: visibleCount, total: filteredResults.length })}</span>
               <button type="button" className="text-button" onClick={() => setVisibleCount((value) => value + PAGE_STEP)}>
-                加载更多
+                {t("discover.actions.loadMore")}
               </button>
             </div>
           ) : filteredResults.length > PAGE_STEP && (
-            <p className="list-end-note">已显示全部 {filteredResults.length} 项</p>
+            <p className="list-end-note">{t("discover.list.shownAll", { total: filteredResults.length })}</p>
           )}
         </>
       )}
 
       {!loading && hasCurrentData && filteredResults.length === 0 && (
         hideInstalled && results.length > 0 ? (
-          <PageState title="这些技能都已保存" description="可以在技能库中查看说明或添加到助手。">
-            <Link to="/">查看技能库</Link>
-            <button type="button" className="text-button" onClick={toggleHideInstalled}>显示全部</button>
+          <PageState title={t("discover.empty.allSavedTitle")} description={t("discover.empty.allSavedDesc")}>
+            <Link to="/">{t("discover.actions.viewLibrary")}</Link>
+            <button type="button" className="text-button" onClick={toggleHideInstalled}>{t("discover.actions.showAll")}</button>
           </PageState>
         ) : (
-          <PageState kind="search" title={searching ? "没有找到匹配的社区技能" : "这个榜单暂时没有技能"}
-            description={searching ? "试试英文关键词，例如 pptx、pdf 或 copywriting。" : "可以换个榜单，或按任务搜索。"}>
-            {searching && <button type="button" className="secondary" onClick={() => updateQuery("")}>返回榜单</button>}
+          <PageState kind="search" title={searching ? t("discover.empty.searchTitle") : t("discover.empty.boardTitle")}
+            description={searching ? t("discover.empty.searchDesc") : t("discover.empty.boardDesc")}>
+            {searching && <button type="button" className="secondary" onClick={() => updateQuery("")}>{t("discover.actions.backToBoard")}</button>}
           </PageState>
         )
       )}
 
       {install && <WorkspaceInstall skill={install} onClose={() => setInstall(null)} />}
       {source !== null && (
-        <Dialog title={source.skillId ? "预览社区技能" : "导入 GitHub"} compact disableClose={intakeBusy} onClose={() => { setSource(null); setIntakeBusy(false); }}>
+        <Dialog title={source.skillId ? t("discover.dialog.previewTitle") : t("discover.dialog.importGitHubTitle")} compact disableClose={intakeBusy} onClose={() => { setSource(null); setIntakeBusy(false); }}>
           <GitHubIntake
             initialLink={source.url}
             initialSkillId={source.skillId}
@@ -596,7 +598,7 @@ function DiscoveryLeaderboard() {
             existingTags={facets.tags ?? []}
             onBusyChange={setIntakeBusy}
             onComplete={(result) => {
-              operation.setNotice(`新增 ${result.addedCount ?? 0} 项，已有 ${result.existingCount ?? 0} 项。`);
+              operation.setNotice(t("discover.notice.imported", { added: result.addedCount ?? 0, existing: result.existingCount ?? 0 }));
               if (!result.failures?.length) finishIntake();
             }}
           />
@@ -604,12 +606,16 @@ function DiscoveryLeaderboard() {
       )}
 
       {replaceBatch && (
-        <Dialog title="已有未完成的批量导入" compact onClose={() => setReplaceBatch(null)}>
+        <Dialog title={t("discover.dialog.replaceTitle")} compact onClose={() => setReplaceBatch(null)}>
           <div className="confirm-body">
             <p className="confirm-message">
               {savedBatchSummary
-                ? `上次批次共 ${savedBatchSummary.total} 项（已完成 ${savedBatchSummary.done} 项，剩余 ${savedBatchSummary.remaining} 项）。开始新批次会替换已保存的进度。`
-                : "开始新批次会替换浏览器中保存的上次进度。可以先继续处理上次批次。"}
+                ? t("discover.dialog.replaceSummary", {
+                  total: savedBatchSummary.total,
+                  done: savedBatchSummary.done,
+                  remaining: savedBatchSummary.remaining,
+                })
+                : t("discover.dialog.replaceFallback")}
             </p>
             <div className="dialog-actions">
               <button
@@ -621,7 +627,7 @@ function DiscoveryLeaderboard() {
                   setBatch(savedBatch!.skills);
                 }}
               >
-                继续上次批次
+                {t("discover.dialog.resumeBatch")}
               </button>
               <button
                 type="button"
@@ -632,7 +638,7 @@ function DiscoveryLeaderboard() {
                   setReplaceBatch(null);
                 }}
               >
-                替换并开始新批次
+                {t("discover.dialog.replaceBatch")}
               </button>
             </div>
           </div>
@@ -650,7 +656,7 @@ function DiscoveryLeaderboard() {
             lastCheckedIndex.current = null;
             setFormKey((value) => value + 1);
           }}
-          onComplete={() => operation.setNotice("本批收录已处理，请查看各项结果。")}
+          onComplete={() => operation.setNotice(t("discover.notice.batchComplete"))}
         />
       )}
     </main>

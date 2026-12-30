@@ -32,3 +32,17 @@ test("detail pages render skillInfo as section to avoid nested aside landmarks",
     assert.match(content, /<section\s+className=\{?[`"]page-detail-sidebar/);
   }
 });
+
+test("frontend avoids branching directly on Chinese backend error/hint text", async () => {
+  const libraryApi = await readFile(new URL("library-api.ts", appDir), "utf8");
+  assert.doesNotMatch(libraryApi, /\.includes\(["']目标目录已存在["']\)/);
+
+  const githubUpdate = await readFile(new URL("github-update.tsx", appDir), "utf8");
+  assert.doesNotMatch(githubUpdate, /\.includes\(["']检查超时["']\)/);
+
+  const workspacePage = await readFile(new URL("workspace-page.tsx", appDir), "utf8");
+  assert.doesNotMatch(workspacePage, /usage\?\.hint\s*===\s*["']统计已关闭["']/);
+
+  const statsPage = await readFile(new URL("stats-page.tsx", appDir), "utf8");
+  assert.doesNotMatch(statsPage, /REBUILD_REQUIRED_HINT\s*=\s*["']手动重建历史统计["']/);
+});

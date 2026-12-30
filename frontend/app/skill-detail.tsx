@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from "react-router-dom";
 import { checkArchiveUrlUpdate, commitArchiveUrl, deleteSkill, deleteVersion, getSkill, repairVersion, setDefaultVersion, syncSkillName } from "@/generated/api-client";
+import { useI18n } from "@/i18n/context";
 import { useLibraryFacets } from "./use-library-facets";
 import { formatDocumentTitle } from "./app-layout";
 import ComparePanel, { VersionCompare } from "./compare-panel";
@@ -35,13 +36,14 @@ export default function SkillDetail() {
 }
 
 function Detail({ skillId }: { skillId: string }) {
+  const { t } = useI18n();
   const { libraryRevision } = useOutletContext<{ libraryRevision: number }>();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
   const hasBackTo = typeof location.state?.backTo === "string" && location.state.backTo.startsWith("/") && !location.state.backTo.startsWith("//");
   const back = hasBackTo ? location.state.backTo : typeof location.state?.library === "string" && location.state.library.startsWith("/?") ? location.state.library : "/";
-  const backLabel = hasBackTo && typeof location.state?.backLabel === "string" && location.state.backLabel.trim() ? location.state.backLabel : "技能库";
+  const backLabel = hasBackTo && typeof location.state?.backLabel === "string" && location.state.backLabel.trim() ? location.state.backLabel : t("detail.backDefault");
   const [skill, setSkill] = useState<Skill | null>(null);
   const [versions, setVersions] = useState<SkillVersion[]>([]);
   const [refresh, setRefresh] = useState(0);
@@ -119,7 +121,7 @@ function Detail({ skillId }: { skillId: string }) {
   function repair(version: SkillVersion) {
     void operation.run(version.id, async () => {
       await repairVersion({ skillId, versionId: version.id });
-      operation.setNotice("版本已补齐。");
+      operation.setNotice(t("detail.notice.repaired"));
       reload();
     });
   }
@@ -128,16 +130,16 @@ function Detail({ skillId }: { skillId: string }) {
     void operation.run(version.id, async () => {
       await setDefaultVersion({ skillId, versionId: version.id });
       routeValue("version", "");
-      operation.setNotice("默认版本已切换，已安装的文件保持不变。");
+      operation.setNotice(t("detail.notice.defaultSwitched"));
       reload();
     });
   }
 
   async function removeVersion(version: SkillVersion) {
     const ok = await confirm({
-      title: `删除 ${versionTitle(version, versions)} 保存的版本？`,
-      message: "删除后将无法恢复该版本，工作区中已安装的文件不受影响。",
-      confirmLabel: "删除",
+      title: t("detail.confirm.deleteVersionTitle", { version: versionTitle(version, versions) }),
+      message: t("detail.confirm.deleteVersionMessage"),
+      confirmLabel: t("detail.delete"),
       danger: true,
     });
     if (!ok) return;
@@ -150,9 +152,9 @@ function Detail({ skillId }: { skillId: string }) {
 
   async function removeSkill(name: string) {
     const ok = await confirm({
-      title: `删除「${name}」？`,
-      message: "删除后将同时移除该技能 及其所有已保存版本，工作区中的文件不受影响。",
-      confirmLabel: "删除",
+      title: t("detail.confirm.deleteSkillTitle", { name }),
+      message: t("detail.confirm.deleteSkillMessage"),
+      confirmLabel: t("detail.delete"),
       danger: true,
     });
     if (!ok) return;
@@ -178,21 +180,21 @@ function Detail({ skillId }: { skillId: string }) {
   versionsSearch.set("tab", "versions");
 
   const skillInfo = skill && (
-    <section className={`page-detail-sidebar${hasAdditionalFacts ? "" : " is-primary-only"}`} aria-label="技能信息">
+    <section className={`page-detail-sidebar${hasAdditionalFacts ? "" : " is-primary-only"}`} aria-label={t("detail.infoAria")}>
       <div className="detail-sidebar-heading">
-        <h2>技能信息</h2>
-        <button type="button" className="text-button" onClick={() => setPanel({ kind: "metadata" })}>编辑</button>
+        <h2>{t("detail.infoTitle")}</h2>
+        <button type="button" className="text-button" onClick={() => setPanel({ kind: "metadata" })}>{t("detail.edit")}</button>
       </div>
       <dl className="detail-facts">
         {skill.category && (
           <>
-            <dt>分类</dt>
+            <dt>{t("detail.category")}</dt>
             <dd><Link to={`/?${new URLSearchParams({ category: `c:${skill.category}` })}`}>{skill.category}</Link></dd>
           </>
         )}
         {skill.tags && skill.tags.length > 0 && (
           <>
-            <dt>标签</dt>
+            <dt>{t("detail.tags")}</dt>
             <dd className="skill-tag-list">
               {skill.tags.map((tag) => (
                 <Link key={tag} to={`/?${new URLSearchParams({ tag: `t:${tag}` })}`}>{tag}</Link>
@@ -200,32 +202,32 @@ function Detail({ skillId }: { skillId: string }) {
             </dd>
           </>
         )}
-        {skill.notes && <><dt>备注</dt><dd className="skill-fact-notes">{skill.notes}</dd></>}
+        {skill.notes && <><dt>{t("detail.notes")}</dt><dd className="skill-fact-notes">{skill.notes}</dd></>}
       </dl>
       <details className="disclosure">
-        <summary>来源与版本信息</summary>
+        <summary>{t("detail.sourceSummary")}</summary>
         <dl className="detail-facts">
           {view && (
             <>
-              <dt className="detail-fact-primary">当前版本</dt>
+              <dt className="detail-fact-primary">{t("detail.currentVersion")}</dt>
               <dd className="detail-fact-primary skill-current-version">
                 <span className="skill-version-identity">
                   <code title={versionDigest(view)}>{shortVersion(view, versions)}</code>
-                  {versionDigest(view) && <span className="skill-version-type">内容摘要</span>}
+                  {versionDigest(view) && <span className="skill-version-type">{t("detail.contentDigest")}</span>}
                 </span>
                 <span className={`badge${view.id === skill.defaultVersion?.id ? " is-ok" : ""}`}>
-                  {view.id === skill.defaultVersion?.id ? "默认版本" : "历史版本"}
+                  {view.id === skill.defaultVersion?.id ? t("detail.defaultVersion") : t("detail.historyVersion")}
                 </span>
               </dd>
             </>
           )}
-          <dt className="detail-fact-primary">来源</dt>
+          <dt className="detail-fact-primary">{t("detail.source")}</dt>
           <dd className="detail-fact-primary">
             {url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}
           </dd>
           {!!skill.contributionProjects?.length && (
             <>
-              <dt>贡献项目</dt>
+              <dt>{t("detail.contributionProjects")}</dt>
               <dd>
                 <details>
                   <summary>{skill.contributionProjects.map((project) => project.name).join("、")}</summary>
@@ -234,19 +236,19 @@ function Detail({ skillId }: { skillId: string }) {
               </dd>
             </>
           )}
-          {skill.importKind && sourceNames[skill.importKind] && <><dt>导入方式</dt><dd><span className="badge">{sourceNames[skill.importKind]}</span></dd></>}
-          {view?.createTime && <><dt>版本创建</dt><dd><time dateTime={view.createTime}>{versionLabel(view)}</time></dd></>}
+          {skill.importKind && sourceNames[skill.importKind] && <><dt>{t("detail.importKind")}</dt><dd><span className="badge">{sourceNames[skill.importKind]}</span></dd></>}
+          {view?.createTime && <><dt>{t("detail.versionCreated")}</dt><dd><time dateTime={view.createTime}>{versionLabel(view)}</time></dd></>}
           {showRepository && (
             <>
-              <dt>绑定仓库</dt>
+              <dt>{t("detail.boundRepo")}</dt>
               <dd>{isWebURL(repository) ? <a href={repository} target="_blank" rel="noreferrer">{repository.replace(/^https?:\/\//i, "")}</a> : repository}</dd>
             </>
           )}
-          {skill.repositoryPath && <><dt>仓库内目录</dt><dd><code>{skill.repositoryPath}</code></dd></>}
-          {skill.localPath && <><dt>绑定目录</dt><dd><code>{skill.localPath}</code></dd></>}
+          {skill.repositoryPath && <><dt>{t("detail.repoPath")}</dt><dd><code>{skill.repositoryPath}</code></dd></>}
+          {skill.localPath && <><dt>{t("detail.boundPath")}</dt><dd><code>{skill.localPath}</code></dd></>}
           {showVersionSource && (
             <>
-              <dt>版本来源</dt>
+              <dt>{t("detail.versionSource")}</dt>
               <dd>
                 {isWebURL(versionRepository) ? <a href={versionRepository} target="_blank" rel="noreferrer">{versionRepository.replace(/^https?:\/\//i, "")}</a> : versionRepository}
                 {versionPath && <code> · {versionPath}</code>}
@@ -258,7 +260,7 @@ function Detail({ skillId }: { skillId: string }) {
               <dt>Git Commit</dt>
               <dd className="detail-inline-value">
                 <code className="git-commit" title={commit}>{commit.length > 12 ? commit.slice(0, 12) : commit}</code>
-                <CopyButton value={commit} label="复制" errorMessage="复制失败，请手动复制" />
+                <CopyButton value={commit} label={t("detail.copy")} errorMessage={t("detail.copyFailed")} />
               </dd>
             </>
           )}
@@ -272,8 +274,8 @@ function Detail({ skillId }: { skillId: string }) {
       <Link className="detail-back" to={back}>
         <ArrowLeft size={14} strokeWidth={1.7} aria-hidden="true" /> {backLabel}
       </Link>
-      {error && <LoadError title="无法读取技能" error={error} retry={reload} stale={!!skill} />}
-      {!skill && !error && <p role="status" className="empty-state"><Loading>读取中…</Loading></p>}
+      {error && <LoadError title={t("detail.loadFailed")} error={error} retry={reload} stale={!!skill} />}
+      {!skill && !error && <p role="status" className="empty-state"><Loading>{t("detail.loading")}</Loading></p>}
       {skill && (
         <>
           <div className="page-detail-heading">
@@ -282,47 +284,47 @@ function Detail({ skillId }: { skillId: string }) {
               {purpose ? <p className="detail-purpose">{purpose}</p> : description && <SkillDescription key={description} description={description} />}
               {purpose && description && description !== purpose && (
                 <details className="skill-description-details">
-                  <summary>查看原始描述</summary>
+                  <summary>{t("detail.originalDesc")}</summary>
                   <p>{description}</p>
                 </details>
               )}
             </div>
             <div className="action-row">
               <button type="button" disabled={busy || !skill.defaultVersion?.available} onClick={() => { operation.dismiss(); setPanel({ kind: "workspace" }); }}>
-                {historical ? "添加默认版本到助手" : "添加到 AI 助手"}
+                {historical ? t("detail.addDefaultToAssistant") : t("detail.addToAssistant")}
               </button>
-              {view && !view.available && <button type="button" className="secondary" disabled={busy} onClick={() => repair(view)}>补齐版本</button>}
-              <Menu label="技能更多操作">
+              {view && !view.available && <button type="button" className="secondary" disabled={busy} onClick={() => repair(view)}>{t("detail.repairVersion")}</button>}
+              <Menu label={t("detail.moreActions")}>
                 {skill.defaultVersion?.available && (
                   <button type="button" disabled={busy} onClick={() => {
                     if (!skill.defaultVersion) return;
                     operation.dismiss();
                     setPanel({ kind: "export", version: skill.defaultVersion });
-                  }}>导出默认版本</button>
+                  }}>{t("detail.exportDefault")}</button>
                 )}
                 <button type="button" disabled={busy} onClick={() => setPanel({ kind: "bind-github" })}>
-                  {skill.repositoryUrl ? "更换 GitHub 来源" : "关联 GitHub 来源"}
+                  {skill.repositoryUrl ? t("detail.changeGitHub") : t("detail.bindGitHub")}
                 </button>
-                <button type="button" disabled={busy} onClick={() => setPanel({ kind: "merge" })}>合并到其他技能</button>
+                <button type="button" disabled={busy} onClick={() => setPanel({ kind: "merge" })}>{t("detail.merge")}</button>
                 <hr />
-                <button type="button" className="danger-text" disabled={busy} onClick={() => void removeSkill(skill.name)}>删除技能</button>
+                <button type="button" className="danger-text" disabled={busy} onClick={() => void removeSkill(skill.name)}>{t("detail.deleteSkill")}</button>
               </Menu>
             </div>
           </div>
 
           {hasNameMismatch && (
             <div className="skill-history-bar" role="status">
-              <span>默认版本 SKILL.md 名称为「{versionSkillName}」，与当前名称「{skill.name}」不一致。</span>
-              <button type="button" className="text-button" onClick={() => setPanel({ kind: "sync-name" })}>同步名称</button>
+              <span>{t("detail.nameMismatch", { versionName: versionSkillName, skillName: skill.name })}</span>
+              <button type="button" className="text-button" onClick={() => setPanel({ kind: "sync-name" })}>{t("detail.syncName")}</button>
             </div>
           )}
           {!versionsTab && historical && (
             <div className="skill-history-bar">
-              <span>正在查看历史版本 · {versionTitle(view, versions)}</span>
+              <span>{t("detail.viewingHistory", { version: versionTitle(view, versions) })}</span>
               {view.available && skill.defaultVersion?.available && (
-                <button type="button" className="text-button" onClick={() => setPanel({ kind: "version-compare", version: view })}>查看差异</button>
+                <button type="button" className="text-button" onClick={() => setPanel({ kind: "version-compare", version: view })}>{t("detail.viewDiff")}</button>
               )}
-              {skill.defaultVersion && <button type="button" className="text-button" onClick={() => routeValue("version", "")}>回到默认版本</button>}
+              {skill.defaultVersion && <button type="button" className="text-button" onClick={() => routeValue("version", "")}>{t("detail.backToDefault")}</button>}
             </div>
           )}
           {panel?.kind !== "export" && (
@@ -330,11 +332,11 @@ function Detail({ skillId }: { skillId: string }) {
           )}
 
           {!versionsTab && (
-            <div className="detail-compact-meta" aria-label="当前技能信息">
+            <div className="detail-compact-meta" aria-label={t("detail.compactInfoAria")}>
               {view && !historical && (
                 <span className="detail-compact-version">
                   <span className={`badge${view.id === skill.defaultVersion?.id ? " is-ok" : ""}`}>
-                    {view.id === skill.defaultVersion?.id ? "默认版本" : "历史版本"}
+                    {view.id === skill.defaultVersion?.id ? t("detail.defaultVersion") : t("detail.historyVersion")}
                   </span>
                   <Link className="version-content-link" to={{ search: versionsSearch.toString() }} state={location.state} title={versionDigest(view)}>
                     {versionLabel(view)}
@@ -346,13 +348,13 @@ function Detail({ skillId }: { skillId: string }) {
           )}
 
           <Tabs
-            label="技能详情"
+            label={t("detail.tabsAria")}
             value={versionsTab ? "versions" : "content"}
             items={[
-              { value: "content", label: "技能说明" },
+              { value: "content", label: t("detail.tabContent") },
               {
                 value: "versions",
-                label: versions.length > 0 ? <>版本<span className="tab-count">{versions.length}</span></> : "版本",
+                label: versions.length > 0 ? <>{t("detail.tabVersions")}<span className="tab-count">{versions.length}</span></> : t("detail.tabVersions"),
               },
             ]}
             onChange={(next) => {
@@ -371,12 +373,12 @@ function Detail({ skillId }: { skillId: string }) {
                   : (
                     <>
                       {versions.length ? (
-                        <PageState title="尚未设置默认版本" description="在「版本」中选择一个版本，即可预览和添加到助手。">
-                          <button type="button" className="secondary" onClick={() => routeValue("tab", "versions")}>查看版本</button>
+                        <PageState title={t("detail.noDefaultTitle")} description={t("detail.noDefaultDesc")}>
+                          <button type="button" className="secondary" onClick={() => routeValue("tab", "versions")}>{t("detail.viewVersions")}</button>
                         </PageState>
                       ) : (
-                        <PageState title="还没有技能文件" description="导入第一个版本后，就能预览内容并添加到助手。">
-                          <button type="button" disabled={busy} onClick={() => setPanel({ kind: "update", source: updateSource })}>导入新版本</button>
+                        <PageState title={t("detail.noFilesTitle")} description={t("detail.noFilesDesc")}>
+                          <button type="button" disabled={busy} onClick={() => setPanel({ kind: "update", source: updateSource })}>{t("detail.importNewVersion")}</button>
                         </PageState>
                       )}
                       {skillInfo}
@@ -384,11 +386,11 @@ function Detail({ skillId }: { skillId: string }) {
                   )}
               </div>
               {versionsTab && (
-                <section className="section-panel" aria-label="技能库版本">
+                <section className="section-panel" aria-label={t("detail.versionsAria")}>
                   <div className="section-heading">
-                    <div><h2>版本记录</h2></div>
+                    <div><h2>{t("detail.versionsTitle")}</h2></div>
                     <div className="action-row">
-                      <button type="button" className="secondary" onClick={() => setPanel({ kind: "update", source: updateSource })}>导入新版本</button>
+                      <button type="button" className="secondary" onClick={() => setPanel({ kind: "update", source: updateSource })}>{t("detail.importNewVersion")}</button>
                       {updateSource === "github" && (
                         <GitHubUpdateAction
                           skillId={skillId}
@@ -424,11 +426,11 @@ function Detail({ skillId }: { skillId: string }) {
                               message?: string;
                             }>({ skillId });
                             if (check.state === "current") {
-                              operation.setNotice(check.message || "直链压缩包已是最新版本。");
+                              operation.setNotice(check.message || t("detail.notice.archiveCurrent"));
                               return;
                             }
                             if (check.state === "error" || !check.uploadId || !check.skills || check.skills.length !== 1) {
-                              throw new Error(check.message || "直链更新检查失败，无法唯一定位目标技能");
+                              throw new Error(check.message || t("detail.error.archiveCheck"));
                             }
                             const targetPath = check.skills[0].path ?? "";
                             await commitArchiveUrl({
@@ -440,25 +442,25 @@ function Detail({ skillId }: { skillId: string }) {
                               etag: check.etag || "",
                               lastModified: check.lastModified || "",
                             });
-                            operation.setNotice("已从直链压缩包拉取并保存新版本。");
+                            operation.setNotice(t("detail.notice.archiveUpdated"));
                             reload();
                           })}
                         >
-                          {operation.busy === "archive-check" ? "检查中…" : "检查直链更新"}
+                          {operation.busy === "archive-check" ? t("detail.checking") : t("detail.checkArchive")}
                         </button>
                       )}
                       {canCompare && (
-                        <button type="button" className="text-button" disabled={busy} onClick={() => setPanel({ kind: "compare" })}>自定义对比</button>
+                        <button type="button" className="text-button" disabled={busy} onClick={() => setPanel({ kind: "compare" })}>{t("detail.customCompare")}</button>
                       )}
                     </div>
                   </div>
-                  {versions.length > 0 && <p className="hint">默认版本用于之后的安装和导出。切换版本不会改动助手里已安装的文件。</p>}
+                  {versions.length > 0 && <p className="hint">{t("detail.versionsHint")}</p>}
                   <div className="version-table">
-                    {versions.length === 0 && <PageState title="还没有版本" description="点击「导入新版本」添加技能文件。" />}
+                    {versions.length === 0 && <PageState title={t("detail.noVersionsTitle")} description={t("detail.noVersionsDesc")} />}
                     {versions.length > 0 && (
                       <>
                         <div className="version-columns" aria-hidden="true">
-                          <span>版本</span><span>创建时间</span><span>操作</span>
+                          <span>{t("detail.colVersion")}</span><span>{t("detail.colCreated")}</span><span>{t("detail.colActions")}</span>
                         </div>
                         <ul className="version-list">
                           {versions.map((version) => {
@@ -473,10 +475,10 @@ function Detail({ skillId }: { skillId: string }) {
                                     <Link className="version-content-link" to={{ search: contentParams.toString() }} state={location.state} title={versionDigest(version)} aria-current={view?.id === version.id ? "true" : undefined}>
                                       <code>{shortVersion(version, versions)}</code>
                                     </Link>
-                                    {versionDigest(version) && <span className="skill-version-type">内容摘要</span>}
-                                    {isDefault && <span className="badge is-ok">默认版本</span>}
-                                    {view?.id === version.id && !isDefault && <span className="badge">正在查看</span>}
-                                    {!version.available && <span className="badge">文件不完整</span>}
+                                    {versionDigest(version) && <span className="skill-version-type">{t("detail.contentDigest")}</span>}
+                                    {isDefault && <span className="badge is-ok">{t("detail.defaultVersion")}</span>}
+                                    {view?.id === version.id && !isDefault && <span className="badge">{t("detail.viewing")}</span>}
+                                    {!version.available && <span className="badge">{t("detail.incomplete")}</span>}
                                   </div>
                                   {version.notes && <p>{version.notes}</p>}
                                 </div>
@@ -485,25 +487,25 @@ function Detail({ skillId }: { skillId: string }) {
                                   {isDefault ? (
                                     version.available ? (
                                       <button type="button" className="text-button" disabled={busy} onClick={() => { operation.dismiss(); setPanel({ kind: "export", version }); }}>
-                                        导出
+                                        {t("detail.export")}
                                       </button>
                                     ) : (
                                       <button type="button" className="text-button" disabled={busy} onClick={() => repair(version)}>
-                                        补齐版本
+                                        {t("detail.repairVersion")}
                                       </button>
                                     )
                                   ) : (
                                     <>
                                       {version.available && skill.defaultVersion?.available && (
-                                        <button type="button" className="text-button" aria-label={`对比默认版本与 ${shortVersion(version, versions)}`} disabled={busy} onClick={() => setPanel({ kind: "version-compare", version })}>
-                                          查看差异
+                                        <button type="button" className="text-button" aria-label={t("detail.compareWithDefault", { version: shortVersion(version, versions) })} disabled={busy} onClick={() => setPanel({ kind: "version-compare", version })}>
+                                          {t("detail.viewDiff")}
                                         </button>
                                       )}
-                                      <Menu label={`版本 ${shortVersion(version, versions)} 更多操作`}>
-                                        {version.available && <button type="button" disabled={busy} onClick={() => makeDefault(version)}>设为默认</button>}
-                                        {version.available && <button type="button" disabled={busy} onClick={() => { operation.dismiss(); setPanel({ kind: "export", version }); }}>导出</button>}
-                                        {!version.available && <button type="button" disabled={busy} onClick={() => repair(version)}>补齐版本</button>}
-                                        <button type="button" className="danger-text" disabled={busy} onClick={() => void removeVersion(version)}>删除</button>
+                                      <Menu label={t("detail.versionMoreAria", { version: shortVersion(version, versions) })}>
+                                        {version.available && <button type="button" disabled={busy} onClick={() => makeDefault(version)}>{t("detail.setDefault")}</button>}
+                                        {version.available && <button type="button" disabled={busy} onClick={() => { operation.dismiss(); setPanel({ kind: "export", version }); }}>{t("detail.export")}</button>}
+                                        {!version.available && <button type="button" disabled={busy} onClick={() => repair(version)}>{t("detail.repairVersion")}</button>}
+                                        <button type="button" className="danger-text" disabled={busy} onClick={() => void removeVersion(version)}>{t("detail.delete")}</button>
                                       </Menu>
                                     </>
                                   )}
@@ -522,12 +524,12 @@ function Detail({ skillId }: { skillId: string }) {
           </div>
 
           {panel?.kind === "metadata" && (
-            <Dialog title="编辑整理信息" compact disableClose={panelBusy} onClose={closePanel}>
+            <Dialog title={t("detail.dialog.metadataTitle")} compact disableClose={panelBusy} onClose={closePanel}>
               <SkillMetadata skill={skill} categories={categories} existingTags={availableTags} onBusyChange={setPanelBusy} onCancel={closePanel} onSaved={saved} />
             </Dialog>
           )}
           {panel?.kind === "repo-skills" && skill.repositoryUrl && (
-            <Dialog title="查看同仓库其他技能" compact disableClose={panelBusy} onClose={closePanel}>
+            <Dialog title={t("detail.dialog.repoSkillsTitle")} compact disableClose={panelBusy} onClose={closePanel}>
               <GitHubIntake
                 categories={categories}
                 existingTags={availableTags}
@@ -537,7 +539,11 @@ function Detail({ skillId }: { skillId: string }) {
                   const added = result.addedCount ?? 0;
                   const existing = result.existingCount ?? 0;
                   if (added > 0 || existing > 0) {
-                    operation.setNotice(`已从同仓库导入 ${added} 项新技能${existing > 0 ? `（${existing} 项已存在）` : ""}。`);
+                    operation.setNotice(
+                      t("detail.notice.repoImported", { added })
+                      + (existing > 0 ? t("detail.notice.repoExistingSuffix", { existing }) : "")
+                      + "。",
+                    );
                     reload();
                   }
                   if (!result.failures?.length) closePanel();
@@ -546,27 +552,27 @@ function Detail({ skillId }: { skillId: string }) {
             </Dialog>
           )}
           {panel?.kind === "bind-github" && (
-            <Dialog title={skill.repositoryUrl ? "更换 GitHub 来源" : "关联 GitHub 来源"} compact disableClose={panelBusy} onClose={closePanel}>
+            <Dialog title={skill.repositoryUrl ? t("detail.changeGitHub") : t("detail.bindGitHub")} compact disableClose={panelBusy} onClose={closePanel}>
               <GitHubSourceBind
                 skill={skill}
                 onBusyChange={setPanelBusy}
                 onCancel={closePanel}
                 onSaved={() => {
                   saved();
-                  operation.setNotice("已关联 GitHub 来源。");
+                  operation.setNotice(t("detail.notice.githubBound"));
                 }}
               />
             </Dialog>
           )}
           {panel?.kind === "merge" && (
-            <Dialog title="合并到其他技能" compact disableClose={panelBusy} onClose={closePanel}>
+            <Dialog title={t("detail.merge")} compact disableClose={panelBusy} onClose={closePanel}>
               <SkillMerge
                 skill={skill}
                 onBusyChange={setPanelBusy}
                 onCancel={closePanel}
                 onMerged={(targetId, summary) => {
                   invalidateLibraryCache();
-                  navigate(`/skills/${targetId}`, { replace: true, state: { library: back, mergeNotice: `已合并技能。${mergeSummaryText(summary)}` } });
+                  navigate(`/skills/${targetId}`, { replace: true, state: { library: back, mergeNotice: `${t("detail.notice.merged")}${mergeSummaryText(summary)}` } });
                 }}
               />
             </Dialog>
@@ -578,7 +584,7 @@ function Detail({ skillId }: { skillId: string }) {
             <WorkspaceInstall skill={skill} onClose={closePanel} />
           )}
           {panel?.kind === "update" && (
-            <Dialog title={panel.candidate ? "查看来源更新" : "导入版本"} workflow disableClose={panelBusy} onClose={closePanel}>
+            <Dialog title={panel.candidate ? t("detail.dialog.viewUpdateTitle") : t("detail.dialog.importVersionTitle")} workflow disableClose={panelBusy} onClose={closePanel}>
               <VersionImport
                 skill={skill}
                 source={panel.source}
@@ -594,7 +600,7 @@ function Detail({ skillId }: { skillId: string }) {
                     if (madeDefault) routeValue("version", "");
                     else if (version) routeValue("version", version.id);
                     saved();
-                    operation.setNotice(madeDefault ? "新版本已保存并设为默认。" : "新版本已保存，默认版本保持不变。");
+                    operation.setNotice(madeDefault ? t("detail.notice.versionSavedDefault") : t("detail.notice.versionSaved"));
                   }
                 }}
                 onChanged={reload}
@@ -602,7 +608,7 @@ function Detail({ skillId }: { skillId: string }) {
             </Dialog>
           )}
           {panel?.kind === "sync-name" && hasNameMismatch && (
-            <Dialog title="同步技能名称" compact disableClose={panelBusy} onClose={closePanel}>
+            <Dialog title={t("detail.dialog.syncNameTitle")} compact disableClose={panelBusy} onClose={closePanel}>
               <SyncSkillNameForm
                 skill={skill}
                 nextName={versionSkillName}
@@ -612,10 +618,10 @@ function Detail({ skillId }: { skillId: string }) {
                   saved();
                   const renamed = result.renamedDirectories?.length ?? 0;
                   const skipped = result.skippedDirectories?.length ?? 0;
-                  const parts = [`已将名称更新为「${result.skill.name}」，保留原有 ID、版本历史与工作区关联。`];
+                  const parts = [t("detail.notice.nameSynced", { name: result.skill.name })];
                   if (renamedWorkspaces) {
-                    if (renamed > 0) parts.push(`已重命名 ${renamed} 个工作区目录。`);
-                    if (skipped > 0) parts.push(`已跳过 ${skipped} 个目录（名称不同、目标已存在或无权限）。`);
+                    if (renamed > 0) parts.push(t("detail.notice.renamedWorkspaces", { count: renamed }));
+                    if (skipped > 0) parts.push(t("detail.notice.skippedWorkspaces", { count: skipped }));
                   }
                   operation.setNotice(parts.join(""));
                 }}
@@ -623,11 +629,11 @@ function Detail({ skillId }: { skillId: string }) {
             </Dialog>
           )}
           {panel?.kind === "update-saved" && (
-            <Dialog title="版本已保存" compact onClose={closePanel}>
+            <Dialog title={t("detail.dialog.versionSavedTitle")} compact onClose={closePanel}>
               <div className="form-stack">
-                <p role="status">{panel.madeDefault ? "新版本已保存并设为默认。" : "新版本已保存，默认版本保持不变。"}</p>
+                <p role="status">{panel.madeDefault ? t("detail.notice.versionSavedDefault") : t("detail.notice.versionSaved")}</p>
                 <div className="dialog-actions">
-                  <button type="button" className="secondary" onClick={closePanel}>关闭</button>
+                  <button type="button" className="secondary" onClick={closePanel}>{t("common.close")}</button>
                   <button
                     type="button"
                     onClick={() => {
@@ -638,19 +644,19 @@ function Detail({ skillId }: { skillId: string }) {
                       closePanel();
                     }}
                   >
-                    查看新版本
+                    {t("detail.dialog.viewNewVersion")}
                   </button>
                 </div>
               </div>
             </Dialog>
           )}
           {panel?.kind === "compare" && (
-            <Dialog title="查看版本差异" onClose={closePanel}>
+            <Dialog title={t("detail.dialog.compareTitle")} onClose={closePanel}>
               <ComparePanel skill={skill} versions={versions} candidate={view?.available ? view.id : undefined} />
             </Dialog>
           )}
           {panel?.kind === "version-compare" && skill.defaultVersion && (
-            <Dialog title="查看版本差异" onClose={closePanel}>
+            <Dialog title={t("detail.dialog.compareTitle")} onClose={closePanel}>
               <VersionCompare defaultVersion={skill.defaultVersion} versions={versions} initialVersion={panel.version} />
             </Dialog>
           )}
@@ -678,23 +684,24 @@ function VersionImport({
   onBusyChange: (busy: boolean) => void;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const [selected, setSelected] = useState<"github" | "file" | "folder">(source === "github" ? "github" : "file");
   const [busy, setBusy] = useState(false);
 
   const items: { value: "github" | "file" | "folder"; label: string }[] = [
     ...(skill.repositoryUrl ? [{ value: "github" as const, label: "GitHub" }] : []),
-    { value: "file", label: "本机文件" },
-    { value: "folder", label: "指定路径" },
+    { value: "file", label: t("detail.import.file") },
+    { value: "folder", label: t("detail.import.folder") },
   ];
 
   return (
     <div className="form-stack">
       {!candidate && (
-        <SegmentedControl label="版本来源" value={selected} disabled={busy} items={items} onChange={setSelected} />
+        <SegmentedControl label={t("detail.import.sourceLabel")} value={selected} disabled={busy} items={items} onChange={setSelected} />
       )}
       <div hidden={selected !== "github"}>
         {skill.repositoryUrl && (
-          <Suspense fallback={<p><Loading>加载中…</Loading></p>}>
+          <Suspense fallback={<p><Loading>{t("common.loading")}</Loading></p>}>
             <VersionPanel
               skill={skill}
               from="github"
@@ -720,7 +727,7 @@ function VersionImport({
         />
       </div>
       <div hidden={selected !== "folder"}>
-        <Suspense fallback={<p><Loading>加载中…</Loading></p>}>
+        <Suspense fallback={<p><Loading>{t("common.loading")}</Loading></p>}>
           <VersionPanel skill={skill} from="folder" onSaved={onSaved} onBusyChange={(value) => { setBusy(value); onBusyChange(value); }} />
         </Suspense>
       </div>
@@ -748,6 +755,7 @@ function SyncSkillNameForm({
   onCancel: () => void;
   onSynced: (result: SyncSkillNameResult, renameWorkspaces: boolean) => void;
 }) {
+  const { t } = useI18n();
   const [renameWorkspaces, setRenameWorkspaces] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -769,7 +777,7 @@ function SyncSkillNameForm({
       onSynced(result, renameWorkspaces);
     } catch (err) {
       const text = message(err);
-      setError(/conflict|409/i.test(text) ? `技能库中已存在名为「${nextName}」的技能，请先处理重名后再同步。` : text);
+      setError(/conflict|409/i.test(text) ? t("detail.sync.conflict", { name: nextName }) : text);
     } finally {
       setBusy(false);
     }
@@ -777,12 +785,8 @@ function SyncSkillNameForm({
 
   return (
     <div className="form-stack">
-      <p>
-        将技能名称从 <strong>{skill.name}</strong> 同步为 <strong>{nextName}</strong>。
-      </p>
-      <p className="hint">
-        将保留当前技能 ID、历史版本、标签、备注和工作区关联，不会新建重复条目。
-      </p>
+      <p>{t("detail.sync.intro", { oldName: skill.name, newName: nextName })}</p>
+      <p className="hint">{t("detail.sync.hint")}</p>
       <label className="checkbox-row">
         <input
           type="checkbox"
@@ -790,13 +794,13 @@ function SyncSkillNameForm({
           disabled={busy}
           onChange={(event) => setRenameWorkspaces(event.target.checked)}
         />
-        <span>同时重命名已关联的工作区目录（仅处理目录名与原技能名一致的目录）</span>
+        <span>{t("detail.sync.renameWorkspaces")}</span>
       </label>
       <Failure error={error} />
       <div className="dialog-actions">
-        <button type="button" className="secondary" disabled={busy} onClick={onCancel}>取消</button>
+        <button type="button" className="secondary" disabled={busy} onClick={onCancel}>{t("common.cancel")}</button>
         <button type="button" disabled={busy} onClick={() => void submit()}>
-          {busy ? <Loading>同步中…</Loading> : "确认同步"}
+          {busy ? <Loading>{t("detail.sync.syncing")}</Loading> : t("detail.sync.confirm")}
         </button>
       </div>
     </div>

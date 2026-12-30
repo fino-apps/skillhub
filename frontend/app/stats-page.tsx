@@ -2,8 +2,9 @@ import { ChevronDown, ChevronLeft, ChevronRight, ExternalLink, RefreshCw } from 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useOutletContext, useSearchParams } from "react-router-dom";
 import { deleteSkillUsageWorkspace, setSkillUsageExclusion, getSkill, getVersionContent, getVersionFile, getWorkspaceSkill, getSkillUsageSettings, getSkillUsageStats, scanSkillUsage, setSkillUsageSettings } from "@/generated/api-client";
+import { useI18n } from "@/i18n/context";
 import { normalizeSettings, UsageClients, type UsageSettingsData } from "./usage-settings";
-import { message, type Skill } from "./library-api";
+import { isUsageRebuildRequiredError, message, type Skill } from "./library-api";
 import { estimateSkillTokens, tokenEstimateHint, tokenEstimateTotal, useTokenCount, type Counter, type TokenEstimate } from "./use-token-count";
 import { Loading } from "./loading";
 import { projectRootOf } from "./recommendation-prompt";
@@ -66,7 +67,6 @@ type UsageStatsResponse = {
 };
 
 const AUTO_SCAN_INTERVAL_SECONDS = 5 * 60;
-const REBUILD_REQUIRED_HINT = "手动重建历史统计";
 
 function shouldAutoScanUsage(
   stats: UsageStatsResponse,
@@ -74,7 +74,7 @@ function shouldAutoScanUsage(
   nowSeconds = Math.floor(Date.now() / 1000),
 ) {
   if (!stats.enabled || settings.clients.length === 0) return false;
-  if (stats.lastScanError?.includes(REBUILD_REQUIRED_HINT)) return false;
+  if (isUsageRebuildRequiredError(stats.lastScanError)) return false;
   if (!stats.lastScannedAt) return true;
   return nowSeconds - stats.lastScannedAt >= AUTO_SCAN_INTERVAL_SECONDS;
 }
@@ -277,6 +277,7 @@ function calcChartScale(maxValue: number) {
 }
 
 export default function StatsPage() {
+  const { locale, t } = useI18n();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { state: workspaceState } = useOutletContext<WorkspaceContext>();
@@ -684,17 +685,17 @@ export default function StatsPage() {
       <div className="stats-period-range-row">
         <span className="stats-period-range" aria-live="polite">
           {isHourlyView
-            ? `${formatDayDisplay(hourlyDayKey)} · 24 小时视图`
-            : stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : "正在加载时间段…"}
+            ? t("stats.hourlyView", { day: formatDayDisplay(hourlyDayKey) })
+            : stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : t("stats.loadingRange")}
         </span>
         <div className="stats-period-navigation">
-          <button type="button" className="secondary stats-nav-btn" aria-label="上一时间段" onClick={() => changePeriod(days, offset + 1)}>
+          <button type="button" className="secondary stats-nav-btn" aria-label={t("stats.prevPeriod")} onClick={() => changePeriod(days, offset + 1)}>
             <ChevronLeft size={15} strokeWidth={1.7} aria-hidden="true" />
           </button>
-          <button type="button" className="secondary stats-nav-btn" aria-label="下一时间段" disabled={offset === 0} onClick={() => changePeriod(days, Math.max(0, offset - 1))}>
+          <button type="button" className="secondary stats-nav-btn" aria-label={t("stats.nextPeriod")} disabled={offset === 0} onClick={() => changePeriod(days, Math.max(0, offset - 1))}>
             <ChevronRight size={15} strokeWidth={1.7} aria-hidden="true" />
           </button>
-          {offset > 0 && <button type="button" className="text-button" onClick={() => changePeriod(days, 0)}>回到最近</button>}
+          {offset > 0 && <button type="button" className="text-button" onClick={() => changePeriod(days, 0)}>{t("stats.backToRecent")}</button>}
         </div>
       </div>
     </>
@@ -711,26 +712,26 @@ export default function StatsPage() {
             setImportDir("");
             if (completed.length > 0) {
               reloadStats();
-              operation.setNotice("已收录并关联该技能，如需回填历史统计请在统计设置中全量重扫。");
+              operation.setNotice(t("stats.notice.imported"));
             }
           }}
         />
       )}
       <header className="stats-header">
         <div className="page-toolbar">
-          <h1 className="page-heading">使用情况</h1>
+          <h1 className="page-heading">{t("stats.heading")}</h1>
           <WorkspaceSelect
             value={currentScopeValue}
             onChange={handleScopeChange}
             options={[
-              { value: "", label: "全部工作区", group: "全局" },
-              ...([ ["user", "我的助手"], ["project", "已添加项目"], ["other", "其他工作目录"] ] as const).flatMap(([scope, group]) =>
+              { value: "", label: t("stats.scopeAll"), group: t("stats.groupGlobal") },
+              ...([["user", t("stats.groupAssistants")], ["project", t("stats.groupProjects")], ["other", t("stats.groupOther")]] as const).flatMap(([scope, group]) =>
                 workspaceOptions
                   .filter((ws) => scope === "project" ? ws.workspaceScope === "project" && projectNames.has(ws.workspacePath) : scope === "other" ? ws.workspaceScope !== "user" && (ws.workspaceScope !== "project" || !projectNames.has(ws.workspacePath)) : ws.workspaceScope === scope)
                   .map((ws) => ({
                     value: `${ws.workspaceScope}:${ws.workspacePath}`,
                     label: scope === "user" ? ws.label.replace(/^全局 · /, "") : ws.label,
-                    detail: ws.calls === undefined ? undefined : `${ws.calls} 次`,
+                    detail: ws.calls === undefined ? undefined : t("stats.callsCount", { count: ws.calls }),
                     path: ws.workspacePath,
                     group,
                   })),
@@ -743,8 +744,8 @@ export default function StatsPage() {
               className="secondary toolbar-icon-button"
               disabled={loading || refreshing || autoScanning}
               aria-busy={scanning}
-              aria-label={scanning ? "刷新中…" : "刷新"}
-              title={scanning ? "刷新中…" : "刷新"}
+              aria-label={scanning ? t("stats.actions.refreshing") : t("stats.actions.refresh")}
+              title={scanning ? t("stats.actions.refreshing") : t("stats.actions.refresh")}
               onClick={() => {
                 setRefreshCount((count) => count + 1);
                 void handleRefresh();
@@ -758,13 +759,13 @@ export default function StatsPage() {
                 aria-hidden="true"
               />
             </button>
-            <Menu label="使用情况更多操作">
-              <button type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>统计设置</button>
+            <Menu label={t("stats.actions.more")}>
+              <button type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>{t("stats.actions.settings")}</button>
               {isWorkspaceScoped && workspaces.some((ws) => ws.workspacePath === workspacePath && ws.workspaceScope === workspaceScope) && (
                 <>
                   <hr />
-                  <button type="button" className="danger-text" disabled={loading || refreshing || autoScanning} onClick={() => void handleDeleteWorkspace()}>清除已有统计</button>
-                  {(workspaceScope === "project" || workspaceScope === "user") && <button type="button" className="danger-text" disabled={loading || refreshing || autoScanning} onClick={() => void handleExcludeWorkspace()}>停止统计此位置</button>}
+                  <button type="button" className="danger-text" disabled={loading || refreshing || autoScanning} onClick={() => void handleDeleteWorkspace()}>{t("stats.actions.clearWorkspace")}</button>
+                  {(workspaceScope === "project" || workspaceScope === "user") && <button type="button" className="danger-text" disabled={loading || refreshing || autoScanning} onClick={() => void handleExcludeWorkspace()}>{t("stats.actions.excludeWorkspace")}</button>}
                 </>
               )}
             </Menu>
@@ -775,17 +776,17 @@ export default function StatsPage() {
           {stats && (
             <span className="stats-scan-time" aria-live="polite">
               {autoScanning
-                ? "正在更新记录…"
+                ? t("stats.status.updating")
                 : stats.lastScannedAt
-                  ? `扫描于 ${new Date(stats.lastScannedAt * 1000).toLocaleString("zh-CN")}`
-                  : "尚未扫描"}
+                  ? t("stats.status.scannedAt", { time: new Date(stats.lastScannedAt * 1000).toLocaleString(locale) })
+                  : t("stats.status.notScanned")}
             </span>
           )}
         </div>
       </header>
 
-      {loadError && <LoadError title="无法读取使用情况" error={loadError} retry={reloadStats} stale={!!stats} />}
-      {!loadError && !operation.error && stats?.lastScanError && <p className="inline-alert" role="alert">上次扫描异常：{stats.lastScanError}</p>}
+      {loadError && <LoadError title={t("stats.error.loadFailed")} error={loadError} retry={reloadStats} stale={!!stats} />}
+      {!loadError && !operation.error && stats?.lastScanError && <p className="inline-alert" role="alert">{t("stats.error.lastScan", { error: stats.lastScanError })}</p>}
       <OverlayStack>
         <OperationFeedback {...operation} floating />
       </OverlayStack>
@@ -793,23 +794,23 @@ export default function StatsPage() {
 
       {loading && !stats ? (
         <div className="section-panel">
-          <p role="status"><Loading>正在加载统计数据…</Loading></p>
+          <p role="status"><Loading>{t("stats.loading")}</Loading></p>
         </div>
       ) : !stats ? null : (
         <>
           {(!stats.enabled || settings?.clients.length === 0) && (
             <section className="section-panel usage-settings-panel form-stack">
-              <h2>{stats.enabled ? "选择要统计的助手" : "了解哪些技能经常用到"}</h2>
-              <p className="stats-panel-desc">读取所选助手保存在本机的会话记录，统计技能使用次数。数据不上传，可随时关闭或清除统计。</p>
+              <h2>{stats.enabled ? t("stats.setup.titleChoose") : t("stats.setup.titleIntro")}</h2>
+              <p className="stats-panel-desc">{t("stats.setup.desc")}</p>
               {settings ? (
                 <UsageClients settings={{ ...settings, clients }} busy={refreshing} onChange={setClients} />
-              ) : <p role="status">{loading ? "正在读取助手列表…" : "无法读取助手列表，请重试。"}</p>}
+              ) : <p role="status">{loading ? t("stats.setup.loadingClients") : t("stats.setup.loadClientsError")}</p>}
               <div className="action-row">
                 <button type="button" disabled={refreshing || !settings || !clients.length} onClick={() => void handleEnableAndScan()}>
-                  {refreshing ? "正在读取记录…" : "开始统计"}
+                  {refreshing ? t("stats.actions.readingLogs") : t("stats.actions.startTracking")}
                 </button>
-                {!settings && !loading && <button type="button" className="secondary" onClick={reloadStats}>重试</button>}
-                {settings && !clients.length && <span className="hint">请至少选择一个助手</span>}
+                {!settings && !loading && <button type="button" className="secondary" onClick={reloadStats}>{t("common.retry")}</button>}
+                {settings && !clients.length && <span className="hint">{t("stats.setup.pickOneHint")}</span>}
               </div>
             </section>
           )}
@@ -817,38 +818,38 @@ export default function StatsPage() {
             <section className="section-panel stats-history-panel">
               {periodControls}
               <PageState
-                title="这段时间没有使用记录"
-                description={offset || isWorkspaceScoped ? "试试其他时间段或工作区。" : "在已纳入统计的助手中使用技能，再回来更新记录。"}
+                title={t("stats.empty.title")}
+                description={offset || isWorkspaceScoped ? t("stats.empty.scopedDesc") : t("stats.empty.defaultDesc")}
               >
                 <button type="button" className="secondary" disabled={refreshing || loading || autoScanning} onClick={() => void handleRefresh()}>
-                  {scanning ? <Loading>正在更新…</Loading> : "更新记录"}
+                  {scanning ? <Loading>{t("stats.actions.updating")}</Loading> : t("stats.actions.updateNow")}
                 </button>
-                <button type="button" className="text-button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>查看统计范围</button>
+                <button type="button" className="text-button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>{t("stats.actions.viewScope")}</button>
               </PageState>
             </section>
           )}
           {totalCallsCount > 0 && (
             <div className="stats-sections">
-              <div className="stats-summary-grid" aria-label="使用概览">
+              <div className="stats-summary-grid" aria-label={t("stats.summary.aria")}>
                 <div className="stats-summary-card">
-                  <span className="stats-summary-label">{offset ? "所选时段" : `近 ${days} 天`}</span>
-                  <strong className="stats-summary-value">{totalCallsCount.toLocaleString()} 次使用</strong>
+                  <span className="stats-summary-label">{offset ? t("stats.summary.selectedPeriod") : t("stats.summary.lastDays", { days })}</span>
+                  <strong className="stats-summary-value">{t("stats.summary.callsValue", { count: totalCallsCount.toLocaleString() })}</strong>
                 </div>
                 <div className="stats-summary-card">
-                  <span className="stats-summary-label">有使用记录</span>
-                  <strong className="stats-summary-value">{rangeRanking.length} 个技能</strong>
+                  <span className="stats-summary-label">{t("stats.summary.activeSkills")}</span>
+                  <strong className="stats-summary-value">{t("stats.summary.skillsValue", { count: rangeRanking.length })}</strong>
                 </div>
                 <div className="stats-summary-card">
-                  <span className="stats-summary-label">最常使用</span>
-                  <strong className="stats-summary-value stats-summary-name" title={rangeRanking[0]?.skillName}>{rangeRanking[0]?.skillName || "暂无记录"}</strong>
+                  <span className="stats-summary-label">{t("stats.summary.topSkill")}</span>
+                  <strong className="stats-summary-value stats-summary-name" title={rangeRanking[0]?.skillName}>{rangeRanking[0]?.skillName || t("stats.summary.noRecord")}</strong>
                 </div>
               </div>
               <section className="section-panel stats-history-panel" aria-labelledby="usage-history-heading">
                 <div className="stats-panel-head">
                   <div>
-                    <h2 id="usage-history-heading">使用趋势</h2>
+                    <h2 id="usage-history-heading">{t("stats.trend.title")}</h2>
                     <p className="stats-panel-desc">
-                      {isHourlyView ? `查看 ${formatDayDisplay(hourlyDayKey)} 各小时的调用分布。` : "选择日期查看当天的使用分布。"}
+                      {isHourlyView ? t("stats.trend.hourlyDesc", { day: formatDayDisplay(hourlyDayKey) }) : t("stats.trend.dailyDesc")}
                     </p>
                   </div>
                   <Link className="text-button" to="/workspace">管理已安装技能 →</Link>

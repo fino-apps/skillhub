@@ -2,6 +2,7 @@ import { ChevronDown, ExternalLink, RefreshCw, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
 import { batchDeleteSkills, checkGitHubUpdates, deleteSkill, listSkills, repairVersion } from "@/generated/api-client";
+import { useI18n } from "@/i18n/context";
 import { useLibraryFacets } from "./use-library-facets";
 import ArchiveUrlIntake from "./archive-url-intake";
 import GitHubIntake from "./github-intake";
@@ -42,12 +43,21 @@ function hasAvailableUpdate(update?: GitHubUpdate) {
 type FilterOption = { value: string; label: string };
 
 function SkillUpdateBadge({ skillId, library, update }: { skillId: string; library: string; update?: GitHubUpdate }) {
+  const { t } = useI18n();
   if (!update) return null;
   const upstreamRemoved = update.checkState === "upstream_removed";
   const failed = upstreamRemoved || !!(update.checkError || update.saveError);
   if (!failed && update.state !== "available" && update.state !== "saved") return null;
 
-  const label = upstreamRemoved ? "上游已删除" : update.checkError ? "检查失败" : update.saveError ? "保存失败" : update.state === "available" ? "有更新" : "新版待切换";
+  const label = upstreamRemoved
+    ? t("library.badge.upstreamRemoved")
+    : update.checkError
+      ? t("library.badge.checkFailed")
+      : update.saveError
+        ? t("library.badge.saveFailed")
+        : update.state === "available"
+          ? t("library.badge.hasUpdate")
+          : t("library.badge.savedPending");
   const badgeClass = failed ? "badge is-danger entry-update-badge" : update.state === "available" ? "badge is-accent entry-update-badge" : "badge entry-update-badge";
   const destination = failed
     ? "&githubUpdate=1"
@@ -57,8 +67,8 @@ function SkillUpdateBadge({ skillId, library, update }: { skillId: string; libra
         ? `&version=${encodeURIComponent(update.matchingVersionId)}`
         : "";
   const title = upstreamRemoved
-    ? "上游仓库或技能目录已删除，点击处理"
-    : update.checkError || update.saveError || (update.state === "available" ? "查看远程新版本" : "查看已保存的新版本");
+    ? t("library.badge.upstreamRemovedTitle")
+    : update.checkError || update.saveError || (update.state === "available" ? t("library.badge.viewRemoteUpdate") : t("library.badge.viewSavedUpdate"));
 
   return (
     <Link
@@ -83,29 +93,30 @@ function LibraryFilter({
   selected: string[];
   onChange: (values: string[]) => void;
 }) {
+  const { t } = useI18n();
   const [search, setSearch] = useState("");
   const needle = search.trim().toLocaleLowerCase();
   const matches = options.filter(({ label }) => label.toLocaleLowerCase().includes(needle));
   const display = selected.length === 0
-    ? `全部${name}`
+    ? t("library.filter.all", { name })
     : selected.length === 1
-      ? options.find((option) => option.value === selected[0])?.label ?? `已选${name}`
-      : `${name}（${selected.length}）`;
+      ? options.find((option) => option.value === selected[0])?.label ?? t("library.filter.selected", { name })
+      : t("library.filter.count", { name, count: selected.length });
 
   return (
     <Popover
       className={`filter-popover${selected.length > 0 ? " has-filters" : ""}`}
-      label={`${name}：${display}`}
+      label={t("library.filter.label", { name, display })}
       summary={<span className="filter-facet-text">{display}</span>}
       onOpenChange={(open) => {
         if (!open) setSearch("");
       }}
     >
       <div className="popover-panel">
-        <SearchInput label={`搜索${name}`} placeholder={`搜索${name}`} value={search} onChange={setSearch} />
+        <SearchInput label={t("library.filter.search", { name })} placeholder={t("library.filter.search", { name })} value={search} onChange={setSearch} />
         <div className="popover-panel-bar">
-          <span>{selected.length > 0 ? `已选 ${selected.length} / ${options.length} 项` : `共 ${options.length} 项`}</span>
-          {selected.length > 0 && <button type="button" className="text-button" onClick={() => onChange([])}>重置</button>}
+          <span>{selected.length > 0 ? t("library.filter.selectedOfTotal", { selected: selected.length, total: options.length }) : t("library.filter.total", { total: options.length })}</span>
+          {selected.length > 0 && <button type="button" className="text-button" onClick={() => onChange([])}>{t("library.filter.reset")}</button>}
         </div>
         {matches.map(({ value, label }) => {
           const checked = selected.includes(value);
@@ -120,7 +131,7 @@ function LibraryFilter({
             </label>
           );
         })}
-        {!matches.length && <p>没有匹配的{name}</p>}
+        {!matches.length && <p>{t("library.filter.noMatch", { name })}</p>}
       </div>
     </Popover>
   );
@@ -149,6 +160,7 @@ function LibraryToolbar({
   welcome: boolean;
   onHideWelcome: () => void;
 }) {
+  const { t } = useI18n();
   const query = params.get("q") ?? "";
   const sourceOptions: FilterOption[] = (facets.sourceOptions ?? []).map((option) => ({ value: option.key, label: option.label }));
   const sources = readFilterSelection(params, "sourceKey");
@@ -156,12 +168,12 @@ function LibraryToolbar({
   const tags = readFilterSelection(params, "tag");
   const hasUpdate = params.get("hasUpdate") === "1";
   const categoryValues = Array.from(new Set([...(facets.categories ?? []), ...categories.map((value) => value.slice(2))])).filter(Boolean);
-  const categoryOptions: FilterOption[] = [{ value: "c:", label: "未分类" }, ...categoryValues.map((value) => ({ value: `c:${value}`, label: value }))];
+  const categoryOptions: FilterOption[] = [{ value: "c:", label: t("library.filter.uncategorized") }, ...categoryValues.map((value) => ({ value: `c:${value}`, label: value }))];
   const tagValues = Array.from(new Set([...(facets.tags ?? []), ...tags.map((value) => value.slice(2))])).filter(Boolean);
-  const tagOptions: FilterOption[] = [{ value: "t:", label: "无标签" }, ...tagValues.map((value) => ({ value: `t:${value}`, label: value }))];
+  const tagOptions: FilterOption[] = [{ value: "t:", label: t("library.filter.untagged") }, ...tagValues.map((value) => ({ value: `t:${value}`, label: value }))];
 
   for (const value of sources) {
-    if (!sourceOptions.some((option) => option.value === value)) sourceOptions.push({ value, label: "已选来源" });
+    if (!sourceOptions.some((option) => option.value === value)) sourceOptions.push({ value, label: t("library.filter.selectedSource") });
   }
 
   function set(name: string, value: string) {
@@ -178,14 +190,14 @@ function LibraryToolbar({
   return (
     <>
       <div className="page-toolbar">
-        <h1 id="skill-library-heading" className="page-heading" tabIndex={-1}>技能库</h1>
+        <h1 id="skill-library-heading" className="page-heading" tabIndex={-1}>{t("library.heading")}</h1>
         {actions}
       </div>
       {welcome && !hideFilters && !params.size && (
         <div className="library-intro">
           <div className="library-intro-heading">
-            <p>为 AI 助手添加技能，在对话中处理表格、文档和工作汇报。</p>
-            <button type="button" className="text-button" aria-label="隐藏常用任务" onClick={onHideWelcome}><X size={15} aria-hidden="true" /></button>
+            <p>{t("library.intro.text")}</p>
+            <button type="button" className="text-button" aria-label={t("library.intro.hideAria")} onClick={onHideWelcome}><X size={15} aria-hidden="true" /></button>
           </div>
           <div className="action-row">
             {commonTasks.map(({ title }) => (
@@ -195,14 +207,14 @@ function LibraryToolbar({
         </div>
       )}
       <div hidden={hideFilters} className="filter-bar library-filters" data-advanced={advanced}>
-        <SearchInput name="q" label="搜索技能" placeholder="搜索技能或任务" value={query} onChange={(value) => set("q", value)} shortcut />
-        <div className="filter-facets" role="group" aria-label="筛选技能">
-          {advanced && <LibraryFilter name="来源" options={sourceOptions} selected={sources} onChange={(values) => setSelection("sourceKey", values, sourceOptions)} />}
-          <LibraryFilter name="分类" options={categoryOptions} selected={categories} onChange={(values) => setSelection("category", values, categoryOptions)} />
-          {advanced && <LibraryFilter name="标签" options={tagOptions} selected={tags} onChange={(values) => setSelection("tag", values, tagOptions)} />}
+        <SearchInput name="q" label={t("library.filter.searchLabel")} placeholder={t("library.filter.searchPlaceholder")} value={query} onChange={(value) => set("q", value)} shortcut />
+        <div className="filter-facets" role="group" aria-label={t("library.filter.groupAria")}>
+          {advanced && <LibraryFilter name={t("library.filter.source")} options={sourceOptions} selected={sources} onChange={(values) => setSelection("sourceKey", values, sourceOptions)} />}
+          <LibraryFilter name={t("library.filter.category")} options={categoryOptions} selected={categories} onChange={(values) => setSelection("category", values, categoryOptions)} />
+          {advanced && <LibraryFilter name={t("library.filter.tag")} options={tagOptions} selected={tags} onChange={(values) => setSelection("tag", values, tagOptions)} />}
         </div>
         <button type="button" className="secondary library-filter-toggle" aria-expanded={advanced} onClick={onAdvanced}>
-          {advanced ? "收起筛选" : hasUpdate ? "更多筛选 · 有更新" : sources.length > 0 ? `更多筛选 · 来源（${sources.length}）` : "更多筛选"}
+          {advanced ? t("library.filter.collapse") : hasUpdate ? t("library.filter.moreWithUpdate") : sources.length > 0 ? t("library.filter.moreWithSource", { count: sources.length }) : t("library.filter.more")}
         </button>
         {advanced && <button
           type="button"
@@ -210,12 +222,12 @@ function LibraryToolbar({
           aria-pressed={hasUpdate}
           onClick={() => set("hasUpdate", hasUpdate ? "" : "1")}
         >
-          有更新
+          {t("library.badge.hasUpdate")}
         </button>}
         <div className="filter-bar-status">
           {status}
           {params.size > 0 && (
-            <button type="button" className="text-button" onClick={() => onChange(new URLSearchParams())}>清除筛选</button>
+            <button type="button" className="text-button" onClick={() => onChange(new URLSearchParams())}>{t("library.filter.clear")}</button>
           )}
         </div>
       </div>
@@ -224,6 +236,7 @@ function LibraryToolbar({
 }
 
 export default function HomePage() {
+  const { t } = useI18n();
   const { libraryRevision, githubCheck } = useOutletContext<{ libraryRevision: number; githubCheck: GitHubLibraryCheck }>();
   const [params, setParams] = useSearchParams();
   const scope = params.toString();
@@ -415,7 +428,7 @@ export default function HomePage() {
     closePanel();
     const added = result.addedCount ?? 0;
     setImportUnderFilter(added > 0 && Boolean(scope));
-    operation.setNotice(`新增 ${added} 项，已有 ${result.existingCount ?? 0} 项。`);
+    operation.setNotice(t("library.notice.imported", { added, existing: result.existingCount ?? 0 }));
   }
 
   function handleSelectRow(index: number, skillId: string, event: MouseEvent<HTMLInputElement>) {
@@ -444,9 +457,9 @@ export default function HomePage() {
 
   async function removeSingle(skill: Skill) {
     const ok = await confirm({
-      title: `删除「${skill.name}」？`,
-      message: "删除后将同时移除该 Skill 的已保存版本，工作区中已安装的文件不受影响。",
-      confirmLabel: "删除",
+      title: t("library.confirm.deleteTitle", { name: skill.name }),
+      message: t("library.confirm.deleteMessage"),
+      confirmLabel: t("library.actions.delete"),
       danger: true,
     });
     if (!ok) return;
@@ -454,16 +467,16 @@ export default function HomePage() {
     void operation.run(`delete-${skill.id}`, async () => {
       await deleteSkill({ skillId: skill.id });
       reload();
-      operation.setNotice(`已删除「${skill.name}」。`);
+      operation.setNotice(t("library.notice.deleted", { name: skill.name }));
     });
   }
 
   async function removeSelected() {
     const count = selected.length;
     const ok = await confirm({
-      title: `删除选中的 ${count} 项 Skill？`,
-      message: "删除后将同时移除这些 Skill 的已保存版本，工作区中已安装的文件不受影响。",
-      confirmLabel: "删除",
+      title: t("library.confirm.batchDeleteTitle", { count }),
+      message: t("library.confirm.batchDeleteMessage"),
+      confirmLabel: t("library.actions.delete"),
       danger: true,
     });
     if (!ok) return;
@@ -472,7 +485,7 @@ export default function HomePage() {
     void operation.run("batch-delete", async () => {
       await batchDeleteSkills({ skillIds: targets });
       reload();
-      operation.setNotice(`已删除 ${targets.length} 项 Skill。`);
+      operation.setNotice(t("library.notice.batchDeleted", { count: targets.length }));
     });
   }
 
@@ -499,12 +512,12 @@ export default function HomePage() {
       window.dispatchEvent(new Event("skillhub-update-checked"));
       const succeeded = targets.length - failed;
       if (succeeded === 0) {
-        throw new Error(`启动 ${failed} 项 GitHub 更新检查失败，请稍后重试。`);
+        throw new Error(t("library.batch.checkStartFailed", { failed }));
       }
       operation.setNotice(
         failed > 0
-          ? `已启动 ${succeeded} 项 GitHub 更新检查，${failed} 项失败。`
-          : `已启动 ${succeeded} 项 GitHub 更新检查，结果将自动刷新。`,
+          ? t("library.batch.checkStartedPartial", { succeeded, failed })
+          : t("library.batch.checkStarted", { succeeded }),
       );
     });
   }
@@ -536,14 +549,14 @@ export default function HomePage() {
         facets={facets}
         onChange={updateFilters}
         status={
-          <span className="result-count" role="status" title={showBatchProgress ? "本批已保存／待更新" : githubCheck.active ? githubCheck.description : githubCheck.error}>
+          <span className="result-count" role="status" title={showBatchProgress ? t("library.status.batchTitle") : githubCheck.active ? githubCheck.description : githubCheck.error}>
             {showBatchProgress ? <BatchUpdateCount progress={batchProgress} />
               : !error ? (
                 <>
                   {githubCheck.active && <><Loading>{githubCheck.overallLabel}</Loading><span aria-hidden="true">·</span></>}
                   <span>{!githubCheck.active && githubCheck.label ? githubCheck.label
-                    : loading ? "正在查找…"
-                    : filteringUpdates ? `${current?.total ?? 0} 项待更新` : `共 ${current?.total ?? 0} 项`}</span>
+                    : loading ? t("library.status.searching")
+                    : filteringUpdates ? t("library.status.pendingUpdates", { count: current?.total ?? 0 }) : t("library.status.total", { count: current?.total ?? 0 })}</span>
                 </>
               )
               : null}
@@ -551,11 +564,11 @@ export default function HomePage() {
         }
         actions={
           <div className="action-row library-import-actions">
-            <Popover className="popover-menu library-add" label="添加技能" summary={<>添加技能 <ChevronDown size={14} /></>} closeOnSelect>
+            <Popover className="popover-menu library-add" label={t("library.actions.add")} summary={<>{t("library.actions.add")} <ChevronDown size={14} /></>} closeOnSelect>
               <div className="menu-items">
-                <button type="button" onClick={() => setPanel({ kind: "import", source: "file" })}>从文件夹或 ZIP 导入</button>
-                <button type="button" onClick={() => setPanel({ kind: "import", source: "github" })}>从 GitHub 链接导入</button>
-                <button type="button" onClick={() => setPanel({ kind: "create" })}>新建技能</button>
+                <button type="button" onClick={() => setPanel({ kind: "import", source: "file" })}>{t("library.actions.importFile")}</button>
+                <button type="button" onClick={() => setPanel({ kind: "import", source: "github" })}>{t("library.actions.importGitHub")}</button>
+                <button type="button" onClick={() => setPanel({ kind: "create" })}>{t("library.actions.create")}</button>
               </div>
             </Popover>
             <button
@@ -563,8 +576,8 @@ export default function HomePage() {
               className="secondary toolbar-icon-button"
               disabled={loading}
               aria-busy={loading}
-              aria-label={loading ? "刷新中…" : "刷新"}
-              title={loading ? "刷新中…" : "刷新"}
+              aria-label={loading ? t("library.actions.refreshing") : t("library.actions.refresh")}
+              title={loading ? t("library.actions.refreshing") : t("library.actions.refresh")}
               onClick={() => {
                 setRefreshCount((count) => count + 1);
                 reload();
@@ -578,13 +591,13 @@ export default function HomePage() {
                 aria-hidden="true"
               />
             </button>
-            <Menu label="更多操作">
+            <Menu label={t("library.actions.more")}>
               {!welcome && <button type="button" onClick={() => {
                 setWelcome(true);
                 try { localStorage.removeItem("skillhub-hide-tasks"); } catch { /* 仅本次显示 */ }
-              }}>显示常用任务</button>}
-              <button type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-backup"))}>备份与恢复</button>
-              <button type="button" onClick={() => setPanel({ kind: "default-library" })}>导入内置技能库</button>
+              }}>{t("library.actions.showTasks")}</button>}
+              <button type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-backup"))}>{t("library.actions.backup")}</button>
+              <button type="button" onClick={() => setPanel({ kind: "default-library" })}>{t("library.actions.importDefault")}</button>
             </Menu>
           </div>
         }
@@ -603,7 +616,7 @@ export default function HomePage() {
                       className="text-button"
                       onClick={() => void load(error.pageToken)}
                     >
-                      重试
+                      {t("common.retry")}
                     </button>
                   ),
                 }
@@ -623,7 +636,7 @@ export default function HomePage() {
                         updateFilters(new URLSearchParams());
                       }}
                     >
-                      清除筛选查看
+                      {t("library.actions.clearAndView")}
                     </button>
                   ) : undefined,
                 })}
@@ -633,16 +646,16 @@ export default function HomePage() {
         {!scope && !dismissedDuplicateHint && duplicateGroups.length > 0 && selected.length === 0 && (
           <div className="action-row selection-bar" role="status">
             <span>
-              健康度提示：发现 {duplicateGroups.length} 组同名技能（如「{duplicateGroups[0][0].name}」），建议对比并合并冗余条目。
+              {t("library.duplicate.hint", { count: duplicateGroups.length, name: duplicateGroups[0][0].name })}
             </span>
-            <Link className="text-button" to={`/skills/${duplicateGroups[0][0].id}`}>查看并合并</Link>
-            <button type="button" className="text-button" onClick={() => setDismissedDuplicateHint(true)}>忽略</button>
+            <Link className="text-button" to={`/skills/${duplicateGroups[0][0].id}`}>{t("library.duplicate.review")}</Link>
+            <button type="button" className="text-button" onClick={() => setDismissedDuplicateHint(true)}>{t("library.duplicate.dismiss")}</button>
           </div>
         )}
         {selected.length > 0 && (
-          <div className="action-row selection-bar" role="group" aria-label="批量操作">
+          <div className="action-row selection-bar" role="group" aria-label={t("library.batch.aria")}>
             <span role="status">
-              已选 {selected.length} 项{selected.length >= MAX_BATCH_SELECT ? `（上限 ${MAX_BATCH_SELECT} 项）` : ""}
+              {t("library.batch.selected", { count: selected.length })}{selected.length >= MAX_BATCH_SELECT ? t("library.batch.selectedLimit", { limit: MAX_BATCH_SELECT }) : ""}
             </span>
             {updatableSelected.length > 0 && (
               <button
@@ -656,12 +669,12 @@ export default function HomePage() {
                     .map((skill) => {
                       const entry = githubUpdates[skill.id];
                       const reason = !skill.repositoryUrl
-                        ? "非 GitHub 来源"
+                        ? t("library.batch.skipNotGitHub")
                         : entry?.checkState === "upstream_removed"
-                          ? "上游已删除"
+                          ? t("library.batch.skipUpstreamRemoved")
                           : entry?.checkError
-                            ? "上次检查失败"
-                            : "暂无新版本";
+                            ? t("library.batch.skipCheckFailed")
+                            : t("library.batch.skipNoUpdate");
                       return { skillId: skill.id, name: skill.name, reason };
                     });
                   setPanel({
@@ -671,7 +684,7 @@ export default function HomePage() {
                   });
                 }}
               >
-                {`批量更新 (${updatableSelected.length})`}
+                {t("library.batch.update", { count: updatableSelected.length })}
               </button>
             )}
             {githubSelected.length > 0 && (
@@ -681,7 +694,7 @@ export default function HomePage() {
                 disabled={!!operation.busy}
                 onClick={() => void checkSelectedUpdates()}
               >
-                {operation.busy === "batch-check-updates" ? "检查中…" : `批量检查更新 (${githubSelected.length})`}
+                {operation.busy === "batch-check-updates" ? t("library.batch.checking") : t("library.batch.checkUpdates", { count: githubSelected.length })}
               </button>
             )}
             {installableSelected.length > 0 && (
@@ -694,11 +707,11 @@ export default function HomePage() {
                   setPanel({ kind: "batch-workspace", items: installableSelected });
                 }}
               >
-                批量添加到助手
+                {t("library.batch.addToAssistant")}
               </button>
             )}
-            <button type="button" className="secondary" onClick={() => setPanel({ kind: "batch", skills: selectedSkills })}>批量编辑</button>
-            <button type="button" className="secondary danger-text" disabled={!!operation.busy} onClick={() => void removeSelected()}>批量删除</button>
+            <button type="button" className="secondary" onClick={() => setPanel({ kind: "batch", skills: selectedSkills })}>{t("library.batch.edit")}</button>
+            <button type="button" className="secondary danger-text" disabled={!!operation.busy} onClick={() => void removeSelected()}>{t("library.batch.delete")}</button>
             <button
               type="button"
               className="text-button"
@@ -708,7 +721,7 @@ export default function HomePage() {
                 selectAll.current?.focus({ preventScroll: true });
               }}
             >
-              清除选择
+              {t("library.batch.clear")}
             </button>
           </div>
         )}
@@ -717,20 +730,20 @@ export default function HomePage() {
       <BackToTop />
 
       {error && !error.pageToken && (
-        <LoadError title="无法读取技能库" error={error.message} retry={() => void load("")} stale={!!skills.length} />
+        <LoadError title={t("library.error.loadFailed")} error={error.message} retry={() => void load("")} stale={!!skills.length} />
       )}
 
       {showEmpty && (scope ? (
-        <PageState kind="search" title="没有匹配的技能" description="换个关键词，或清除筛选查看全部技能。">
-          <button type="button" className="secondary" onClick={() => updateFilters(new URLSearchParams())}>清除筛选</button>
+        <PageState kind="search" title={t("library.empty.filteredTitle")} description={t("library.empty.filteredDesc")}>
+          <button type="button" className="secondary" onClick={() => updateFilters(new URLSearchParams())}>{t("library.filter.clear")}</button>
           {(params.get("q")?.trim().length ?? 0) >= 2 && (
-            <Link to={`/discover?q=${encodeURIComponent(params.get("q")!.trim())}`}>到社区搜索</Link>
+            <Link to={`/discover?q=${encodeURIComponent(params.get("q")!.trim())}`}>{t("library.actions.searchCommunity")}</Link>
           )}
         </PageState>
       ) : (
-        <PageState title="技能库还是空的" description="从内置技能开始，或导入已有的技能文件。">
-          <button type="button" onClick={() => setPanel({ kind: "default-library" })}>导入内置技能库</button>
-          <button type="button" className="text-button" onClick={() => setPanel({ kind: "import", source: "file" })}>导入文件</button>
+        <PageState title={t("library.empty.title")} description={t("library.empty.desc")}>
+          <button type="button" onClick={() => setPanel({ kind: "default-library" })}>{t("library.actions.importDefault")}</button>
+          <button type="button" className="text-button" onClick={() => setPanel({ kind: "import", source: "file" })}>{t("library.actions.importFileShort")}</button>
         </PageState>
       ))}
 
@@ -742,7 +755,7 @@ export default function HomePage() {
                 <input
                   ref={selectAll}
                   type="checkbox"
-                  aria-label={skills.length > MAX_BATCH_SELECT ? `选择前 ${MAX_BATCH_SELECT} 项` : "选择当前已加载条目"}
+                  aria-label={skills.length > MAX_BATCH_SELECT ? t("library.table.selectFirst", { limit: MAX_BATCH_SELECT }) : t("library.table.selectLoaded")}
                   checked={allSelected}
                   onChange={() => {
                     lastCheckedIndex.current = null;
@@ -750,11 +763,11 @@ export default function HomePage() {
                   }}
                 />
               </th>
-              <th scope="col">技能 / 用途</th>
-              <th scope="col" className="col-source">来源</th>
-              <th scope="col" className="col-category">分类</th>
-              <th scope="col" className="col-tags">标签</th>
-              <th scope="col">操作</th>
+              <th scope="col">{t("library.table.colSkill")}</th>
+              <th scope="col" className="col-source">{t("library.table.colSource")}</th>
+              <th scope="col" className="col-category">{t("library.table.colCategory")}</th>
+              <th scope="col" className="col-tags">{t("library.table.colTags")}</th>
+              <th scope="col">{t("library.table.colActions")}</th>
             </tr>
           </thead>
           <tbody>
@@ -780,10 +793,10 @@ export default function HomePage() {
                   <td>
                     <input
                       type="checkbox"
-                      aria-label={`选择 ${skill.name}`}
+                      aria-label={t("library.table.selectSkill", { name: skill.name })}
                       checked={isSelected}
                       disabled={selectionDisabled}
-                      title={selectionDisabled ? `单次最多选择 ${MAX_BATCH_SELECT} 项` : undefined}
+                      title={selectionDisabled ? t("library.table.selectLimitTitle", { limit: MAX_BATCH_SELECT }) : undefined}
                       onChange={() => {}}
                       onClick={(event) => handleSelectRow(index, skill.id, event)}
                     />
@@ -808,17 +821,17 @@ export default function HomePage() {
                           className="badge is-danger entry-update-badge"
                           to={`/skills/${encodeURIComponent(skill.id)}?tab=versions&githubUpdate=1`}
                           state={{ library }}
-                          title={batchOutcomes[skill.id].error || "批量更新失败，点击查看原因"}
+                          title={batchOutcomes[skill.id].error || t("library.batch.outcomeFailedTitle")}
                         >
-                          更新失败
+                          {t("library.batch.outcomeFailed")}
                         </Link>
                       )}
                       {batchOutcomes[skill.id]?.status === "skipped" && (
                         <span
                           className="badge entry-update-badge"
-                          title={batchOutcomes[skill.id].error || "上次批量更新已跳过"}
+                          title={batchOutcomes[skill.id].error || t("library.batch.outcomeSkippedTitle")}
                         >
-                          已跳过
+                          {t("library.batch.outcomeSkipped")}
                         </span>
                       )}
                     </div>
@@ -843,7 +856,7 @@ export default function HomePage() {
                             type="button"
                             className="table-category-button"
                             aria-pressed={activeCategories.has(`c:${skill.category}`)}
-                            title={`按分类「${skill.category}」筛选`}
+                            title={t("library.table.filterCategory", { value: skill.category })}
                             onClick={() => toggleFacetFilter("category", `c:${skill.category}`)}
                           >
                             {skill.category}
@@ -858,7 +871,7 @@ export default function HomePage() {
                               type="button"
                               className="table-tag-pill"
                               aria-pressed={activeTags.has(`t:${tag}`)}
-                              title={`按标签「${tag}」筛选`}
+                              title={t("library.table.filterTag", { value: tag })}
                               onClick={() => toggleFacetFilter("tag", `t:${tag}`)}
                             >
                               {tag}
@@ -869,7 +882,7 @@ export default function HomePage() {
                               type="button"
                               className="table-tag-pill table-tag-more"
                               title={hiddenTags.join(" · ")}
-                              aria-label={`展开其余 ${hiddenTags.length} 个标签`}
+                              aria-label={t("library.table.expandTags", { count: hiddenTags.length })}
                               onClick={() => setExpandedTags((prev) => ({ ...prev, [skill.id]: true }))}
                             >
                               +{hiddenTags.length}
@@ -879,10 +892,10 @@ export default function HomePage() {
                             <button
                               type="button"
                               className="table-tag-pill table-tag-more"
-                              aria-label="收起标签"
+                              aria-label={t("library.table.collapseTags")}
                               onClick={() => setExpandedTags((prev) => ({ ...prev, [skill.id]: false }))}
                             >
-                              收起
+                              {t("library.table.collapse")}
                             </button>
                           )}
                         </div>
@@ -896,13 +909,13 @@ export default function HomePage() {
                           type="button"
                           className="table-category-button"
                           aria-pressed={activeSources.has(repoKey)}
-                          title={`按来源「${source}」筛选`}
+                          title={t("library.table.filterSource", { value: source })}
                           onClick={() => toggleFacetFilter("sourceKey", repoKey)}
                         >
                           <span className="source-external-text">{source}</span>
                         </button>
                         {url && (
-                          <a className="source-kind source-external-link" href={url} title={url} aria-label={`打开 ${source}`} target="_blank" rel="noreferrer">
+                          <a className="source-kind source-external-link" href={url} title={url} aria-label={t("library.table.openSource", { source })} target="_blank" rel="noreferrer">
                             <ExternalLink className="inline-icon" size={13} strokeWidth={1.7} aria-hidden="true" />
                           </a>
                         )}
@@ -920,13 +933,13 @@ export default function HomePage() {
                         type="button"
                         className="table-category-button"
                         aria-pressed={activeCategories.has(`c:${skill.category}`)}
-                        title={`按分类「${skill.category}」筛选`}
+                        title={t("library.table.filterCategory", { value: skill.category })}
                         onClick={() => toggleFacetFilter("category", `c:${skill.category}`)}
                       >
                         {skill.category}
                       </button>
                     ) : (
-                      <span className="table-empty-cell">未分类</span>
+                      <span className="table-empty-cell">{t("library.filter.uncategorized")}</span>
                     )}
                   </td>
                   <td className="col-tags">
@@ -938,7 +951,7 @@ export default function HomePage() {
                             type="button"
                             className="table-tag-pill"
                             aria-pressed={activeTags.has(`t:${tag}`)}
-                            title={`按标签「${tag}」筛选`}
+                            title={t("library.table.filterTag", { value: tag })}
                             onClick={() => toggleFacetFilter("tag", `t:${tag}`)}
                           >
                             {tag}
@@ -949,7 +962,7 @@ export default function HomePage() {
                             type="button"
                             className="table-tag-pill table-tag-more"
                             title={hiddenTags.join(" · ")}
-                            aria-label={`展开其余 ${hiddenTags.length} 个标签`}
+                            aria-label={t("library.table.expandTags", { count: hiddenTags.length })}
                             onClick={() => setExpandedTags((prev) => ({ ...prev, [skill.id]: true }))}
                           >
                             +{hiddenTags.length}
@@ -959,10 +972,10 @@ export default function HomePage() {
                           <button
                             type="button"
                             className="table-tag-pill table-tag-more"
-                            aria-label="收起标签"
+                            aria-label={t("library.table.collapseTags")}
                             onClick={() => setExpandedTags((prev) => ({ ...prev, [skill.id]: false }))}
                           >
-                            收起
+                            {t("library.table.collapse")}
                           </button>
                         )}
                       </div>
@@ -979,7 +992,7 @@ export default function HomePage() {
                           disabled={!!operation.busy}
                           onClick={() => { operation.dismiss(); setPanel({ kind: "workspace", skill }); }}
                         >
-                          添加到助手
+                          {t("library.actions.addToAssistant")}
                         </button>
                       ) : (
                         <button
@@ -988,19 +1001,19 @@ export default function HomePage() {
                           disabled={!!operation.busy}
                           onClick={() => void operation.run(version.id, async () => {
                             await repairVersion({ skillId: skill.id, versionId: version.id });
-                            operation.setNotice("版本已补齐，可以导出。");
+                            operation.setNotice(t("library.notice.repaired"));
                             reload();
                           })}
                         >
-                          补齐版本
+                          {t("library.actions.repairVersion")}
                         </button>
                       ))}
-                      <Menu label={`${skill.name} 更多操作`}>
-                        <button type="button" onClick={() => setPanel({ kind: "metadata", skill })}>编辑整理信息</button>
+                      <Menu label={t("library.actions.moreForSkill", { name: skill.name })}>
+                        <button type="button" onClick={() => setPanel({ kind: "metadata", skill })}>{t("library.actions.editMetadata")}</button>
                         {version?.available && (
-                          <button type="button" onClick={() => { operation.dismiss(); setPanel({ kind: "export", skillId: skill.id, versionId: version.id }); }}>导出默认版本</button>
+                          <button type="button" onClick={() => { operation.dismiss(); setPanel({ kind: "export", skillId: skill.id, versionId: version.id }); }}>{t("library.actions.exportDefault")}</button>
                         )}
-                        <button type="button" className="danger-text" disabled={!!operation.busy} onClick={() => void removeSingle(skill)}>删除</button>
+                        <button type="button" className="danger-text" disabled={!!operation.busy} onClick={() => void removeSingle(skill)}>{t("library.actions.delete")}</button>
                       </Menu>
                     </div>
                   </td>
@@ -1015,19 +1028,19 @@ export default function HomePage() {
         <div ref={loadMore} className="load-more">
           {error?.pageToken ? (
             <p className="list-end-note">
-              加载更多未完成，
-              <button className="text-button" type="button" onClick={() => void load(token)}>点击继续加载</button>
+              {t("library.list.loadMoreFailed")}
+              <button className="text-button" type="button" onClick={() => void load(token)}>{t("library.actions.loadMoreContinue")}</button>
             </p>
-          ) : loading && <span role="status"><Loading>正在加载更多（已显示 {skills.length} / {display?.total ?? skills.length} 项）…</Loading></span>}
+          ) : loading && <span role="status"><Loading>{t("library.list.loadingMore", { shown: skills.length, total: display?.total ?? skills.length })}</Loading></span>}
         </div>
       )}
 
       {!token && current && current.skills.length > 0 && current.total > LIBRARY_PAGE_SIZE && (
-        <p className="list-end-note">已显示全部 {current.total} 项</p>
+        <p className="list-end-note">{t("library.list.shownAll", { total: current.total })}</p>
       )}
 
       {panel?.kind === "create" && (
-        <Dialog title="新建自定义技能" workflow disableClose={panelBusy} onClose={closePanel}>
+        <Dialog title={t("library.dialog.createTitle")} workflow disableClose={panelBusy} onClose={closePanel}>
           <SkillWizard categories={facets.categories ?? []} existingTags={facets.tags ?? []} onBusyChange={setPanelBusy} onComplete={imported} />
         </Dialog>
       )}
@@ -1041,17 +1054,17 @@ export default function HomePage() {
         <WorkspaceInstall items={panel.items} onClose={closePanel} />
       )}
       {panel?.kind === "import" && (
-        <Dialog title="导入技能" compact disableClose={panelBusy} onClose={closePanel}>
+        <Dialog title={t("library.dialog.importTitle")} compact disableClose={panelBusy} onClose={closePanel}>
           <div className="form-stack">
             <SegmentedControl
-              label="导入来源"
+              label={t("library.dialog.importSource")}
               value={panel.source}
               disabled={panelBusy}
               items={[
-                { value: "file", label: "本机文件" },
-                { value: "github", label: "GitHub 链接" },
-                { value: "archive-url", label: "ZIP 直链" },
-                { value: "subscriptions", label: "团队订阅" },
+                { value: "file", label: t("library.dialog.sourceFile") },
+                { value: "github", label: t("library.dialog.sourceGitHub") },
+                { value: "archive-url", label: t("library.dialog.sourceArchiveUrl") },
+                { value: "subscriptions", label: t("library.dialog.sourceSubscriptions") },
               ]}
               onChange={(source) => setPanel({ ...panel, source })}
             />
@@ -1078,21 +1091,25 @@ export default function HomePage() {
         </Dialog>
       )}
       {panel?.kind === "default-library" && (
-        <Dialog title="导入内置默认技能库" compact disableClose={panelBusy} onClose={closePanel}>
+        <Dialog title={t("library.dialog.defaultTitle")} compact disableClose={panelBusy} onClose={closePanel}>
           <LibraryBackup
             defaultImport
             onBusyChange={setPanelBusy}
             onImported={(result) => {
               closePanel();
               reload();
-              const stats = `内置默认技能库导入完成：新增 ${result.addedCount ?? 0} 项，合并 ${result.mergedCount ?? 0} 项，跳过 ${result.skippedCount ?? 0} 项。`;
+              const stats = t("library.notice.defaultImported", {
+                added: result.addedCount ?? 0,
+                merged: result.mergedCount ?? 0,
+                skipped: result.skippedCount ?? 0,
+              });
               operation.setNotice((result.mergedCount ?? 0) > 0 && result.versions ? `${stats}${mergeSummaryText(result.versions)}` : stats);
             }}
           />
         </Dialog>
       )}
       {panel?.kind === "metadata" && (
-        <Dialog title="编辑整理信息" compact disableClose={panelBusy} onClose={closePanel}>
+        <Dialog title={t("library.dialog.metadataTitle")} compact disableClose={panelBusy} onClose={closePanel}>
           <SkillMetadata
             skill={panel.skill}
             categories={facets.categories ?? []}
@@ -1102,13 +1119,13 @@ export default function HomePage() {
             onSaved={() => {
               closePanel();
               reload();
-              operation.setNotice("整理信息已保存。");
+              operation.setNotice(t("library.notice.metadataSaved"));
             }}
           />
         </Dialog>
       )}
       {panel?.kind === "batch" && (
-        <Dialog title="批量编辑" compact disableClose={panelBusy} onClose={closePanel}>
+        <Dialog title={t("library.dialog.batchTitle")} compact disableClose={panelBusy} onClose={closePanel}>
           <BatchMetadata
             skills={panel.skills}
             categories={facets.categories ?? []}
@@ -1118,7 +1135,7 @@ export default function HomePage() {
             onSaved={() => {
               closePanel();
               reload();
-              operation.setNotice(`已更新 ${panel.skills.length} 项 Skill。`);
+              operation.setNotice(t("library.notice.batchUpdated", { count: panel.skills.length }));
             }}
           />
         </Dialog>
@@ -1148,9 +1165,11 @@ export default function HomePage() {
             const skippedTotal = panel.skippedItems.length;
             if (updatedCount > 0 || failedCount > 0 || skippedTotal > 0) {
               operation.setNotice(
-                `批量更新完成：已更新 ${updatedCount} 项${madeDefault && updatedCount > 0 ? "（已设为默认）" : ""}`
-                + `${skippedTotal > 0 ? `，跳过 ${skippedTotal} 项` : ""}`
-                + `${failedCount > 0 ? `，失败 ${failedCount} 项` : ""}。`,
+                t("library.batch.updateDone", { updated: updatedCount })
+                + (madeDefault && updatedCount > 0 ? t("library.batch.madeDefaultSuffix") : "")
+                + (skippedTotal > 0 ? t("library.batch.skippedSuffix", { count: skippedTotal }) : "")
+                + (failedCount > 0 ? t("library.batch.failedSuffix", { count: failedCount }) : "")
+                + "。",
               );
             }
           }}

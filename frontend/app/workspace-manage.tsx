@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { applyWorkspaceVersion, listWorkspaceTrash, manageWorkspaceSkill } from "@/generated/api-client";
+import type { TranslationKey } from "@/i18n";
+import { useI18n } from "@/i18n/context";
 import { type GitHubUpdate } from "./github-update";
 import { fetchAllSkills, installWorkspaceSkill, localCandidate, message, type Skill } from "./library-api";
 import { matchesTask, skillGuide, taskKeyword } from "./skill-guide";
@@ -34,6 +36,15 @@ export const statusLabels: Record<string, string> = {
   unavailable: "暂时无法比较",
 };
 
+const statusLabelKeys: Record<string, TranslationKey> = {
+  equal: "wm.status.equal",
+  workspace_changed: "wm.status.workspaceChanged",
+  target_changed: "wm.status.targetChanged",
+  both_changed: "wm.status.bothChanged",
+  no_base: "wm.status.noBase",
+  unavailable: "wm.status.unavailable",
+};
+
 export function WorkspaceSkillActions({
   root,
   path,
@@ -55,6 +66,7 @@ export function WorkspaceSkillActions({
   onRemoved: (recovery: string, name: string) => void;
   readOnly?: boolean;
 }) {
+  const { t } = useI18n();
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -80,37 +92,37 @@ export function WorkspaceSkillActions({
       <div className="row-controls workspace-row-actions">
         {(displayError || !status) && (
           <span className="workspace-row-status" title={displayError || undefined}>
-            {displayError || <Loading>检查中…</Loading>}
+            {displayError || <Loading>{t("wm.actions.checking")}</Loading>}
           </span>
         )}
-        {status && !status.error && !status.linked && <button className="text-button" type="button" onClick={onCollect}>保存到技能库</button>}
+        {status && !status.error && !status.linked && <button className="text-button" type="button" onClick={onCollect}>{t("wm.actions.saveToLibrary")}</button>}
         {status && !status.error && status.linked && (
           <Link className="text-button" to={`/workspace/skill?${new URLSearchParams({ workspace: workspaceId, path, root, tab: "versions" })}`} onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.directory = root; workspaceNavigation.scroll = window.scrollY; }}>
-            {status.state === "equal" ? "查看版本" : "查看差异"}
+            {status.state === "equal" ? t("wm.actions.viewVersions") : t("wm.actions.viewDiff")}
           </Link>
         )}
-        <Menu label={`${name} 更多操作`}>
-          <button type="button" disabled={busy} onClick={onCheck}>检查技能</button>
+        <Menu label={t("wm.actions.moreForSkill", { name })}>
+          <button type="button" disabled={busy} onClick={onCheck}>{t("wm.actions.checkSkill")}</button>
           <button
             className="danger-text"
             type="button"
             disabled={busy || readOnly || !status?.workspaceDigest || path === "."}
-            title={readOnly ? "插件目录为只读，不支持移出" : undefined}
+            title={readOnly ? t("wm.actions.readOnlyTitle") : undefined}
             onClick={() => { setActionError(""); setConfirmDelete(true); }}
           >
-            移出工作区
+            {t("wm.actions.remove")}
           </button>
         </Menu>
       </div>
       {confirmDelete && (
-        <Dialog title={`从工作区移出「${name}」？`} compact disableClose={busy} onClose={() => setConfirmDelete(false)}>
+        <Dialog title={t("wm.remove.title", { name })} compact disableClose={busy} onClose={() => setConfirmDelete(false)}>
           <div className="confirm-body">
-            <p className="confirm-message">将从当前工作区移除，可在回收站恢复；技能库中的版本不受影响。</p>
+            <p className="confirm-message">{t("wm.remove.message")}</p>
             <p className="hint"><code>{localCandidate(root, path)}</code></p>
-            <Failure error={actionError ? `移出失败：${actionError}` : ""} />
+            <Failure error={actionError ? t("wm.remove.failed", { error: actionError }) : ""} />
             <div className="dialog-actions">
-              <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>取消</button>
-              <button type="button" className="danger" disabled={busy} onClick={() => void remove()}>{busy ? <Loading>移出中…</Loading> : "确认移出"}</button>
+              <button type="button" className="secondary" disabled={busy} onClick={() => setConfirmDelete(false)}>{t("common.cancel")}</button>
+              <button type="button" className="danger" disabled={busy} onClick={() => void remove()}>{busy ? <Loading>{t("wm.actions.removing")}</Loading> : t("wm.actions.confirmRemove")}</button>
             </div>
           </div>
         </Dialog>
@@ -138,6 +150,7 @@ export function WorkspaceBatchUpdate({
   onClose: () => void;
   onComplete: (updatedPaths: string[]) => void;
 }) {
+  const { t } = useI18n();
   const [running, setRunning] = useState(false);
   const [doneCount, setDoneCount] = useState(0);
   const [results, setResults] = useState<{ path: string; name: string; ok: boolean; error?: string }[] | null>(null);
@@ -174,49 +187,51 @@ export function WorkspaceBatchUpdate({
   const failed = results?.filter((entry) => !entry.ok) ?? [];
 
   return (
-    <Dialog title={`批量更新技能`} compact disableClose={running} onClose={onClose}>
+    <Dialog title={t("wm.batch.title")} compact disableClose={running} onClose={onClose}>
       <div className="form-stack">
         {!results ? (
           <>
             <div className="dialog-summary">
-              <p className="hint">
-                使用技能库默认版本替换勾选的技能。原文件会自动备份，可在「更新记录」中恢复。
-              </p>
+              <p className="hint">{t("wm.batch.intro")}</p>
             </div>
             {needsReview.length > 0 && (
               <p className="compare-notice" role="alert">
-                {needsReview.length} 个技能有本地修改或需要核对，默认跳过。手动勾选会覆盖本地文件。
+                {t("wm.batch.needsReview", { count: needsReview.length })}
               </p>
             )}
             <ul className="candidate-list">
               {items.map((item) => {
                 const isEdited = item.state !== "target_changed";
+                const stateKey = statusLabelKeys[item.state || ""];
                 return (
                   <li key={item.path} className="batch-update-item">
-                    <input type="checkbox" aria-label={`更新 ${item.name}`} disabled={running} checked={included.includes(item.path)}
+                    <input type="checkbox" aria-label={t("wm.batch.updateSkillAria", { name: item.name })} disabled={running} checked={included.includes(item.path)}
                       onChange={(event) => setIncluded(event.target.checked ? [...included, item.path] : included.filter((path) => path !== item.path))} />
                     <div className="batch-update-info">
                       <strong>{item.name}</strong>
                       <small>{item.path}</small>
                     </div>
                     <span className={isEdited ? "badge is-accent" : "badge"}>
-                      {statusLabels[item.state || ""] || "待更新"}
+                      {stateKey ? t(stateKey) : t("wm.status.pending")}
                     </span>
                   </li>
                 );
               })}
             </ul>
-            {running && <p role="status"><Loading>正在更新 {doneCount} / {targets.length}…</Loading></p>}
+            {running && <p role="status"><Loading>{t("wm.batch.progress", { done: doneCount, total: targets.length })}</Loading></p>}
             <div className="dialog-actions">
-              <button type="button" className="secondary" disabled={running} onClick={onClose}>取消</button>
+              <button type="button" className="secondary" disabled={running} onClick={onClose}>{t("common.cancel")}</button>
               <button type="button" disabled={running || !targets.length} onClick={() => void applyAll()}>
-                {running ? <Loading>更新中…</Loading> : `更新 ${targets.length} 个技能`}
+                {running ? <Loading>{t("wm.batch.updating")}</Loading> : t("wm.batch.apply", { count: targets.length })}
               </button>
             </div>
           </>
         ) : (
           <>
-            <p role="status">已更新 {succeeded.length} 项{failed.length > 0 ? `，失败 ${failed.length} 项` : ""}。</p>
+            <p role="status">
+              {t("wm.batch.done", { succeeded: succeeded.length })}
+              {failed.length > 0 ? t("wm.batch.doneFailedSuffix", { failed: failed.length }) : ""}。
+            </p>
             {failed.length > 0 && (
               <div className="import-feedback">
                 <ul>
@@ -225,7 +240,7 @@ export function WorkspaceBatchUpdate({
               </div>
             )}
             <div className="dialog-actions">
-              <button type="button" onClick={onClose}>完成</button>
+              <button type="button" onClick={onClose}>{t("wm.actions.done")}</button>
             </div>
           </>
         )}
@@ -247,6 +262,7 @@ type TrashItem = {
 type ManageResult = { directory?: string; warning?: string };
 
 export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onClose: () => void; onChanged: () => void }) {
+  const { locale, t } = useI18n();
   const [items, setItems] = useState<TrashItem[]>([]);
   const [loadError, setLoadError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -274,7 +290,7 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
     try {
       const result = await manageWorkspaceSkill<ManageResult>({ action, directory: root, path: item.path });
       setPurging(null);
-      setNotice(result.warning || (action === "restore" ? `已恢复 ${item.name}。` : `已清理 ${item.name} 的回收站记录。`));
+      setNotice(result.warning || (action === "restore" ? t("wm.trash.restoredNotice", { name: item.name }) : t("wm.trash.purgedNotice", { name: item.name })));
       setRevision((value) => value + 1);
       onChanged();
     } catch (err) {
@@ -288,24 +304,24 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
   }
 
   return (
-    <Dialog title="工作区回收站" compact disableClose={busy} onClose={onClose}>
+    <Dialog title={t("wm.trash.title")} compact disableClose={busy} onClose={onClose}>
       <div className="form-stack">
         <details className="disclosure">
-          <summary>磁盘占用与 Git 设置</summary>
+          <summary>{t("wm.trash.gitSummary")}</summary>
           <p className="hint">
-            回收站占用磁盘空间，项目中的回收站文件可能被 Git 跟踪。可将 <code>.skillhub-trash/</code> 加入项目的 .gitignore。{" "}
-            <CopyButton value=".skillhub-trash/" label="复制忽略规则" />
+            {t("wm.trash.gitHint")}<code>.skillhub-trash/</code>{t("wm.trash.gitHintEnd")}{" "}
+            <CopyButton value=".skillhub-trash/" label={t("wm.trash.copyIgnore")} />
           </p>
         </details>
         <OverlayStack>
           <OperationFeedback error={error} notice={notice} floating dismiss={() => { setError(""); setNotice(""); }} />
         </OverlayStack>
         {loading ? (
-          <p role="status"><Loading>正在读取回收站…</Loading></p>
+          <p role="status"><Loading>{t("wm.trash.loading")}</Loading></p>
         ) : loadError ? (
-          <LoadError title="无法读取回收站" error={loadError} retry={() => setRevision((value) => value + 1)} />
+          <LoadError title={t("wm.trash.loadFailed")} error={loadError} retry={() => setRevision((value) => value + 1)} />
         ) : items.length === 0 ? (
-          <PageState title="回收站是空的" description="从这个工作区移出的技能会显示在这里。" />
+          <PageState title={t("wm.trash.emptyTitle")} description={t("wm.trash.emptyDesc")} />
         ) : (
           <div className="workspace-trash-list">
             {items.map((item) => (
@@ -313,59 +329,59 @@ export function WorkspaceTrash({ root, onClose, onChanged }: { root: string; onC
                 <div className="workspace-trash-info">
                   <div className="workspace-trash-heading">
                     <strong>{item.name}</strong>
-                    {item.symlink && <span className="badge">符号链接</span>}
+                    {item.symlink && <span className="badge">{t("wm.trash.symlink")}</span>}
                     <span className={item.state === "ready" ? "badge" : "badge is-danger"}>
-                      {item.state === "ready" ? "可恢复" : item.state === "purging" ? "清理未完成" : item.symlink ? "原链接缺失" : "原目录缺失"}
+                      {item.state === "ready" ? t("wm.trash.stateReady") : item.state === "purging" ? t("wm.trash.statePurging") : item.symlink ? t("wm.trash.stateMissingLink") : t("wm.trash.stateMissingDir")}
                     </span>
                   </div>
                   <details className="disclosure">
-                    <summary>原位置</summary>
+                    <summary>{t("wm.trash.originalLocation")}</summary>
                     <code>{item.originalPath}</code>
                     {item.symlink && item.linkTarget && (
-                      <p className="hint">指向：<code>{item.linkTarget}</code></p>
+                      <p className="hint">{t("wm.trash.linkTarget")}<code>{item.linkTarget}</code></p>
                     )}
                   </details>
-                  <p className="hint">移出时间：{new Date(item.deletedAt).toLocaleString("zh-CN")}</p>
+                  <p className="hint">{t("wm.trash.deletedAt", { time: new Date(item.deletedAt).toLocaleString(locale) })}</p>
                   {item.state === "purging" && (
                     <p className="error-text">
-                      {item.symlink ? "清理未完成，符号链接可能仍未移除，目标目录不受影响。可重试清理记录。" : "清理未完成，原目录可能不完整。可重试清理或使用删除前快照手动恢复。"}
+                      {item.symlink ? t("wm.trash.purgingLink") : t("wm.trash.purgingDir")}
                     </p>
                   )}
                   {item.state === "missing" && (
                     <p className="error-text">
-                      {item.symlink ? "符号链接不在回收站，请检查工作区；确认后可清理记录。" : "原目录不在回收站，请检查工作区；确认后可清理记录。"}
+                      {item.symlink ? t("wm.trash.missingLink") : t("wm.trash.missingDir")}
                     </p>
                   )}
                   {item.state !== "ready" && !item.symlink && (item.snapshotPath ? (
                     <>
                       <p className="hint">
-                        删除前快照（后端路径）：<code>{item.snapshotPath}</code>{" "}
-                        <CopyButton value={item.snapshotPath} label="复制路径" />
+                        {t("wm.trash.snapshotPath")}<code>{item.snapshotPath}</code>{" "}
+                        <CopyButton value={item.snapshotPath} label={t("wm.trash.copyPath")} />
                       </p>
-                      <p className="hint">快照可能不包含空目录或删除后的修改。</p>
+                      <p className="hint">{t("wm.trash.snapshotHint")}</p>
                     </>
-                  ) : <p className="hint">删除前快照不可用。</p>)}
+                  ) : <p className="hint">{t("wm.trash.snapshotUnavailable")}</p>)}
                 </div>
                 <div className="action-row">
-                  {item.state === "ready" && <button type="button" className="secondary" disabled={busy} onClick={() => void act(item, "restore")}>恢复</button>}
+                  {item.state === "ready" && <button type="button" className="secondary" disabled={busy} onClick={() => void act(item, "restore")}>{t("wm.actions.restore")}</button>}
                   <button type="button" className="secondary danger-text" disabled={busy} onClick={() => setPurging(item)}>
-                    {item.state === "purging" ? "重试清理" : item.state === "missing" ? "清理记录" : "永久删除"}
+                    {item.state === "purging" ? t("wm.actions.retryPurge") : item.state === "missing" ? t("wm.actions.clearRecord") : t("wm.actions.purge")}
                   </button>
                 </div>
               </div>
             ))}
           </div>
         )}
-        {busy && <p role="status"><Loading>正在处理回收站…</Loading></p>}
+        {busy && <p role="status"><Loading>{t("wm.trash.processing")}</Loading></p>}
         {purging && (
           <ConfirmDialog
-            title={purging.state === "ready" ? (purging.symlink ? "永久删除符号链接？" : "永久删除技能？") : "清理回收站记录？"}
+            title={purging.state === "ready" ? (purging.symlink ? t("wm.trash.confirmPurgeLinkTitle") : t("wm.trash.confirmPurgeDirTitle")) : t("wm.trash.confirmClearTitle")}
             message={
               purging.symlink
-                ? `将清除「${purging.name}」的符号链接记录。目标目录和技能库中的版本不受影响，清理后无法从回收站恢复该链接。`
-                : `将清除「${purging.name}」的回收站记录和删除前的备份。清理后无法从回收站恢复，技能库中的版本仍会保留。`
+                ? t("wm.trash.confirmPurgeLinkMsg", { name: purging.name })
+                : t("wm.trash.confirmPurgeDirMsg", { name: purging.name })
             }
-            confirmLabel={purging.state === "ready" ? "永久删除" : "确认清理"}
+            confirmLabel={purging.state === "ready" ? t("wm.actions.purge") : t("wm.actions.confirmClear")}
             danger
             busy={busy}
             onCancel={() => setPurging(null)}
@@ -390,6 +406,7 @@ export function WorkspaceAdd({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const { t } = useI18n();
   const [installed, setInstalled] = useState<Installed[]>([]);
   const [mode, setMode] = useState<"library" | "create">("library");
   const [revision, setRevision] = useState(0);
@@ -427,7 +444,7 @@ export function WorkspaceAdd({
       } else {
         for (const id of chosen) {
           const skill = skills.find((item) => item.id === id);
-          if (!skill) throw new Error("所选技能已移除，请重新选择。");
+          if (!skill) throw new Error(t("wm.add.missingSkill"));
           completed.push(await installWorkspaceSkill(root, skill));
           setChosen((previous) => previous.filter((item) => item !== id));
         }
@@ -452,46 +469,46 @@ export function WorkspaceAdd({
   if (exact > 0) matches.unshift(...matches.splice(exact, 1));
 
   return (
-    <Dialog title="添加技能" className="workspace-add-dialog" onClose={onClose} disableClose={busy}>
+    <Dialog title={t("wm.add.title")} className="workspace-add-dialog" onClose={onClose} disableClose={busy}>
       <div className="form-stack">
         <SegmentedControl
-          label="添加方式"
+          label={t("wm.add.modeLabel")}
           value={mode}
           disabled={busy}
-          items={[{ value: "library", label: "从技能库添加" }, { value: "create", label: "新建技能" }]}
+          items={[{ value: "library", label: t("wm.add.modeLibrary") }, { value: "create", label: t("wm.add.modeCreate") }]}
           onChange={(next) => { setMode(next); setError(""); }}
         />
         <form className="form-stack" onSubmit={(event) => void submit(event)}>
           {mode === "create" ? (
             <>
               <label>
-                名称
-                <input required maxLength={64} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="例如 my-skill" value={name} onChange={(event) => setName(event.target.value)} />
+                {t("wm.add.name")}
+                <input required maxLength={64} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder={t("wm.add.namePlaceholder")} value={name} onChange={(event) => setName(event.target.value)} />
               </label>
-              <p className="hint">使用小写字母、数字和连字符。</p>
+              <p className="hint">{t("wm.add.nameHint")}</p>
               <label>
-                用途
-                <textarea required maxLength={1024} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder="描述这个技能适合处理什么任务" />
+                {t("wm.add.description")}
+                <textarea required maxLength={1024} rows={3} value={description} onChange={(event) => setDescription(event.target.value)} placeholder={t("wm.add.descPlaceholder")} />
               </label>
             </>
           ) : (
             <>
-              {skills.length > 0 && <SearchInput label="搜索技能库" placeholder="搜索名称或用途…" value={query} onChange={setQuery} />}
+              {skills.length > 0 && <SearchInput label={t("wm.add.searchLabel")} placeholder={t("wm.add.searchPlaceholder")} value={query} onChange={setQuery} />}
               {loading ? (
-                <p role="status"><Loading>正在读取技能库…</Loading></p>
+                <p role="status"><Loading>{t("wm.add.loadingLibrary")}</Loading></p>
               ) : loadError ? (
-                <LoadError title="无法读取技能库" error={loadError} retry={() => setRevision((value) => value + 1)} />
+                <LoadError title={t("wm.add.loadLibraryFailed")} error={loadError} retry={() => setRevision((value) => value + 1)} />
               ) : !skills.length ? (
-                <PageState title="技能库还是空的" description="可切换到「新建技能」，或先到技能库导入。" />
+                <PageState title={t("wm.add.emptyTitle")} description={t("wm.add.emptyDesc")} />
               ) : !matches.length ? (
-                <PageState kind="search" title="没有找到匹配的技能" description="换个关键词试试，已选技能会保留。">
-                  <button type="button" className="text-button" disabled={busy} onClick={() => setQuery("")}>清空搜索</button>
+                <PageState kind="search" title={t("wm.add.noMatchTitle")} description={t("wm.add.noMatchDesc")}>
+                  <button type="button" className="text-button" disabled={busy} onClick={() => setQuery("")}>{t("wm.actions.clearSearch")}</button>
                 </PageState>
               ) : (
                 <div className="workspace-add-list">
                   {matches.map((skill) => {
                     const guide = skillGuide(skill);
-                    const purpose = availableIds.has(skill.id) ? skill.purpose || skill.description : "默认版本不可用，请在技能库中检查版本。";
+                    const purpose = availableIds.has(skill.id) ? skill.purpose || skill.description : t("wm.add.unavailableVersion");
                     return (
                       <label key={skill.id}>
                         <input
@@ -514,15 +531,15 @@ export function WorkspaceAdd({
           <Failure error={error} />
           {mode === "library" && !loading && !loadError && chosen.length > 0 && !selectionReady && (
             <div className="inline-alert" role="alert">
-              部分技能已移除或默认版本不可用。
-              <button type="button" className="secondary" disabled={busy} onClick={() => setChosen(validChosen)}>移除不可用项</button>
+              {t("wm.add.removedAlert")}
+              <button type="button" className="secondary" disabled={busy} onClick={() => setChosen(validChosen)}>{t("wm.actions.removeUnavailable")}</button>
             </div>
           )}
-          <details className="disclosure"><summary>安装位置</summary><code>{root}</code></details>
+          <details className="disclosure"><summary>{t("wm.add.installLocation")}</summary><code>{root}</code></details>
           <div className="dialog-actions">
-            <button type="button" className="secondary" disabled={busy} onClick={onClose}>取消</button>
+            <button type="button" className="secondary" disabled={busy} onClick={onClose}>{t("common.cancel")}</button>
             <button type="submit" disabled={busy || !root || (mode === "library" && !selectionReady)}>
-              {busy ? <Loading>处理中…</Loading> : mode === "library" ? `添加${chosen.length ? ` (${chosen.length})` : ""}` : "创建"}
+              {busy ? <Loading>{t("wm.actions.processing")}</Loading> : mode === "library" ? (chosen.length ? t("wm.actions.addCount", { count: chosen.length }) : t("wm.actions.add")) : t("wm.actions.create")}
             </button>
           </div>
         </form>
