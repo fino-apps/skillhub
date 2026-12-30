@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30
+
+### 新增
+- 提供基于示例数据的在线演示，支持在浏览器中体验 skillhub。
+- 工作区展示技能使用的项目分布，支持按描述 Token 数排序，并查看技能正文的 Token 估算。
+
+### 优化
+- 优化 macOS DMG 安装背景底部文字布局。
+- 更新桌面端开发快速入门与前端开发技能文档。
+
 ## [0.3.0] - 2026-12-27
 
 ### 新增
@@ -253,7 +263,10 @@
 
 > 注：`v0.1.1` 与 `v0.1.0` 指向同一提交。
 
-[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.2.7...HEAD
+[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/fino-apps/skillhub/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/fino-apps/skillhub/compare/v0.2.8...v0.3.0
+[0.2.8]: https://github.com/fino-apps/skillhub/compare/v0.2.7...v0.2.8
 [0.2.7]: https://github.com/fino-apps/skillhub/compare/v0.2.6...v0.2.7
 [0.2.7-alpha.3]: https://github.com/fino-apps/skillhub/compare/v0.2.7-alpha.2...v0.2.7-alpha.3
 [0.2.7-alpha.2]: https://github.com/fino-apps/skillhub/compare/v0.2.7-alpha.1...v0.2.7-alpha.2
