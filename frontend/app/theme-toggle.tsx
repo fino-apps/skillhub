@@ -1,5 +1,6 @@
 import { Moon, Sun } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useI18n } from "@/i18n/context";
 import { isDesktop } from "@/lib/config";
 
 type Theme = "light" | "dark";
@@ -28,6 +29,7 @@ function preferredTheme(): Theme {
 }
 
 export function ThemeToggle() {
+  const { t } = useI18n();
   const [theme, setTheme] = useState<Theme>("light");
 
   useEffect(() => {
@@ -58,16 +60,17 @@ export function ThemeToggle() {
     setTheme(nextTheme);
   }
 
-  const label = theme === "dark" ? "浅色模式" : "深色模式";
-  const shortLabel = theme === "dark" ? "浅色" : "深色";
+  const label = theme === "dark" ? t("theme.lightMode") : t("theme.darkMode");
+  const shortLabel = theme === "dark" ? t("theme.light") : t("theme.dark");
+  const switchLabel = t("theme.switchTo", { mode: label });
 
   return (
     <button
       className="desktop-nav-link desktop-nav-button"
       type="button"
       onClick={toggleTheme}
-      title={`切换到${label}`}
-      aria-label={`切换到${label}`}
+      title={switchLabel}
+      aria-label={switchLabel}
       aria-pressed={theme === "dark"}
     >
       <span className="desktop-nav-icon" aria-hidden="true">

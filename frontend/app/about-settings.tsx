@@ -2,14 +2,16 @@ import { Download, ExternalLink, RefreshCw, RotateCw } from "lucide-react";
 import { useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import type { Locale, TranslationKey } from "@/i18n";
+import { useI18n } from "@/i18n/context";
 import { Loading } from "./loading";
 import { formatVersionLabel, type AppUpdateState } from "./use-app-update";
 
-function formatTimestamp(value?: string): string {
+function formatTimestamp(locale: Locale, value?: string): string {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString("zh-CN", {
+  return date.toLocaleString(locale, {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -24,22 +26,23 @@ function formatBytes(value?: number): string {
   return `${(value / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function formatDesktopLabel(platform?: string): string {
+function desktopLabelKey(platform?: string): TranslationKey {
   switch (platform) {
     case "darwin":
-      return "macOS 桌面版";
+      return "settings.about.platformDarwin";
     case "windows":
-      return "Windows 桌面版";
+      return "settings.about.platformWindows";
     case "linux":
-      return "Linux 桌面版";
+      return "settings.about.platformLinux";
     default:
-      return "桌面版";
+      return "settings.about.platformDesktop";
   }
 }
 
 export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdateState; onBusyChange?: (busy: boolean) => void }) {
+  const { locale, t } = useI18n();
   const { info, update, status, checking, error, isSkipped, checkForUpdate, installUpdate, relaunch, skipVersion } = appUpdate;
-  const currentLabel = formatVersionLabel(info?.version) || "读取中…";
+  const currentLabel = formatVersionLabel(info?.version) || t("common.loading");
   const latestLabel = formatVersionLabel(update?.latestVersion);
   const releasesUrl = update?.releaseUrl || info?.releasesUrl || "https://github.com/fino-apps/skillhub/releases";
   const downloadUrl = update?.downloadUrl || releasesUrl;
@@ -55,7 +58,7 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
   }, [checking, isInstalling, onBusyChange]);
 
   const metaParts = [
-    info?.isDesktop ? formatDesktopLabel(info.platform) : "本地 Web 版",
+    info?.isDesktop ? t(desktopLabelKey(info.platform)) : t("settings.about.platformWeb"),
     info?.platform && info?.arch ? `${info.platform}/${info.arch}` : "",
     info?.gitHash ? info.gitHash : "",
   ].filter(Boolean);
@@ -71,7 +74,7 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
               skillhub <span className="about-version-badge">{currentLabel}</span>
             </span>
             {metaParts.length > 0 && <p className="hint">{metaParts.join(" · ")}</p>}
-            {info?.buildTime && <p className="hint">构建时间：{info.buildTime}</p>}
+            {info?.buildTime && <p className="hint">{t("settings.about.buildTime", { time: info.buildTime })}</p>}
           </div>
           <button
             type="button"
@@ -80,16 +83,16 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
             onClick={() => void checkForUpdate()}
           >
             {checking ? (
-              <Loading>检查中…</Loading>
+              <Loading>{t("settings.about.checking")}</Loading>
             ) : (
               <>
-                <RefreshCw className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 检查更新
+                <RefreshCw className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> {t("settings.about.checkUpdate")}
               </>
             )}
           </button>
         </div>
         {update?.checkedAt && (
-          <p className="hint">上次检查：{formatTimestamp(update.checkedAt)}</p>
+          <p className="hint">{t("settings.about.lastChecked", { time: formatTimestamp(locale, update.checkedAt) })}</p>
         )}
         {error && <p className="about-status-error" role="alert">{error}</p>}
       </div>
@@ -98,8 +101,8 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
         <div className="settings-section about-update-card">
           <div className="settings-section-row">
             <div className="settings-section-meta">
-              <span className="settings-section-title">发现新版本 {latestLabel}</span>
-              {update.publishedAt && <p className="hint">发布于 {formatTimestamp(update.publishedAt)}</p>}
+              <span className="settings-section-title">{t("settings.about.newVersion", { version: latestLabel })}</span>
+              {update.publishedAt && <p className="hint">{t("settings.about.publishedAt", { time: formatTimestamp(locale, update.publishedAt) })}</p>}
             </div>
             <div className="action-row">
               {update.latestVersion && !isInstalling && !isReady && (
@@ -108,28 +111,28 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
                   className="text-button"
                   onClick={() => skipVersion(isSkipped ? "" : update.latestVersion!)}
                 >
-                  {isSkipped ? "取消跳过" : "跳过此版本"}
+                  {isSkipped ? t("settings.about.unskip") : t("settings.about.skip")}
                 </button>
               )}
               {canSelfUpdate ? (
                 isReady ? (
                   <button type="button" onClick={() => void relaunch()}>
-                    <RotateCw className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 重启并应用更新
+                    <RotateCw className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> {t("settings.about.relaunch")}
                   </button>
                 ) : (
                   <button type="button" disabled={isInstalling} onClick={() => void installUpdate()}>
                     {isInstalling ? (
-                      <Loading>{totalBytes > 0 ? `正在下载 ${progressPercent}%` : "正在准备更新…"}</Loading>
+                      <Loading>{totalBytes > 0 ? t("settings.about.downloadingPercent", { percent: progressPercent }) : t("settings.about.preparingUpdate")}</Loading>
                     ) : (
                       <>
-                        <Download className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> 立即更新
+                        <Download className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> {t("settings.about.updateNow")}
                       </>
                     )}
                   </button>
                 )
               ) : (
                 <a className="button-link" href={downloadUrl} target="_blank" rel="noreferrer">
-                  前往下载 <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
+                  {t("settings.about.goDownload")} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
                 </a>
               )}
             </div>
@@ -145,22 +148,26 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
               </div>
               <p className="hint">
                 {totalBytes > 0
-                  ? `已下载 ${formatBytes(downloadedBytes)} / ${formatBytes(totalBytes)}（${progressPercent}%）`
-                  : "正在下载并校验签名…"}
+                  ? t("settings.about.downloadedProgress", {
+                    downloaded: formatBytes(downloadedBytes),
+                    total: formatBytes(totalBytes),
+                    percent: progressPercent,
+                  })
+                  : t("settings.about.downloadingVerify")}
               </p>
             </div>
           )}
 
           {isReady && (
-            <p className="hint">新版本 {formatVersionLabel(status.version) || latestLabel} 已就绪并完成签名校验，重启后立即生效。</p>
+            <p className="hint">{t("settings.about.readyHint", { version: formatVersionLabel(status.version) || latestLabel })}</p>
           )}
 
           {status.state === "failed" && status.error && (
             <p className="about-status-error" role="alert">
-              自动更新失败：{status.error}
+              {t("settings.about.autoUpdateFailed", { error: status.error })}
               {" "}
               <a className="text-button" href={downloadUrl} target="_blank" rel="noreferrer">
-                {isMac ? "手动下载 DMG" : isWindows ? "手动下载安装包" : "手动下载"}
+                {isMac ? t("settings.about.manualDownloadMac") : isWindows ? t("settings.about.manualDownloadWindows") : t("settings.about.manualDownloadOther")}
               </a>
             </p>
           )}
@@ -173,12 +180,12 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
 
           <p className="hint">
             {canSelfUpdate
-              ? "更新过程会自动校验 Ed25519 签名（支持增量补丁），本地技能库数据不会丢失。"
+              ? t("settings.about.selfUpdateHint")
               : isMac
-                ? "下载新版本 DMG 后将 skillhub 拖入「应用程序」并替换旧版本，本地技能库数据不会丢失。"
+                ? t("settings.about.macInstallHint")
                 : isWindows
-                  ? "下载新版本安装包后运行安装即可更新，本地技能库数据不会丢失。"
-                  : "下载新版本后安装即可更新，本地技能库数据不会丢失。"}
+                  ? t("settings.about.windowsInstallHint")
+                  : t("settings.about.otherInstallHint")}
           </p>
         </div>
       )}
@@ -187,15 +194,15 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
         <div className="settings-section">
           <p className="hint">
             {info?.version === "dev" && latestLabel
-              ? `当前为开发版本，最新正式版为 ${latestLabel}。`
-              : "当前已是最新版本。"}
+              ? t("settings.about.devLatest", { version: latestLabel })
+              : t("settings.about.upToDate")}
           </p>
         </div>
       )}
 
       <div className="settings-section">
         <a className="text-button about-release-link" href={releasesUrl} target="_blank" rel="noreferrer">
-          查看 GitHub Releases <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
+          {t("settings.about.viewReleases")} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
         </a>
       </div>
     </div>

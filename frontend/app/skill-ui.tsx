@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { createPortal } from "react-dom";
 import { exportVersionToDirectory } from "@/generated/api-client";
 import { archiveURL, backendDirectoryLabel, canPickDirectory, message, sourceLabel, type Skill } from "./library-api";
+import { t } from "@/i18n";
 import { Loading } from "./loading";
 
 export function Dialog({
@@ -75,7 +76,7 @@ export function Dialog({
     >
       <div className="dialog-header">
         <h2 id={titleId} tabIndex={-1}>{title}</h2>
-        <button className="dialog-close" type="button" disabled={disableClose} onClick={() => ref.current?.close()} aria-label="关闭">
+        <button className="dialog-close" type="button" disabled={disableClose} onClick={() => ref.current?.close()} aria-label={t("common.close")}>
           <X size={17} strokeWidth={1.7} aria-hidden="true" />
         </button>
       </div>
@@ -95,8 +96,8 @@ export type ConfirmOptions = {
 export function ConfirmDialog({
   title,
   message: content,
-  confirmLabel = "确认",
-  cancelLabel = "取消",
+  confirmLabel = t("common.confirm"),
+  cancelLabel = t("common.cancel"),
   danger = false,
   busy = false,
   onConfirm,
@@ -537,7 +538,7 @@ export function LoadError({ title, error, retry, stale = false }: {
   retry: () => void;
   stale?: boolean;
 }) {
-  const button = <button type="button" className="secondary" onClick={retry}>重试</button>;
+  const button = <button type="button" className="secondary" onClick={retry}>{t("common.retry")}</button>;
   if (stale) {
     return (
       <div className="inline-alert" role="alert">

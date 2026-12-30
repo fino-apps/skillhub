@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { clearSkillUsage, getSkillUsageSettings, scanSkillUsage, setSkillUsageExclusion, setSkillUsageSettings } from "@/generated/api-client";
+import type { Locale } from "@/i18n";
+import { useI18n } from "@/i18n/context";
 import { Loading } from "./loading";
 import { useConfirm, useSkillOperation } from "./skill-ui";
 import { userPresets } from "./workspace-presets";
@@ -25,9 +27,9 @@ export type UsageSettingsData = {
   exclusions: { workspacePath: string; workspaceScope: string }[];
 };
 
-function formatUnixTime(unix: number) {
-  if (!unix) return "尚未扫描";
-  return new Date(unix * 1000).toLocaleString("zh-CN", {
+function formatUnixTime(locale: Locale, unix: number, emptyLabel: string) {
+  if (!unix) return emptyLabel;
+  return new Date(unix * 1000).toLocaleString(locale, {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -56,6 +58,7 @@ export function UsageClients({ settings, busy, onChange }: {
   busy: boolean;
   onChange: (clients: string[]) => void;
 }) {
+  const { t } = useI18n();
   const supportedClients = settings.availableClients.filter((item) => item.supported).map((item) => item.id);
   const allClientsSelected = supportedClients.length > 0 && supportedClients.every((id) => settings.clients.includes(id));
   const platforms = [...settings.availableClients].sort((a, b) =>
@@ -65,8 +68,8 @@ export function UsageClients({ settings, busy, onChange }: {
   return (
     <div className="settings-section">
       <div className="usage-platform-heading">
-        <span className="settings-section-title">统计哪些助手</span>
-        <button type="button" className="text-button" disabled={busy || supportedClients.length === 0} onClick={() => onChange(allClientsSelected ? [] : supportedClients)}>{allClientsSelected ? "取消全选" : "全选"}</button>
+        <span className="settings-section-title">{t("settings.usage.clientsTitle")}</span>
+        <button type="button" className="text-button" disabled={busy || supportedClients.length === 0} onClick={() => onChange(allClientsSelected ? [] : supportedClients)}>{allClientsSelected ? t("settings.usage.clearAll") : t("settings.usage.selectAll")}</button>
       </div>
       <div className="usage-client-list">
         {platforms.map((item) => {
@@ -88,13 +91,13 @@ export function UsageClients({ settings, busy, onChange }: {
               {preset && <img className={"monochrome" in preset ? "workspace-brand-monochrome" : undefined} src={preset.icon} alt="" />}
               <span>{item.label}</span>
               {item.id === "copilot" && item.supported && <span className="usage-client-status">CLI</span>}
-              {!item.supported && <span className="usage-client-status">暂不支持</span>}
+              {!item.supported && <span className="usage-client-status">{t("settings.usage.unsupported")}</span>}
             </label>
           );
         })}
       </div>
       {settings.availableClients.some((item) => !item.supported) && (
-        <p className="usage-settings-hint">标为暂不支持的助手不会读取会话记录。</p>
+        <p className="usage-settings-hint">{t("settings.usage.unsupportedHint")}</p>
       )}
     </div>
   );
@@ -111,6 +114,7 @@ export function UsageSettings({
   showExclusions: boolean;
   onShowExclusions: () => void;
 }) {
+  const { locale, t } = useI18n();
   const [settings, setSettings] = useState<UsageSettingsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -118,7 +122,7 @@ export function UsageSettings({
   const operation = useSkillOperation(0);
   const { confirm, dialog: confirmDialog } = useConfirm();
 
-  const scanning = operation.busy === "扫描会话日志";
+  const scanning = operation.busy === "scan";
   const busy = loading || Boolean(operation.busy);
   const canScan = !busy && Boolean(settings?.enabled && settings.clients.length);
   useEffect(() => {
@@ -146,16 +150,16 @@ export function UsageSettings({
       })
       .catch((err) => {
         if (!controller.signal.aborted) {
-          setLoadError(err instanceof Error ? err.message : "无法读取统计配置");
+          setLoadError(err instanceof Error ? err.message : t("settings.usage.loadError"));
           setLoading(false);
         }
       });
     return () => controller.abort();
-  }, [loadAttempt]);
+  }, [loadAttempt, t]);
 
   async function save(next: UsageSettingsData, notice?: string) {
     setLoadError("");
-    await operation.run("保存统计配置", async () => {
+    await operation.run(t("settings.usage.busySave"), async () => {
       const res = await setSkillUsageSettings<Partial<UsageSettingsData>>({
         enabled: next.enabled,
         clients: next.clients,
@@ -168,26 +172,26 @@ export function UsageSettings({
   }
 
   async function restoreExclusion(workspacePath: string, workspaceScope: string) {
-    await operation.run("恢复工作目录", async () => {
+    await operation.run(t("settings.usage.busyRestore"), async () => {
       const res = await setSkillUsageExclusion<Partial<UsageSettingsData>>({ workspacePath, workspaceScope, excluded: false });
       setSettings(normalizeSettings(res));
       window.dispatchEvent(new Event("skillhub-usage-changed"));
-      operation.setNotice("已恢复统计。可在「扫描详情与历史记录」中补读历史记录。");
+      operation.setNotice(t("settings.usage.restoredNotice"));
     });
   }
 
   async function runScan(force: boolean) {
     if (force) {
       const confirmed = await confirm({
-        title: "重建历史统计",
-        message: `将用近 ${settings?.lookbackDays ?? 30} 天内可读取的日志替换已选助手的统计。超出回溯范围或原日志已丢失的记录无法重建。`,
-        confirmLabel: "重建历史统计",
+        title: t("settings.usage.rebuildTitle"),
+        message: t("settings.usage.rebuildMessage", { days: settings?.lookbackDays ?? 30 }),
+        confirmLabel: t("settings.usage.rebuildTitle"),
         danger: true,
       });
       if (!confirmed) return;
     }
     setLoadError("");
-    await operation.run("扫描会话日志", async () => {
+    await operation.run("scan", async () => {
       try {
         const res = await scanSkillUsage<{ settings?: Partial<UsageSettingsData>; newEvents?: number }>({ force });
         if (res.settings) {
@@ -195,11 +199,11 @@ export function UsageSettings({
         }
         const count = res.newEvents ?? 0;
         if (force) {
-          operation.setNotice(`已重建历史统计，共 ${count} 条记录。`);
+          operation.setNotice(t("settings.usage.rebuildDone", { count }));
         } else if (count === 0) {
-          operation.setNotice("扫描完成，暂无新增记录。");
+          operation.setNotice(t("settings.usage.scanEmpty"));
         } else {
-          operation.setNotice(`扫描完成，新增 ${count} 条记录。`);
+          operation.setNotice(t("settings.usage.scanAdded", { count }));
         }
       } finally {
         window.dispatchEvent(new Event("skillhub-usage-changed"));
@@ -209,25 +213,25 @@ export function UsageSettings({
 
   async function handleClear() {
     const confirmed = await confirm({
-      title: "清空调用统计记录",
-      message: "将删除所有已采集的 Skill 调用事件与文件扫描游标，采集开关和配置会保留。此操作不可恢复。",
-      confirmLabel: "确认清空",
+      title: t("settings.usage.clearTitle"),
+      message: t("settings.usage.clearMessage"),
+      confirmLabel: t("settings.usage.clearConfirm"),
       danger: true,
     });
     if (!confirmed) return;
 
-    await operation.run("清空统计记录", async () => {
+    await operation.run(t("settings.usage.busyClear"), async () => {
       const res = await clearSkillUsage<Partial<UsageSettingsData>>({});
       setSettings(normalizeSettings(res));
       window.dispatchEvent(new Event("skillhub-usage-changed"));
-      operation.setNotice("已清空全部调用统计记录。");
+      operation.setNotice(t("settings.usage.clearDone"));
     });
   }
 
   if (loading) {
     return (
       <div className="settings-section">
-        <p role="status"><Loading>正在加载调用统计配置…</Loading></p>
+        <p role="status"><Loading>{t("settings.usage.loading")}</Loading></p>
       </div>
     );
   }
@@ -236,7 +240,7 @@ export function UsageSettings({
     return (
       <div className="settings-section">
         <p className="inline-alert" role="alert">{loadError}</p>
-        <button type="button" className="secondary" onClick={() => { setLoading(true); setLoadAttempt((value) => value + 1); }}>重试</button>
+        <button type="button" className="secondary" onClick={() => { setLoading(true); setLoadAttempt((value) => value + 1); }}>{t("common.retry")}</button>
       </div>
     );
   }
@@ -244,17 +248,17 @@ export function UsageSettings({
   if (showExclusions) {
     return (
       <div className="usage-exclusions">
-        <p className="usage-settings-hint">恢复后将统计新记录。如需补回旧记录，请返回统计设置重建历史统计。</p>
+        <p className="usage-settings-hint">{t("settings.usage.exclusionsHint")}</p>
         {settings.exclusions.length > 0 ? (
-          <div className="usage-exclusion-list" role="region" aria-label="已排除的目录" tabIndex={0}>
+          <div className="usage-exclusion-list" role="region" aria-label={t("settings.title.usageExclusions")} tabIndex={0}>
             {settings.exclusions.map((item) => (
               <div className="usage-exclusion-item" key={`${item.workspaceScope}:${item.workspacePath}`}>
                 <code>{item.workspacePath}</code>
-                <button type="button" className="text-button" disabled={busy} onClick={() => void restoreExclusion(item.workspacePath, item.workspaceScope)}>恢复</button>
+                <button type="button" className="text-button" disabled={busy} onClick={() => void restoreExclusion(item.workspacePath, item.workspaceScope)}>{t("settings.usage.restore")}</button>
               </div>
             ))}
           </div>
-        ) : <p className="usage-settings-hint">暂无排除的目录。</p>}
+        ) : <p className="usage-settings-hint">{t("settings.usage.exclusionsEmpty")}</p>}
       </div>
     );
   }
@@ -267,68 +271,68 @@ export function UsageSettings({
             type="checkbox"
             checked={settings.enabled}
             disabled={busy}
-            onChange={(event) => void save({ ...settings, enabled: event.target.checked }, event.target.checked ? "已开启本地会话日志统计。" : "已暂停本地会话日志统计。")}
+            onChange={(event) => void save({ ...settings, enabled: event.target.checked }, event.target.checked ? t("settings.usage.enableNotice") : t("settings.usage.disableNotice"))}
           />
-          <span>统计技能使用情况</span>
+          <span>{t("settings.usage.enable")}</span>
         </label>
-        <p className="usage-settings-hint">仅读取所选助手在本机保存的使用记录。关闭后停止更新，已有统计仍保留。</p>
+        <p className="usage-settings-hint">{t("settings.usage.enableHint")}</p>
       </div>
 
-      <UsageClients settings={settings} busy={busy} onChange={(clients) => void save({ ...settings, clients }, "已更新统计范围。")} />
+      <UsageClients settings={settings} busy={busy} onChange={(clients) => void save({ ...settings, clients }, t("settings.usage.rangeUpdated"))} />
 
       <div className="settings-section">
         <label className="field-group">
-          <span>读取最近的记录</span>
+          <span>{t("settings.usage.lookback")}</span>
           <select
             value={settings.lookbackDays}
             disabled={busy}
-            onChange={(event) => void save({ ...settings, lookbackDays: Number(event.target.value) }, "已更新回溯天数。")}
+            onChange={(event) => void save({ ...settings, lookbackDays: Number(event.target.value) }, t("settings.usage.lookbackUpdated"))}
           >
-            <option value={7}>最近 7 天</option>
-            <option value={30}>最近 30 天</option>
-            <option value={90}>最近 90 天</option>
+            <option value={7}>{t("settings.usage.days", { days: 7 })}</option>
+            <option value={30}>{t("settings.usage.days", { days: 30 })}</option>
+            <option value={90}>{t("settings.usage.days", { days: 90 })}</option>
           </select>
         </label>
       </div>
 
       <div className="settings-section">
         <div className="usage-platform-heading">
-          <span className="settings-section-title">已排除的目录 <span className="usage-exclusion-count">{settings.exclusions.length} 个</span></span>
-          <button type="button" className="text-button" disabled={busy || settings.exclusions.length === 0} onClick={() => { operation.dismiss(); onFeedback?.({}); onShowExclusions(); }}>查看详情</button>
+          <span className="settings-section-title">{t("settings.title.usageExclusions")} <span className="usage-exclusion-count">{t("settings.usage.excludedCount", { count: settings.exclusions.length })}</span></span>
+          <button type="button" className="text-button" disabled={busy || settings.exclusions.length === 0} onClick={() => { operation.dismiss(); onFeedback?.({}); onShowExclusions(); }}>{t("settings.usage.viewDetails")}</button>
         </div>
       </div>
 
       <details className="settings-section usage-status-card">
-        <summary>扫描详情与历史记录</summary>
+        <summary>{t("settings.usage.scanDetails")}</summary>
         <dl className="usage-status-meta">
           <div>
-            <dt>最近扫描</dt>
-            <dd>{formatUnixTime(settings.lastScannedAt)}</dd>
+            <dt>{t("settings.usage.lastScanned")}</dt>
+            <dd>{formatUnixTime(locale, settings.lastScannedAt, t("settings.usage.notScanned"))}</dd>
           </div>
           <div>
-            <dt>累计事件</dt>
-            <dd>{settings.totalEvents} 条</dd>
+            <dt>{t("settings.usage.totalEvents")}</dt>
+            <dd>{t("settings.usage.totalEventsValue", { count: settings.totalEvents })}</dd>
           </div>
           <div>
-            <dt>已跟踪日志</dt>
-            <dd>{settings.trackedFiles} 个文件</dd>
+            <dt>{t("settings.usage.trackedFiles")}</dt>
+            <dd>{t("settings.usage.trackedFilesValue", { count: settings.trackedFiles })}</dd>
           </div>
         </dl>
         {settings.lastScanError && (
-          <p className="inline-alert" role="alert">上次扫描异常：{settings.lastScanError}</p>
+          <p className="inline-alert" role="alert">{t("settings.usage.lastScanError", { error: settings.lastScanError })}</p>
         )}
         <div className="action-row usage-scan-actions">
           <button type="button" disabled={!canScan} onClick={() => void runScan(false)}>
-            {scanning ? "正在扫描…" : "更新使用记录"}
+            {scanning ? t("settings.usage.scanning") : t("settings.usage.updateNow")}
           </button>
           <button type="button" className="secondary" disabled={!canScan} onClick={() => void runScan(true)}>
-            重建历史统计
+            {t("settings.usage.rebuildTitle")}
           </button>
           <button type="button" className="secondary danger-text" disabled={busy || (settings.totalEvents === 0 && settings.trackedFiles === 0)} onClick={() => void handleClear()}>
-            清空统计
+            {t("settings.usage.clearStats")}
           </button>
         </div>
-        <p className="hint">重建将按回溯天数替换已选助手的统计。</p>
+        <p className="hint">{t("settings.usage.rebuildHint")}</p>
       </details>
 
       {confirmDialog}

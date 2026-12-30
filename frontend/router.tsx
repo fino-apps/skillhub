@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import { Link, Navigate, createBrowserRouter, createHashRouter, type RouteObject } from "react-router-dom";
 import AppLayout from "@/app/app-layout";
 import { Loading } from "@/app/loading";
+import { useI18n } from "@/i18n/context";
 import { isDemo } from "@/lib/config";
 
 type PageModule = { default: ComponentType };
@@ -11,32 +12,35 @@ function lazyPage(load: () => Promise<PageModule>) {
 }
 
 function RouteLoading() {
+  const { t } = useI18n();
   return (
     <main className="route-fallback" aria-busy="true">
       <p className="route-fallback-eyebrow">skillhub</p>
-      <h1>正在加载页面</h1>
-      <p role="status"><Loading>请稍候…</Loading></p>
+      <h1>{t("router.loadingTitle")}</h1>
+      <p role="status"><Loading>{t("router.loadingHint")}</Loading></p>
     </main>
   );
 }
 
 function NotFoundPage() {
+  const { t } = useI18n();
   return (
     <main className="route-fallback" aria-labelledby="not-found-title">
       <p className="route-fallback-eyebrow">404</p>
-      <h1 id="not-found-title">页面不存在</h1>
-      <p>访问的地址无效或已被移除。</p>
-      <Link className="route-fallback-link" to="/">返回技能库</Link>
+      <h1 id="not-found-title">{t("router.notFoundTitle")}</h1>
+      <p>{t("router.notFoundHint")}</p>
+      <Link className="route-fallback-link" to="/">{t("router.backToLibrary")}</Link>
     </main>
   );
 }
 
 function RouteError() {
+  const { t } = useI18n();
   return (
     <main className="route-fallback" role="alert">
-      <h1>页面加载失败</h1>
-      <p>请刷新页面后再试。</p>
-      <button type="button" onClick={() => window.location.reload()}>刷新页面</button>
+      <h1>{t("router.errorTitle")}</h1>
+      <p>{t("router.errorHint")}</p>
+      <button type="button" onClick={() => window.location.reload()}>{t("router.refresh")}</button>
     </main>
   );
 }

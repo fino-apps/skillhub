@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { getGitHubUpdateSettings, setGitHubUpdateSettings } from "@/generated/api-client";
+import { useI18n } from "@/i18n/context";
 import { normalizeGitHubSettings, type GitHubSettings } from "./github-update-types";
 import { message, withRequestTimeout } from "./library-api";
 import { Loading } from "./loading";
@@ -14,6 +15,7 @@ export function GitHubUpdateSettings({
   onBusyChange?: (busy: boolean) => void;
   onFeedback?: (feedback: { error?: string; notice?: string }) => void;
 }) {
+  const { t } = useI18n();
   const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState<GitHubSettings | null>(null);
   const [savedSettings, setSavedSettings] = useState<GitHubSettings | null>(null);
@@ -44,14 +46,14 @@ export function GitHubUpdateSettings({
       } catch (err) {
         if (controller.signal.aborted) return;
         const detail = message(err);
-        onFeedback?.({ error: detail ? `无法读取更新设置（${detail}），正在重试。` : "无法读取更新设置，正在重试。" });
+        onFeedback?.({ error: detail ? t("settings.updates.loadErrorDetail", { detail }) : t("settings.updates.loadError") });
         setLoading(false);
         timer = window.setTimeout(load, 5000);
       }
     }
     void load();
     return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [onFeedback]);
+  }, [onFeedback, t]);
 
   const changed = !!settings && !!savedSettings && (
     settings.enabled !== savedSettings.enabled
@@ -73,7 +75,7 @@ export function GitHubUpdateSettings({
       setSaved(true);
       window.dispatchEvent(new Event("skillhub-update-settings-changed"));
     } catch (err) {
-      onFeedback?.({ error: err instanceof DOMException && err.name === "TimeoutError" ? "无法确认设置是否保存，请重新打开设置查看。" : message(err) });
+      onFeedback?.({ error: err instanceof DOMException && err.name === "TimeoutError" ? t("settings.updates.saveTimeout") : message(err) });
     } finally {
       setSaving(false);
     }
@@ -81,40 +83,40 @@ export function GitHubUpdateSettings({
 
   return (
     <div className="form-stack">
-      <p className="hint">检查来自 GitHub 的技能。发现新版本后，可在技能库「有更新」中查看。</p>
-      {loading && <p role="status"><Loading>读取中…</Loading></p>}
+      <p className="hint">{t("settings.updates.intro")}</p>
+      {loading && <p role="status"><Loading>{t("common.loading")}</Loading></p>}
       {settings && (
         <form className="form-stack" onSubmit={save} onChange={() => setSaved(false)}>
           <div>
             <label className="setting-row">
-              <span>自动检查更新</span>
+              <span>{t("settings.updates.autoCheck")}</span>
               <input type="checkbox" checked={settings.enabled} disabled={saving || check.manualActive} onChange={(event) => setSettings({ ...settings, enabled: event.target.checked })} />
             </label>
             {settings.enabled && (
               <>
                 <label className="setting-row">
-                  <span>检查间隔</span>
+                  <span>{t("settings.updates.interval")}</span>
                   <select value={settings.intervalHours} disabled={saving || check.manualActive} onChange={(event) => setSettings({ ...settings, intervalHours: Number(event.target.value) })}>
-                    <option value={1}>每小时</option>
-                    <option value={24}>每天</option>
-                    <option value={168}>每周</option>
+                    <option value={1}>{t("settings.updates.intervalHourly")}</option>
+                    <option value={24}>{t("settings.updates.intervalDaily")}</option>
+                    <option value={168}>{t("settings.updates.intervalWeekly")}</option>
                   </select>
                 </label>
                 <label className="setting-row">
-                  <span>自动保存新版本</span>
+                  <span>{t("settings.updates.autoSave")}</span>
                   <input type="checkbox" checked={settings.autoSave} disabled={saving || check.manualActive} onChange={(event) => setSettings({ ...settings, autoSave: event.target.checked })} />
                 </label>
-                <p className="hint">自动保存只会增加版本，不会切换默认版本或替换已安装的文件。</p>
+                <p className="hint">{t("settings.updates.autoSaveHint")}</p>
               </>
             )}
           </div>
-          {changed && <p className="hint">保存设置后再检查。</p>}
+          {changed && <p className="hint">{t("settings.updates.saveBeforeCheck")}</p>}
           <div className="dialog-actions github-update-actions">
             <button type="button" className="secondary" aria-live="polite" disabled={saving || check.manualActive || changed} onClick={() => void check.start()}>
-              {check.manualActive ? <Loading>{check.overallLabel}</Loading> : "立即检查"}
+              {check.manualActive ? <Loading>{check.overallLabel}</Loading> : t("settings.updates.checkNow")}
             </button>
             <button type="submit" disabled={saving || check.manualActive || !changed}>
-              <span aria-live="polite">{saving ? <Loading>保存中…</Loading> : saved ? "已保存" : "保存设置"}</span>
+              <span aria-live="polite">{saving ? <Loading>{t("common.saving")}</Loading> : saved ? t("common.saved") : t("common.saveSettings")}</span>
             </button>
           </div>
         </form>

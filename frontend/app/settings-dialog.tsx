@@ -2,6 +2,8 @@ import { ArrowLeft, BarChart3, ChevronRight, Download, Globe, Info, ListTodo, Pa
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { setGitHubUpdateSettings } from "@/generated/api-client";
+import type { TranslationKey } from "@/i18n";
+import { useI18n } from "@/i18n/context";
 import { isDesktop } from "@/lib/config";
 import { AboutSettings } from "./about-settings";
 import { AppearanceSettings } from "./appearance-settings";
@@ -18,26 +20,27 @@ import { UsageSettings } from "./usage-settings";
 
 type Subview = "menu" | "appearance" | "updates" | "proxy" | "usage" | "backup" | "about";
 
-const titles: Record<Subview, string> = {
-  menu: "设置",
-  appearance: "外观",
-  updates: "技能更新",
-  proxy: "网络连接",
-  usage: "统计设置",
-  backup: "备份与恢复",
-  about: "关于与更新",
+const titleKeys: Record<Subview, TranslationKey> = {
+  menu: "settings.title.menu",
+  appearance: "settings.title.appearance",
+  updates: "settings.title.updates",
+  proxy: "settings.title.proxy",
+  usage: "settings.title.usage",
+  backup: "settings.title.backup",
+  about: "settings.title.about",
 };
 
 const preferences = [
-  ["appearance", Palette, "显示模式与配色"],
-  ["updates", RefreshCw, "检查并保存新版本"],
-  ["usage", BarChart3, "选择要统计的助手"],
-  ["backup", Download, "导出技能或迁移应用"],
-  ["proxy", Globe, "代理设置与连接测试"],
-  ["about", Info, "版本号与软件更新"],
+  ["appearance", Palette, "settings.desc.appearance"],
+  ["updates", RefreshCw, "settings.desc.updates"],
+  ["usage", BarChart3, "settings.desc.usage"],
+  ["backup", Download, "settings.desc.backup"],
+  ["proxy", Globe, "settings.desc.proxy"],
+  ["about", Info, "settings.desc.about"],
 ] as const;
 
 export default function SettingsDialog({ appUpdate, githubCheck, initialSubview = "menu", onClose, onImported }: { appUpdate: AppUpdateState; githubCheck: GitHubLibraryCheck; initialSubview?: Subview; onClose: () => void; onImported: () => void }) {
+  const { t } = useI18n();
   const [subview, setSubview] = useState<Subview>(initialSubview);
   const [returned, setReturned] = useState<Exclude<Subview, "menu">>();
   const [backupMode, setBackupMode] = useState<"library" | "app">(initialSubview === "backup" ? "library" : "app");
@@ -70,7 +73,7 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
 
   return (
     <Dialog
-      title={subview === "usage" && usageExclusions ? "已排除的目录" : titles[subview]}
+      title={subview === "usage" && usageExclusions ? t("settings.title.usageExclusions") : t(titleKeys[subview])}
       className={`settings-dialog${subview === "menu" ? " settings-dialog-menu" : ` settings-dialog-subview settings-dialog-${subview}`}`}
       disableClose={busy}
       dismissOnBackdrop
@@ -81,7 +84,7 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
         <div className="settings-subview">
           <div>
             <button key={usageExclusions ? "exclusions" : subview} type="button" className="text-button settings-back" autoFocus disabled={busy} onClick={back}>
-              <ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> {usageExclusions ? "返回统计设置" : "返回设置"}
+              <ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> {usageExclusions ? t("settings.backToUsage") : t("settings.back")}
             </button>
           </div>
           {subview === "appearance" && <AppearanceSettings />}
@@ -92,10 +95,10 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
           {subview === "backup" && (
             <>
               <SegmentedControl
-                label="备份范围"
+                label={t("settings.backup.scope")}
                 value={backupMode}
                 disabled={busy}
-                items={[{ value: "library", label: "仅技能库" }, { value: "app", label: "应用迁移" }]}
+                items={[{ value: "library", label: t("settings.backup.scopeLibrary") }, { value: "app", label: t("settings.backup.scopeApp") }]}
                 onChange={(mode) => {
                   operation.dismiss();
                   setBackupMode(mode);
@@ -106,8 +109,8 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
               <div className="settings-section">
                 <div className="settings-section-row">
                   <div className="settings-section-meta">
-                    <span className="settings-section-title">{appBackup ? "换电脑或恢复应用" : "备份技能与版本"}</span>
-                    <p className="hint">{appBackup ? "包含技能库、工作区位置与关联、外观和技能更新设置。" : "包含技能、版本与整理信息，不改变应用设置。"}</p>
+                    <span className="settings-section-title">{appBackup ? t("settings.backup.appTitle") : t("settings.backup.libraryTitle")}</span>
+                    <p className="hint">{appBackup ? t("settings.backup.appHint") : t("settings.backup.libraryHint")}</p>
                   </div>
                   <button
                     type="button"
@@ -115,16 +118,16 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
                     disabled={busy}
                     onClick={() => void operation.run("export", async () => {
                       await (appBackup ? downloadAppBackup() : downloadLibraryBackup());
-                      operation.setNotice("备份已开始下载。");
+                      operation.setNotice(t("settings.backup.exportNotice"));
                     })}
                   >
-                    {operation.busy === "export" ? <Loading>正在导出…</Loading> : "导出备份"}
+                    {operation.busy === "export" ? <Loading>{t("settings.backup.exporting")}</Loading> : t("settings.backup.export")}
                   </button>
                 </div>
-                <p className="hint">不含项目文件、更新记录、回收站、使用统计和助手连接配置。</p>
+                <p className="hint">{t("settings.backup.excludeHint")}</p>
               </div>
               <div className="settings-section">
-                <span className="settings-section-title">从备份恢复</span>
+                <span className="settings-section-title">{t("settings.backup.restoreTitle")}</span>
                 <LibraryBackup
                   key={backupMode}
                   appBackup={appBackup}
@@ -139,13 +142,13 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
                     <>
                       <label className="checkbox-row">
                         <input type="checkbox" checked={restoreAppSettings} disabled={busy} onChange={(event) => setRestoreAppSettings(event.target.checked)} />
-                        <span>替换本机工作区列表、外观和技能更新设置</span>
+                        <span>{t("settings.backup.replaceSettings")}</span>
                       </label>
                       <details className="disclosure">
-                        <summary>查看备份中的工作区（{backupSettings.workspaces.items.length}）</summary>
-                        {backupSettings.workspaces.items.map((item) => <p className="hint" key={item.id}>{item.name} · {item.path || "本机共享位置"}</p>)}
+                        <summary>{t("settings.backup.viewWorkspaces", { count: backupSettings.workspaces.items.length })}</summary>
+                        {backupSettings.workspaces.items.map((item) => <p className="hint" key={item.id}>{item.name} · {item.path || t("settings.backup.sharedLocation")}</p>)}
                       </details>
-                      <p className="hint">恢复时会补充缺失的技能关联。{restoreAppSettings ? "原工作区列表会被替换，原文件不受影响。" : "保留本机工作区列表与设置。"}</p>
+                      <p className="hint">{restoreAppSettings ? t("settings.backup.restoreReplaceHint") : t("settings.backup.restoreKeepHint")}</p>
                     </>
                   )}
                   onImported={async (result) => {
@@ -173,8 +176,12 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
                     setRestoreAppSettings(false);
                     back();
                     onImported();
-                    const stats = `技能库恢复完成：新增 ${result.addedCount ?? 0} 项，合并 ${result.mergedCount ?? 0} 项，跳过 ${result.skippedCount ?? 0} 项。`;
-                    operation.setNotice(`${stats}${(result.mergedCount ?? 0) > 0 && result.versions ? mergeSummaryText(result.versions) : ""}${settingsFailed ? " 部分设置恢复失败，请在设置中检查。" : ""}`);
+                    const stats = t("settings.backup.restoreDone", {
+                      added: result.addedCount ?? 0,
+                      merged: result.mergedCount ?? 0,
+                      skipped: result.skippedCount ?? 0,
+                    });
+                    operation.setNotice(`${stats}${(result.mergedCount ?? 0) > 0 && result.versions ? mergeSummaryText(result.versions) : ""}${settingsFailed ? t("settings.backup.restorePartialFail") : ""}`);
                   }}
                 />
               </div>
@@ -183,20 +190,20 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
         </div>
       ) : (
         <div className="settings-menu">
-            {preferences.map(([key, Icon, description]) => {
+            {preferences.map(([key, Icon, descriptionKey]) => {
               const versionLabel = key === "about" ? formatVersionLabel(appUpdate.info?.version) : "";
               const latestLabel = key === "about" ? formatVersionLabel(appUpdate.update?.latestVersion) : "";
               const hintText = key === "about"
                 ? appUpdate.hasVisibleUpdate && latestLabel
-                  ? `发现新版本 ${latestLabel}（当前 ${versionLabel || "—"}）`
-                  : versionLabel ? `当前版本 ${versionLabel}` : description
-                : description;
+                  ? t("settings.about.newVersionHint", { latest: latestLabel, current: versionLabel || "—" })
+                  : versionLabel ? t("settings.about.currentVersion", { version: versionLabel }) : t(descriptionKey)
+                : t(descriptionKey);
 
               return (
                 <button
                   key={key}
                   type="button"
-                  aria-label={titles[key]}
+                  aria-label={t(titleKeys[key])}
                   aria-describedby={`settings-${key}-hint`}
                   autoFocus={returned === key}
                   disabled={busy}
@@ -210,7 +217,7 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
                     {key === "about" && appUpdate.hasVisibleUpdate && <span className="update-dot" aria-hidden="true" />}
                   </span>
                   <span>
-                    <span>{titles[key]}</span>
+                    <span>{t(titleKeys[key])}</span>
                     <small id={`settings-${key}-hint`}>{hintText}</small>
                   </span>
                   <ChevronRight className="settings-menu-chevron" size={16} strokeWidth={1.7} aria-hidden="true" />
@@ -219,7 +226,7 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
             })}
             {!isDesktop && import.meta.env.DEV && (
               <details className="settings-menu-tools disclosure">
-                <summary>开发者工具</summary>
+                <summary>{t("settings.devTools")}</summary>
                 <Link to="/console" onClick={onClose}>
                   <TerminalSquare className="settings-menu-icon" aria-hidden="true" strokeWidth={1.7} />
                   API Console

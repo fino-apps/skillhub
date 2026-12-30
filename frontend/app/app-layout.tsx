@@ -2,6 +2,7 @@ import { BadgeCheck, BarChart3, BookOpen, ChevronRight, Compass, Folder, FolderK
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { listUserWorkspaces } from "@/generated/api-client";
+import { useI18n } from "@/i18n/context";
 import { invalidateLibraryCache } from "./library-api";
 import { isDemo, isDesktop } from "@/lib/config";
 import { Loading } from "./loading";
@@ -13,8 +14,8 @@ import { findUserPreset } from "./workspace-presets";
 import { readWorkspaces, storageKey, syncUserWorkspaces, type UserWorkspaceResult, type Workspace } from "./workspace-state";
 
 const discoveryLinks = [
-  { value: "topics", label: "主题", href: "/discover?view=topics", icon: Layers3 },
-  { value: "official", label: "官方技能", href: "/discover?view=official", icon: BadgeCheck },
+  { value: "topics", labelKey: "nav.discoverTopics", href: "/discover?view=topics", icon: Layers3 },
+  { value: "official", labelKey: "nav.discoverOfficial", href: "/discover?view=official", icon: BadgeCheck },
 ] as const;
 
 const loadSettingsDialog = () => import("./settings-dialog");
@@ -26,6 +27,7 @@ function preloadSettingsDialog() {
 }
 
 function SettingsDialogFallback({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -37,7 +39,7 @@ function SettingsDialogFallback({ onClose }: { onClose: () => void }) {
     <dialog
       ref={ref}
       className="app-dialog settings-dialog settings-dialog-menu"
-      aria-label="设置"
+      aria-label={t("settings.title.menu")}
       onClose={onClose}
       onCancel={(event) => {
         event.stopPropagation();
@@ -45,13 +47,13 @@ function SettingsDialogFallback({ onClose }: { onClose: () => void }) {
       }}
     >
       <div className="dialog-header">
-        <h2>设置</h2>
-        <button className="dialog-close" type="button" onClick={onClose} aria-label="关闭">
+        <h2>{t("settings.title.menu")}</h2>
+        <button className="dialog-close" type="button" onClick={onClose} aria-label={t("common.close")}>
           <X size={17} strokeWidth={1.7} aria-hidden="true" />
         </button>
       </div>
       <div className="dialog-body">
-        <p role="status"><Loading>正在加载设置…</Loading></p>
+        <p role="status"><Loading>{t("settings.loading")}</Loading></p>
       </div>
     </dialog>
   );
@@ -93,6 +95,7 @@ function ProjectName({ name }: { name: string }) {
 }
 
 export default function AppLayout() {
+  const { t } = useI18n();
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const [state, setState] = useState(readWorkspaces);
@@ -182,13 +185,13 @@ export default function AppLayout() {
   useEffect(() => {
     const pageTitle = pathname === "/issues" ? "Issues"
       : pathname === "/console" ? "API Console"
-      : pathname === "/mcp" ? "连接 AI 助手"
-      : pathname === "/stats" ? "使用情况"
-      : pathname === "/discover/recommendations" ? "项目推荐"
-      : pathname === "/discover" ? "发现"
-      : pathname.startsWith("/workspace") ? "已安装" : "";
+      : pathname === "/mcp" ? t("title.mcp")
+      : pathname === "/stats" ? t("title.stats")
+      : pathname === "/discover/recommendations" ? t("title.recommendations")
+      : pathname === "/discover" ? t("title.discover")
+      : pathname.startsWith("/workspace") ? t("title.workspace") : "";
     document.title = formatDocumentTitle(pageTitle);
-  }, [pathname]);
+  }, [pathname, t]);
 
   const inLibrary = pathname === "/" || pathname.startsWith("/skills/");
 
@@ -199,27 +202,27 @@ export default function AppLayout() {
     <div className="desktop-app" style={{ "--sidebar-width": `${sidebarWidth}px` } as React.CSSProperties} data-resizing={resizingSidebar || undefined}>
       <aside className="desktop-sidebar">
         {isDesktop && <div className="desktop-sidebar-titlebar" aria-hidden="true" />}
-        <Link className="desktop-brand" to="/" aria-label="skillhub 首页">
+        <Link className="desktop-brand" to="/" aria-label={t("nav.homeAria")}>
           <img className="desktop-brand-mark" src={`${import.meta.env.BASE_URL}skillhub-mark.svg?v=4`} alt="" width={24} height={24} />
           <span>skillhub</span>
         </Link>
-        <nav className="desktop-navigation" aria-label="主导航">
-          <Link className="desktop-nav-link" to="/" aria-current={inLibrary ? "page" : undefined} title="技能库">
+        <nav className="desktop-navigation" aria-label={t("nav.mainAria")}>
+          <Link className="desktop-nav-link" to="/" aria-current={inLibrary ? "page" : undefined} title={t("nav.library")}>
             <span className="desktop-nav-icon" aria-hidden="true"><BookOpen size={18} strokeWidth={1.7} /></span>
-            <span className="desktop-nav-label">技能库</span>
+            <span className="desktop-nav-label">{t("nav.library")}</span>
           </Link>
           <div className="workspace-nav">
             <div className="workspace-nav-heading">
-              <NavLink className="desktop-nav-link" to="/discover" title="发现" onClick={() => setDiscoverOpen(true)}>
+              <NavLink className="desktop-nav-link" to="/discover" title={t("nav.discover")} onClick={() => setDiscoverOpen(true)}>
                 <span className="desktop-nav-icon" aria-hidden="true"><Compass size={18} strokeWidth={1.7} /></span>
-                <span className="desktop-nav-label">发现</span>
+                <span className="desktop-nav-label">{t("nav.discover")}</span>
               </NavLink>
               <button
                 className="workspace-nav-toggle"
                 type="button"
                 aria-expanded={discoverOpen}
                 aria-controls="discover-navigation"
-                aria-label={discoverOpen ? "收起发现" : "展开发现"}
+                aria-label={discoverOpen ? t("nav.discoverCollapse") : t("nav.discoverExpand")}
                 onClick={() => setDiscoverOpen((open) => !open)}
               >
                 <ChevronRight size={16} strokeWidth={1.7} aria-hidden="true" />
@@ -232,12 +235,12 @@ export default function AppLayout() {
                 aria-current={pathname === "/discover" && !new URLSearchParams(search).get("q")?.trim() && !new URLSearchParams(search).get("view") ? "page" : undefined}
               >
                 <Trophy className="workspace-nav-item-icon" size={16} strokeWidth={1.7} aria-hidden="true" />
-                总榜
+                {t("nav.discoverAllTime")}
               </Link>
               {discoveryLinks.map((item) => (
                 <Link className="workspace-nav-item" key={item.href} to={item.href} aria-current={pathname === "/discover" && new URLSearchParams(search).get("view") === item.value ? "page" : undefined}>
                   <item.icon className="workspace-nav-item-icon" size={16} strokeWidth={1.7} aria-hidden="true" />
-                  {item.label}
+                  {t(item.labelKey)}
                 </Link>
               ))}
               <Link
@@ -246,22 +249,22 @@ export default function AppLayout() {
                 aria-current={pathname === "/discover/recommendations" ? "page" : undefined}
               >
                 <Sparkles className="workspace-nav-item-icon" size={16} strokeWidth={1.7} aria-hidden="true" />
-                项目推荐
+                {t("nav.discoverRecommendations")}
               </Link>
             </div>
           </div>
           <div className="workspace-nav">
             <div className="workspace-nav-heading">
-              <NavLink className="desktop-nav-link" to="/workspace" title="已安装" onClick={() => setWorkspaceOpen(true)}>
+              <NavLink className="desktop-nav-link" to="/workspace" title={t("nav.workspace")} onClick={() => setWorkspaceOpen(true)}>
                 <span className="desktop-nav-icon" aria-hidden="true"><FolderKanban size={18} strokeWidth={1.7} /></span>
-                <span className="desktop-nav-label">已安装</span>
+                <span className="desktop-nav-label">{t("nav.workspace")}</span>
               </NavLink>
               <button
                 className="workspace-nav-toggle"
                 type="button"
                 aria-expanded={workspaceOpen}
                 aria-controls="workspace-navigation"
-                aria-label={workspaceOpen ? "收起已安装" : "展开已安装"}
+                aria-label={workspaceOpen ? t("nav.workspaceCollapse") : t("nav.workspaceExpand")}
                 onClick={() => setWorkspaceOpen((open) => !open)}
               >
                 <ChevronRight size={16} strokeWidth={1.7} aria-hidden="true" />
@@ -280,9 +283,9 @@ export default function AppLayout() {
                     <UserRound size={14} strokeWidth={1.7} />
                     <ChevronRight className="workspace-nav-group-arrow" size={14} strokeWidth={1.7} />
                   </span>
-                  我的助手
+                  {t("nav.userWorkspaces")}
                 </button>
-                <Link className="workspace-nav-group-add" to="/workspace?add=user" aria-label="添加助手工作区" title="添加助手工作区">
+                <Link className="workspace-nav-group-add" to="/workspace?add=user" aria-label={t("nav.addUserWorkspace")} title={t("nav.addUserWorkspace")}>
                   <Plus size={16} strokeWidth={1.7} aria-hidden="true" />
                 </Link>
               </div>
@@ -313,9 +316,9 @@ export default function AppLayout() {
                     <Folder size={14} strokeWidth={1.7} />
                     <ChevronRight className="workspace-nav-group-arrow" size={14} strokeWidth={1.7} />
                   </span>
-                  项目
+                  {t("nav.projects")}
                 </button>
-                <Link className="workspace-nav-group-add" to="/workspace?add=project" aria-label="添加项目" title="添加项目">
+                <Link className="workspace-nav-group-add" to="/workspace?add=project" aria-label={t("nav.addProject")} title={t("nav.addProject")}>
                   <Plus size={16} strokeWidth={1.7} aria-hidden="true" />
                 </Link>
               </div>
@@ -384,29 +387,29 @@ export default function AppLayout() {
                       <WorkspaceIcon item={item} /><ProjectName name={item.name} />
                     </Link>
                     <div className="project-nav-actions">
-                      <button type="button" draggable={false} onDragStart={(event) => event.preventDefault()} className="project-nav-action" aria-label={`编辑${item.name}`} title="编辑项目" onClick={edit}><Pencil size={15} aria-hidden="true" /></button>
+                      <button type="button" draggable={false} onDragStart={(event) => event.preventDefault()} className="project-nav-action" aria-label={t("nav.editProjectAria", { name: item.name })} title={t("nav.editProject")} onClick={edit}><Pencil size={15} aria-hidden="true" /></button>
                     </div>
                   </div>;
                 })}
               </div>
             </div>
           </div>
-          <NavLink className="desktop-nav-link" to="/stats" title="使用情况">
+          <NavLink className="desktop-nav-link" to="/stats" title={t("nav.stats")}>
             <span className="desktop-nav-icon" aria-hidden="true"><BarChart3 size={18} strokeWidth={1.7} /></span>
-            <span className="desktop-nav-label">使用情况</span>
+            <span className="desktop-nav-label">{t("nav.stats")}</span>
           </NavLink>
-          <NavLink className="desktop-nav-link" to="/mcp" title="连接 AI 助手">
+          <NavLink className="desktop-nav-link" to="/mcp" title={t("nav.mcp")}>
             <span className="desktop-nav-icon" aria-hidden="true"><Plug size={18} strokeWidth={1.7} /></span>
-            <span className="desktop-nav-label">连接 AI 助手</span>
+            <span className="desktop-nav-label">{t("nav.mcp")}</span>
           </NavLink>
         </nav>
-        <nav className="desktop-sidebar-bottom" aria-label="应用设置">
+        <nav className="desktop-sidebar-bottom" aria-label={t("nav.settingsAria")}>
           <ThemeToggle />
           <button
             className="desktop-nav-link desktop-nav-button"
             type="button"
-            title={appUpdate.hasVisibleUpdate ? "设置（有新版本可用）" : "设置"}
-            aria-label={appUpdate.hasVisibleUpdate ? "设置，有新版本可用" : "设置"}
+            title={appUpdate.hasVisibleUpdate ? t("nav.settingsWithUpdateTitle") : t("nav.settings")}
+            aria-label={appUpdate.hasVisibleUpdate ? t("nav.settingsWithUpdateAria") : t("nav.settings")}
             aria-haspopup="dialog"
             aria-expanded={settingsOpen}
             onPointerEnter={preloadSettingsDialog}
@@ -420,7 +423,7 @@ export default function AppLayout() {
               <Settings size={18} strokeWidth={1.7} />
               {appUpdate.hasVisibleUpdate && <span className="update-dot" aria-hidden="true" />}
             </span>
-            <span className="desktop-nav-label">设置</span>
+            <span className="desktop-nav-label">{t("nav.settings")}</span>
             {formatVersionLabel(appUpdate.info?.version) && (
               <span className="sidebar-version-tag" aria-hidden="true">{formatVersionLabel(appUpdate.info?.version)}</span>
             )}
@@ -429,7 +432,7 @@ export default function AppLayout() {
         <div
           className="sidebar-resize-handle"
           role="separator"
-          aria-label="调整侧栏宽度"
+          aria-label={t("nav.resizeSidebar")}
           aria-orientation="vertical"
           aria-valuemin={160}
           aria-valuemax={400}
