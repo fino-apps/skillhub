@@ -42,7 +42,11 @@ export function buildDemoUsageStats(params: URLSearchParams) {
   const workspaceScope = params.get("workspaceScope") || "";
 
   const now = new Date();
-  const pool = groupBy === "project" ? PROJECTS : groupBy === "skill" ? SKILLS : CLIENTS;
+  const projects = workspaceScope === "project" && workspacePath
+    ? PROJECTS.filter((project) => project.key === workspacePath)
+    : PROJECTS;
+  const scopedProjects = projects.length ? projects : [{ key: workspacePath, label: workspacePath.split("/").pop() || "项目未知", weight: 1 }];
+  const pool = groupBy === "project" ? scopedProjects : groupBy === "skill" ? SKILLS : CLIENTS;
   const scale = (workspacePath || workspaceScope ? 0.45 : 1) * Math.max(0.5, 1 - offset * 0.12);
   const totals = new Map<string, number>();
   let totalCalls = 0;
@@ -75,7 +79,7 @@ export function buildDemoUsageStats(params: URLSearchParams) {
   const ranking = SKILLS.map((item, idx) => {
     const calls = skillCounts[idx];
     const clientCounts = splitTotal(calls, CLIENTS);
-    const projectCounts = splitTotal(calls, PROJECTS);
+    const projectCounts = splitTotal(calls, scopedProjects);
     return {
       skillId: item.key,
       skillName: item.label,
@@ -84,11 +88,11 @@ export function buildDemoUsageStats(params: URLSearchParams) {
       percentage: pct(calls, totalCalls),
       lastUsedAt: Math.floor((now.getTime() - (idx * 4 + offset * 24) * 3_600_000) / 1000),
       byClient: CLIENTS.map((c, cIdx) => ({ key: c.key, label: c.label, calls: clientCounts[cIdx], percentage: pct(clientCounts[cIdx], calls) })),
-      byProject: PROJECTS.map((p, pIdx) => ({ key: p.key ? "project:" + p.key : "unknown", label: p.label, calls: projectCounts[pIdx], percentage: pct(projectCounts[pIdx], calls) })),
+      byProject: scopedProjects.map((p, pIdx) => ({ key: p.key ? "project:" + p.key : "unknown", label: p.label, calls: projectCounts[pIdx], percentage: pct(projectCounts[pIdx], calls) })),
     };
   });
 
-  const wsCounts = splitTotal(totalCalls, PROJECTS);
+  const wsCounts = splitTotal(totalCalls, scopedProjects);
   return {
     enabled: true,
     lastScannedAt: Math.floor(Date.now() / 1000) - 180,
@@ -100,7 +104,7 @@ export function buildDemoUsageStats(params: URLSearchParams) {
     seriesLegend,
     daily,
     ranking,
-    workspaces: PROJECTS.map((p, idx) => ({
+    workspaces: scopedProjects.map((p, idx) => ({
       workspacePath: p.key,
       workspaceScope: p.key ? "project" : "user",
       label: p.label,
