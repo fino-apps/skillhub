@@ -7,7 +7,7 @@ import { skillGuide, usageExample, verificationExample } from "./skill-guide";
 import { CopyButton, Dialog } from "./skill-ui";
 import { useWorkspaceUsage } from "./use-workspace-usage";
 import { findUserPreset } from "./workspace-presets";
-import type { Workspace } from "./workspace-state";
+import { workspaceNavigation, workspaceRecoveryURL, type Workspace } from "./workspace-state";
 
 export type Installed = { name: string; path: string; existing?: boolean; skill?: Skill };
 type FileCheck = { name: string; linked?: boolean; skillId?: string; state?: string; problem?: string };
@@ -99,12 +99,12 @@ export function SkillCheck({ workspace, item, onClose, onBack }: {
     ? `${last ? "此位置最近一次使用" : "同名技能最近一次使用"}：${new Date(record * 1000).toLocaleString("zh-CN")}`
     : usage ? usage.hint || "近 30 天未查到使用记录" : "正在查询使用记录…";
   const stats = new URLSearchParams({ workspaceScope: workspace.scope, workspacePath, workspaceLabel: workspace.name });
-  const versions = new URLSearchParams({ workspace: workspace.id, path: item.path, tab: "versions" });
+  const versions = new URLSearchParams({ workspace: workspace.id, path: item.path, root: workspace.path, tab: "versions" });
   const changed = result?.linked && result.state !== "equal";
   const prompt = verificationExample(result?.name || item.name, assistant);
 
-  const history = <Link to="/workspace?recover=history" onClick={onClose}>查看更新记录</Link>;
-  const trash = <Link to="/workspace?recover=trash" onClick={onClose}>查看回收站</Link>;
+  const history = <Link to={workspaceRecoveryURL(workspace, "history")} onClick={onClose}>查看更新记录</Link>;
+  const trash = <Link to={workspaceRecoveryURL(workspace, "trash")} onClick={onClose}>查看回收站</Link>;
 
   return (
     <Dialog title="检查技能" compact onClose={onClose}>
@@ -122,7 +122,7 @@ export function SkillCheck({ workspace, item, onClose, onBack }: {
           </div>
           {changed && <div>
             <p className="hint">{result.problem || "如有本地修改，请先保存版本，再决定是否恢复。"}</p>
-            <Link to={`/workspace/skill?${versions}`} onClick={onClose}>查看版本与差异</Link>
+            <Link to={`/workspace/skill?${versions}`} onClick={() => { workspaceNavigation.workspaceId = workspace.id; workspaceNavigation.directory = workspace.path; workspaceNavigation.scroll = 0; onClose(); }}>查看版本与差异</Link>
           </div>}
           {error && <>
             <p className="hint">请确认安装位置可访问。误移出的技能可从回收站恢复，更新后失效可从更新记录恢复原文件。</p>

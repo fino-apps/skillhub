@@ -1638,6 +1638,8 @@ POST /skillhub/v1/projects:scan
 | 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
 |---|---|---|---|---|---|
 | `projectPath` | `string` |  | 是 |  | 最大长度为 2048 |
+| `detectSkillDirectory` | `boolean` |  | 否 |  |  |
+| `resolveDirectories` | `Array<string>` |  | 否 |  |  |
 
 ### 返回值
 
@@ -1646,6 +1648,8 @@ POST /skillhub/v1/projects:scan
 | 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
 |---|---|---|---|---|---|
 | `skills` | `Array<skillhub.v1.SkillCandidate>` |  | 否 |  |  |
+| `detectedDirectory` | `string` |  | 否 |  |  |
+| `resolvedDirectories` | `Array<string>` |  | 否 |  |  |
 
 
 ## Manage Workspace Skill

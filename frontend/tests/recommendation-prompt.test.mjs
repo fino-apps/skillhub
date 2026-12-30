@@ -10,13 +10,23 @@ const source = ts.transpileModule(
 const {
   buildCustomSkillPrompt,
   compactProjectPath,
+  directoriesOverlap,
   existingSkillKey,
   formatRecommendationPrompt,
   projectSkillDirectories,
+  projectRootOf,
   projectSkillsSubdir,
   relativeSkillDirectory,
   workspaceProjectRoot,
 } = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`);
+
+test("project roots and overlapping skill directories", () => {
+  assert.equal(projectRootOf({ path: "/repo/project/skills", projectRoot: "/repo/project" }), "/repo/project");
+  assert.equal(projectRootOf({ path: "/repo/project/.agents/skills" }), "/repo/project");
+  assert.equal(directoriesOverlap("/repo/skills", "/repo/skills/generator/templates/skills"), true);
+  assert.equal(directoriesOverlap("/repo/skills/../skills", "/repo/skills/"), true);
+  assert.equal(directoriesOverlap("/repo/skills", "/repo/skills-other"), false);
+});
 
 test("workspaceProjectRoot strips standard skill directories", () => {
   assert.equal(workspaceProjectRoot("/repo/demo/.agents/skills/"), "/repo/demo");

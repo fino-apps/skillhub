@@ -30,6 +30,51 @@ type Manifest struct {
 	Description string
 }
 
+// ResolveWorkspaceDirectory resolves existing symlinks, including for paths not yet created.
+func ResolveWorkspaceDirectory(path string) (string, error) {
+	if !filepath.IsAbs(path) || slices.Contains(strings.Split(filepath.ToSlash(path), "/"), "..") {
+		return "", ErrInvalid
+	}
+	path = filepath.Clean(path)
+	current := path
+	for {
+		resolved, err := filepath.EvalSymlinks(current)
+		if err == nil {
+			relative, err := filepath.Rel(current, path)
+			if err != nil {
+				return "", err
+			}
+			return filepath.Join(resolved, relative), nil
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return "", err
+		}
+		parent := filepath.Dir(current)
+		if parent == current {
+			return "", err
+		}
+		current = parent
+	}
+}
+
+// DetectSkillDirectory selects the first existing conventional skill directory.
+func DetectSkillDirectory(dir string) (string, error) {
+	for _, subdir := range []string{".agents/skills", ".claude/skills", ".codex/skills", ".github/skills", "skills"} {
+		path := filepath.Join(dir, subdir)
+		info, err := os.Stat(path)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		if info.IsDir() {
+			return path, nil
+		}
+	}
+	return dir, nil
+}
+
 func ReadManifest(dir string) (Manifest, error) {
 	root, err := os.OpenRoot(dir)
 	if err != nil {
@@ -110,7 +155,7 @@ func Scan(dir string) ([]Candidate, error) {
 			parts := strings.Split(filepath.ToSlash(rel), "/")
 			if strings.HasPrefix(entry.Name(), ".") && entry.Name() != ".claude" && entry.Name() != ".agents" &&
 				entry.Name() != ".github" && entry.Name() != ".codex" &&
-				entry.Name() != ".curated" && entry.Name() != ".experimental" && entry.Name() != ".system" {
+				entry.Name() != ".curated" && entry.Name() != ".experimental" && entry.Name() != ".system" && entry.Name() != ".optional" {
 				return filepath.SkipDir
 			}
 

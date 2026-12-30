@@ -56,6 +56,26 @@ export function workspaceProjectRoot(workspacePath: string): string {
   return normalized.replace(PROJECT_SKILL_SUFFIX, "") || "/";
 }
 
+export function projectRootOf(workspace: { path: string; projectRoot?: string }): string {
+  return normalizeProjectPath(workspace.projectRoot || "") || workspaceProjectRoot(workspace.path);
+}
+
+export function directoriesOverlap(first: string, second: string): boolean {
+  const normalize = (path: string) => {
+    const parts: string[] = [];
+    for (const part of path.trim().split("/")) {
+      if (!part || part === ".") continue;
+      if (part === "..") parts.pop();
+      else parts.push(part);
+    }
+    return `/${parts.join("/")}`;
+  };
+  if (!first.trim() || !second.trim()) return false;
+  const a = normalize(first);
+  const b = normalize(second);
+  return a === b || a === "/" || b === "/" || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
+}
+
 export function projectSkillsSubdir(workspacePath?: string): string {
   const normalized = normalizeProjectPath(workspacePath || "");
   const matched = normalized.match(/\/(\.(?:agents|claude|codex|github)\/skills)$/);

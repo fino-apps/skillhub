@@ -9,7 +9,7 @@ import { CopyButton, Dialog, Failure } from "./skill-ui";
 import { skillGuide, usageExample } from "./skill-guide";
 import { ProjectIcon } from "./workspace-icons";
 import { findUserPreset, userPresets } from "./workspace-presets";
-import type { Workspace, UserWorkspaceResult, WorkspaceContext } from "./workspace-state";
+import { workspaceDirectories, workspaceNavigation, type Workspace, type UserWorkspaceResult, type WorkspaceContext } from "./workspace-state";
 
 type InstalledTarget = {
   workspace: Workspace;
@@ -98,6 +98,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
 }) {
   const { state, setState } = useOutletContext<WorkspaceContext>();
   const [selected, setSelected] = useState<string[]>(() => (state.selected ? [state.selected] : []));
+  const [projectDirectories, setProjectDirectories] = useState<Record<string, string>>({});
   const [results, setResults] = useState<InstalledTarget[]>([]);
   const [sharedPath, setSharedPath] = useState("");
   const [loading, setLoading] = useState(true);
@@ -119,7 +120,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
     .filter((item): item is Workspace => Boolean(item));
   const resolvedTargets = targets.map((target) => ({
     target,
-    path: target.id === "user-agents" ? sharedPath : target.path || "",
+    path: target.id === "user-agents" ? sharedPath : projectDirectories[target.id] || target.path || "",
   }));
   const readyTargets = resolvedTargets.filter((entry) => Boolean(entry.path));
   const hasShared = targets.some((target) => target.id === "user-agents");
@@ -156,6 +157,12 @@ export function WorkspaceInstall({ skill, items, onClose }: {
     const completedTargets: InstalledTarget[] = [];
     const syncCompletedTargets = (selectLast: boolean) => {
       if (completedTargets.length === 0) return;
+      if (selectLast) {
+        const last = completedTargets[completedTargets.length - 1].workspace;
+        workspaceNavigation.workspaceId = last.id;
+        workspaceNavigation.directory = last.path;
+        workspaceNavigation.scroll = 0;
+      }
       setState((previous) => {
         const existingIds = new Set(previous.items.map((item) => item.id));
         const added = completedTargets
@@ -258,6 +265,12 @@ export function WorkspaceInstall({ skill, items, onClose }: {
             {!busy && first && !isBatch && <Link to={`/workspace?add=project&addSkill=${encodeURIComponent(first.id)}`}>添加项目</Link>}
             {!projects.length && isBatch && <p className="hint">请先在工作区添加项目。</p>}
           </details>
+          {targets.filter((item) => item.scope === "project" && workspaceDirectories(item).length > 1).map((item) => <label key={item.id}>
+            {item.name}的技能目录
+            <select value={projectDirectories[item.id] || item.path} disabled={busy} onChange={(event) => setProjectDirectories((current) => ({ ...current, [item.id]: event.target.value }))}>
+              {workspaceDirectories(item).map((dir) => <option key={dir} value={dir}>{dir}</option>)}
+            </select>
+          </label>)}
         </div>
         {hasShared && <p className="hint">只有支持共享技能的助手能读取这里的文件。不确定时，请直接选择助手名称。</p>}
         {targets.length === 0 ? (

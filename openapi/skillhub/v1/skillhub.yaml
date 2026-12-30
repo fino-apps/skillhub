@@ -4121,15 +4121,27 @@ components:
       title: skillhub.v1.ScanProjectRequest
       type: object
       properties:
+        detectSkillDirectory:
+          type: boolean
         projectPath:
           type: string
           maxLength: 2048
+        resolveDirectories:
+          type: array
+          items:
+            type: string
       required:
         - projectPath
     skillhub.v1.ScanProjectResponse:
       title: skillhub.v1.ScanProjectResponse
       type: object
       properties:
+        detectedDirectory:
+          type: string
+        resolvedDirectories:
+          type: array
+          items:
+            type: string
         skills:
           type: array
           items:

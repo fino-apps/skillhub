@@ -241,16 +241,30 @@ func (s skillhubServer) CreateVersion(ctx context.Context, in *pb.CreateVersionR
 	}, nil
 }
 
-// ScanProject implements Interface. fino:req-fields 1=ProjectPath
+// ScanProject implements Interface. fino:req-fields 1=ProjectPath,2=DetectSkillDirectory,3=ResolveDirectories
 func (s skillhubServer) ScanProject(ctx context.Context, in *pb.ScanProjectRequest) (*pb.ScanProjectResponse, error) {
 	logs.Ctx(ctx).Debugw("ScanProject")
 	if in == nil {
 		logs.Ctx(ctx).Warnw("ScanProject rejected", "reason", "request_missing")
 		return nil, errcode.NewSkillhubRequestMissing()
 	}
+	if len(in.GetResolveDirectories()) > 0 {
+		resolved := make([]string, 0, len(in.GetResolveDirectories()))
+		for _, path := range in.GetResolveDirectories() {
+			dir, err := service.ResolveWorkspaceDirectory(path)
+			if err != nil {
+				return nil, rpcError(ctx, "ScanProject", errcode.WrapPlatformBadRequest(err))
+			}
+			resolved = append(resolved, dir)
+		}
+		return &pb.ScanProjectResponse{ResolvedDirectories: resolved}, nil
+	}
 
 	dir, err := service.LocalDirectory(in.GetProjectPath())
 	if errors.Is(err, os.ErrNotExist) {
+		if in.GetDetectSkillDirectory() {
+			return &pb.ScanProjectResponse{DetectedDirectory: in.GetProjectPath()}, nil
+		}
 		items := service.EnrichWorkspaceCandidates(in.GetProjectPath(), nil)
 		return &pb.ScanProjectResponse{
 			Skills: mapper.ToCandidateViews(items),
@@ -258,6 +272,14 @@ func (s skillhubServer) ScanProject(ctx context.Context, in *pb.ScanProjectReque
 	}
 	if err != nil {
 		return nil, rpcError(ctx, "ScanProject", err)
+	}
+
+	if in.GetDetectSkillDirectory() {
+		detected, err := service.DetectSkillDirectory(in.GetProjectPath())
+		if err != nil {
+			return nil, rpcError(ctx, "ScanProject", errcode.WrapPlatformBadRequest(err))
+		}
+		return &pb.ScanProjectResponse{DetectedDirectory: detected}, nil
 	}
 
 	items, err := service.ScanWorkspace(dir)

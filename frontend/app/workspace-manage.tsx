@@ -5,7 +5,7 @@ import { type GitHubUpdate } from "./github-update";
 import { fetchAllSkills, installWorkspaceSkill, localCandidate, message, type Skill } from "./library-api";
 import { matchesTask, skillGuide, taskKeyword } from "./skill-guide";
 import { InstalledSkills, type Installed } from "./skill-check";
-import type { Workspace } from "./workspace-state";
+import { workspaceNavigation, type Workspace } from "./workspace-state";
 import { Loading } from "./loading";
 import { ConfirmDialog, CopyButton, Dialog, Failure, LoadError, Menu, PageState, OperationFeedback, OverlayStack, SearchInput, SegmentedControl } from "./skill-ui";
 
@@ -85,7 +85,7 @@ export function WorkspaceSkillActions({
         )}
         {status && !status.error && !status.linked && <button className="text-button" type="button" onClick={onCollect}>保存到技能库</button>}
         {status && !status.error && status.linked && (
-          <Link className="text-button" to={`/workspace/skill?${new URLSearchParams({ workspace: workspaceId, path, tab: "versions" })}`}>
+          <Link className="text-button" to={`/workspace/skill?${new URLSearchParams({ workspace: workspaceId, path, root, tab: "versions" })}`} onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.directory = root; workspaceNavigation.scroll = window.scrollY; }}>
             {status.state === "equal" ? "查看版本" : "查看差异"}
           </Link>
         )}

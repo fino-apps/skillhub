@@ -817,6 +817,8 @@ export const apiRoutes = {
     body: "*",
     defaultPayload: {
       projectPath: "",
+      detectSkillDirectory: false,
+      resolveDirectories: [],
     },
   },
   manageWorkspaceSkill: {

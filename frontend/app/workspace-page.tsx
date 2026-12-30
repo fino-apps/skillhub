@@ -7,7 +7,7 @@ import { cachedFetch } from "./request-cache";
 import { canPickDirectory, fetchAllSkills, localCandidate, message, pickDirectory, type Candidate, type Skill } from "./library-api";
 import { hasTaskGuide, matchesTask, skillGuide } from "./skill-guide";
 import { Loading } from "./loading";
-import { formatRecommendationPrompt, normalizeProjectPath, workspaceProjectRoot } from "./recommendation-prompt";
+import { formatRecommendationPrompt, normalizeProjectPath, projectRootOf, workspaceProjectRoot } from "./recommendation-prompt";
 import { RecommendationGuide } from "./recommendation-guide";
 import { useRecommendationPrompt } from "./use-recommendation-runner";
 import { PageState, LoadError, CopyButton, Dialog, Failure, Menu, Popover, OperationFeedback, OverlayStack, SearchInput, useConfirm } from "./skill-ui";
@@ -20,7 +20,8 @@ import { WorkspaceUpdates } from "./workspace-updates";
 import { WorkspaceAdd, WorkspaceBatchUpdate, WorkspaceSkillActions, WorkspaceTrash, statusLabels, type WorkspaceLinkStatus } from "./workspace-manage";
 import { findUserPreset, userPresets } from "./workspace-presets";
 import { GlobalInstructionsDialog } from "./global-instructions-dialog";
-import { defaults, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
+import { findWorkspaceConflict } from "./workspace-conflicts";
+import { defaults, workspaceDirectories, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
 
 type UserResult = { id: string; name: string; path: string; skills?: Candidate[]; missing?: boolean; error?: string };
 const EmojiPicker = lazy(() => import("emoji-picker-react"));
@@ -167,15 +168,17 @@ function ProjectIconPicker({ item, onChange }: { item: Workspace; onChange: (ite
   );
 }
 
-function projectTarget(root: string) {
-  const path = root.replace(/\/+$/, "");
-  return path.endsWith("/.agents/skills") ? path : `${path}/.agents/skills`;
-}
-
 export default function WorkspacePage() {
   const { state, setState, storageError } = useOutletContext<WorkspaceContext>();
   const [searchParams, setSearchParams] = useSearchParams();
   const [editing, setEditing] = useState<Workspace | null>(null);
+  const [activeDirectory, setActiveDirectory] = useState("");
+  const [choosingDirectory, setChoosingDirectory] = useState(false);
+  const choosingDirectoryRef = useRef(false);
+  const [savingWorkspace, setSavingWorkspace] = useState(false);
+  const savingWorkspaceRef = useRef(false);
+  const checkedDirectory = useRef("");
+  const directoryCheck = useRef<{ id: string; path: string; promise: Promise<string | null> } | null>(null);
   const [adding, setAdding] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
@@ -199,7 +202,7 @@ export default function WorkspacePage() {
   const defaultResult = userResults.find((item) => item.id === selected.id);
   const builtIn = defaults.some((item) => item.id === selected.id);
   const defaultWorkspace = selected.id === "user-agents";
-  const selectedPath = defaultWorkspace ? defaultResult?.path || "" : selected.path;
+  const selectedPath = defaultWorkspace ? defaultResult?.path || "" : workspaceDirectories(selected).includes(activeDirectory) ? activeDirectory : selected.path;
   const home = userResults.find((item) => item.id === "user-agents")?.path.replace(/\/\.agents\/skills\/?$/, "") || "";
 
   useEffect(() => {
@@ -221,6 +224,7 @@ export default function WorkspacePage() {
   }, [userRevision]);
 
   useEffect(() => {
+    setActiveDirectory(workspaceNavigation.workspaceId === state.selected ? workspaceNavigation.directory : "");
     setBusy(false);
     setResult(null);
     setFeedback("");
@@ -234,30 +238,50 @@ export default function WorkspacePage() {
 
   useEffect(() => {
     setScanError("");
-    if (defaultWorkspace || !selected.path) { setBusy(false); return; }
+    if (defaultWorkspace || !selectedPath) { setBusy(false); return; }
     const controller = new AbortController();
     setBusy(true);
     setFeedback("");
-    void scanProject<{ skills?: Candidate[] }>(
-      { projectPath: selected.path },
-      { signal: controller.signal },
-    ).then((response) => {
-      if (!controller.signal.aborted) setResult({ path: selected.path, skills: response.skills ?? [], time: new Date() });
+    async function scanWithRetry() {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await scanProject<{ skills?: Candidate[] }>({ projectPath: selectedPath }, { signal: controller.signal });
+        } catch (error) {
+          if (controller.signal.aborted || attempt >= 2 || !/too many requests|429/i.test(message(error))) throw error;
+          await new Promise<void>((resolve) => setTimeout(resolve, (attempt + 1) * 1000));
+        }
+      }
+    }
+    void scanWithRetry().then((response) => {
+      if (!controller.signal.aborted) setResult({ path: selectedPath, skills: response.skills ?? [], time: new Date() });
     }).catch((error) => {
       if (!controller.signal.aborted) setScanError(message(error));
     }).finally(() => { if (!controller.signal.aborted) setBusy(false); });
     return () => controller.abort();
-  }, [selected.id, selected.path, defaultWorkspace, projectRevision]);
+  }, [selected.id, selectedPath, defaultWorkspace, projectRevision]);
 
   useEffect(() => {
     const recover = searchParams.get("recover");
+    const workspaceId = searchParams.get("workspace");
+    const root = searchParams.get("root");
+    if (recover !== "trash" && recover !== "history") return;
+    if (workspaceId && workspaceId !== selected.id) {
+      if (state.items.some((item) => item.id === workspaceId)) setState((previous) => ({ ...previous, selected: workspaceId }));
+      return;
+    }
+    if (root && root !== selectedPath && workspaceDirectories(selected).includes(root)) {
+      setActiveDirectory(root);
+      return;
+    }
     if (!selectedPath || (recover !== "trash" && recover !== "history")) return;
     if (recover === "trash") setTrashOpen(true);
     else setHistoryOpen(true);
     const next = new URLSearchParams(searchParams);
     next.delete("recover");
+    next.delete("workspace");
+    next.delete("root");
     setSearchParams(next, { replace: true });
-  }, [selectedPath, searchParams, setSearchParams]);
+  }, [selected, selectedPath, searchParams, setSearchParams, setState, state.items]);
 
   useEffect(() => {
     const skillId = searchParams.get("addSkill");
@@ -284,10 +308,10 @@ export default function WorkspacePage() {
 
   useEffect(() => {
     if (workspaceNavigation.workspaceId !== selected.id) return;
-    if (defaultWorkspace ? !defaultResult : result?.path !== selected.path) return;
+    if (defaultWorkspace ? !defaultResult : result?.path !== selectedPath) return;
     window.scrollTo(0, workspaceNavigation.scroll);
     workspaceNavigation.workspaceId = "";
-  }, [selected.id, selected.path, defaultWorkspace, defaultResult, result]);
+  }, [selected.id, selectedPath, defaultWorkspace, defaultResult, result]);
 
   const navigate = useNavigate();
   const [promptOpen, setPromptOpen] = useState(false);
@@ -303,7 +327,7 @@ export default function WorkspacePage() {
     pendingCustomCount: number;
     pendingCount: number;
   } | null>(null);
-  const selectedProjectRoot = selected.scope === "project" ? workspaceProjectRoot(selected.path) : "";
+  const selectedProjectRoot = selected.scope === "project" ? projectRootOf(selected) : "";
 
   const loadProjectRecommendation = useCallback(async (projectRoot: string, signal?: AbortSignal) => {
     if (!projectRoot) {
@@ -378,8 +402,29 @@ export default function WorkspacePage() {
     };
   }, [selectedProjectRoot, loadProjectRecommendation]);
 
+  function detectDirectory(id: string, path: string) {
+    checkedDirectory.current = id;
+    const check: { id: string; path: string; promise: Promise<string | null> } = { id, path, promise: Promise.resolve(path) };
+    directoryCheck.current = check;
+    check.promise = scanProject<{ detectedDirectory?: string }>({ projectPath: path, detectSkillDirectory: true })
+      .then((response) => response.detectedDirectory || path)
+      .catch((error) => {
+        if (directoryCheck.current === check) setFeedback(`无法检测技能目录：${message(error)}`);
+        return null;
+      })
+      .then((detected) => {
+        if (detected && directoryCheck.current === check) {
+          setEditing((current) => current?.id === id && (current.path.trim().replace(/\/+$/, "") || "/") === path ? { ...current, path: detected, projectRoot: workspaceProjectRoot(path) } : current);
+        }
+        return detected;
+      });
+    return check.promise;
+  }
+
   async function chooseDirectory() {
-    if (!editing) return;
+    if (!editing || choosingDirectoryRef.current || savingWorkspaceRef.current) return;
+    choosingDirectoryRef.current = true;
+    setChoosingDirectory(true);
     setFeedback("");
     try {
       const picked = await pickDirectory();
@@ -389,26 +434,62 @@ export default function WorkspacePage() {
           const path = picked.replace(/\/+$/, "") || "/";
           const projectRoot = workspaceProjectRoot(path);
           const name = current.scope === "project" && !current.name.trim() ? projectRoot.split("/").filter(Boolean).pop() || "" : current.name;
-          return { ...current, name, path: current.scope === "project" ? projectTarget(path) : path };
+          return { ...current, name, path, projectRoot: current.scope === "project" ? projectRoot : current.projectRoot };
         });
+        if (editing.scope === "project") void detectDirectory(editing.id, picked.replace(/\/+$/, "") || "/");
       }
     } catch (error) {
       setFeedback(message(error));
+    } finally {
+      choosingDirectoryRef.current = false;
+      setChoosingDirectory(false);
     }
   }
 
-  function save(event: FormEvent) {
+  async function save(event: FormEvent) {
     event.preventDefault();
-    if (!editing) return;
-    const path = editing.path.trim().replace(/\/+$/, "") || "/";
-    const item = { ...editing, name: editing.name.trim(), path: editing.scope === "project" ? projectTarget(path) : path };
+    if (!editing || choosingDirectoryRef.current || savingWorkspaceRef.current) return;
+    let path = editing.path.trim().replace(/\/+$/, "") || "/";
+    const check = directoryCheck.current;
+    if (check?.id === editing.id && check.path === path) {
+      const detected = await check.promise;
+      if (directoryCheck.current !== check) return;
+      if (!detected) return;
+      path = detected;
+    }
+    const item = { ...editing, name: editing.name.trim(), path, extraDirectories: editing.scope === "project" ? (editing.extraDirectories ?? []).map(normalizeProjectPath).filter(Boolean) : undefined, projectRoot: editing.scope === "project" ? normalizeProjectPath(editing.projectRoot || workspaceProjectRoot(editing.path)) : undefined };
     if (!item.name || !editing.path.trim().startsWith("/")) {
       setFeedback("请填写名称和绝对路径。");
       return;
     }
-    if (state.items.some((other) => other.id !== item.id && (other.path || userResults.find((entry) => entry.id === other.id)?.path) === item.path)) {
-      setFeedback("此目标目录已添加到工作区。");
+    if (item.scope === "project" && !item.projectRoot?.startsWith("/")) {
+      setFeedback("请填写项目根目录的绝对路径。");
       return;
+    }
+    const ownPaths = workspaceDirectories(item);
+    if (ownPaths.some((dir) => !dir.startsWith("/"))) {
+      setFeedback("请填写技能目录的绝对路径。");
+      return;
+    }
+    const others = state.items.map((other) => ({ ...other, path: other.path || userResults.find((entry) => entry.id === other.id)?.path || "" }));
+    savingWorkspaceRef.current = true;
+    setSavingWorkspace(true);
+    try {
+      const conflict = await findWorkspaceConflict(item, others);
+      if (conflict?.kind === "internal") {
+        setFeedback("项目内的技能目录重复或相互包含，请调整后重试。");
+        return;
+      }
+      if (conflict?.kind === "workspace") {
+        setFeedback(`项目或技能目录与工作区「${conflict.workspace.name}」重复或重叠（${conflict.workspace.path}），请编辑或使用已有工作区。`);
+        return;
+      }
+    } catch (error) {
+      setFeedback(`无法检查目录是否重复：${message(error)}`);
+      return;
+    } finally {
+      savingWorkspaceRef.current = false;
+      setSavingWorkspace(false);
     }
     setState((previous) => ({
       ...previous,
@@ -495,7 +576,7 @@ export default function WorkspacePage() {
   ) : null;
 
   const showDefaultList = Boolean(defaultWorkspace && defaultResult && !defaultResult.missing && !defaultResult.error);
-  const showProjectList = Boolean(!defaultWorkspace && result?.path === selected.path);
+  const showProjectList = Boolean(!defaultWorkspace && result?.path === selectedPath);
 
   return (
     <main className="page-shell">
@@ -522,9 +603,10 @@ export default function WorkspacePage() {
           <div className="workspace-detail-heading">
             <div className="workspace-target" title={selectedPath || undefined}>
               {selectedPath ? (
-                <>{selected.scope === "project" ? "项目安装位置" : "安装位置"}：<code>{selectedPath}</code></>
+                <>{selected.scope === "project" ? "技能目录" : "安装位置"}：<code>{selectedPath}</code></>
               ) : defaultWorkspace ? (userError ? "无法获取目录" : <Loading>正在获取目录…</Loading>) : "请先设置安装位置"}
             </div>
+            {selected.scope === "project" && workspaceDirectories(selected).length > 1 && <label>切换技能目录 <select value={selectedPath} onChange={(event) => { setActiveDirectory(event.target.value); setUndo(null); }}>{workspaceDirectories(selected).map((dir) => <option key={dir} value={dir}>{dir}</option>)}</select></label>}
             <div className="action-row">
               <button type="button" disabled={!selectedPath} onClick={() => { setInitialSkillId(""); setAdding(true); }}>添加技能</button>
               {(() => {
@@ -614,7 +696,7 @@ export default function WorkspacePage() {
                 <Trash2 size={16} strokeWidth={1.7} aria-hidden="true" /><span>回收站</span>
               </button>
               {!builtIn && <Menu label="更多">
-                    <button type="button" onClick={() => { setFeedback(""); setEditing({ ...selected, path: selectedPath }); }}>
+                    <button type="button" onClick={() => { setFeedback(""); setEditing({ ...selected }); }}>
                       {selected.path ? "编辑工作区" : "设置目录"}
                     </button>
                     <hr />
@@ -624,7 +706,7 @@ export default function WorkspacePage() {
           </div>
 
           {feedback && !editing && <p className="inline-alert" role="alert">{feedback}</p>}
-          {!defaultWorkspace && scanError && <LoadError title="无法读取工作区，请检查文件夹和访问权限" error={scanError} retry={scan} stale={showProjectList} />}
+          {!defaultWorkspace && scanError && <LoadError title={/too many requests|429/i.test(scanError) ? "请求过于频繁，请稍后重试" : "无法读取工作区"} error={/too many requests|429/i.test(scanError) ? "请求过于频繁，请稍后重试。" : scanError} retry={scan} stale={showProjectList} />}
           {defaultWorkspace && userError && <LoadError title="无法读取安装位置" error={userError} retry={scan} stale={showDefaultList} />}
           {defaultWorkspace && !userError && defaultResult?.missing && (
             <PageState title="这里还没有安装技能" description="首次添加时会自动创建安装位置。">
@@ -640,7 +722,7 @@ export default function WorkspacePage() {
           )}
           {showProjectList && result ? (
             <div className="workspace-results">
-              <SkillList key={selected.id} skills={result.skills} root={result.path} workspace={selected} scannedAt={result.time} revision={projectRevision} noticeOverlay={noticeOverlay} emptyHint={emptyHint} onChanged={scan} onRemoved={removed} />
+              <SkillList key={`${selected.id}:${result.path}`} skills={result.skills} root={result.path} workspace={selected} scannedAt={result.time} revision={projectRevision} noticeOverlay={noticeOverlay} emptyHint={emptyHint} onChanged={scan} onRemoved={removed} />
             </div>
           ) : !defaultWorkspace && !feedback && !scanError && (
             <div className="empty-state">
@@ -673,7 +755,8 @@ export default function WorkspacePage() {
         <Dialog
           title={state.items.some((item) => item.id === editing.id) ? "编辑工作区" : editing.scope === "user" ? "添加助手工作区" : "添加项目"}
           compact
-          onClose={() => { setEditing(null); setFeedback(""); }}
+          disableClose={choosingDirectory || savingWorkspace}
+          onClose={() => { directoryCheck.current = null; setEditing(null); setFeedback(""); }}
         >
           <form onSubmit={save} className="form-stack">
             {editing.scope === "user" && !state.items.some((item) => item.id === editing.id) && (
@@ -686,6 +769,7 @@ export default function WorkspacePage() {
                 <input
                   id="project-name"
                   autoFocus
+                  disabled={savingWorkspace}
                   placeholder={editing.scope === "project" ? "项目名称" : "工作区名称"}
                   value={editing.name}
                   onChange={(event) => setEditing({ ...editing, name: event.target.value })}
@@ -694,31 +778,50 @@ export default function WorkspacePage() {
               </div>
             </div>
             <div className="field-stack">
-              <label className="field-label" htmlFor="workspace-directory">{editing.scope === "project" ? "项目文件夹" : "技能目录"}</label>
+              <label className="field-label" htmlFor="workspace-directory">{editing.scope === "project" ? "项目或技能目录" : "技能目录"}</label>
               <div className="field-card">
                 <div className="field-card-heading">
                   <FolderPlus size={19} strokeWidth={1.7} aria-hidden="true" />
                   <span>{canPickDirectory ? "本机文件夹" : "后端所在机器的文件夹"}</span>
                   {canPickDirectory && (
-                    <button type="button" className="secondary" onClick={() => void chooseDirectory()}>
+                    <button type="button" className="secondary" disabled={choosingDirectory || savingWorkspace} onClick={() => void chooseDirectory()}>
                       {editing.path ? "更换" : "添加文件夹"}
                     </button>
                   )}
                 </div>
                 <input
                   id="workspace-directory"
+                  disabled={savingWorkspace}
                   value={editing.path}
-                  onChange={(event) => setEditing({ ...editing, path: event.target.value })}
-                  placeholder={editing.scope === "project" ? "输入项目文件夹的绝对路径" : "输入技能目录的绝对路径"}
+                  onChange={(event) => { directoryCheck.current = null; setFeedback(""); setEditing({ ...editing, path: event.target.value }); }}
+                  onBlur={() => {
+                    const path = editing.path.trim().replace(/\/+$/, "") || "/";
+                    if (editing.scope === "project" && editing.path.trim().startsWith("/") && checkedDirectory.current !== editing.id && !state.items.some((item) => item.id === editing.id)) {
+                      void detectDirectory(editing.id, path);
+                    }
+                  }}
+                  placeholder={editing.scope === "project" ? "输入项目或技能文件夹的绝对路径" : "输入技能目录的绝对路径"}
                   required
                 />
-                {editing.scope === "project" && <p className="hint">选择项目文件夹即可，技能将保存在其中的 .agents/skills 目录。</p>}
+                {editing.scope === "project" && <p className="hint">自动查找常见技能目录，路径可手动修改。</p>}
+                {editing.scope === "project" && feedback.startsWith("无法检测技能目录：") && <div className="action-row">
+                  <button type="button" className="secondary" onClick={() => { setFeedback(""); void detectDirectory(editing.id, editing.path.trim().replace(/\/+$/, "") || "/"); }}>重试检测</button>
+                  <button type="button" className="secondary" onClick={() => { directoryCheck.current = null; setFeedback(""); }}>使用当前路径</button>
+                </div>}
               </div>
             </div>
+            {editing.scope === "project" && <div className="field-stack">
+              {(editing.extraDirectories ?? []).map((dir, index) => <div className="action-row" key={index}>
+                <input disabled={savingWorkspace} aria-label={`技能目录 ${index + 2}`} value={dir} onChange={(event) => setEditing({ ...editing, extraDirectories: (editing.extraDirectories ?? []).map((value, i) => i === index ? event.target.value : value) })} placeholder="输入其他技能目录的绝对路径" />
+                <button type="button" className="secondary" disabled={savingWorkspace} onClick={() => setEditing({ ...editing, extraDirectories: (editing.extraDirectories ?? []).filter((_, i) => i !== index) })}>移除</button>
+              </div>)}
+              <button type="button" className="secondary" disabled={savingWorkspace} onClick={() => setEditing({ ...editing, extraDirectories: [...(editing.extraDirectories ?? []), ""] })}>添加技能目录</button>
+            </div>}
+            {editing.scope === "project" && <label>项目根目录<input disabled={savingWorkspace} value={editing.projectRoot ?? workspaceProjectRoot(editing.path)} onChange={(event) => setEditing({ ...editing, projectRoot: event.target.value })} placeholder="输入项目根目录的绝对路径" /></label>}
             <Failure error={feedback} />
             <div className="dialog-actions">
-              <button type="button" className="secondary" onClick={() => { setEditing(null); setFeedback(""); }}>取消</button>
-              <button type="submit">
+              <button type="button" className="secondary" disabled={choosingDirectory || savingWorkspace} onClick={() => { directoryCheck.current = null; setEditing(null); setFeedback(""); }}>取消</button>
+              <button type="submit" disabled={choosingDirectory || savingWorkspace}>
                 {state.items.some((item) => item.id === editing.id) ? "保存更改" : editing.scope === "project" ? "添加项目" : "添加工作区"}
               </button>
             </div>
@@ -762,7 +865,7 @@ function SkillList({
   onRemoved: (recovery: string, name: string) => void;
 }) {
   const workspaceId = workspace.id;
-  const project = workspace.scope === "project" ? { name: workspace.name, path: workspace.path } : undefined;
+  const project = workspace.scope === "project" ? { name: workspace.name, path: projectRootOf(workspace) } : undefined;
   const [selected, setSelected] = useState<string[]>([]);
   const [collecting, setCollecting] = useState<string[] | null>(null);
   const [checking, setChecking] = useState<Installed | null>(null);
@@ -792,20 +895,18 @@ function SkillList({
         let result: TokenEstimate | null = null;
         try {
           const options = { signal: controller.signal };
-          const [details, file] = await Promise.all([
-            getWorkspaceSkill<{ description?: string }>({ directory }, options),
-            getWorkspaceSkill<{ text?: string; binary?: boolean; tooLarge?: boolean }>({ directory, filePath: "SKILL.md" }, options),
-          ]);
+          const file = await getWorkspaceSkill<{ description?: string; text?: string; binary?: boolean; tooLarge?: boolean }>({ directory, filePath: "SKILL.md" }, options);
           if (!file.binary && !file.tooLarge) {
-            result = estimateSkillTokens(counter, details.description ?? skill.description ?? "", file.text ?? "");
+            result = estimateSkillTokens(counter, file.description ?? skill.description ?? "", file.text ?? "");
           }
         } catch {
           // Unavailable content has no token estimate.
         }
         if (!controller.signal.aborted) setTokens((current) => ({ ...current, [path]: result }));
+        if (!controller.signal.aborted) await new Promise((resolve) => setTimeout(resolve, 100));
       }
     }
-    void Promise.all(Array.from({ length: Math.min(4, pending.length) }, load));
+    void load();
     return () => controller.abort();
   }, [count, root, skills, revision]);
   const [library, setLibrary] = useState<Map<string, Skill>>(new Map());
@@ -1077,7 +1178,7 @@ function SkillList({
           <tbody>
             {matches.map((skill) => {
               const path = skill.path || ".";
-              const query = new URLSearchParams({ workspace: workspaceId, path });
+              const query = new URLSearchParams({ workspace: workspaceId, path, root });
               if (skill.problem) {
                 return (
                   <tr className="data-entry" key={path}>
@@ -1121,7 +1222,7 @@ function SkillList({
                       <Link
                         className="entry-title"
                         to={`/workspace/skill?${query}`}
-                        onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.scroll = window.scrollY; }}
+                        onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.directory = root; workspaceNavigation.scroll = window.scrollY; }}
                       >
                         {guide?.title ?? skill.name}
                       </Link>

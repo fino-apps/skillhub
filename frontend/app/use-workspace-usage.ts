@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { getSkillUsageSettings, getSkillUsageStats } from "@/generated/api-client";
-import { workspaceProjectRoot } from "./recommendation-prompt";
+import { projectRootOf } from "./recommendation-prompt";
 import type { UsageSettingsData } from "./usage-settings";
 import { findUserPreset } from "./workspace-presets";
 import type { Workspace } from "./workspace-state";
@@ -25,7 +25,7 @@ function summarizeUsage(item: UsageRank) {
 type UsageRecord = ReturnType<typeof summarizeUsage>;
 
 export function useWorkspaceUsage(workspace: Workspace, revision: number) {
-  const workspacePath = workspace.scope === "project" ? workspaceProjectRoot(workspace.path) : workspace.path;
+  const workspacePath = workspace.scope === "project" ? projectRootOf(workspace) : workspace.path;
   const [usage, setUsage] = useState<{ hint: string; records: Map<string, UsageRecord> }>();
   const [usageRevision, setUsageRevision] = useState(0);
   const preset = workspace.scope === "user" ? findUserPreset(workspace)?.id : undefined;

@@ -24,6 +24,7 @@ import {
   existingSkillKey,
   formatRecommendationPrompt,
   normalizeProjectPath,
+  projectRootOf,
   projectSkillDirectories,
   projectSkillsSubdir,
   relativeSkillDirectory,
@@ -34,7 +35,8 @@ import {
 import { RecommendationGuide } from "./recommendation-guide";
 import { useRecommendationPrompt } from "./use-recommendation-runner";
 import { LoadError, CopyButton, Dialog, Menu, OperationFeedback, OverlayStack, PageState, Popover, SearchInput, Tabs, useConfirm } from "./skill-ui";
-import type { WorkspaceContext } from "./workspace-state";
+import { workspaceDirectories, workspaceNavigation, type WorkspaceContext } from "./workspace-state";
+import { findWorkspaceConflict } from "./workspace-conflicts";
 
 type RecommendationSummary = {
   id: string;
@@ -162,6 +164,7 @@ const emptyScan = {
 
 export default function RecommendationsPage() {
   const { state: workspaceState, setState: setWorkspaceState, libraryRevision } = useOutletContext<WorkspaceContext>();
+  const openingWorkspace = useRef(false);
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const requestedId = params.get("id")?.trim() || "";
@@ -323,7 +326,7 @@ export default function RecommendationsPage() {
   const matchedWorkspace = useMemo(() => {
     if (!detail?.projectPath) return undefined;
     const normalizedProject = normalizeProjectPath(detail.projectPath);
-    return projectWorkspaces.find((item) => workspaceProjectRoot(item.path) === normalizedProject);
+    return projectWorkspaces.find((item) => projectRootOf(item) === normalizedProject);
   }, [detail?.projectPath, projectWorkspaces]);
 
   const existingScanDirs = useMemo(() => {
@@ -343,7 +346,7 @@ export default function RecommendationsPage() {
   const projectPath = normalizeProjectPath(detail?.projectPath || "");
   // Unchanged directory lists should not trigger another scan after a detail refresh.
   const scanKey = JSON.stringify(projectSkillDirectories(projectPath, [
-    ...(matchedWorkspace?.path ? [matchedWorkspace.path] : []),
+    ...(matchedWorkspace ? workspaceDirectories(matchedWorkspace) : []),
     ...(extraScanDirs[projectPath] ?? []),
     ...existingScanDirs,
   ]));
@@ -897,29 +900,31 @@ export default function RecommendationsPage() {
     }
   }
 
-  function openProjectWorkspace(projectName: string, directory: string) {
+  async function openProjectWorkspace(projectName: string, directory: string) {
+    if (openingWorkspace.current) return;
+    openingWorkspace.current = true;
     const normalizedDir = normalizeProjectPath(directory);
-    const normalizedRoot = workspaceProjectRoot(normalizedDir);
-    const existing = workspaceState.items.find(
-      (item) => item.scope === "project" && (
-        normalizeProjectPath(item.path) === normalizedDir
-        || workspaceProjectRoot(item.path) === normalizedRoot
-      ),
-    );
-    if (existing) {
-      setWorkspaceState((previous) => ({ ...previous, selected: existing.id }));
-    } else {
-      const id = crypto.randomUUID();
-      setWorkspaceState((previous) => ({
-        ...previous,
-        items: [
-          ...previous.items,
-          { id, name: projectName, scope: "project", path: normalizedDir },
-        ],
-        selected: id,
-      }));
+    const item = { id: crypto.randomUUID(), name: projectName, scope: "project" as const, path: normalizedDir, projectRoot: normalizeProjectPath(detail?.projectPath || "") || workspaceProjectRoot(normalizedDir) };
+    try {
+      const conflict = await findWorkspaceConflict(item, workspaceState.items);
+      if (conflict?.kind === "workspace") {
+        if (!conflict.directory) {
+          setError(`项目或技能目录与工作区「${conflict.workspace.name}」重叠，请在该工作区中调整目录。`);
+          return;
+        }
+        workspaceNavigation.workspaceId = conflict.workspace.id;
+        workspaceNavigation.directory = conflict.directory;
+        workspaceNavigation.scroll = 0;
+        setWorkspaceState((previous) => ({ ...previous, selected: conflict.workspace.id }));
+      } else {
+        setWorkspaceState((previous) => ({ ...previous, items: [...previous.items, item], selected: item.id }));
+      }
+      navigate("/workspace");
+    } catch (error) {
+      setError(`无法检查目录是否重复：${message(error)}`);
+    } finally {
+      openingWorkspace.current = false;
     }
-    navigate("/workspace");
   }
 
   function openNewPromptDialog() {
@@ -931,7 +936,7 @@ export default function RecommendationsPage() {
   const promptTemplate = prompt.template;
   const validProject = /^(?:\/|[A-Za-z]:[\\/])/.test(promptPath.trim());
   const promptText = validProject ? formatRecommendationPrompt(promptTemplate, promptPath) : "";
-  const activeSkillsSubdir = useMemo(() => projectSkillsSubdir(matchedWorkspace?.path), [matchedWorkspace?.path]);
+  const activeSkillsSubdir = useMemo(() => matchedWorkspace ? relativeSkillDirectory(projectRootOf(matchedWorkspace), matchedWorkspace.path) || projectSkillsSubdir(matchedWorkspace.path) : projectSkillsSubdir(), [matchedWorkspace]);
 
   function refreshAll() {
     void loadList(false);
@@ -945,7 +950,7 @@ export default function RecommendationsPage() {
     .filter((item) => !switcherQuery || `${item.projectName} ${item.projectPath}`.toLowerCase().includes(switcherQuery))
     .sort((a, b) => (b.updateTime || "").localeCompare(a.updateTime || ""));
   const analyzedRoots = new Set(summaries.map((item) => normalizeProjectPath(item.projectPath)));
-  const allUnanalyzedWorkspaces = projectWorkspaces.filter((item) => !analyzedRoots.has(workspaceProjectRoot(item.path)));
+  const allUnanalyzedWorkspaces = projectWorkspaces.filter((item) => !analyzedRoots.has(projectRootOf(item)));
   const unanalyzedCount = allUnanalyzedWorkspaces.length;
   const unanalyzedWorkspaces = allUnanalyzedWorkspaces.filter(
     (item) => !switcherQuery || `${item.name} ${item.path}`.toLowerCase().includes(switcherQuery),
@@ -1008,7 +1013,7 @@ export default function RecommendationsPage() {
             <div className="project-switcher-group" role="group" aria-label="尚未分析的项目工作区">
               <span className="project-switcher-heading">尚未分析的项目工作区</span>
               {unanalyzedWorkspaces.map((item) => {
-                const wsRoot = workspaceProjectRoot(item.path);
+                const wsRoot = projectRootOf(item);
                 return (
                   <button
                     key={item.id}
@@ -1179,7 +1184,7 @@ export default function RecommendationsPage() {
           <span className="field-label">已有项目</span>
           <div className="rec-chip-list">
             {projectWorkspaces.map((item) => {
-              const root = workspaceProjectRoot(item.path);
+              const root = projectRootOf(item);
               const active = normalizeProjectPath(promptPath) === root;
               return (
                 <button
@@ -1655,7 +1660,7 @@ export default function RecommendationsPage() {
 
       <datalist id="recommendation-project-paths">
         {projectWorkspaces.map((item) => (
-          <option key={item.id} value={workspaceProjectRoot(item.path)}>{item.name}</option>
+          <option key={item.id} value={projectRootOf(item)}>{item.name}</option>
         ))}
       </datalist>
 

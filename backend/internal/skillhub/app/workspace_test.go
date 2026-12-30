@@ -106,3 +106,52 @@ func TestScanProjectMissingDirectory(t *testing.T) {
 	})
 	require.Error(t, err)
 }
+
+func TestScanProjectDetectsSkillDirectory(t *testing.T) {
+	server := NewService(ServiceDeps{})
+	root := t.TempDir()
+	request := &pb.ScanProjectRequest{
+		ProjectPath:          root,
+		DetectSkillDirectory: true,
+	}
+
+	result, err := server.ScanProject(context.Background(), request)
+	require.NoError(t, err)
+	require.Equal(t, root, result.GetDetectedDirectory())
+
+	claude := filepath.Join(root, ".claude", "skills")
+	require.NoError(t, os.MkdirAll(claude, 0700))
+	result, err = server.ScanProject(context.Background(), request)
+	require.NoError(t, err)
+	require.Equal(t, claude, result.GetDetectedDirectory())
+
+	agents := filepath.Join(root, ".agents", "skills")
+	require.NoError(t, os.MkdirAll(agents, 0700))
+	result, err = server.ScanProject(context.Background(), request)
+	require.NoError(t, err)
+	require.Equal(t, agents, result.GetDetectedDirectory())
+
+	request.ProjectPath = filepath.Join(root, "missing")
+	result, err = server.ScanProject(context.Background(), request)
+	require.NoError(t, err)
+	require.Equal(t, request.ProjectPath, result.GetDetectedDirectory())
+}
+
+func TestScanProjectResolvesDirectoryAliases(t *testing.T) {
+	root := t.TempDir()
+	target := filepath.Join(root, "target")
+	require.NoError(t, os.Mkdir(target, 0700))
+	link := filepath.Join(root, "link")
+	require.NoError(t, os.Symlink(target, link))
+
+	result, err := NewService(ServiceDeps{}).ScanProject(context.Background(), &pb.ScanProjectRequest{
+		ProjectPath: target,
+		ResolveDirectories: []string{
+			filepath.Join(target, "skills"),
+			filepath.Join(link, "skills"),
+		},
+	})
+	require.NoError(t, err)
+	require.Len(t, result.GetResolvedDirectories(), 2)
+	require.Equal(t, result.GetResolvedDirectories()[0], result.GetResolvedDirectories()[1])
+}

@@ -88,6 +88,7 @@
 ## 工作区与数据
 
 - **预设目录（桌面版）**：内置检查共享目录 `~/.agents/skills`，以及 Codex、Claude Code、Gemini CLI、Antigravity、Cursor、GitHub Copilot、OpenCode、WorkBuddy（`~/.workbuddy/skills`）、Junie、Pi、Trae、Qoder、Qwen Code、Cline 和 Roo Code 的用户级技能目录（不存在的目录会显示为缺失；这些预设仅表示扫描路径，不代表已验证所有 Agent 的每个版本）。项目目录也可作为工作区扫描。
+- **项目工作区目录**：选择项目目录或首次输入路径时，按 `.agents/skills`、`.claude/skills`、`.codex/skills`、`.github/skills`、`skills` 的顺序查找已有目录；没有找到则保留原路径。一个项目可配置多个技能目录，并在工作区切换或安装时选择目标。保存时解析符号链接，检查重复项目和相互包含的技能目录；已有工作区保持不变，可自行编辑或移除重复项。
 - **调用统计**：支持从 Claude Code、Codex、GitHub Copilot CLI、WorkBuddy、Pi、Gemini CLI、Antigravity、Cursor、Junie 和 OpenCode 2.x 本地会话采集；Cursor 识别转录中的绝对路径读取，调用时间近似为前一条提问时间（分钟精度）；Junie 识别已完成的文件查看步骤并合并重复更新。Codex 从匹配的工具输出或可确认读取成功的命令执行记录识别间接读取。对于复杂脚本，仅有进程成功退出的记录时不计为技能读取。WorkBuddy（`~/.workbuddy/projects`）识别带时间戳的 `Skill` 和 `Read` 调用，Gemini 识别成功的 `activate_skill`，Antigravity 识别会话转录中的 Skill 文件读取，OpenCode 读取 SQLite 中的 Skill 激活记录和已完成的 `skill` 工具调用。Copilot CLI 识别 `skill.invoked`，Pi 识别通过 `read` 工具读取 `SKILL.md` 的记录。已有配置需在统计设置中勾选新增平台后扫描。
 
   新安装默认关闭采集，需由用户在「使用情况」页面或设置中开启；可全选或全部取消采集平台，未选择平台时不扫描。「使用情况」页面可删除指定工作区的统计记录，也可排除目录以阻止后续扫描导入；统计设置中可以恢复排除，恢复后可全量重扫历史日志。统计保留 skill 归属及会话工作目录，历史调用需重扫补齐会话目录。

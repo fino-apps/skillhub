@@ -1,11 +1,17 @@
 import type { Dispatch, SetStateAction } from "react";
 import { isDemo } from "@/lib/config";
 
-export type Workspace = { id: string; name: string; scope: "user" | "project"; path: string; icon?: string; iconColor?: string };
+export type Workspace = { id: string; name: string; scope: "user" | "project"; path: string; extraDirectories?: string[]; projectRoot?: string; icon?: string; iconColor?: string };
+export function workspaceDirectories(workspace: Workspace): string[] {
+  return [workspace.path, ...(Array.isArray(workspace.extraDirectories) ? workspace.extraDirectories : [])].filter((path): path is string => typeof path === "string" && Boolean(path));
+}
+export function workspaceRecoveryURL(workspace: Workspace, kind: "history" | "trash"): string {
+  return `/workspace?${new URLSearchParams({ recover: kind, workspace: workspace.id, root: workspace.path })}`;
+}
 export type WorkspaceState = { items: Workspace[]; selected: string; presetsScanned?: boolean };
 export type WorkspaceContext = { state: WorkspaceState; setState: Dispatch<SetStateAction<WorkspaceState>>; storageError: boolean; libraryRevision: number };
 export const storageKey = isDemo ? "skillhub-demo-workspaces-v1" : "skillhub-workspaces-v1";
-export const workspaceNavigation: { workspaceId: string; scroll: number } = { workspaceId: "", scroll: 0 };
+export const workspaceNavigation: { workspaceId: string; scroll: number; directory: string } = { workspaceId: "", scroll: 0, directory: "" };
 export const defaults: Workspace[] = [
   { id: "user-agents", name: "共享技能", scope: "user", path: "" },
 ];

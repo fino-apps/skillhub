@@ -4,7 +4,19 @@ import test from "node:test";
 import ts from "typescript";
 
 const source = ts.transpileModule(await readFile(new URL("../app/workspace-state.ts", import.meta.url), "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
-const { defaults, syncUserWorkspaces } = await import(`data:text/javascript;base64,${Buffer.from(source.replace('import { isDemo } from "@/lib/config";', "const isDemo = false;")).toString("base64")}`);
+const { defaults, syncUserWorkspaces, workspaceDirectories, workspaceRecoveryURL } = await import(`data:text/javascript;base64,${Buffer.from(source.replace('import { isDemo } from "@/lib/config";', "const isDemo = false;")).toString("base64")}`);
+
+test("recovery links retain the workspace and the selected additional directory", () => {
+  const url = new URL(workspaceRecoveryURL({ id: "project-id", path: "/project/other skills" }, "trash"), "http://localhost");
+  assert.equal(url.searchParams.get("workspace"), "project-id");
+  assert.equal(url.searchParams.get("root"), "/project/other skills");
+  assert.equal(url.searchParams.get("recover"), "trash");
+});
+
+test("workspace directories include additional paths and support legacy workspaces", () => {
+  assert.deepEqual(workspaceDirectories({ path: "/project/skills" }), ["/project/skills"]);
+  assert.deepEqual(workspaceDirectories({ path: "/project/skills", extraDirectories: ["/project/.claude/skills", ""] }), ["/project/skills", "/project/.claude/skills"]);
+});
 
 test("discovers existing directories, preserves manual entries and skips duplicates", () => {
   const manual = { id: "custom", name: "My Codex", scope: "user", path: "/home/me/.codex/skills/" };

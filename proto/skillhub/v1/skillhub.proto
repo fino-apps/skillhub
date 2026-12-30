@@ -612,6 +612,8 @@ message GitHubSource {
 
 message ScanProjectRequest {
   string project_path = 1 [(fino.validate) = {required: true max: 2048}];
+  bool detect_skill_directory = 2;
+  repeated string resolve_directories = 3;
 }
 
 message SecurityFinding {
@@ -645,6 +647,8 @@ message SkillCandidate {
 
 message ScanProjectResponse {
   repeated SkillCandidate skills = 1;
+  string detected_directory = 2;
+  repeated string resolved_directories = 3;
 }
 
 message ManageWorkspaceSkillRequest {

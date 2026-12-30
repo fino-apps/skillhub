@@ -6,7 +6,7 @@ import { normalizeSettings, UsageClients, type UsageSettingsData } from "./usage
 import { message, type Skill } from "./library-api";
 import { estimateSkillTokens, tokenEstimateHint, tokenEstimateTotal, useTokenCount, type Counter, type TokenEstimate } from "./use-token-count";
 import { Loading } from "./loading";
-import { workspaceProjectRoot } from "./recommendation-prompt";
+import { projectRootOf } from "./recommendation-prompt";
 import type { WorkspaceContext } from "./workspace-state";
 import WorkspaceImport from "./workspace-import";
 import { PageState, LoadError, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, SegmentedControl, useConfirm, useSkillOperation } from "./skill-ui";
@@ -642,7 +642,7 @@ export default function StatsPage() {
   const comparisonStatus = previousResult?.key !== queryKey ? "正在加载上一区间…" : "上一区间数据加载失败";
   const comparisonTitle = previous ? `对比 ${previous.rangeStart} – ${previous.rangeEnd}` : undefined;
   const currentScopeValue = workspacePath ? `${workspaceScope}:${workspacePath}` : "";
-  const projectNames = new Map(workspaceState.items.filter((item) => item.scope === "project").map((item) => [workspaceProjectRoot(item.path), item.name]));
+  const projectNames = new Map(workspaceState.items.filter((item) => item.scope === "project").map((item) => [projectRootOf(item), item.name]));
   const workspaces = (statsResult?.data.workspaces ?? []).map((item) => ({
     ...item,
     label: item.workspaceScope === "project" ? projectNames.get(item.workspacePath) || item.label : item.label,

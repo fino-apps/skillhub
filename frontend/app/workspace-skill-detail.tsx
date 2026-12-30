@@ -12,7 +12,8 @@ import { CopyButton, LoadError, Tabs } from "./skill-ui";
 import { useDetailTabScroll } from "./use-detail-tab-scroll";
 import WorkspaceImport from "./workspace-import";
 import WorkspaceLink from "./workspace-link";
-import { defaults, type WorkspaceContext } from "./workspace-state";
+import { defaults, workspaceDirectories, type WorkspaceContext } from "./workspace-state";
+import { projectRootOf } from "./recommendation-prompt";
 
 type WorkspaceSkill = { name: string; description?: string; files?: string[] };
 type UserWorkspace = { id: string; path: string; missing?: boolean; error?: string };
@@ -22,6 +23,7 @@ export default function WorkspaceSkillDetail() {
   const [params, setParams] = useSearchParams();
   const workspaceId = params.get("workspace") ?? "";
   const relative = params.get("path") ?? "";
+  const requestedRoot = params.get("root") ?? "";
   const workspace = state.items.find((item) => item.id === workspaceId);
   const [directory, setDirectory] = useState("");
   const importDirectories = useMemo(() => [directory], [directory]);
@@ -62,16 +64,17 @@ export default function WorkspaceSkillDetail() {
       !relative.includes("\\") &&
       !relative.split("/").some((part) => part === ".." || part === ""),
     );
-    if (!workspace || (!isValidRelative && !isAntigravityPluginPath)) {
+    if (!workspace || (requestedRoot && workspace.path && !workspaceDirectories(workspace).includes(requestedRoot)) || (!isValidRelative && !isAntigravityPluginPath)) {
       setError("工作区或技能路径无效，请返回工作区重新选择。");
       return () => controller.abort();
     }
     const load = async () => {
-      let root = workspace.path;
-      if (!root && defaults.some((item) => item.id === workspace.id)) {
+      let root = requestedRoot || workspace.path;
+      if (!workspace.path && defaults.some((item) => item.id === workspace.id)) {
         const response = await listUserWorkspaces<{ workspaces?: UserWorkspace[] }>({ sharedOnly: true }, { signal: controller.signal });
         const found = response.workspaces?.find((item) => item.id === workspace.id);
         if (!found || found.missing || found.error) throw new Error(found?.error || "技能目录不存在");
+        if (requestedRoot && requestedRoot !== found.path) throw new Error("工作区目录已变更，请返回重新选择。");
         root = found.path;
       }
       if (!root) throw new Error("工作区目录未设置");
@@ -81,7 +84,7 @@ export default function WorkspaceSkillDetail() {
     };
     void load().catch((err) => { if (!controller.signal.aborted) setError(message(err)); });
     return () => controller.abort();
-  }, [workspace?.id, workspace?.path, relative, retry]);
+  }, [workspace?.id, workspace?.path, requestedRoot, relative, retry]);
 
   useEffect(() => {
     if (!directory || !revision) return;
@@ -103,7 +106,7 @@ export default function WorkspaceSkillDetail() {
 
   const description = skill?.description?.trim() ?? "";
   const example = skill ? usageExample(skill.name, undefined, workspace?.id) : "";
-  const project = workspace?.scope === "project" ? { name: workspace.name, path: workspace.path } : undefined;
+  const project = workspace?.scope === "project" ? { name: workspace.name, path: projectRootOf(workspace) } : undefined;
   const scope = workspace?.scope === "user" ? "用户级" : "项目级";
   const skillInfo = (
     <section className="page-detail-sidebar" aria-label="技能信息">

@@ -21,6 +21,37 @@ func TestLocalDirectoryRejectsRegularFile(t *testing.T) {
 	}
 }
 
+func TestResolveWorkspaceDirectoryFollowsSymlinksForMissingChildren(t *testing.T) {
+	root := t.TempDir()
+	target := filepath.Join(root, "target")
+	if err := os.Mkdir(target, 0700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(root, "link")
+	if err := os.Symlink(target, link); err != nil {
+		t.Fatal(err)
+	}
+	resolved, err := ResolveWorkspaceDirectory(filepath.Join(link, "missing", "skills"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	physicalTarget, err := filepath.EvalSymlinks(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resolved != filepath.Join(physicalTarget, "missing", "skills") {
+		t.Fatalf("resolved path = %q", resolved)
+	}
+}
+
+func TestResolveWorkspaceDirectoryRejectsParentAfterSymlink(t *testing.T) {
+	root := t.TempDir()
+	path := filepath.Join(root, "link") + "/../skills"
+	if _, err := ResolveWorkspaceDirectory(path); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("ResolveWorkspaceDirectory(%q) error = %v, want ErrInvalid", path, err)
+	}
+}
+
 func TestScanMoreThanImportBatch(t *testing.T) {
 	dir := t.TempDir()
 	for i := range 101 {
@@ -57,7 +88,7 @@ func TestScanFindsConventionalHiddenSkillDirectories(t *testing.T) {
 
 func TestScanFindsOpenAIStyleSkillCollections(t *testing.T) {
 	dir := t.TempDir()
-	for _, path := range []string{"skills/.curated/a", "skills/.experimental/b", "skills/.system/c", "skills/.hidden/ignored"} {
+	for _, path := range []string{"skills/.curated/a", "skills/.experimental/b", "skills/.system/c", "skills/.optional/d", "skills/.hidden/ignored"} {
 		path = filepath.Join(dir, path)
 		if err := os.MkdirAll(path, 0700); err != nil {
 			t.Fatal(err)
@@ -67,8 +98,8 @@ func TestScanFindsOpenAIStyleSkillCollections(t *testing.T) {
 		}
 	}
 	items, err := Scan(dir)
-	if err != nil || len(items) != 3 {
-		t.Fatalf("Scan() = %#v, %v, want three collection skill directories", items, err)
+	if err != nil || len(items) != 4 {
+		t.Fatalf("Scan() = %#v, %v, want four collection skill directories", items, err)
 	}
 }
 
