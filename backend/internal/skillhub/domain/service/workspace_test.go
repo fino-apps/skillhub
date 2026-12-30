@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -159,5 +160,53 @@ func TestScanWorkspaceSortsByDirectoryModificationTime(t *testing.T) {
 	}
 	if want := []string{"linked", "z-new", "a-old", "b-old"}; !slices.Equal(paths, want) {
 		t.Fatalf("ScanWorkspace() paths = %v, want %v", paths, want)
+	}
+}
+
+func TestIsPickDirectoryCanceled(t *testing.T) {
+	exitErr := func(stderr string) error {
+		cmd := exec.Command("sh", "-c", "printf %s \"$1\" >&2; exit 1", "sh", stderr)
+		_, err := cmd.Output()
+		return err
+	}
+
+	cases := []struct {
+		name string
+		goos string
+		err  error
+		want bool
+	}{
+		{
+			name: "darwin user canceled",
+			goos: "darwin",
+			err:  exitErr("execution error: User canceled. (-128)"),
+			want: true,
+		},
+		{
+			name: "darwin other error",
+			goos: "darwin",
+			err:  exitErr("syntax error"),
+			want: false,
+		},
+		{
+			name: "linux zenity canceled",
+			goos: "linux",
+			err:  exitErr(""),
+			want: true,
+		},
+		{
+			name: "linux zenity error",
+			goos: "linux",
+			err:  exitErr("cannot open display"),
+			want: false,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := isPickDirectoryCanceled(tc.goos, tc.err); got != tc.want {
+				t.Fatalf("isPickDirectoryCanceled(%q, %v) = %v, want %v", tc.goos, tc.err, got, tc.want)
+			}
+		})
 	}
 }

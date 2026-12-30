@@ -443,9 +443,29 @@ func PickDirectory(ctx context.Context) (string, error) {
 
 	out, err := cmd.Output()
 	if err != nil {
+		if ctx.Err() == nil && isPickDirectoryCanceled(runtime.GOOS, err) {
+			return "", nil
+		}
 		return "", err
 	}
 	return strings.TrimSpace(string(out)), nil
+}
+
+func isPickDirectoryCanceled(goos string, err error) bool {
+	var exitErr *exec.ExitError
+	if !errors.As(err, &exitErr) {
+		return false
+	}
+
+	stderr := strings.TrimSpace(string(exitErr.Stderr))
+	switch goos {
+	case "darwin":
+		return exitErr.ExitCode() == 1 && (strings.Contains(stderr, "User canceled") || strings.Contains(stderr, "-128"))
+	case "linux":
+		return exitErr.ExitCode() == 1 && stderr == ""
+	default:
+		return false
+	}
 }
 
 func LocalDirectory(path string) (string, error) {
