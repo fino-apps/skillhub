@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, ChevronDown, FileText, FolderPlus, History, Plus, RefreshCw, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, BarChart3, ChevronDown, FileText, FolderPlus, History, RefreshCw, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
@@ -21,7 +21,7 @@ import { WorkspaceAdd, WorkspaceBatchUpdate, WorkspaceSkillActions, WorkspaceTra
 import { findUserPreset, userPresets } from "./workspace-presets";
 import { GlobalInstructionsDialog } from "./global-instructions-dialog";
 import { findWorkspaceConflict } from "./workspace-conflicts";
-import { applyDetectedDirectory, defaults, workspaceDirectories, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
+import { defaults, workspaceDirectories, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
 
 type UserResult = { id: string; name: string; path: string; skills?: Candidate[]; missing?: boolean; error?: string };
 const EmojiPicker = lazy(() => import("emoji-picker-react"));
@@ -172,15 +172,11 @@ export default function WorkspacePage() {
   const { state, setState, storageError } = useOutletContext<WorkspaceContext>();
   const [searchParams, setSearchParams] = useSearchParams();
   const [editing, setEditing] = useState<Workspace | null>(null);
-  const [manualDirectory, setManualDirectory] = useState(false);
-  const addDirectoryButton = useRef<HTMLButtonElement>(null);
   const [activeDirectory, setActiveDirectory] = useState("");
   const [choosingDirectory, setChoosingDirectory] = useState(false);
   const choosingDirectoryRef = useRef(false);
   const [savingWorkspace, setSavingWorkspace] = useState(false);
   const savingWorkspaceRef = useRef(false);
-  const checkedDirectory = useRef("");
-  const directoryCheck = useRef<{ id: string; path: string; promise: Promise<string | null> } | null>(null);
   const [adding, setAdding] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
@@ -206,8 +202,6 @@ export default function WorkspacePage() {
   const defaultWorkspace = selected.id === "user-agents";
   const selectedPath = defaultWorkspace ? defaultResult?.path || "" : workspaceDirectories(selected).includes(activeDirectory) ? activeDirectory : selected.path;
   const home = userResults.find((item) => item.id === "user-agents")?.path.replace(/\/\.agents\/skills\/?$/, "") || "";
-
-  useEffect(() => { setManualDirectory(false); }, [editing?.id]);
 
   useEffect(() => {
     if (!notice || noticePersistent || undo || editing) return;
@@ -406,26 +400,6 @@ export default function WorkspacePage() {
     };
   }, [selectedProjectRoot, loadProjectRecommendation]);
 
-  function detectDirectory(id: string, path: string) {
-    checkedDirectory.current = id;
-    setEditing((current) => current?.id === id && current.projectRoot === undefined ? { ...current, projectRoot: workspaceProjectRoot(path) } : current);
-    const check: { id: string; path: string; promise: Promise<string | null> } = { id, path, promise: Promise.resolve(path) };
-    directoryCheck.current = check;
-    check.promise = scanProject<{ detectedDirectory?: string }>({ projectPath: path, detectSkillDirectory: true })
-      .then((response) => response.detectedDirectory || path)
-      .catch((error) => {
-        if (directoryCheck.current === check) setFeedback(`无法检测技能目录：${message(error)}`);
-        return null;
-      })
-      .then((detected) => {
-        if (detected && directoryCheck.current === check) {
-          setEditing((current) => applyDetectedDirectory(current, id, path, detected));
-        }
-        return detected;
-      });
-    return check.promise;
-  }
-
   async function chooseDirectory() {
     if (!editing || choosingDirectoryRef.current || savingWorkspaceRef.current) return;
     choosingDirectoryRef.current = true;
@@ -433,17 +407,20 @@ export default function WorkspacePage() {
     setFeedback("");
     try {
       const picked = await pickDirectory();
-      if (picked) {
-        setManualDirectory(true);
-        setEditing((current) => {
-          if (current?.id !== editing.id) return current;
-          const path = picked.replace(/\/+$/, "") || "/";
-          const projectRoot = workspaceProjectRoot(path);
-          const name = current.scope === "project" && !current.name.trim() ? projectRoot.split("/").filter(Boolean).pop() || "" : current.name;
-          return { ...current, name, path, projectRoot: current.scope === "project" ? projectRoot : current.projectRoot };
-        });
-        if (editing.scope === "project") void detectDirectory(editing.id, picked.replace(/\/+$/, "") || "/");
-      }
+      if (!picked) return;
+      const normalized = picked.replace(/\/+$/, "") || "/";
+      setEditing((current) => {
+        if (current?.id !== editing.id) return current;
+        const name = current.scope === "project" && !current.name.trim()
+          ? workspaceProjectRoot(normalized).split("/").filter(Boolean).pop() || ""
+          : current.name;
+        return {
+          ...current,
+          name,
+          path: normalized,
+          projectRoot: current.scope === "project" ? workspaceProjectRoot(normalized) : current.projectRoot,
+        };
+      });
     } catch (error) {
       setFeedback(message(error));
     } finally {
@@ -455,30 +432,32 @@ export default function WorkspacePage() {
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!editing || choosingDirectoryRef.current || savingWorkspaceRef.current) return;
-    if (editing.scope === "project" && editing.path.trim()) setManualDirectory(true);
     savingWorkspaceRef.current = true;
     setSavingWorkspace(true);
     try {
-      let path = editing.path.trim().replace(/\/+$/, "") || "/";
-      if (editing.scope === "project" && editing.path.trim().startsWith("/") && checkedDirectory.current !== editing.id && !state.items.some((item) => item.id === editing.id)) {
-        void detectDirectory(editing.id, path);
-      }
-      const check = directoryCheck.current;
-      if (check?.id === editing.id && check.path === path) {
-        const detected = await check.promise;
-        if (directoryCheck.current !== check) return;
-        if (!detected) return;
-        path = detected;
-      }
-      const item = { ...editing, name: editing.name.trim(), path, extraDirectories: editing.scope === "project" ? (editing.extraDirectories ?? []).map(normalizeProjectPath).filter(Boolean) : undefined, projectRoot: editing.scope === "project" ? normalizeProjectPath(editing.projectRoot || workspaceProjectRoot(editing.path)) : undefined };
-      if (!item.name || !editing.path.trim().startsWith("/")) {
+      const isProject = editing.scope === "project";
+      const rawPath = editing.path.trim().replace(/\/+$/, "") || (editing.path.trim().startsWith("/") ? "/" : "");
+      if (!editing.name.trim() || !rawPath.startsWith("/")) {
         setFeedback("请填写名称和绝对路径。");
         return;
       }
-      if (item.scope === "project" && !item.projectRoot?.startsWith("/")) {
-        setFeedback("请填写项目根目录的绝对路径。");
-        return;
+      let path = rawPath;
+      const projectRoot = isProject ? workspaceProjectRoot(rawPath) : undefined;
+      if (isProject && projectRoot === rawPath) {
+        try {
+          const response = await scanProject<{ detectedDirectory?: string }>({ projectPath: rawPath, detectSkillDirectory: true });
+          path = response.detectedDirectory || rawPath;
+        } catch (error) {
+          setFeedback(`无法检测技能目录：${message(error)}`);
+          return;
+        }
       }
+      const item = {
+        ...editing,
+        name: editing.name.trim(),
+        path,
+        projectRoot,
+      };
       const ownPaths = workspaceDirectories(item);
       if (ownPaths.some((dir) => !dir.startsWith("/"))) {
         setFeedback("请填写技能目录的绝对路径。");
@@ -763,94 +742,70 @@ export default function WorkspacePage() {
         </Dialog>
       )}
 
-      {editing && (
-        <Dialog
-          title={state.items.some((item) => item.id === editing.id) ? "编辑工作区" : editing.scope === "user" ? "添加助手工作区" : "添加项目"}
-          compact
-          disableClose={choosingDirectory || savingWorkspace}
-          onClose={() => { directoryCheck.current = null; setEditing(null); setFeedback(""); }}
-        >
-          <form onSubmit={save} className="form-stack">
-            {editing.scope === "user" && !state.items.some((item) => item.id === editing.id) && (
-              <UserPresetPicker key={editing.id} item={editing} home={home} onChange={setEditing} />
-            )}
-            <div className="field-stack">
-              <label className="field-label" htmlFor="project-name">名称</label>
-              <div className="project-name-row">
-                <ProjectIconPicker key={editing.id} item={editing} onChange={setEditing} />
-                <input
-                  id="project-name"
-                  autoFocus
-                  disabled={savingWorkspace}
-                  placeholder={editing.scope === "project" ? "项目名称" : "工作区名称"}
-                  value={editing.name}
-                  onChange={(event) => setEditing({ ...editing, name: event.target.value })}
-                  required
-                />
-              </div>
-            </div>
-            <div className="field-stack">
-              <label className="field-label" htmlFor="workspace-directory">{editing.scope === "project" && checkedDirectory.current !== editing.id && !state.items.some((item) => item.id === editing.id) ? "项目文件夹" : "技能目录"}</label>
-              <div className="field-card">
-                <div className="field-card-heading">
-                  <FolderPlus size={19} strokeWidth={1.7} aria-hidden="true" />
-                  <span>{canPickDirectory ? "本机文件夹" : "后端所在机器的文件夹"}</span>
-                  {canPickDirectory && (
-                    <button type="button" className="secondary" disabled={choosingDirectory || savingWorkspace} onClick={() => void chooseDirectory()}>
-                      {editing.path ? "更换" : "添加文件夹"}
-                    </button>
-                  )}
-                </div>
-                <input
-                  id="workspace-directory"
-                  disabled={savingWorkspace}
-                  value={editing.path}
-                  onChange={(event) => { directoryCheck.current = null; setFeedback(""); setEditing({ ...editing, path: event.target.value }); }}
-                  onBlur={() => {
-                    const path = editing.path.trim().replace(/\/+$/, "") || "/";
-                    if (editing.scope === "project" && editing.path.trim()) setManualDirectory(true);
-                    if (editing.scope === "project" && editing.path.trim().startsWith("/") && checkedDirectory.current !== editing.id && !state.items.some((item) => item.id === editing.id)) {
-                      void detectDirectory(editing.id, path);
-                    }
-                  }}
-                  placeholder={editing.scope === "project" ? "输入项目或技能目录的绝对路径" : "输入技能目录的绝对路径"}
-                  required
-                />
-                {editing.scope === "project" && <p className="hint">{checkedDirectory.current === editing.id || state.items.some((item) => item.id === editing.id) ? "当前技能目录，可手动修改。" : "选择项目文件夹后自动查找技能目录。"}</p>}
-              </div>
-              {editing.scope === "project" && feedback.startsWith("无法检测技能目录：") && <div className="action-row">
-                <button type="button" className="secondary" onClick={() => { setFeedback(""); void detectDirectory(editing.id, editing.path.trim().replace(/\/+$/, "") || "/"); }}>重试检测</button>
-                <button type="button" className="secondary" onClick={() => { directoryCheck.current = null; setFeedback(""); }}>使用当前路径</button>
-              </div>}
-            </div>
-            {editing.scope === "project" && (manualDirectory || state.items.some((item) => item.id === editing.id)) && <>
-              <label>项目根目录<input disabled={savingWorkspace} value={editing.projectRoot ?? workspaceProjectRoot(editing.path)} onChange={(event) => setEditing({ ...editing, projectRoot: event.target.value })} placeholder="输入项目根目录的绝对路径" required /></label>
-              <p className="hint">项目推荐和使用统计以此目录为准，请确认路径。</p>
+      {editing && (() => {
+        const isExisting = state.items.some((item) => item.id === editing.id);
+        const isProject = editing.scope === "project";
+        const closeDialog = () => { setEditing(null); setFeedback(""); };
+        return (
+          <Dialog
+            title={isExisting ? "编辑工作区" : isProject ? "添加项目" : "添加助手工作区"}
+            compact
+            disableClose={choosingDirectory || savingWorkspace}
+            onClose={closeDialog}
+          >
+            <form onSubmit={save} className="form-stack">
+              {!isProject && !isExisting && (
+                <UserPresetPicker key={editing.id} item={editing} home={home} onChange={setEditing} />
+              )}
               <div className="field-stack">
-                {(editing.extraDirectories ?? []).map((dir, index) => <div className="workspace-directory-row" key={index}>
-                  <input id={`workspace-extra-directory-${index}`} disabled={savingWorkspace} aria-label={`技能目录 ${index + 2}`} value={dir} onChange={(event) => setEditing({ ...editing, extraDirectories: (editing.extraDirectories ?? []).map((value, i) => i === index ? event.target.value : value) })} placeholder="输入其他技能目录的绝对路径" />
-                  <button type="button" className="secondary" disabled={savingWorkspace} onClick={() => {
-                    setEditing({ ...editing, extraDirectories: (editing.extraDirectories ?? []).filter((_, i) => i !== index) });
-                    requestAnimationFrame(() => (document.getElementById(`workspace-extra-directory-${index}`) ?? addDirectoryButton.current)?.focus());
-                  }}>移除</button>
-                </div>)}
-                <div><button ref={addDirectoryButton} type="button" className="text-button workspace-add-directory" disabled={savingWorkspace} onClick={() => {
-                  const index = editing.extraDirectories?.length ?? 0;
-                  setEditing({ ...editing, extraDirectories: [...(editing.extraDirectories ?? []), ""] });
-                  requestAnimationFrame(() => document.getElementById(`workspace-extra-directory-${index}`)?.focus());
-                }}><Plus size={15} strokeWidth={1.7} aria-hidden="true" />添加其他技能目录</button></div>
+                <label className="field-label" htmlFor="project-name">名称</label>
+                <div className="project-name-row">
+                  <ProjectIconPicker key={editing.id} item={editing} onChange={setEditing} />
+                  <input
+                    id="project-name"
+                    autoFocus
+                    disabled={savingWorkspace}
+                    placeholder={isProject ? "项目名称" : "工作区名称"}
+                    value={editing.name}
+                    onChange={(event) => setEditing({ ...editing, name: event.target.value })}
+                    required
+                  />
+                </div>
               </div>
-            </>}
-            <Failure error={feedback} />
-            <div className="dialog-actions">
-              <button type="button" className="secondary" disabled={choosingDirectory || savingWorkspace} onClick={() => { directoryCheck.current = null; setEditing(null); setFeedback(""); }}>取消</button>
-              <button type="submit" disabled={choosingDirectory || savingWorkspace}>
-                {state.items.some((item) => item.id === editing.id) ? "保存更改" : editing.scope === "project" ? "添加项目" : "添加工作区"}
-              </button>
-            </div>
-          </form>
-        </Dialog>
-      )}
+              <div className="field-stack">
+                <label className="field-label" htmlFor="workspace-directory">{isProject ? "项目文件夹" : "技能目录"}</label>
+                <div className="field-card">
+                  <div className="field-card-heading">
+                    <FolderPlus size={19} strokeWidth={1.7} aria-hidden="true" />
+                    <span>{canPickDirectory ? "本机文件夹" : "后端所在机器的文件夹"}</span>
+                    {canPickDirectory && (
+                      <button type="button" className="secondary" disabled={choosingDirectory || savingWorkspace} onClick={() => void chooseDirectory()}>
+                        {editing.path ? "更换" : "添加文件夹"}
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="workspace-directory"
+                    disabled={savingWorkspace}
+                    value={editing.path}
+                    onChange={(event) => { setFeedback(""); setEditing({ ...editing, path: event.target.value }); }}
+                    placeholder={isProject ? "输入项目文件夹的绝对路径" : "输入技能目录的绝对路径"}
+                    required
+                  />
+                  {isProject && <p className="hint">选择项目文件夹即可，技能将保存在其中的 .agents/skills 目录。</p>}
+                </div>
+              </div>
+              <Failure error={feedback} />
+              <div className="dialog-actions">
+                <button type="button" className="secondary" disabled={choosingDirectory || savingWorkspace} onClick={closeDialog}>取消</button>
+                <button type="submit" disabled={choosingDirectory || savingWorkspace}>
+                  {isExisting ? "保存更改" : isProject ? "添加项目" : "添加工作区"}
+                </button>
+              </div>
+            </form>
+          </Dialog>
+        );
+      })()}
       {confirmDialog}
     </main>
   );
