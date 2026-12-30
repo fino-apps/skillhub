@@ -238,7 +238,7 @@ export default function SkillContent({
                 <details className="disclosure"><summary>{t("content.originalDesc")}</summary><p>{contents.description}</p></details>
               )}
               {count && totalTokens > 0 && (
-                <div className="skill-token-count" title={tokenHint}>
+                <div className="skill-token-count" title={tokenHint()}>
                   <span>{t("content.tokensSummary", { desc: descriptionTokens.toLocaleString(locale), body: bodyTokens.toLocaleString(locale), total: totalTokens.toLocaleString(locale) })}</span>
                   <div aria-hidden="true"><div style={{ width: `${descriptionTokens / totalTokens * 100}%` }} /></div>
                 </div>

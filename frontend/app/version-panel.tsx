@@ -3,7 +3,7 @@ import { FolderPlus, GitBranch } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { compareSkills, createVersion, previewImport } from "@/generated/api-client";
 import { CompareResults, CompareSnapshot, type Change } from "./compare-panel";
-import { backendDirectoryLabel, canPickDirectory, message, pickDirectory, type Skill } from "./library-api";
+import { canPickDirectory, message, pickDirectory, type Skill } from "./library-api";
 import { DefaultVersionOption } from "./local-intake";
 import { Loading } from "./loading";
 import { Failure } from "./skill-ui";
@@ -110,61 +110,61 @@ export default function VersionPanel({
     });
   }
 
-  const source = from === "folder" ? path : preview?.commit || ref || "仓库默认分支";
+  const source = from === "folder" ? path : preview?.commit || ref || t("ghUpdate.refPlaceholder");
 
   return (
     <div className="form-stack">
       {!preview && autoPreview && busy === "preview" ? (
         <div className="version-preview-loading">
-          <p role="status"><Loading>正在加载更新差异…</Loading></p>
-          <button type="button" className="secondary" onClick={() => previewController.current?.abort()}>取消加载</button>
+          <p role="status"><Loading>{t("remaining.loading.update.diff")}</Loading></p>
+          <button type="button" className="secondary" onClick={() => previewController.current?.abort()}>{t("remaining.cancel.loading")}</button>
         </div>
       ) : !preview && (
         <form className="form-stack" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); inspect(); }}>
           <fieldset className="field-group" disabled={!!busy}>
             {from === "github" ? (
               <div className="field-stack">
-                <span className="field-label">来源仓库</span>
+                <span className="field-label">{t("remaining.source.repository")}</span>
                 <div className="field-card">
                   <div className="field-card-heading">
                     <GitBranch size={19} strokeWidth={1.7} aria-hidden="true" />
-                    <span>GitHub 仓库</span>
+                    <span>{t("version.githubRepo")}</span>
                   </div>
                   <div className="version-import-repository">{skill.repositoryUrl}{skill.repositoryPath ? ` / ${skill.repositoryPath}` : ""}</div>
                   <details className="disclosure">
-                    <summary>指定分支或版本（选填）</summary>
-                    <label>分支、标签或提交编号
-                      <input value={ref} maxLength={200} placeholder="仓库默认分支" onChange={(event) => { setRef(event.target.value); setCandidate(""); setPreview(null); }} />
+                    <summary>{t("remaining.specify.branch.or.version.optional")}</summary>
+                    <label>{t("remaining.branch.tag.or.commit")}
+                      <input value={ref} maxLength={200} placeholder={t("ghUpdate.refPlaceholder")} onChange={(event) => { setRef(event.target.value); setCandidate(""); setPreview(null); }} />
                     </label>
                   </details>
                 </div>
               </div>
             ) : (
               <div className="field-stack">
-                <span className="field-label">来源目录</span>
+                <span className="field-label">{t("remaining.source.folder")}</span>
                 <div className="field-card">
                   <div className="field-card-heading">
                     <FolderPlus size={19} strokeWidth={1.7} aria-hidden="true" />
-                    <span>{backendDirectoryLabel}</span>
+                    <span>{t(canPickDirectory ? "common.localDirectory" : "common.backendDirectory")}</span>
                     {canPickDirectory && (
                       <button type="button" className="secondary" onClick={() => void run("choose", async () => {
                         const selected = await pickDirectory();
                         if (selected) { setPath(selected); setPreview(null); }
-                      })}>选择文件夹</button>
+                      })}>{t("review.choose.folder")}</button>
                     )}
                   </div>
                   <label>
-                    目录路径
+                    {t("remaining.folder.path")}
                     <input value={path} onChange={(event) => { setPath(event.target.value); setPreview(null); }} required />
                   </label>
                 </div>
               </div>
             )}
           </fieldset>
-          {candidate && <details className="disclosure"><summary>待预览的提交编号</summary><code className="git-commit">{candidate}</code></details>}
+          {candidate && <details className="disclosure"><summary>{t("remaining.commit.to.preview")}</summary><code className="git-commit">{candidate}</code></details>}
           <div className="dialog-actions">
             <button type="submit" disabled={!!busy}>
-              {busy === "preview" ? <Loading>读取中…</Loading> : autoPreview && error ? "重试加载" : "预览差异"}
+              {busy === "preview" ? <Loading>{t("common.loading")}</Loading> : autoPreview && error ? t("remaining.retry.loading") : t("remaining.preview.diff")}
             </button>
           </div>
         </form>
@@ -174,41 +174,41 @@ export default function VersionPanel({
         <>
           <div className="file-import-source">
             <details className="disclosure">
-              <summary>{from === "folder" ? "文件夹路径" : "来源版本"}</summary>
+              <summary>{from === "folder" ? t("remaining.folder.path2") : t("remaining.source.version")}</summary>
               <code className="git-commit">{source}</code>
             </details>
             <button type="button" className="text-button" disabled={!!busy} onClick={() => { setPreview(null); setError(""); }}>
-              {from === "folder" ? "更换目录" : "更换版本来源"}
+              {from === "folder" ? t("remaining.choose.another.folder") : t("remaining.change.version.source")}
             </button>
           </div>
           {preview.changes && (
             <>
               <details className="disclosure">
-                <summary>查看内容摘要</summary>
+                <summary>{t("remaining.view.content.digests")}</summary>
                 <div className="compare-sources">
-                  <CompareSnapshot label="技能库默认版本" digest={skill.defaultVersion && versionDigest(skill.defaultVersion)} />
-                  <CompareSnapshot label={from === "folder" ? backendDirectoryLabel : "GitHub 版本"} digest={preview.digest} />
+                  <CompareSnapshot label={t("remaining.library.default.version")} digest={skill.defaultVersion && versionDigest(skill.defaultVersion)} />
+                  <CompareSnapshot label={from === "folder" ? t(canPickDirectory ? "common.localDirectory" : "common.backendDirectory") : t("remaining.github.version")} digest={preview.digest} />
                 </div>
               </details>
-              <p className="hint">以下是新版本相对于默认版本的变化。</p>
+              <p className="hint">{t("remaining.changes.in.the.new.version.relative")}</p>
               <CompareResults files={preview.changes} />
             </>
           )}
           {preview.commit && preview.commit === skill.defaultVersion?.commitSha && (
             <>
-              <p role="status">已是当前默认版本，无需更新。</p>
+              <p role="status">{t("remaining.already.the.default.version.no.update")}</p>
               {onClose && <div className="dialog-actions"><button type="button" className="secondary" onClick={onClose}>{t("wm.actions.done")}</button></div>}
             </>
           )}
-          {!skill.defaultVersion?.available && <p className="hint">默认版本不可用于比较，仍可保存此版本。</p>}
+          {!skill.defaultVersion?.available && <p className="hint">{t("remaining.the.default.version.is.unavailable.for")}</p>}
           {!(preview.commit && preview.commit === skill.defaultVersion?.commitSha) && (
             <>
               <fieldset className="field-group" disabled={!!busy}>
-                <label>版本备注<input value={notes} maxLength={4096} onChange={(event) => setNotes(event.target.value)} /></label>
+                <label>{t("remaining.version.notes")}<input value={notes} maxLength={4096} onChange={(event) => setNotes(event.target.value)} /></label>
                 <DefaultVersionOption checked={makeDefault} onChange={setDefault} />
               </fieldset>
               <div className="dialog-actions">
-                <button type="button" disabled={!!busy} onClick={save}>{busy === "save" ? <Loading>保存中…</Loading> : "保存新版本"}</button>
+                <button type="button" disabled={!!busy} onClick={save}>{busy === "save" ? <Loading>{t("common.saving")}</Loading> : t("remaining.save.new.version")}</button>
               </div>
             </>
           )}

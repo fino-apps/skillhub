@@ -27,9 +27,9 @@ export async function downloadLibraryBackup() {
 
 function entryDetails(entry: MergeEntry) {
   return [
-    sourceNames[entry.source ?? ""] || entry.source || "来源未记录",
-    `${entry.versionCount ?? 0} 个版本`,
-    entry.defaultVersion ? `默认 ${shortVersion({ id: entry.id, contentDigest: entry.defaultVersion })}` : "默认版本摘要不可用",
+    sourceNames[entry.source ?? ""] || entry.source || t("remaining.source.not.recorded"),
+    t("backup.versions", { count: entry.versionCount ?? 0 }),
+    entry.defaultVersion ? t("backup.default", { version: shortVersion({ id: entry.id, contentDigest: entry.defaultVersion }) }) : t("remaining.default.version.digest.unavailable"),
   ].join(" · ");
 }
 
@@ -88,8 +88,8 @@ export default function LibraryBackup({
     if (defaultImport) {
       return (
         <div className="form-stack">
-          <p className="hint">正在读取内置默认技能库，预览后可选择新增、合并或跳过已有条目。</p>
-          {busy && <Loading>正在读取内置技能库…</Loading>}
+          <p className="hint">{t("remaining.loading.the.built.in.library.preview")}</p>
+          {busy && <Loading>{t("remaining.loading.built.in.library")}</Loading>}
           <Failure error={operation.error} />
           {operation.error && (
             <div className="dialog-actions">
@@ -114,19 +114,19 @@ export default function LibraryBackup({
           event.preventDefault();
           const file = new FormData(event.currentTarget).get("backup");
           void operation.run("preview", async () => {
-            if (!(file instanceof File) || !file.size) throw new Error("请选择非空的备份 ZIP。");
-            if (file.size > 256 * 1024 * 1024) throw new Error("备份超过 256 MiB。");
+            if (!(file instanceof File) || !file.size) throw new Error(t("remaining.select.a.nonempty.backup.zip"));
+            if (file.size > 256 * 1024 * 1024) throw new Error(t("remaining.backup.exceeds.256.mib"));
             setPreview(await previewLibraryImport<BackupPreview>({ file: prepareFile ? await prepareFile(file) : file }));
           });
         }}
       >
         <p className="hint">
           {appBackup
-            ? "请选择应用备份 ZIP。换电脑后请重新核对文件夹位置。"
-            : "请选择 skillhub 导出的 ZIP（最大 256 MiB），或直接预览导入内置默认技能库。"}
+            ? t("remaining.select.an.application.backup.zip.check")
+            : t("remaining.select.a.zip.exported.by.skillhub")}
         </p>
         <label>
-          {appBackup ? "应用备份（ZIP）" : "技能库备份（ZIP）"}
+          {appBackup ? t("remaining.application.backup.zip") : t("remaining.library.backup.zip")}
           <input type="file" name="backup" accept=".zip,application/zip" required disabled={busy} />
         </label>
         <Failure error={operation.error} />
@@ -141,10 +141,10 @@ export default function LibraryBackup({
                 setPreview(await previewDefaultLibraryImport<BackupPreview>({}));
               })}
             >
-              {operation.busy === "default-preview" ? <Loading>正在读取内置技能库…</Loading> : "导入内置默认技能库"}
+              {operation.busy === "default-preview" ? <Loading>{t("remaining.loading.built.in.library")}</Loading> : t("library.dialog.defaultTitle")}
             </button>
           )}
-          <button type="submit" disabled={busy}>{operation.busy === "preview" ? <Loading>正在读取备份…</Loading> : "预览恢复"}</button>
+          <button type="submit" disabled={busy}>{operation.busy === "preview" ? <Loading>{t("remaining.reading.backup")}</Loading> : t("remaining.preview.restore")}</button>
         </div>
       </form>
     );
@@ -232,7 +232,7 @@ export default function LibraryBackup({
         <div className="backup-import-item-body">
           <p className="hint">{entryDetails(skill)}</p>
           <label>
-            处理方式
+            {t("remaining.action")}
             <select data-field="action" value={choice.action} onChange={(event) => {
               const action = event.target.value;
               setChoice(skill.id, {
@@ -240,32 +240,32 @@ export default function LibraryBackup({
                 targetSkillId: action === "merge" && candidates.length === 1 ? candidates[0].targetSkillId : undefined,
               });
             }}>
-              <option value="" disabled>选择处理方式</option>
-              <option value="add">另存为新技能</option>
-              {targets.length > 0 && <option value="merge">合并到已有技能</option>}
-              <option value="skip">跳过</option>
+              <option value="" disabled>{t("remaining.select.an.action")}</option>
+              <option value="add">{t("remaining.save.as.a.new.skill")}</option>
+              {targets.length > 0 && <option value="merge">{t("remaining.merge.into.existing.skill")}</option>}
+              <option value="skip">{t("global.status.skip")}</option>
             </select>
           </label>
           {choice.action === "merge" && (
             <label>
-              保留的主条目
+              {t("remaining.primary.entry.to.keep")}
               <select data-field="target" value={choice.targetSkillId ?? ""} onChange={(event) => {
                 const targetId = event.target.value;
                 setChoice(skill.id, { action: "merge", targetSkillId: targetId });
                 if (!estimateFor(item, targetId)) estimateMerge(item, targetId);
               }}>
-                <option value="">选择要保留的 Skill</option>
-                {candidates.length > 0 && <optgroup label="可能重复">{options(targets.filter(({ id }) => similar.has(id)))}</optgroup>}
-                {similar.size < targets.length && <optgroup label="其他 Skill">{options(targets.filter(({ id }) => !similar.has(id)))}</optgroup>}
+                <option value="">{t("remaining.select.a.skill.to.keep")}</option>
+                {candidates.length > 0 && <optgroup label={t("remaining.possible.duplicates")}>{options(targets.filter(({ id }) => similar.has(id)))}</optgroup>}
+                {similar.size < targets.length && <optgroup label={t("remaining.other.skills2")}>{options(targets.filter(({ id }) => !similar.has(id)))}</optgroup>}
               </select>
             </label>
           )}
           {selected && <p className="hint">{entryDetails(selected)}</p>}
-          {estimate && <p className="hint">预计{mergeSummaryText(estimate)}</p>}
+          {estimate && <p className="hint">{t("backup.estimate", { summary: mergeSummaryText(estimate) })}</p>}
           {selected && !detailsLoaded && !!skill.versionCount && (
             <div>
               <button type="button" data-field="estimate" className="secondary" onClick={() => estimateMerge(item, selected.id)}>
-                {busy ? <Loading>正在计算…</Loading> : "查看版本明细"}
+                {busy ? <Loading>{t("remaining.calculating")}</Loading> : t("remaining.view.version.details")}
               </button>
             </div>
           )}
@@ -292,54 +292,54 @@ export default function LibraryBackup({
     >
       {!usingDefault && (
         <div className="field-stack">
-          <strong>恢复预览 · {items.length} 个技能</strong>
+          <strong>{t("backup.previewCount", { count: items.length })}</strong>
           <p className="hint">
-            {["add", "merge", "skip"].map((action, index) => `${["新增", "合并", "跳过"][index]} ${items.filter((item) => selection(item).action === action).length}`).join(" · ")}
-            {unresolved > 0 && ` · 待确认 ${unresolved}`}
+            {["add", "merge", "skip"].map((action, index) => `${[t("remaining.add"), t("backup.merge"), t("global.status.skip")][index]} ${items.filter((item) => selection(item).action === action).length}`).join(" · ")}
+            {unresolved > 0 && ` · ${t("backup.pending", { count: unresolved })}`}
           </p>
           {previewOptions}
         </div>
       )}
-      {!items.length && <p>备份中没有技能。</p>}
+      {!items.length && <p>{t("remaining.the.backup.contains.no.skills")}</p>}
       {items.length > 0 && usingDefault && (
         <p className="hint">
           {hasActionableChanges
-            ? `共 ${items.length} 项：待新增 ${newItems.length} 项${duplicates.length ? `，待处理重复 ${duplicates.length} 项` : ""}${identicalItems.length ? `，已一致跳过 ${identicalItems.length} 项` : ""}。`
-            : `当前技能库已包含全部 ${items.length} 项内置精选技能，无需重复导入。`}
+            ? t("backup.summary", { total: items.length, added: newItems.length, duplicates: duplicates.length ? t("backup.duplicatesSuffix", { count: duplicates.length }) : "", identical: identicalItems.length ? t("backup.identicalSuffix", { count: identicalItems.length }) : "" })
+            : t("backup.allIncluded", { count: items.length })}
         </p>
       )}
       {duplicates.length > 0 && (
-        <section className="backup-import-list" aria-label="可能重复的技能">
-          <h3>可能重复（{duplicates.length}）</h3>
-          <p className="hint">合并会补充版本历史，保留主条目的来源、默认版本和整理信息。</p>
+        <section className="backup-import-list" aria-label={t("remaining.potential.duplicate.skills")}>
+          <h3>{t("backup.duplicates", { count: duplicates.length })}</h3>
+          <p className="hint">{t("remaining.merging.adds.version.history.and.preserves")}</p>
           {duplicates.map(itemOptions)}
         </section>
       )}
       {newItems.length > 0 && (
         <details ref={newItemsDetailsRef} className="backup-import-list">
-          <summary>{usingDefault ? `将新增的内置技能（${newItems.length}）` : `其他条目（${newItems.length}）`}</summary>
-          <p className="hint">默认另存为新技能，可展开调整。</p>
+          <summary>{usingDefault ? t("backup.builtinNew", { count: newItems.length }) : t("backup.otherEntries", { count: newItems.length })}</summary>
+          <p className="hint">{t("remaining.saved.as.a.new.skill.by")}</p>
           {newItems.map(itemOptions)}
         </details>
       )}
       {identicalItems.length > 0 && (
         <details className="backup-import-list">
-          <summary>已存在且版本一致（{identicalItems.length}）</summary>
-          <p className="hint">本地已有相同版本，默认跳过；如需调整可展开修改。</p>
+          <summary>{t("backup.identical", { count: identicalItems.length })}</summary>
+          <p className="hint">{t("remaining.identical.local.versions.are.skipped.by")}</p>
           {identicalItems.map(itemOptions)}
         </details>
       )}
       {unresolvedItems.length > 0 && (
-        <section className="backup-import-unresolved" aria-label="待完成项">
+        <section className="backup-import-unresolved" aria-label={t("remaining.items.requiring.action")}>
           <div className="backup-import-unresolved-header">
-            <span role="status">还有 {unresolvedItems.length} 项需要完成选择或预览，完成后可确认导入：</span>
+            <span role="status">{t("backup.unresolved", { count: unresolvedItems.length })}</span>
             <button
               type="button"
               className="text-button"
               disabled={busy}
               onClick={() => focusUnresolvedItem(unresolvedItems[0])}
             >
-              定位下一项
+              {t("remaining.go.to.next.item")}
             </button>
           </div>
           <ul className="backup-import-unresolved-list">
@@ -354,10 +354,10 @@ export default function LibraryBackup({
                   <span className="backup-import-unresolved-name">{entry.item.skill.name}</span>
                   <span className="backup-import-unresolved-reason">
                     {entry.reason === "action"
-                      ? "请选择处理方式"
+                      ? t("remaining.select.an.action2")
                       : entry.reason === "target"
-                        ? "请选择保留的主条目"
-                        : "请加载合并预览"}
+                        ? t("remaining.select.the.primary.entry.to.keep")
+                        : t("remaining.load.the.merge.preview")}
                   </span>
                 </button>
               </li>
@@ -380,11 +380,11 @@ export default function LibraryBackup({
               operation.dismiss();
             }}
           >
-            {usingDefault ? t("content.back") : "更换备份"}
+            {usingDefault ? t("content.back") : t("remaining.choose.another.backup")}
           </button>
         )}
         <button type="submit" disabled={busy || !!unresolved || (!items.length && !appBackup) || (usingDefault && !hasActionableChanges)}>
-          {busy ? <Loading>{t("ui.importing")}</Loading> : usingDefault ? "确认导入" : "确认恢复"}
+          {busy ? <Loading>{t("ui.importing")}</Loading> : usingDefault ? t("remaining.confirm.import") : t("remaining.confirm.restore")}
         </button>
       </div>
     </form>

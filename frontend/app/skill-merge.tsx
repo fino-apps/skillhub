@@ -25,14 +25,14 @@ export type VersionMergeSummary = {
 };
 
 export function mergeSummaryText(summary: VersionMergeSummary) {
-  return `新增 ${summary.addedVersions ?? 0} 个版本，补齐 ${summary.restoredSnapshots ?? 0} 个快照，跳过 ${summary.skippedVersions ?? 0} 个重复版本。`;
+  return t("merge.summary", { added: summary.addedVersions ?? 0, restored: summary.restoredSnapshots ?? 0, skipped: summary.skippedVersions ?? 0 });
 }
 
 const changeLabels = {
-  add: "加入历史",
-  restore: "补齐快照，跳过来源版本",
-  skip: "跳过重复版本",
-};
+  add: "merge.add",
+  restore: "merge.restore",
+  skip: "merge.skip",
+} as const;
 
 export function MergeVersionDetails({ changes }: { changes?: VersionMergeChange[] }) {
   if (!changes?.length) return null;
@@ -40,16 +40,16 @@ export function MergeVersionDetails({ changes }: { changes?: VersionMergeChange[
 
   return (
     <details className="merge-version-details" open>
-      <summary>版本变动明细（{changes.length}）</summary>
+      <summary>{t("merge.details", { count: changes.length })}</summary>
       <ul>
         {changes.map((change, index) => {
           const version = versions[index];
           return (
             <li key={change.versionId}>
-              <span>{changeLabels[change.action]} · <code title={version.contentDigest}>{shortVersion(version, versions)}</code></span>
+              <span>{t(changeLabels[change.action])} · <code title={version.contentDigest}>{shortVersion(version, versions)}</code></span>
               {change.source && <small>{change.source}</small>}
-              {change.notes && <small>版本备注 · {change.notes}</small>}
-              {!!change.restoredVersionIds?.length && <small>补齐版本 · {change.restoredVersionIds.map((id) => id.slice(-8)).join("、")}</small>}
+              {change.notes && <small>{t("merge.notes", { notes: change.notes })}</small>}
+              {!!change.restoredVersionIds?.length && <small>{t("merge.restored", { versions: change.restoredVersionIds.map((id) => id.slice(-8)).join(", ") })}</small>}
             </li>
           );
         })}
@@ -108,7 +108,7 @@ export default function SkillMerge({
   const target = targets.find(({ id }) => id === targetId);
   const orderedTargets = [...sameName, ...otherTargets];
 
-  if (pending) return <p role="status"><Loading>正在读取技能库…</Loading></p>;
+  if (pending) return <p role="status"><Loading>{t("wm.add.loadingLibrary")}</Loading></p>;
   if (loadError) {
     return (
       <div className="form-stack">
@@ -119,7 +119,7 @@ export default function SkillMerge({
       </div>
     );
   }
-  if (!targets.length) return <p className="hint">技能库里没有其他 Skill 可以合并。</p>;
+  if (!targets.length) return <p className="hint">{t("remaining.there.are.no.other.library.skills")}</p>;
 
   return (
     <form
@@ -140,7 +140,7 @@ export default function SkillMerge({
             } catch (error) {
               if (stale) {
                 setSummary(undefined);
-                throw new Error("Skill 已变化，请重新预览合并。");
+                throw new Error(t("remaining.the.skill.changed.preview.the.merge"));
               }
               throw error;
             }
@@ -151,7 +151,7 @@ export default function SkillMerge({
       }}
     >
       <SkillTargetPicker
-        label="保留的主条目"
+        label={t("remaining.primary.entry.to.keep")}
         skills={orderedTargets}
         selectedId={targetId}
         disabled={busy}
@@ -164,7 +164,7 @@ export default function SkillMerge({
       {summary && target && (
         <section className="merge-preview">
           <p role="status">{mergeSummaryText(summary)}</p>
-          <p className="hint">合并后将移除当前条目「{skill.name}」，保留所选主条目的来源、默认版本和整理信息。</p>
+          <p className="hint">{t("merge.warning", { name: skill.name })}</p>
           <MergeVersionDetails changes={summary.changes} />
         </section>
       )}
@@ -172,9 +172,9 @@ export default function SkillMerge({
       <div className="dialog-actions">
         {onCancel && <button type="button" className="secondary" disabled={busy} onClick={onCancel}>{t("common.cancel")}</button>}
         <button type="submit" disabled={!target || busy}>
-          {operation.busy === "preview" ? <Loading>正在预览…</Loading>
-            : operation.busy === "merge" ? <Loading>正在合并…</Loading>
-            : summary ? "确认合并" : "预览合并"}
+          {operation.busy === "preview" ? <Loading>{t("remaining.previewing")}</Loading>
+            : operation.busy === "merge" ? <Loading>{t("remaining.merging")}</Loading>
+            : summary ? t("remaining.confirm.merge") : t("remaining.preview.merge")}
         </button>
       </div>
     </form>

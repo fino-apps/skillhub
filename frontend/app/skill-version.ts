@@ -1,3 +1,7 @@
+function currentLocale() {
+  return typeof document !== "undefined" && document.documentElement.lang.toLowerCase().startsWith("en") ? "en-US" : "zh-CN";
+}
+
 export type SkillVersion = {
   id: string;
   name?: string;
@@ -24,17 +28,17 @@ export function shortVersion(version: SkillVersion, versions: SkillVersion[] = [
   )) {
     length += 1;
   }
-  return digest.slice(0, length) || "摘要不可用";
+  return digest.slice(0, length) || (currentLocale() === "en-US" ? "Digest unavailable" : "摘要不可用");
 }
 
 export function versionLabel(version: SkillVersion) {
   const date = version.createTime ? new Date(version.createTime) : null;
   return date && !Number.isNaN(date.getTime())
-    ? date.toLocaleString("zh-CN", {
+    ? date.toLocaleString(currentLocale(), {
       year: "numeric", month: "numeric", day: "numeric",
       hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
     })
-    : "未记录日期";
+    : currentLocale() === "en-US" ? "Date not recorded" : "未记录日期";
 }
 
 export function versionTitle(version: SkillVersion, versions: SkillVersion[]) {

@@ -1,7 +1,10 @@
+import { getLocale, t } from "@/i18n";
 import { useEffect, useState } from "react";
 import { markdownBody } from "./skill-content-utils";
 
-export const tokenHint = "按 cl100k_base 在本地估算文本长度，实际占用取决于助手和模型。";
+export function tokenHint() {
+  return t("ws.tokenExplanation");
+}
 
 export type Counter = (text: string) => number;
 export type TokenEstimate = { description: number; body: number };
@@ -11,7 +14,7 @@ export function estimateSkillTokens(count: Counter, description: string, text: s
 }
 
 export function tokenEstimateHint(estimate: TokenEstimate) {
-  return `描述 ${estimate.description.toLocaleString("zh-CN")} + 正文 ${estimate.body.toLocaleString("zh-CN")}`;
+  return t("ws.tokenHint", { description: estimate.description.toLocaleString(getLocale()), body: estimate.body.toLocaleString(getLocale()) });
 }
 
 export function tokenEstimateTotal(estimate: TokenEstimate) {

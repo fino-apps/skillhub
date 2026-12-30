@@ -62,3 +62,14 @@ test("verification prompts name the skill without requesting real work", () => {
   assert.match(verificationExample("weekly-report", "claude"), /^请使用「weekly-report」技能/);
   assert.doesNotMatch(verificationExample("custom name", "codex"), /^\$/);
 });
+
+test("English workspace examples request explanation without taking action", () => {
+  globalThis.document = { documentElement: { lang: "en-US" } };
+  try {
+    assert.match(usageExample("weekly-report", undefined, "codex"), /^\$weekly-report Briefly explain/);
+    assert.match(verificationExample("weekly-report", "claude"), /^Use the weekly-report skill\./);
+    assert.match(verificationExample("weekly-report", "claude"), /Do not execute tasks or modify files/);
+  } finally {
+    delete globalThis.document;
+  }
+});

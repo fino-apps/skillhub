@@ -19,7 +19,7 @@ import { SkillCheck, type Installed } from "./skill-check";
 import { estimateSkillTokens, tokenEstimateHint, tokenEstimateTotal, useTokenCount, type TokenEstimate } from "./use-token-count";
 import { useWorkspaceUsage } from "./use-workspace-usage";
 import { WorkspaceUpdates } from "./workspace-updates";
-import { WorkspaceAdd, WorkspaceBatchUpdate, WorkspaceSkillActions, WorkspaceTrash, statusLabels, type WorkspaceLinkStatus } from "./workspace-manage";
+import { WorkspaceAdd, WorkspaceBatchUpdate, WorkspaceSkillActions, WorkspaceTrash, statusLabel, type WorkspaceLinkStatus } from "./workspace-manage";
 import { findUserPreset, userPresets } from "./workspace-presets";
 import { GlobalInstructionsDialog } from "./global-instructions-dialog";
 import { findWorkspaceConflict } from "./workspace-conflicts";
@@ -92,7 +92,7 @@ function ProjectIconPicker({ item, onChange }: { item: Workspace; onChange: (ite
         ref={trigger}
         type="button"
         className="project-icon-trigger"
-        aria-label="选择图标"
+        aria-label={t("ws.chooseIcon")}
         aria-haspopup="dialog"
         onClick={() => { setMode("icons"); setQuery(""); reposition(); }}
       >
@@ -102,7 +102,7 @@ function ProjectIconPicker({ item, onChange }: { item: Workspace; onChange: (ite
       </button>
       {position && createPortal(
         <Dialog
-          title="选择图标"
+          title={t("ws.chooseIcon")}
           className="project-icon-dialog"
           focusDialog
           dismissOnBackdrop
@@ -110,17 +110,17 @@ function ProjectIconPicker({ item, onChange }: { item: Workspace; onChange: (ite
           onClose={() => setPosition(null)}
         >
           <div className="project-icon-panel">
-            <div className="project-icon-tabs" role="group" aria-label="图标类型">
-              <button type="button" aria-pressed={mode === "icons"} onClick={() => setMode("icons")}>图标</button>
-              <button type="button" aria-pressed={mode === "emoji"} onClick={() => setMode("emoji")}>表情符号</button>
+            <div className="project-icon-tabs" role="group" aria-label={t("ws.iconType")}>
+              <button type="button" aria-pressed={mode === "icons"} onClick={() => setMode("icons")}>{t("ws.icon")}</button>
+              <button type="button" aria-pressed={mode === "emoji"} onClick={() => setMode("emoji")}>{t("ws.emoji")}</button>
               {item.icon && (
-                <button type="button" className="project-icon-reset" onClick={() => onChange({ ...item, icon: undefined, iconColor: undefined })}>恢复默认</button>
+                <button type="button" className="project-icon-reset" onClick={() => onChange({ ...item, icon: undefined, iconColor: undefined })}>{t("ws.reset")}</button>
               )}
             </div>
             {mode === "icons" ? (
               <>
-                <SearchInput label="搜索图标" placeholder="搜索图标" value={query} onChange={setQuery} />
-                <div className="project-icon-colors" role="group" aria-label="图标颜色">
+                <SearchInput label={t("ws.searchIcon")} placeholder={t("ws.searchIcon")} value={query} onChange={setQuery} />
+                <div className="project-icon-colors" role="group" aria-label={t("ws.iconColor")}>
                   {projectIconColors.map((color) => (
                     <button
                       key={color.id}
@@ -134,7 +134,7 @@ function ProjectIconPicker({ item, onChange }: { item: Workspace; onChange: (ite
                     </button>
                   ))}
                 </div>
-                <div className={`project-icon-grid project-icon-color-${selectedColor}`} role="group" aria-label="选择图标">
+                <div className={`project-icon-grid project-icon-color-${selectedColor}`} role="group" aria-label={t("ws.chooseIcon")}>
                   {matches.map(({ id, label, icon: Icon }) => (
                     <button
                       key={id}
@@ -148,16 +148,16 @@ function ProjectIconPicker({ item, onChange }: { item: Workspace; onChange: (ite
                     </button>
                   ))}
                 </div>
-                {matches.length === 0 && <p className="hint">没有找到匹配的图标。</p>}
+                {matches.length === 0 && <p className="hint">{t("ws.noIcon")}</p>}
               </>
             ) : (
-              <Suspense fallback={<p className="hint"><Loading>正在加载表情…</Loading></p>}>
+              <Suspense fallback={<p className="hint"><Loading>{t("ws.loadingEmoji")}</Loading></p>}>
                 <EmojiPicker
                   width="100%"
                   height={Math.min(330, Math.max(160, window.innerHeight - position.top - 150))}
                   theme={document.documentElement.dataset.theme === "dark" ? "dark" : "light"}
                   emojiStyle="native"
-                  searchPlaceholder="搜索表情（英文）"
+                  searchPlaceholder={t("ws.searchEmoji")}
                   previewConfig={{ showPreview: false }}
                   onEmojiClick={(emoji) => { onChange({ ...item, icon: emoji.emoji }); setPosition(null); }}
                 />
@@ -442,7 +442,7 @@ export default function WorkspacePage() {
       const isProject = editing.scope === "project";
       const rawPath = editing.path.trim().replace(/\/+$/, "") || (editing.path.trim().startsWith("/") ? "/" : "");
       if (!editing.name.trim() || !rawPath.startsWith("/")) {
-        setFeedback("请填写名称和绝对路径。");
+        setFeedback(t("ws.namePath"));
         return;
       }
       let path = rawPath;
@@ -452,7 +452,7 @@ export default function WorkspacePage() {
           const response = await scanProject<{ detectedDirectory?: string }>({ projectPath: rawPath, detectSkillDirectory: true });
           path = response.detectedDirectory || rawPath;
         } catch (error) {
-          setFeedback(`无法检测技能目录：${message(error)}`);
+          setFeedback(t("ws.detectError", { error: message(error) }));
           return;
         }
       }
@@ -464,22 +464,22 @@ export default function WorkspacePage() {
       };
       const ownPaths = workspaceDirectories(item);
       if (ownPaths.some((dir) => !dir.startsWith("/"))) {
-        setFeedback("请填写技能目录的绝对路径。");
+        setFeedback(t("ws.skillsPath"));
         return;
       }
       const others = state.items.map((other) => ({ ...other, path: other.path || userResults.find((entry) => entry.id === other.id)?.path || "" }));
       try {
         const conflict = await findWorkspaceConflict(item, others);
         if (conflict?.kind === "internal") {
-          setFeedback("项目内的技能目录重复或相互包含，请调整后重试。");
+          setFeedback(t("ws.overlap"));
           return;
         }
         if (conflict?.kind === "workspace") {
-          setFeedback(`项目或技能目录与工作区「${conflict.workspace.name}」重复或重叠（${conflict.workspace.path}），请编辑或使用已有工作区。`);
+          setFeedback(t("ws.conflict", { name: conflict.workspace.name, path: conflict.workspace.path }));
           return;
         }
       } catch (error) {
-        setFeedback(`无法检查目录是否重复：${message(error)}`);
+        setFeedback(t("ws.conflictError", { error: message(error) }));
         return;
       }
       setState((previous) => ({
@@ -492,7 +492,7 @@ export default function WorkspacePage() {
       setEditing(null);
       setUndo(null);
       setNoticePersistent(false);
-      setNotice("工作区已保存。");
+      setNotice(t("ws.saved"));
     } finally {
       savingWorkspaceRef.current = false;
       setSavingWorkspace(false);
@@ -502,9 +502,9 @@ export default function WorkspacePage() {
   async function remove() {
     if (builtIn) return;
     const ok = await confirm({
-      title: `移除「${selected.name}」的工作区记录？`,
-      message: "仅移除工作区列表记录，本机目录和技能文件不会被删除。",
-      confirmLabel: "移除",
+      title: t("ws.removeTitle", { name: selected.name }),
+      message: t("ws.removeMessage"),
+      confirmLabel: t("ui.remove"),
       danger: true,
     });
     if (!ok) return;
@@ -513,7 +513,7 @@ export default function WorkspacePage() {
     setFeedback("");
     setBusy(false);
     setNoticePersistent(false);
-    setNotice("工作区记录已移除，文件未受影响。");
+    setNotice(t("ws.removed"));
   }
 
   function scan() {
@@ -527,7 +527,7 @@ export default function WorkspacePage() {
     const recoveryName = recovery.split("/").at(-2) || "";
     scan();
     setUndo({ path: `.skillhub-trash/${recoveryName}`, name });
-    setNotice(`已将 ${name} 移至回收站。`);
+    setNotice(t("ws.trashed", { name }));
   }
 
   async function undoRemoval() {
@@ -538,7 +538,7 @@ export default function WorkspacePage() {
       const reply = await manageWorkspaceSkill<{ warning?: string }>({ action: "restore", directory: selectedPath, path: undo.path });
       scan();
       setNoticePersistent(!!reply.warning);
-      setNotice(reply.warning || `已恢复 ${undo.name}。`);
+      setNotice(reply.warning || t("ws.restored", { name: undo.name }));
       setUndo(null);
     } catch (error) {
       setFeedback(message(error));
@@ -553,7 +553,7 @@ export default function WorkspacePage() {
       floating
       action={undo && (
         <button className="text-button" type="button" disabled={undoBusy} onClick={() => void undoRemoval()}>
-          {undoBusy ? <Loading>恢复中…</Loading> : "撤销"}
+          {undoBusy ? <Loading>{t("ws.restoring")}</Loading> : t("review.undo")}
         </button>
       )}
       dismiss={() => { setNotice(""); setNoticePersistent(false); setUndo(null); }}
@@ -565,8 +565,8 @@ export default function WorkspacePage() {
 
   const emptyHint = selected.scope === "project" && selectedProjectRoot && !projectRecommendation ? (
     <div className="action-row">
-      {mcpSupported && !mcpRunning && <Link to="/mcp">连接 AI 助手</Link>}
-      {promptText && <CopyButton value={promptText} label="复制 AI 推荐指令" variant="primary" withIcon />}
+      {mcpSupported && !mcpRunning && <Link to="/mcp">{t("review.connect.ai.assistants")}</Link>}
+      {promptText && <CopyButton value={promptText} label={t("ws.copyPrompt")} variant="primary" withIcon />}
     </div>
   ) : null;
 
@@ -578,12 +578,12 @@ export default function WorkspacePage() {
       <div className="page-toolbar">
         <h1 className="page-heading">{selected.id === "user-agents" && selected.name === "共享技能" ? t("workspace.shared") : selected.name}</h1>
       </div>
-      {storageError && <p className="inline-alert" role="alert">无法保存工作区记录，请检查浏览器存储权限。</p>}
+      {storageError && <p className="inline-alert" role="alert">{t("ws.storageError")}</p>}
       <div className="workspace-mobile-switch">
         <label>
-          <span className="sr-only">工作区</span>
+          <span className="sr-only">{t("remaining.workspace")}</span>
           <select value={state.selected} onChange={(event) => setState((previous) => ({ ...previous, selected: event.target.value }))}>
-            <optgroup label="我的助手">{state.items.filter((item) => item.scope === "user").map((item) => <option key={item.id} value={item.id}>{item.id === "user-agents" && item.name === "共享技能" ? t("workspace.shared") : item.name}</option>)}</optgroup>
+            <optgroup label={t("nav.userWorkspaces")}>{state.items.filter((item) => item.scope === "user").map((item) => <option key={item.id} value={item.id}>{item.id === "user-agents" && item.name === "共享技能" ? t("workspace.shared") : item.name}</option>)}</optgroup>
             <optgroup label={t("ui.project")}>{state.items.filter((item) => item.scope === "project").map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</optgroup>
           </select>
         </label>
@@ -601,7 +601,7 @@ export default function WorkspacePage() {
                 <>{selected.scope === "project" ? t("workspace.skillDirLabel") : t("workspace.installLocation")}: <code>{selectedPath}</code></>
               ) : defaultWorkspace ? (userError ? t("workspace.dirUnavailable") : <Loading>{t("workspace.dirLoading")}</Loading>) : t("workspace.dirUnset")}
             </div>
-            {selected.scope === "project" && workspaceDirectories(selected).length > 1 && <label>切换技能目录 <select value={selectedPath} onChange={(event) => { setActiveDirectory(event.target.value); setUndo(null); }}>{workspaceDirectories(selected).map((dir) => <option key={dir} value={dir}>{dir}</option>)}</select></label>}
+            {selected.scope === "project" && workspaceDirectories(selected).length > 1 && <label>{t("ws.switchDir")} <select value={selectedPath} onChange={(event) => { setActiveDirectory(event.target.value); setUndo(null); }}>{workspaceDirectories(selected).map((dir) => <option key={dir} value={dir}>{dir}</option>)}</select></label>}
             <div className="action-row">
               <button type="button" disabled={!selectedPath} onClick={() => { setInitialSkillId(""); setAdding(true); }}>{t("workspace.addSkill")}</button>
               {(() => {
@@ -632,7 +632,7 @@ export default function WorkspacePage() {
               })()}
               {selected.scope === "project" && selectedProjectRoot && (() => {
                 const pendingCount = projectRecommendation?.pendingCount ?? 0;
-                const label = pendingCount > 0 ? `AI 推荐 (${pendingCount})` : "AI 推荐";
+                const label = pendingCount > 0 ? t("ws.recommendationsCount", { count: pendingCount }) : t("ws.recommendations");
                 return (
                   <button
                     type="button"
@@ -793,10 +793,10 @@ export default function WorkspacePage() {
                     disabled={savingWorkspace}
                     value={editing.path}
                     onChange={(event) => { setFeedback(""); setEditing({ ...editing, path: event.target.value }); }}
-                    placeholder={isProject ? "输入项目文件夹的绝对路径" : "输入技能目录的绝对路径"}
+                    placeholder={isProject ? t("ws.projectPath") : t("ws.directoryPath")}
                     required
                   />
-                  {isProject && <p className="hint">选择项目文件夹即可，技能将保存在其中的 .agents/skills 目录。</p>}
+                  {isProject && <p className="hint">{t("ws.projectHelp")}</p>}
                 </div>
               </div>
               <Failure error={feedback} />
@@ -898,7 +898,7 @@ function SkillList({
   const { usage } = useWorkspaceUsage({ ...workspace, path: root }, revision);
   const usageEnabled = !!usage && !usage.hint;
   const usageDisabled = usage?.reason === "disabled";
-  const enableUsage = <button className="text-button workspace-usage-action" type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>开启统计</button>;
+  const enableUsage = <button className="text-button workspace-usage-action" type="button" onClick={() => window.dispatchEvent(new Event("skillhub-open-usage-settings"))}>{t("ws.enableUsage")}</button>;
 
   useEffect(() => {
     setStatuses({});
@@ -939,7 +939,7 @@ function SkillList({
           if (path) next[path] = item;
         }
       }
-      for (const path of directoryToPath.values()) next[path] ??= { error: "未获取到关联信息，请重新扫描。" };
+      for (const path of directoryToPath.values()) next[path] ??= { error: t("ws.noLinkInfo") };
       if (controller.signal.aborted) return;
       setStatuses(next);
 
@@ -1042,7 +1042,7 @@ function SkillList({
       type="button"
       className="text-button workspace-token-sort"
       disabled={!count}
-      title={count === null ? "估算不可用" : tokenSort === "ascending" ? "恢复默认顺序" : tokenSort === "descending" ? "按 Token 数升序排列" : "按 Token 数降序排列"}
+      title={count === null ? t("ws.estimateUnavailable") : tokenSort === "ascending" ? t("ws.sortDefault") : tokenSort === "descending" ? t("ws.sortAsc") : t("ws.sortDesc")}
       onClick={() => setTokenSort(tokenSort === "none" ? "descending" : tokenSort === "descending" ? "ascending" : "none")}
     >
       tokens <SortIcon size={13} aria-hidden="true" />
@@ -1170,7 +1170,7 @@ function SkillList({
                     <td><strong>{skill.name}</strong><span className="entry-summary">{skill.problem}</span></td>
                     <td className="workspace-tokens">—</td>
                     <td className="workspace-usage">{usageDisabled ? t("workspace.usage.disabled") : t("ui.unknown")}</td>
-                    <td><button type="button" className="text-button" onClick={() => setChecking({ name: skill.name, path })}>检查技能</button></td>
+                    <td><button type="button" className="text-button" onClick={() => setChecking({ name: skill.name, path })}>{t("install.check")}</button></td>
                   </tr>
                 );
               }
@@ -1183,7 +1183,7 @@ function SkillList({
               const last = record?.lastUsedAt;
               const projectCount = record?.projectCount;
               const update = linkStatus?.githubUpdate;
-              const difference = linkStatus?.state && linkStatus.state !== "equal" ? statusLabels[linkStatus.state] : "";
+              const difference = linkStatus?.state && linkStatus.state !== "equal" ? statusLabel(linkStatus.state) : "";
               const matchPrefix = t(linkStatus?.libraryMatch === "exact" ? "workspace.matchExact" : "workspace.matchName");
               const matchLabel = linkStatus?.librarySkillName && linkStatus.librarySkillName !== skill.name ? `${matchPrefix} · ${linkStatus.librarySkillName}` : matchPrefix;
               return (
@@ -1214,17 +1214,17 @@ function SkillList({
                       {skill.disabled && (
                         <span
                           className="badge entry-update-badge is-accent"
-                          title={skill.disabledReason || "已在 Codex config.toml 中禁用"}
+                          title={skill.disabledReason || t("ws.disabledConfig")}
                         >
-                          {skill.disabledReason || "已在 Codex 中禁用"}
+                          {skill.disabledReason || t("ws.disabled")}
                         </span>
                       )}
                       {skill.readOnly && (
                         <span
                           className="badge entry-update-badge"
-                          title={skill.source ? `来自插件「${skill.source}」（只读）` : "只读来源"}
+                          title={skill.source ? t("ws.pluginSource", { name: skill.source }) : t("ws.readOnlySource")}
                         >
-                          {skill.source ? `插件 · ${skill.source}` : "只读"}
+                          {skill.source ? t("ws.plugin", { name: skill.source }) : t("ws.readOnly")}
                         </span>
                       )}
                       {linkStatus?.linked && linkStatus.skillId && (
@@ -1232,16 +1232,16 @@ function SkillList({
                           <Link
                             className={`badge entry-update-badge ${difference ? "is-accent" : "is-ok"}`}
                             to={`/skills/${linkStatus.skillId}`}
-                            title={linkStatus.problem || `查看已关联的技能库条目：${linkStatus.skillName}`}
+                            title={linkStatus.problem || t("ws.viewLinked", { name: linkStatus.skillName })}
                           >
-                            {difference || "已关联"}
+                            {difference || t("remaining.linked")}
                           </Link>
                         ) : (
                           <span
                             className="badge entry-update-badge is-accent"
-                            title={linkStatus.problem || "关联的技能已不存在，请解除关联后重新选择。"}
+                            title={linkStatus.problem || t("ws.invalidLink")}
                           >
-                            关联已失效
+                            {t("ws.linkExpired")}
                           </span>
                         )
                       )}
@@ -1256,14 +1256,14 @@ function SkillList({
                       )}
                       {update?.state === "available" && !update.checkError && !update.saveError && linkStatus?.skillId && linkStatus?.skillName && (
                         <Link className="badge is-accent entry-update-badge" to={`/skills/${linkStatus.skillId}?githubUpdate=1`}>
-                          来源有更新
+                          {t("ws.updateAvailable")}
                         </Link>
                       )}
                     </div>
                     {purpose && <span className="entry-summary" title={skill.description}>{purpose}</span>}
                     {path !== "." && path !== skill.name && <span className="hint" title={path}>{path}</span>}
                   </td>
-                  <td className="workspace-tokens" title={estimate ? tokenEstimateHint(estimate) : count === null || estimate === null ? "技能内容不可用" : "正在读取技能内容"}>
+                  <td className="workspace-tokens" title={estimate ? tokenEstimateHint(estimate) : count === null || estimate === null ? t("ws.contentUnavailable") : t("ws.loadingContent")}>
                     {estimate ? tokenEstimateTotal(estimate).toLocaleString(locale) : count === null || estimate === null ? "—" : "…"}
                   </td>
                   <td className="workspace-usage">
@@ -1343,10 +1343,10 @@ function SkillList({
       )}
 
       {removingBatch && (
-        <Dialog title={`移出所选 ${removingBatch.length} 个技能？`} compact disableClose={removingBusy} onClose={() => setRemovingBatch(null)}>
+        <Dialog title={t("ws.removeBatchTitle", { count: removingBatch.length })} compact disableClose={removingBusy} onClose={() => setRemovingBatch(null)}>
           <div className="confirm-body">
-            <p className="confirm-message">将从当前工作区移除，可在回收站恢复；技能库中的版本不受影响。</p>
-            <Failure error={removeError ? `移出失败：${removeError}` : ""} />
+            <p className="confirm-message">{t("ws.removeBatchHelp")}</p>
+            <Failure error={removeError ? t("ws.removeError", { error: removeError }) : ""} />
             <div className="dialog-actions">
               <button type="button" className="secondary" disabled={removingBusy} onClick={() => setRemovingBatch(null)}>{t("common.cancel")}</button>
               <button
@@ -1373,7 +1373,7 @@ function SkillList({
                   setRemovingBusy(false);
                   if (removedPaths.length > 0) {
                     setSelected((previous) => previous.filter((path) => !removedPaths.includes(path)));
-                    onRemoved(lastRecovery, `${removedPaths.length} 个技能`);
+                    onRemoved(lastRecovery, t("install.skills", { count: removedPaths.length }));
                   }
                   if (lastError) {
                     setRemoveError(lastError);
@@ -1383,7 +1383,7 @@ function SkillList({
                   }
                 })()}
               >
-                {removingBusy ? <Loading>移出中…</Loading> : "确认移出"}
+                {removingBusy ? <Loading>{t("ws.removing")}</Loading> : t("ws.confirmRemove")}
               </button>
             </div>
           </div>

@@ -49,17 +49,21 @@ export function skillGuide({ name, repositoryUrl }: { name: string; repositoryUr
   if (repositoryUrl === `https://github.com/${guide.repository}`) return guide;
 }
 
+function isEnglish() {
+  return typeof document !== "undefined" && document.documentElement.lang.toLowerCase().startsWith("en");
+}
+
 function invokeSkill(name: string, task: string, assistant?: string) {
   if (assistant === "codex" && /^[a-z0-9-]+$/.test(name)) return `$${name} ${task}`;
-  return `请使用「${name}」技能，${task.replace(/^请/, "")}`;
+  return isEnglish() ? `Use the ${name} skill. ${task}` : `请使用「${name}」技能，${task.replace(/^请/, "")}`;
 }
 
 export function verificationExample(name: string, assistant?: string) {
-  return invokeSkill(name, "请根据技能说明，简述它的用途和需要我提供的材料。如果无法读取说明，请直接告诉我。不要执行任务或修改文件。", assistant);
+  return invokeSkill(name, isEnglish() ? "Briefly explain its purpose and what information you need from me based on its instructions. If you cannot read them, say so. Do not execute tasks or modify files." : "请根据技能说明，简述它的用途和需要我提供的材料。如果无法读取说明，请直接告诉我。不要执行任务或修改文件。", assistant);
 }
 
 export function usageExample(name: string, guide?: Guide, assistant?: string) {
-  const task = guide?.task ?? "先简要说明它能做什么，以及需要我提供哪些信息。暂时不要执行操作。";
+  const task = isEnglish() ? "Briefly explain what it can do and what information you need from me. Do not take action yet." : guide?.task ?? "先简要说明它能做什么，以及需要我提供哪些信息。暂时不要执行操作。";
   return invokeSkill(name, task, assistant);
 }
 

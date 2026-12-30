@@ -2,7 +2,7 @@ import { ArrowUp, Check, CircleAlert, CircleCheck, Copy, Ellipsis, Inbox, Search
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { exportVersionToDirectory } from "@/generated/api-client";
-import { archiveURL, backendDirectoryLabel, canPickDirectory, message, sourceLabel, type Skill } from "./library-api";
+import { archiveURL, canPickDirectory, message, sourceLabel, type Skill } from "./library-api";
 import { t } from "@/i18n";
 import { useI18n } from "@/i18n/context";
 import { Loading } from "./loading";
@@ -797,7 +797,7 @@ export function ExportVersionDialog({
             </div>
           )}
           <label>
-            {backendDirectoryLabel}
+            {t(canPickDirectory ? "common.localDirectory" : "common.backendDirectory")}
             <input name="directory" disabled={busy} required pattern=".*\S.*" title={t("ui.enter.a.folder.path")} />
           </label>
           <OverlayStack>

@@ -86,7 +86,7 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
       if (row.done || row.error || !row.preview || !row.choice || row.choice === "other:") continue;
       if (row.choice === "skip") {
         completed.push(row.directory);
-        setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, done: "暂不处理" } : item));
+        setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, done: t("remaining.skip.for.now") } : item));
         continue;
       }
       const [action, targetSkillId = ""] = row.choice.split(":");
@@ -97,9 +97,9 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
         if (result.skillId) await setWorkspaceLink({ directory: row.directory, skillId: result.skillId, expectedDigest: row.preview.digest });
         completed.push(row.directory);
         invalidateLibraryCache();
-        setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, done: action === "link" || action === "other" ? "已关联" : result.created ? action === "new" ? "已收录并关联" : "已保存版本并关联" : "已关联已有版本" } : item));
+        setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, done: action === "link" || action === "other" ? t("remaining.linked") : result.created ? action === "new" ? t("remaining.saved.and.linked") : t("remaining.version.saved.and.linked") : t("remaining.linked.to.an.existing.version") } : item));
       } catch (error) {
-        setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, error: `${message(error)}。请重新预览后再试。` } : item));
+        setRows((current) => current.map((item) => item.directory === row.directory ? { ...item, error: t("import.retryError", { error: message(error) }) } : item));
       }
     }
     onComplete(completed);
@@ -119,45 +119,45 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
   const uncertain = ready.filter((row) => row.preview?.candidates?.length && !row.preview.candidates.some((item) => item.matchingVersionId && item.snapshotAvailable)).length;
 
   const summaryParts = [
-    availableCount > 0 || (linkedCount === 0 && doneCount === 0 && errorCount === 0) ? `可处理 ${availableCount} 项` : "",
-    linkedCount > 0 ? `已保存 ${linkedCount} 项` : "",
-    doneCount > 0 ? `已完成 ${doneCount} 项` : "",
-    errorCount > 0 ? `失败 ${errorCount} 项` : "",
+    availableCount > 0 || (linkedCount === 0 && doneCount === 0 && errorCount === 0) ? t("import.available", { count: availableCount }) : "",
+    linkedCount > 0 ? t("import.saved", { count: linkedCount }) : "",
+    doneCount > 0 ? t("import.done", { count: doneCount }) : "",
+    errorCount > 0 ? t("import.failed", { count: errorCount }) : "",
   ].filter(Boolean);
   const detailParts = [
-    fresh > 0 ? `新增 ${fresh}` : "",
-    exact > 0 ? `内容已存在 ${exact}` : "",
-    uncertain > 0 ? `待确认 ${uncertain}` : "",
+    fresh > 0 ? t("import.new", { count: fresh }) : "",
+    exact > 0 ? t("import.existing", { count: exact }) : "",
+    uncertain > 0 ? t("import.pending", { count: uncertain }) : "",
   ].filter(Boolean);
 
   return (
-    <Dialog title="保存到技能库" className="workspace-import-dialog" focusDialog onClose={onClose} disableClose={busy}>
+    <Dialog title={t("wm.actions.saveToLibrary")} className="workspace-import-dialog" focusDialog onClose={onClose} disableClose={busy}>
       <div className="form-stack">
         <div className="dialog-summary">
           {loading ? (
-            <p className="workspace-import-summary-main" role="status"><Loading>正在检查技能库…</Loading></p>
+            <p className="workspace-import-summary-main" role="status"><Loading>{t("remaining.checking.library")}</Loading></p>
           ) : (
             <p className="workspace-import-summary-main">
               <span>{summaryParts.join(" · ")}</span>
-              {detailParts.length > 0 && <span className="workspace-import-summary-detail">（{detailParts.join(" · ")}）</span>}
+              {detailParts.length > 0 && <span className="workspace-import-summary-detail">{t("import.detailSummary", { details: detailParts.join(" · ") })}</span>}
             </p>
           )}
           <p className="hint">
             {allLinked
-              ? "所选 Skill 均已保存，可在详情中管理版本。"
+              ? t("remaining.all.selected.skills.are.saved.manage")
               : project
-                ? "保存或复用版本时会记录贡献项目；仅关联不计入。"
-                : "仅关联已有条目时不会写入新版本；未选择或预览失败的条目会保留。"}
+                ? t("remaining.saving.or.reusing.a.version.records")
+                : t("remaining.linking.existing.entries.does.not.create")}
           </p>
           {project && (
             <p className="dialog-summary-meta">
-              <span>贡献项目</span>
+              <span>{t("remaining.contributing.project")}</span>
               <strong>{project.name}</strong>
               <code>{project.path}</code>
             </p>
           )}
           {isDesktop && rows.some((row) => row.preview?.candidates?.length) && (
-            <p className="hint">点击技能名称会在当前窗口打开详情，并关闭此预览。</p>
+            <p className="hint">{t("remaining.opening.a.skill.in.this.window")}</p>
           )}
         </div>
         <div className="workspace-import-list">
@@ -168,15 +168,15 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
             const statusBadge = row.done
               ? { label: row.done, className: "badge is-ok", isStatus: true }
               : row.linked
-                ? { label: "已关联，将跳过", className: "badge", isStatus: true }
+                ? { label: t("remaining.already.linked.will.skip"), className: "badge", isStatus: true }
                 : row.error
-                  ? { label: "预览失败", className: "badge is-danger", isStatus: false }
+                  ? { label: t("remaining.preview.failed"), className: "badge is-danger", isStatus: false }
                   : row.preview
                     ? hasExact
-                      ? { label: "内容已存在", className: "badge is-ok", isStatus: false }
+                      ? { label: t("remaining.content.already.exists"), className: "badge is-ok", isStatus: false }
                       : hasCandidates
-                        ? { label: "待确认", className: "badge is-accent", isStatus: false }
-                        : { label: "新增", className: "badge", isStatus: false }
+                        ? { label: t("remaining.needs.review"), className: "badge is-accent", isStatus: false }
+                        : { label: t("remaining.add"), className: "badge", isStatus: false }
                     : null;
 
             return (
@@ -195,7 +195,7 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
                   </div>
                   {row.preview && !row.done && (
                     <label className="workspace-import-action">
-                      <span>处理方式</span>
+                      <span>{t("remaining.action")}</span>
                       <select
                         value={row.choice.startsWith("other:") ? "other" : row.choice}
                         disabled={busy || !!row.error}
@@ -208,14 +208,14 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
                           }
                         }}
                       >
-                        <option value="" disabled>请选择处理方式</option>
-                        {directories.length > 1 && <option value="skip">暂不处理</option>}
-                        <option value="other">关联其他技能库条目…</option>
-                        {row.preview.candidates?.map((item) => <option key={`link:${item.skillId}`} value={`link:${item.skillId}`}>关联已有 Skill · {item.name}</option>)}
-                        {!row.preview.candidates?.some((item) => item.sameSource) && <option value="new">独立收录</option>}
+                        <option value="" disabled>{t("remaining.select.an.action2")}</option>
+                        {directories.length > 1 && <option value="skip">{t("remaining.skip.for.now")}</option>}
+                        <option value="other">{t("remaining.link.another.library.entry")}</option>
+                        {row.preview.candidates?.map((item) => <option key={`link:${item.skillId}`} value={`link:${item.skillId}`}>{t("import.linkExisting", { name: item.name })}</option>)}
+                        {!row.preview.candidates?.some((item) => item.sameSource) && <option value="new">{t("remaining.save.separately")}</option>}
                         {row.preview.candidates?.map((item) => (
                           <option key={item.skillId} value={`version:${item.skillId}`}>
-                            {item.matchingVersionId ? (item.snapshotAvailable ? "使用已有版本" : "补齐快照") : "保存为新版本"} · {item.name}
+                            {item.matchingVersionId ? (item.snapshotAvailable ? t("remaining.use.existing.version") : t("remaining.restore.snapshot")) : t("remaining.save.as.a.new.version")} · {item.name}
                           </option>
                         ))}
                       </select>
@@ -248,15 +248,15 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
                                 to={`/skills/${candidate.skillId}`}
                                 target={isDesktop ? undefined : "_blank"}
                                 rel={isDesktop ? undefined : "noreferrer"}
-                                title={isDesktop ? "在当前窗口查看，将关闭导入预览" : undefined}
+                                title={isDesktop ? t("remaining.open.in.this.window.and.close") : undefined}
                               >
                                 {candidate.name}
                               </Link>
-                              <span> · {candidate.matchingVersionId ? (candidate.snapshotAvailable ? "内容相同" : "内容相同，快照缺失或损坏") : candidate.sameSource ? "来源相同，内容有差异" : "名称相同，待确认"}</span>
+                              <span> · {candidate.matchingVersionId ? (candidate.snapshotAvailable ? t("remaining.identical.content") : t("remaining.identical.content.snapshot.missing.or.damaged")) : candidate.sameSource ? t("remaining.same.source.different.content") : t("remaining.same.name.needs.review")}</span>
                               {candidate.source && <small>{candidate.source}</small>}
                             </div>
                             {candidate.defaultVersionId && !candidate.matchingVersionId && (
-                              <button type="button" className="text-button" disabled={busy} onClick={() => void compare(row, candidate)}>查看差异</button>
+                              <button type="button" className="text-button" disabled={busy} onClick={() => void compare(row, candidate)}>{t("wm.actions.viewDiff")}</button>
                             )}
                             {comparison?.key === `${row.directory}\n${candidate.skillId}` && (
                               <div className="workspace-import-comparison">
@@ -264,13 +264,13 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
                                   comparison.changes.length ? (
                                     <div className="form-stack">
                                       <div className="compare-sources">
-                                        <CompareSnapshot label="技能库默认版本" digest={comparison.leftDigest} />
-                                        <CompareSnapshot label="当前工作区" digest={comparison.rightDigest} />
+                                        <CompareSnapshot label={t("remaining.library.default.version")} digest={comparison.leftDigest} />
+                                        <CompareSnapshot label={t("stats.scope.currentWorkspace")} digest={comparison.rightDigest} />
                                       </div>
-                                      <p className="hint">删除：技能库默认版本 · 新增：当前工作区</p>
+                                      <p className="hint">{t("remaining.deleted.library.default.added.current.workspace")}</p>
                                       <CompareResults files={comparison.changes} />
                                     </div>
-                                  ) : <p className="hint">内容相同。</p>
+                                  ) : <p className="hint">{t("remaining.contents.match2")}</p>
                                 ) : <p role="status"><Loading>{t("ui.comparing")}</Loading></p>}
                               </div>
                             )}
@@ -288,7 +288,7 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
           <button type="button" className="secondary" disabled={busy} onClick={onClose}>{t("common.close")}</button>
           {!allLinked && (
             <button type="button" disabled={loading || busy || !canCommit} onClick={() => void commit()}>
-              {busy ? <Loading>{t("ui.processing")}</Loading> : "确认处理"}
+              {busy ? <Loading>{t("ui.processing")}</Loading> : t("remaining.confirm")}
             </button>
           )}
         </div>

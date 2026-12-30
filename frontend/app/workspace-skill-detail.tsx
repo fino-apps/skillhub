@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useOutletContext, useSearchParams } from "react-router-dom";
@@ -65,7 +66,7 @@ export default function WorkspaceSkillDetail() {
       !relative.split("/").some((part) => part === ".." || part === ""),
     );
     if (!workspace || (requestedRoot && workspace.path && !workspaceDirectories(workspace).includes(requestedRoot)) || (!isValidRelative && !isAntigravityPluginPath)) {
-      setError("工作区或技能路径无效，请返回工作区重新选择。");
+      setError(t("remaining.invalid.workspace.or.skill.path.return"));
       return () => controller.abort();
     }
     const load = async () => {
@@ -73,11 +74,11 @@ export default function WorkspaceSkillDetail() {
       if (!workspace.path && defaults.some((item) => item.id === workspace.id)) {
         const response = await listUserWorkspaces<{ workspaces?: UserWorkspace[] }>({ sharedOnly: true }, { signal: controller.signal });
         const found = response.workspaces?.find((item) => item.id === workspace.id);
-        if (!found || found.missing || found.error) throw new Error(found?.error || "技能目录不存在");
-        if (requestedRoot && requestedRoot !== found.path) throw new Error("工作区目录已变更，请返回重新选择。");
+        if (!found || found.missing || found.error) throw new Error(found?.error || t("remaining.skill.directory.does.not.exist"));
+        if (requestedRoot && requestedRoot !== found.path) throw new Error(t("remaining.the.workspace.directory.changed.return.and"));
         root = found.path;
       }
-      if (!root) throw new Error("工作区目录未设置");
+      if (!root) throw new Error(t("remaining.workspace.directory.is.not.configured"));
       const fullPath = localCandidate(root, relative);
       const response = await getWorkspaceSkill<WorkspaceSkill>({ directory: fullPath }, { signal: controller.signal });
       if (!controller.signal.aborted) { setDirectory(fullPath); setSkill(response); }
@@ -107,19 +108,19 @@ export default function WorkspaceSkillDetail() {
   const description = skill?.description?.trim() ?? "";
   const example = skill ? usageExample(skill.name, undefined, workspace?.id) : "";
   const project = workspace?.scope === "project" ? { name: workspace.name, path: projectRootOf(workspace) } : undefined;
-  const scope = workspace?.scope === "user" ? "用户级" : "项目级";
+  const scope = workspace?.scope === "user" ? t("remaining.user") : t("remaining.project");
   const skillInfo = (
-    <section className="page-detail-sidebar" aria-label="技能信息">
-      <h2>技能信息</h2>
+    <section className="page-detail-sidebar" aria-label={t("remaining.skill.information")}>
+      <h2>{t("remaining.skill.information")}</h2>
       <dl className="detail-facts">
-        <dt className="detail-fact-primary">工作区</dt>
-        <dd className="detail-fact-primary">{workspace?.name || "工作区"} <span className="badge">{scope}</span></dd>
-        <dt>技能目录</dt>
+        <dt className="detail-fact-primary">{t("remaining.workspace")}</dt>
+        <dd className="detail-fact-primary">{workspace?.name || t("remaining.workspace")} <span className="badge">{scope}</span></dd>
+        <dt>{t("remaining.skill.directory")}</dt>
         <dd><code>{directory}</code></dd>
         {skill?.files && (
           <>
-            <dt className={skill.files.length > 0 ? "skill-fact-file-count" : undefined}>文件</dt>
-            <dd className={skill.files.length > 0 ? "skill-fact-file-count" : undefined}>{skill.files.length} 个</dd>
+            <dt className={skill.files.length > 0 ? "skill-fact-file-count" : undefined}>{t("content.files")}</dt>
+            <dd className={skill.files.length > 0 ? "skill-fact-file-count" : undefined}>{t("workspace.filesCount", { count: skill.files.length })}</dd>
           </>
         )}
       </dl>
@@ -129,10 +130,10 @@ export default function WorkspaceSkillDetail() {
   return (
     <main className="page-detail-shell">
       <Link className="detail-back" to="/workspace">
-        <ArrowLeft size={14} strokeWidth={1.7} aria-hidden="true" /> {workspace?.name || "工作区"}
+        <ArrowLeft size={14} strokeWidth={1.7} aria-hidden="true" /> {workspace?.name || t("remaining.workspace")}
       </Link>
-      {error && <LoadError title="无法读取已安装的技能" error={error} retry={() => setRetry((value) => value + 1)} stale={!!skill} />}
-      {!skill && !error && <p role="status" className="empty-state"><Loading>读取中…</Loading></p>}
+      {error && <LoadError title={t("remaining.unable.to.load.installed.skill")} error={error} retry={() => setRetry((value) => value + 1)} stale={!!skill} />}
+      {!skill && !error && <p role="status" className="empty-state"><Loading>{t("common.loading")}</Loading></p>}
       {skill && (
         <>
           <div className="page-detail-heading">
@@ -144,18 +145,18 @@ export default function WorkspaceSkillDetail() {
           {!linkTab && (
             <div className="skill-example">
               <div>{example}</div>
-              <CopyButton value={example} label="复制示例" withIcon />
+              <CopyButton value={example} label={t("remaining.copy.example")} withIcon />
             </div>
           )}
           {!linkTab && (
-            <div className="detail-compact-meta" aria-label="当前技能信息">
-              <span>{workspace?.name || "工作区"} · {scope}</span>
+            <div className="detail-compact-meta" aria-label={t("remaining.current.skill.information")}>
+              <span>{workspace?.name || t("remaining.workspace")} · {scope}</span>
             </div>
           )}
           <Tabs
-            label="Skill 详情"
+            label={t("remaining.skill.details")}
             value={linkTab ? "versions" : "content"}
-            items={[{ value: "content", label: "内容" }, { value: "versions", label: "版本" }]}
+            items={[{ value: "content", label: t("remaining.content") }, { value: "versions", label: t("detail.colVersion") }]}
             onChange={switchTab}
           />
           <div className={`detail-layout${linkTab ? " has-sidebar" : ""}`}>

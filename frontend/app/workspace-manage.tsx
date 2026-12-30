@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { applyWorkspaceVersion, listWorkspaceTrash, manageWorkspaceSkill } from "@/generated/api-client";
-import type { TranslationKey } from "@/i18n";
+import { t, type TranslationKey } from "@/i18n";
 import { useI18n } from "@/i18n/context";
 import { type GitHubUpdate } from "./github-update";
 import { fetchAllSkills, installWorkspaceSkill, localCandidate, message, type Skill } from "./library-api";
@@ -27,15 +27,6 @@ export type WorkspaceLinkStatus = {
   error?: string;
 };
 
-export const statusLabels: Record<string, string> = {
-  equal: "与技能库一致",
-  workspace_changed: "本地有修改",
-  target_changed: "技能库版本不同",
-  both_changed: "本地和技能库都有修改",
-  no_base: "需要核对",
-  unavailable: "暂时无法比较",
-};
-
 const statusLabelKeys: Record<string, TranslationKey> = {
   equal: "wm.status.equal",
   workspace_changed: "wm.status.workspaceChanged",
@@ -44,6 +35,11 @@ const statusLabelKeys: Record<string, TranslationKey> = {
   no_base: "wm.status.noBase",
   unavailable: "wm.status.unavailable",
 };
+
+export function statusLabel(status: string) {
+  const key = statusLabelKeys[status];
+  return key ? t(key) : "";
+}
 
 export function WorkspaceSkillActions({
   root,

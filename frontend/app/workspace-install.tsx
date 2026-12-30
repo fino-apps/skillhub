@@ -18,9 +18,9 @@ type InstalledTarget = {
 };
 
 function targetStatus(items: Installed[]) {
-  if (items.every((item) => item.existing)) return "已安装相同版本";
-  if (items.some((item) => item.existing)) return "部分已安装";
-  return "已添加";
+  if (items.every((item) => item.existing)) return t("install.allExisting");
+  if (items.some((item) => item.existing)) return t("install.partialExisting");
+  return t("install.added");
 }
 
 function MultiInstalledSkills({ results, onClose }: {
@@ -36,7 +36,7 @@ function MultiInstalledSkills({ results, onClose }: {
   const assistant = current.workspace.scope === "user" ? findUserPreset(current.workspace)?.id : undefined;
   const example = usageExample(item.name, guide, assistant);
   const allExisting = results.every((entry) => entry.items.every((skill) => skill.existing));
-  const title = allExisting ? `${results.length} 个位置均已安装相同版本` : `已添加到 ${results.length} 个位置`;
+  const title = allExisting ? t("install.allTargets", { count: results.length }) : t("install.addedTargets", { count: results.length });
 
   if (checking) {
     return (
@@ -52,7 +52,7 @@ function MultiInstalledSkills({ results, onClose }: {
   return (
     <Dialog title={title} compact onClose={onClose}>
       <div className="form-stack">
-        <label>查看目标（共 {results.length} 个位置）
+        <label>{t("install.viewTargets", { count: results.length })}
           <select value={targetIndex} onChange={(event) => setTargetIndex(Number(event.target.value))}>
             {results.map((entry, index) => (
               <option key={entry.workspace.id} value={index}>
@@ -62,30 +62,30 @@ function MultiInstalledSkills({ results, onClose }: {
           </select>
         </label>
         {current.items.length > 1 && (
-          <label>选择要试用的技能（共 {current.items.length} 项）
+          <label>{t("install.chooseSkill", { count: current.items.length })}
             <select value={skillIndex} onChange={(event) => setSkillIndex(Number(event.target.value))}>
               {current.items.map((entry, index) => (
                 <option key={entry.path} value={index}>
-                  {(entry.skill && skillGuide(entry.skill)?.title) || entry.name}{entry.existing ? "（已安装）" : ""}
+                  {(entry.skill && skillGuide(entry.skill)?.title) || entry.name}{entry.existing ? t("install.already") : ""}
                 </option>
               ))}
             </select>
           </label>
         )}
         <p role="status">
-          「{guide?.title ?? item.name}」{item.existing ? "在当前位置无需重复添加。" : "已在当前位置安装。"}
-          {destination(current.workspace)}新建对话，试试下面的示例。
+          {t(item.existing ? "install.alreadyHere" : "install.installedHere", { name: guide?.title ?? item.name })}
+          {destination(current.workspace)}{t("install.try")}
         </p>
         <div className="field-card">{example}</div>
         {guide?.inputHint && <p className="hint">{guide.inputHint}</p>}
         <div className="action-row">
-          <span className="hint">想确认当前助手能否使用？</span>
-          <button type="button" className="text-button" onClick={() => setChecking(true)}>检查技能</button>
+          <span className="hint">{t("install.checkQuestion")}</span>
+          <button type="button" className="text-button" onClick={() => setChecking(true)}>{t("install.check")}</button>
         </div>
         <div className="dialog-actions">
-          <Link to="/workspace" onClick={onClose}>查看已安装技能</Link>
+          <Link to="/workspace" onClick={onClose}>{t("install.view")}</Link>
           <button type="button" className="secondary" onClick={onClose}>{t("wm.actions.done")}</button>
-          <CopyButton value={example} label="复制示例" variant="primary" />
+          <CopyButton value={example} label={t("remaining.copy.example")} variant="primary" />
         </div>
       </div>
     </Dialog>
@@ -182,7 +182,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
         const installed: Installed[] = [];
         for (const item of installItems) {
           if (total > 1) {
-            setProgress(`正在添加 ${done + 1} / ${total}…`);
+            setProgress(t("install.progress", { done: done + 1, total }));
           }
           installed.push(await installWorkspaceSkill(path, item));
           done += 1;
@@ -197,8 +197,8 @@ export function WorkspaceInstall({ skill, items, onClose }: {
     } catch (err) {
       syncCompletedTargets(false);
       const detail = message(err);
-      const targetHint = activeTargetName ? `添加到「${activeTargetName}」时失败。` : "";
-      setError(done > 0 ? `已完成 ${done} / ${total} 项。${targetHint}${detail}` : `${targetHint}${detail}`);
+      const targetHint = activeTargetName ? t("install.targetFailed", { name: activeTargetName }) : "";
+      setError(done > 0 ? t("install.partial", { done, total, detail: `${targetHint}${detail}` }) : `${targetHint}${detail}`);
     } finally {
       setBusy(false);
       setProgress("");
@@ -207,7 +207,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
 
   const first = installItems[0];
   const isBatch = installItems.length > 1;
-  const title = isBatch ? `${installItems.length} 个技能` : guide?.title ?? first?.name;
+  const title = isBatch ? t("install.skills", { count: installItems.length }) : guide?.title ?? first?.name;
   if (results.length === 1) {
     return <InstalledSkills workspace={results[0].workspace} items={results[0].items} onClose={onClose} />;
   }
@@ -239,17 +239,17 @@ export function WorkspaceInstall({ skill, items, onClose }: {
   }
 
   const submitLabel = targets.length === 1
-    ? `添加到 ${targets[0].name}`
+    ? t("install.addTo", { name: targets[0].name })
     : targets.length > 1
-      ? `添加到 ${targets.length} 个位置`
-      : "添加到助手";
+      ? t("install.addToCount", { count: targets.length })
+      : t("library.actions.addToAssistant");
 
   return (
     <Dialog title={t("detail.addToAssistant")} compact disableClose={busy} onClose={onClose}>
       <form className="form-stack" onSubmit={(event) => void submit(event)}>
         <div className="field-stack">
-          <p>在哪里使用 <strong>{title}</strong>？</p>
-          <span className="hint">{skill ? `来源 · ${sourceLabel(skill)} · 可多选` : t("ui.you.can.select.multiple.assistants.or")}</span>
+          <p>{t("install.where", { name: title || "" })}</p>
+          <span className="hint">{skill ? t("install.source", { source: sourceLabel(skill) }) : t("ui.you.can.select.multiple.assistants.or")}</span>
         </div>
         <div className="workspace-install-targets">
           {choices([...assistants, ...users.filter((item) => item.id === "user-agents")], t("ui.my.assistants.and.shared.locations"))}
@@ -267,7 +267,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
             {!projects.length && isBatch && <p className="hint">{t("ui.add.a.project.in.the.workspace")}</p>}
           </details>
           {targets.filter((item) => item.scope === "project" && workspaceDirectories(item).length > 1).map((item) => <label key={item.id}>
-            {item.name}的技能目录
+            {t("install.skillsDirectory", { name: item.name })}
             <select value={projectDirectories[item.id] || item.path} disabled={busy} onChange={(event) => setProjectDirectories((current) => ({ ...current, [item.id]: event.target.value }))}>
               {workspaceDirectories(item).map((dir) => <option key={dir} value={dir}>{dir}</option>)}
             </select>

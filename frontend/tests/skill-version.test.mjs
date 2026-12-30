@@ -26,3 +26,12 @@ test("版本按时间显示，仅在时间重复或缺失时补充标识", () =>
   assert.match(versionTitle(item, [item, { ...item, id: "2", contentDigest: "defg" }]), /abcd1234/);
   assert.match(versionTitle({ id: "legacy" }, []), /legacy/);
 });
+
+test("missing version digest follows the interface language", () => {
+  globalThis.document = { documentElement: { lang: "en-US" } };
+  try {
+    assert.equal(shortVersion({ id: "legacy" }), "Digest unavailable");
+  } finally {
+    delete globalThis.document;
+  }
+});
