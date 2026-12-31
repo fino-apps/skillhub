@@ -1,4 +1,4 @@
-import { t, type TranslationKey } from "@/i18n";
+import { getLocale, t, type TranslationKey } from "@/i18n";
 import { Info, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { applyMcpSync, deleteMcpServer, deleteMcpSyncBackup, importMcpCandidate, keepMcpSyncConflict, listMcpServers, listMcpSyncHistory, previewMcpSync, restoreMcpSync, saveMcpServer, scanMcpClients, testMcpServer } from "@/generated/api-client";
@@ -40,6 +40,8 @@ const syncFields: Record<string, TranslationKey> = {
   "headers": "servers.field.headers",
 };
 const unsupportedLabels: Record<string, TranslationKey> = {
+  "无效的服务配置": "servers.field.invalidServiceConfig",
+  "配置字段无效": "servers.field.invalidConfigFields",
   "env_http_headers": "servers.field.env_http_headers",
   "env_vars": "servers.field.env_vars",
   "startup_timeout_sec": "servers.field.startup_timeout_sec",
@@ -541,7 +543,7 @@ export default function McpServers({
                     <ul aria-live="polite">
                       {syncPlan.results.map((result) => (
                         <li key={result.client}>
-                          {result.client}：{result.status === "restored" ? t("servers.preSyncRestored") : localizedLabel(syncLabels, result.status)}
+                          {clientLabels[result.client] ?? result.client}: {result.status === "restored" ? t("servers.preSyncRestored") : localizedLabel(syncLabels, result.status)}
                           {result.status === "complete" && result.operationId && (
                             <> <button type="button" className="secondary" disabled={busy} onClick={() => void restoreSync(syncPlan.server, result.client, result.operationId!)}>{t("ui.restore.configuration.before.sync")}</button></>
                           )}
@@ -594,7 +596,7 @@ export default function McpServers({
                     <button type="button" className="text-button" onClick={() => setTestResult(null)}>{t("ui.clear")}</button>
                   </div>
                   <time className="mcp-result-time" dateTime={testResult.testedAt.toISOString()}>
-                    {testResult.testedAt.toLocaleString("zh-CN", { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}
+                    {testResult.testedAt.toLocaleString(getLocale(), { year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false })}
                   </time>
                   {testResult.status === "ok" ? (
                     <>
@@ -667,7 +669,7 @@ export default function McpServers({
                   {unsupported.map(({ source, candidate }) => (
                     <li key={`${source.client}:${candidate.name}`}>
                       <strong>{candidate.name}</strong>
-                      <span>{source.client} · {candidate.unsupported?.map((field) => localizedLabel(unsupportedLabels, field)).join("、")}</span>
+                      <span>{source.client} · {candidate.unsupported?.map((field) => localizedLabel(unsupportedLabels, field)).join(t("common.listSeparator"))}</span>
                     </li>
                   ))}
                 </ul>

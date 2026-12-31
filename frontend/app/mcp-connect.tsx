@@ -1166,7 +1166,7 @@ export default function McpConnect({
           </div>
           <p className="mcp-step-note">
             {connected ? (
-              <>{t("mcpc.status.connectedHintPrefix")}<Link to="/discover/recommendations">{t("mcpc.status.recommendationsLink")}</Link>。</>
+              <>{t("mcpc.status.connectedHintPrefix")}<Link to="/discover/recommendations">{t("mcpc.status.recommendationsLink")}</Link>{t("common.sentenceEnd")}</>
             ) : !mcpConnection?.running ? t("mcpc.status.stoppedHint") : profile.supportsCheck && !configMatched
               ? t("mcpc.status.finishConfigHint")
               : t("mcpc.status.openNewChatHint", { name: clientName, restart: profile.isIde ? t("mcpc.status.reloadOrRestart") : "" })}

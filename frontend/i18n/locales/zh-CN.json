@@ -2202,5 +2202,22 @@
   "githubBadge.sourceUpdate": "来源有更新",
   "githubBadge.saveUncertain": "无法确认设置是否保存，请重新打开查看。",
   "githubBadge.checkFailed": "无法启动检查或获取检查状态：{error}",
-  "source.zipFile": "ZIP 文件"
+  "source.zipFile": "ZIP 文件",
+  "global.targetAccess": "无法访问文件，请检查路径和权限。",
+  "global.targetSymlink": "检测到软链接，同步时默认跳过以保留原有管理方式。",
+  "global.targetRead": "无法读取文件，请检查权限。",
+  "global.targetLarge": "文件较大，仅展示前 256 KB 预览。",
+  "global.diffAccess": "无法访问目标文件，请检查路径和权限。",
+  "global.diffSymlink": "检测到软链接，已默认跳过写入以保留原有管理方式。",
+  "global.diffRead": "无法读取目标文件，请检查权限。",
+  "global.diffReserved": "主文本包含保留的 skillhub 托管块标记，请移除后再同步。",
+  "global.diffIncomplete": "检测到不完整的 skillhub 托管块标记，已跳过写入以免覆盖现有内容。",
+  "global.diffEmpty": "主文本为空，未写入新的托管块。",
+  "global.syncErrorDetail": "应用同步失败：{error}",
+  "global.restoreErrorDetail": "恢复备份失败：{error}",
+  "error.server": "服务器内部错误",
+  "servers.field.invalidServiceConfig": "无效的服务配置",
+  "servers.field.invalidConfigFields": "配置字段无效",
+  "common.listSeparator": "、",
+  "common.sentenceEnd": "。"
 }

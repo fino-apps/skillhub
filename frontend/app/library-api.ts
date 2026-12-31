@@ -109,6 +109,7 @@ export function message(error: unknown) {
   if (!(error instanceof Error)) return t("error.generic");
   const text = error.message.trim();
   if (error.name === "TimeoutError" || /^HTTP (408|504)\b/.test(text)) return t("error.timeout");
+  if (/^(?:HTTP 500(?: Internal Server Error)?|Internal Server Error)$/i.test(text)) return t("error.server");
   if (/^HTTP 50[23]\b/i.test(text) || (error instanceof TypeError && /fetch|network/i.test(text))) {
     return t("error.unreachable");
   }

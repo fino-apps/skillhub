@@ -56,6 +56,30 @@ const diffStatusLabels: Record<string, TranslationKey> = {
   skip: "global.status.skip", error: "global.status.error",
 };
 
+const instructionMessages: Record<string, TranslationKey> = {
+  "与 Antigravity 共用此文件，写入一次同时生效。": "global.sharedNote",
+  "无法访问文件，请检查路径和权限。": "global.targetAccess",
+  "检测到软链接，同步时默认跳过以保留原有管理方式。": "global.targetSymlink",
+  "无法读取文件，请检查权限。": "global.targetRead",
+  "文件较大，仅展示前 256 KB 预览。": "global.targetLarge",
+  "无法访问目标文件，请检查路径和权限。": "global.diffAccess",
+  "检测到软链接，已默认跳过写入以保留原有管理方式。": "global.diffSymlink",
+  "无法读取目标文件，请检查权限。": "global.diffRead",
+  "主文本包含保留的 skillhub 托管块标记，请移除后再同步。": "global.diffReserved",
+  "检测到不完整的 skillhub 托管块标记，已跳过写入以免覆盖现有内容。": "global.diffIncomplete",
+  "主文本为空，未写入新的托管块。": "global.diffEmpty",
+};
+
+function localizeInstructionMessage(value: string): string {
+  const exact = instructionMessages[value];
+  if (exact) return t(exact);
+  const largeFileNote = "文件较大，仅展示前 256 KB 预览。";
+  if (value.endsWith(" " + largeFileNote)) {
+    return `${localizeInstructionMessage(value.slice(0, -largeFileNote.length - 1))} ${t("global.targetLarge")}`;
+  }
+  return value;
+}
+
 export function GlobalInstructionsDialog({
   onClose,
 }: {
@@ -197,7 +221,7 @@ export function GlobalInstructionsDialog({
       setView("edit");
       setFeedback({ kind: "ok", text: t("global.syncDone", { count: writableDiffCount }) });
     } catch (error) {
-      setFeedback({ kind: "error", text: message(error) || t("global.syncError") });
+      setFeedback({ kind: "error", text: t("global.syncErrorDetail", { error: message(error) }) });
     } finally {
       setBusy(false);
     }
@@ -223,7 +247,7 @@ export function GlobalInstructionsDialog({
       setDiffs([]);
       setFeedback({ kind: "ok", text: t("global.restored", { name: target.label }) });
     } catch (error) {
-      setFeedback({ kind: "error", text: message(error) || t("global.restoreError") });
+      setFeedback({ kind: "error", text: t("global.restoreErrorDetail", { error: message(error) }) });
     } finally {
       setBusy(false);
     }
@@ -345,7 +369,7 @@ export function GlobalInstructionsDialog({
                             </span>
                             <code className="global-instructions-path">{target.path}</code>
                             {(target.error || target.note) && (
-                              <span className="hint">{target.error || (target.note === "与 Antigravity 共用此文件，写入一次同时生效。" ? t("global.sharedNote") : target.note)}</span>
+                              <span className="hint">{localizeInstructionMessage(target.error || target.note || "")}</span>
                             )}
                           </span>
                         </label>
@@ -410,7 +434,7 @@ export function GlobalInstructionsDialog({
                     </span>
                     <code className="global-instructions-path">{diff.path}</code>
                   </div>
-                  {diff.warning && <p className="hint">{diff.warning}</p>}
+                  {diff.warning && <p className="hint">{localizeInstructionMessage(diff.warning)}</p>}
                   {(diff.status === "create" || diff.status === "update") && (
                     <TextDiffViewer
                       label={t("global.diffLabel", { name: diff.label })}

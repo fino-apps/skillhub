@@ -2202,5 +2202,22 @@
   "githubBadge.sourceUpdate": "Source update available",
   "githubBadge.saveUncertain": "Could not confirm settings were saved. Reopen to check.",
   "githubBadge.checkFailed": "Could not start the check or retrieve its status: {error}",
-  "source.zipFile": "ZIP file"
+  "source.zipFile": "ZIP file",
+  "global.targetAccess": "Cannot access the file. Check its path and permissions.",
+  "global.targetSymlink": "A symbolic link was detected. Sync skips it by default to preserve its existing management.",
+  "global.targetRead": "Cannot read the file. Check its permissions.",
+  "global.targetLarge": "The file is large; only the first 256 KB is shown.",
+  "global.diffAccess": "Cannot access the target file. Check its path and permissions.",
+  "global.diffSymlink": "A symbolic link was detected. Writing was skipped to preserve its existing management.",
+  "global.diffRead": "Cannot read the target file. Check its permissions.",
+  "global.diffReserved": "The source contains reserved skillhub managed block markers. Remove them before syncing.",
+  "global.diffIncomplete": "Incomplete skillhub managed block markers were detected. Writing was skipped to protect existing content.",
+  "global.diffEmpty": "The source is empty; no new managed block was written.",
+  "global.syncErrorDetail": "Unable to apply sync: {error}",
+  "global.restoreErrorDetail": "Unable to restore backup: {error}",
+  "error.server": "Internal server error",
+  "servers.field.invalidServiceConfig": "Invalid server configuration",
+  "servers.field.invalidConfigFields": "Invalid configuration fields",
+  "common.listSeparator": ", ",
+  "common.sentenceEnd": "."
 }
