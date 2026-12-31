@@ -99,7 +99,7 @@ function StatsSelect({ label, value, options, onChange }: {
   return (
     <Popover
       className="stats-select"
-      label={`${label}：${selected?.label ?? value}`}
+      label={translateGlobal("stats.select.aria", { label, value: selected?.label ?? value })}
       summary={<><span title={selected?.label ?? value}>{selected?.label ?? value}</span><ChevronDown size={15} strokeWidth={1.7} aria-hidden="true" /></>}
       closeOnSelect
     >
@@ -207,9 +207,19 @@ function formatRelativeTime(unix: number) {
   return new Date(unix * 1000).toLocaleDateString(document.documentElement.lang || "zh-CN");
 }
 
+function formatCallsLabel(count: number, formatted = String(count)) {
+  return translateGlobal(count === 1 ? "stats.callsCountOne" : "stats.callsCount", { count: formatted });
+}
+
 function formatDayDisplay(dayKey: string) {
   const parts = dayKey.split("-");
   if (parts.length !== 3) return dayKey;
+  const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  if (Number.isNaN(date.getTime())) return dayKey;
+  const lang = typeof document !== "undefined" ? document.documentElement.lang || "zh-CN" : "zh-CN";
+  if (lang.toLowerCase().startsWith("en")) {
+    return date.toLocaleDateString(lang, { year: "numeric", month: "short", day: "numeric" });
+  }
   return `${parts[0]}/${Number(parts[1])}/${Number(parts[2])}`;
 }
 
@@ -263,8 +273,9 @@ function SkillTokenEstimate({ skillId, filePath, count }: {
     return () => controller.abort();
   }, [skillId, filePath, count]);
 
-  if (!estimate) return <span title={count === null || estimate === null ? "技能内容不可用" : "正在读取技能内容"}>{count === null || estimate === null ? "—" : "…"}</span>;
-  return <span title={tokenEstimateHint(estimate)}>{tokenEstimateTotal(estimate).toLocaleString("zh-CN")}</span>;
+  if (!estimate) return <span title={count === null || estimate === null ? translateGlobal("ws.contentUnavailable") : translateGlobal("ws.loadingContent")}>{count === null || estimate === null ? "—" : "…"}</span>;
+  const lang = typeof document !== "undefined" ? document.documentElement.lang || "zh-CN" : "zh-CN";
+  return <span title={tokenEstimateHint(estimate)}>{tokenEstimateTotal(estimate).toLocaleString(lang)}</span>;
 }
 
 function calcChartScale(maxValue: number) {
@@ -498,35 +509,35 @@ export default function StatsPage() {
     const workspace = statsResult?.data.workspaces?.find((item) => item.workspacePath === workspacePath && item.workspaceScope === workspaceScope);
     if (!workspace) return;
     const confirmed = await confirm({
-      title: "清除已有统计",
-      message: `将删除 ${workspace.workspacePath} 的全部 ${workspace.calls} 条调用统计记录，不删除目录和原始会话。新调用或重新扫描历史日志可能使记录再次出现。`,
-      confirmLabel: "清除已有统计",
+      title: t("stats.clearWorkspace.title"),
+      message: t("stats.clearWorkspace.message", { path: workspace.workspacePath, count: workspace.calls }),
+      confirmLabel: t("stats.clearWorkspace.title"),
       danger: true,
     });
     if (!confirmed) return;
-    await operation.run("清除已有统计", async () => {
+    await operation.run(t("stats.clearWorkspace.title"), async () => {
       const result = await deleteSkillUsageWorkspace<{ deletedCount?: number }>({ workspacePath: workspace.workspacePath, workspaceScope: workspace.workspaceScope });
       handleScopeChange("");
       reloadStats();
       window.dispatchEvent(new Event("skillhub-usage-changed"));
-      operation.setNotice(`已删除 ${result.deletedCount ?? 0} 条调用记录。`);
+      operation.setNotice(t("stats.clearWorkspace.done", { count: result.deletedCount ?? 0 }));
     });
   }
 
   async function handleExcludeWorkspace() {
     const confirmed = await confirm({
-      title: "停止统计此位置",
-      message: `将删除 ${workspacePath} 的已有统计记录，并在今后的扫描中排除该目录。可在统计设置中恢复，恢复后需全量重扫历史记录。`,
-      confirmLabel: "排除目录",
+      title: t("stats.excludeWorkspace.title"),
+      message: t("stats.excludeWorkspace.message", { path: workspacePath }),
+      confirmLabel: t("stats.excludeWorkspace.confirm"),
       danger: true,
     });
     if (!confirmed) return;
-    await operation.run("停止统计此位置", async () => {
+    await operation.run(t("stats.excludeWorkspace.title"), async () => {
       await setSkillUsageExclusion({ workspacePath, workspaceScope, excluded: true });
       handleScopeChange("");
       reloadStats();
       window.dispatchEvent(new Event("skillhub-usage-changed"));
-      operation.setNotice("已排除该目录，可在统计设置中恢复。");
+      operation.setNotice(t("stats.excludeWorkspace.done"));
     });
   }
 
@@ -688,7 +699,7 @@ export default function StatsPage() {
         <span className="stats-period-range" aria-live="polite">
           {isHourlyView
             ? t("stats.hourlyView", { day: formatDayDisplay(hourlyDayKey) })
-            : stats ? `${stats.rangeStart} – ${stats.rangeEnd}` : t("stats.loadingRange")}
+            : stats ? `${formatDayDisplay(stats.rangeStart)} – ${formatDayDisplay(stats.rangeEnd)}` : t("stats.loadingRange")}
         </span>
         <div className="stats-period-navigation">
           <button type="button" className="secondary stats-nav-btn" aria-label={t("stats.prevPeriod")} onClick={() => changePeriod(days, offset + 1)}>
@@ -733,7 +744,7 @@ export default function StatsPage() {
                   .map((ws) => ({
                     value: `${ws.workspaceScope}:${ws.workspacePath}`,
                     label: scope === "user" ? ws.label.replace(/^全局 · /, "") : ws.label,
-                    detail: ws.calls === undefined ? undefined : t("stats.callsCount", { count: ws.calls }),
+                    detail: ws.calls === undefined ? undefined : formatCallsLabel(ws.calls),
                     path: ws.workspacePath,
                     group,
                   })),
@@ -835,7 +846,7 @@ export default function StatsPage() {
               <div className="stats-summary-grid" aria-label={t("stats.summary.aria")}>
                 <div className="stats-summary-card">
                   <span className="stats-summary-label">{offset ? t("stats.summary.selectedPeriod") : t("stats.summary.lastDays", { days })}</span>
-                  <strong className="stats-summary-value">{t("stats.summary.callsValue", { count: totalCallsCount.toLocaleString() })}</strong>
+                  <strong className="stats-summary-value">{t(totalCallsCount === 1 ? "stats.summary.callsValueOne" : "stats.summary.callsValue", { count: totalCallsCount.toLocaleString(locale) })}</strong>
                 </div>
                 <div className="stats-summary-card">
                   <span className="stats-summary-label">{t("stats.summary.activeSkills")}</span>
@@ -863,7 +874,7 @@ export default function StatsPage() {
                   <div className="stats-range-label">
                     {isHourlyView ? (
                       <>
-                        <span className="stats-selected-total">{t("stats.callsCount", { count: selectedTotal.toLocaleString(locale) })}</span>
+                        <span className="stats-selected-total">{formatCallsLabel(selectedTotal, selectedTotal.toLocaleString(locale))}</span>
                         <span className="stats-summary-sub" role="status">
                           {hourlyLoading && !hourlyStats
                             ? t("stats.trend.loadingHour")
@@ -878,7 +889,7 @@ export default function StatsPage() {
                       </>
                     ) : (
                       <>
-                        <span className="stats-selected-total">{t("stats.callsCount", { count: selectedTotal.toLocaleString(locale) })}</span>
+                        <span className="stats-selected-total">{formatCallsLabel(selectedTotal, selectedTotal.toLocaleString(locale))}</span>
                         {committedDay ? (
                           <span className="stats-summary-sub" role="status">
                             {selectedTotal > 0
@@ -987,7 +998,7 @@ export default function StatsPage() {
                             >
                               {isHovered && (
                                 <div className="stats-bar-tooltip" data-align={alignEdge} role="tooltip">
-                                  <div className="stats-bar-tooltip-title">{hour.label}:00–{hour.label}:59 · {t("stats.callsCount", { count: totalCalls })}</div>
+                                  <div className="stats-bar-tooltip-title">{hour.label}:00–{hour.label}:59 · {formatCallsLabel(totalCalls)}</div>
                                   {segments.length > 0 && (
                                     <div className="stats-bar-tooltip-list">
                                       {segments.map((seg) => (
@@ -1058,7 +1069,7 @@ export default function StatsPage() {
                             >
                               {isHovered && (
                                 <div className="stats-bar-tooltip" data-align={alignEdge} role="tooltip">
-                                  <div className="stats-bar-tooltip-title">{formatDayDisplay(day.dayKey)} · {t("stats.callsCount", { count: totalCalls })}</div>
+                                  <div className="stats-bar-tooltip-title">{formatDayDisplay(day.dayKey)} · {formatCallsLabel(totalCalls)}</div>
                                   {segments.length > 0 && (
                                     <div className="stats-bar-tooltip-list">
                                       {segments.map((seg) => (
@@ -1124,7 +1135,7 @@ export default function StatsPage() {
                             key={item.key}
                             className="stats-distribution-seg"
                             data-dim={activeSeriesKey && activeSeriesKey !== item.key ? "true" : undefined}
-                            title={`${item.label} · ${formatPercent(pct)} · ${t("stats.callsCount", { count: calls })}`}
+                            title={`${item.label} · ${formatPercent(pct)} · ${formatCallsLabel(calls)}`}
                             style={{
                               flexGrow: calls,
                               backgroundColor: colorMap.get(item.key) ?? "var(--accent)",
@@ -1150,7 +1161,7 @@ export default function StatsPage() {
                             <span className="stats-legend-bar" style={{ backgroundColor: colorMap.get(item.key) ?? "var(--accent)" }} aria-hidden="true" />
                             <div className="stats-legend-meta">
                               <span className="stats-legend-name" title={item.label}>{item.label}</span>
-                              <span className="stats-legend-val">{formatPercent(pct)} · {t("stats.callsCount", { count: calls })}</span>
+                              <span className="stats-legend-val">{formatPercent(pct)} · {formatCallsLabel(calls)}</span>
                             </div>
                           </div>
                         );
@@ -1198,7 +1209,7 @@ export default function StatsPage() {
                         <thead>
                           <tr>
                             <th>{t("stats.ranking.colSkill")}</th>
-                            <th className="stats-num-col" title={t("stats.ranking.colTokensTitle")}>tokens</th>
+                            <th className="stats-num-col" title={t("stats.ranking.colTokensTitle")}>{t("stats.ranking.colTokens")}</th>
                             <th className="stats-num-col">{t("stats.ranking.colPct")}</th>
                             <th className="stats-num-col">{t("stats.ranking.colCalls")}</th>
                             <th className="stats-num-col">{t("stats.ranking.colRecent")}</th>
@@ -1275,7 +1286,7 @@ export default function StatsPage() {
                                           <span className="stats-detail-title">{t("stats.ranking.byClient")}</span>
                                           <div className="stats-detail-chips">
                                             {(item.byClient ?? []).map((c) => (
-                                              <div key={c.key} className="stats-detail-item"><span>{c.label}</span><span>{t("stats.callsCount", { count: c.calls })} · {formatPercent(c.percentage)}</span></div>
+                                              <div key={c.key} className="stats-detail-item"><span>{c.label}</span><span>{formatCallsLabel(c.calls)} · {formatPercent(c.percentage)}</span></div>
                                             ))}
                                           </div>
                                         </div>
@@ -1283,7 +1294,7 @@ export default function StatsPage() {
                                           <span className="stats-detail-title">{t("stats.ranking.byWorkspace")}</span>
                                           <div className="stats-detail-chips">
                                             {(item.byProject ?? []).map((p) => (
-                                              <div key={p.key} className="stats-detail-item"><span>{p.label}</span><span>{t("stats.callsCount", { count: p.calls })} · {formatPercent(p.percentage)}</span></div>
+                                              <div key={p.key} className="stats-detail-item"><span>{p.label}</span><span>{formatCallsLabel(p.calls)} · {formatPercent(p.percentage)}</span></div>
                                             ))}
                                           </div>
                                         </div>
@@ -1292,7 +1303,7 @@ export default function StatsPage() {
                                             <span className="stats-detail-title">{t("stats.ranking.byModel")}</span>
                                             <div className="stats-detail-chips">
                                               {(item.byModel ?? []).map((m) => (
-                                                <div key={m.key} className="stats-detail-item"><span>{m.label}</span><span>{t("stats.callsCount", { count: m.calls })} · {formatPercent(m.percentage)}</span></div>
+                                                <div key={m.key} className="stats-detail-item"><span>{m.label}</span><span>{formatCallsLabel(m.calls)} · {formatPercent(m.percentage)}</span></div>
                                               ))}
                                             </div>
                                           </div>
@@ -1338,7 +1349,7 @@ export default function StatsPage() {
                         <div className="stats-distribution-item" key={item.key}>
                           <div className="stats-distribution-line">
                             <span title={item.label}>{item.label}</span>
-                            <span>{t("stats.callsCount", { count: item.calls })} · {formatPercent(item.percentage)}</span>
+                            <span>{formatCallsLabel(item.calls)} · {formatPercent(item.percentage)}</span>
                           </div>
                           <div className="stats-distribution-track" aria-hidden="true">
                             <span style={{

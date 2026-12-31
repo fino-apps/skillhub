@@ -819,9 +819,9 @@ function ProjectUsage({ path, calls }: { path: string; calls: number }) {
   const { t } = useI18n();
   const name = path.split(/[\\/]/).filter(Boolean).pop() || path || t("workspace.usage.unknownProject");
   return (
-    <div className="workspace-project-line" title={t("workspace.usage.projectDetail", { name: path || t("workspace.usage.unknownProject"), count: calls })}>
+    <div className="workspace-project-line" title={t(calls === 1 ? "workspace.usage.projectDetailOne" : "workspace.usage.projectDetail", { name: path || t("workspace.usage.unknownProject"), count: calls })}>
       <span>{name}</span>
-      <span>{t("stats.callsCount", { count: calls })}</span>
+      <span>{t(calls === 1 ? "stats.callsCountOne" : "stats.callsCount", { count: calls })}</span>
     </div>
   );
 }
@@ -1045,7 +1045,7 @@ function SkillList({
       title={count === null ? t("ws.estimateUnavailable") : tokenSort === "ascending" ? t("ws.sortDefault") : tokenSort === "descending" ? t("ws.sortAsc") : t("ws.sortDesc")}
       onClick={() => setTokenSort(tokenSort === "none" ? "descending" : tokenSort === "descending" ? "ascending" : "none")}
     >
-      tokens <SortIcon size={13} aria-hidden="true" />
+      {t("workspace.tokens.header")} <SortIcon size={13} aria-hidden="true" />
     </button>
   );
   const usageOptions = [
@@ -1274,7 +1274,7 @@ function SkillList({
                     {!project && usageEnabled && record && record.projects.length > 1 && (
                       <Popover
                         className="workspace-usage-projects"
-                        summary={<>{projectCount ? t("workspace.usage.projects", { count: projectCount }) : t("workspace.usage.unknownProject")} · {t("stats.callsCount", { count: record.calls })} <ChevronDown size={13} aria-hidden="true" /></>}
+                        summary={<>{projectCount ? t("workspace.usage.projects", { count: projectCount }) : t("workspace.usage.unknownProject")} · {t(record.calls === 1 ? "stats.callsCountOne" : "stats.callsCount", { count: record.calls })} <ChevronDown size={13} aria-hidden="true" /></>}
                       >
                         <div className="popover-panel">
                           <strong>{t("workspace.usage.distribution")}</strong>
