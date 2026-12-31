@@ -6,6 +6,24 @@
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-31
+
+### 新增
+- 支持中英文界面与服务端多语言错误提示：接入 `finokit/i18n` 实现前后端多语言透传，前端支持在设置中切换中英文，覆盖技能库、发现、工作区、使用情况、MCP 连接、更新记录、设置与在线演示等页面文案。
+- 工作区配置改为持久化到 SQLite 数据库，不再依赖浏览器本地存储，并为桌面端固定本地服务端口。
+- 新增本地推送前验证脚本（`.githooks/verify.sh` / `.githooks/pre-push`），覆盖 `frontend/`、`backend/` 与 `go/` 模块验证。
+
+### 优化
+- 简化添加项目与项目技能目录管理：添加项目时由后端自动检测技能目录，优化项目目录表单交互，并加快目录选择器打开速度与按钮加载反馈。
+- 优化设置弹窗体验：拆分设置子视图并统一宽度，改用同步渲染消除切换闪烁（仅懒加载更新日志 Markdown），并优化外观设置弹窗布局、配色列表与更新表单样式。
+- 新增项目后自动展开侧边栏项目分组。
+- 优化使用情况与已安装列表的英文格式、预设标签映射及弹窗文案。
+
+### 修复
+- 修复目录选择器取消时返回错误（bad request）的问题，改为返回空路径。
+- 修复使用统计查询时的技能关联解析：按目录精确解析已关联 Skill，并收敛导入选项。
+- 解耦前端对后端中文错误与提示文本的依赖，将核心动态错误收敛为独立错误码。
+
 ## [0.4.1] - 2026-12-30
 
 ### 优化
@@ -271,7 +289,9 @@
 
 > 注：`v0.1.1` 与 `v0.1.0` 指向同一提交。
 
-[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/fino-apps/skillhub/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/fino-apps/skillhub/compare/v0.4.1...v0.5.0
+[0.4.1]: https://github.com/fino-apps/skillhub/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/fino-apps/skillhub/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/fino-apps/skillhub/compare/v0.2.8...v0.3.0
 [0.2.8]: https://github.com/fino-apps/skillhub/compare/v0.2.7...v0.2.8
