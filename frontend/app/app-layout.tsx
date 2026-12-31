@@ -119,6 +119,7 @@ export default function AppLayout() {
   const [userWorkspacesOpen, setUserWorkspacesOpen] = useState(true);
   const [projectWorkspacesOpen, setProjectWorkspacesOpen] = useState(true);
   const [discoverOpen, setDiscoverOpen] = useState(true);
+  const previousProjectIds = useRef<Set<string> | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsSubview, setSettingsSubview] = useState<"menu" | "usage" | "backup" | "about">("menu");
   const [libraryRevision, setLibraryRevision] = useState(0);
@@ -142,6 +143,17 @@ export default function AppLayout() {
       setStorageError(true);
     }
   }, [state]);
+
+  useEffect(() => {
+    const projectIds = state.items.filter((item) => item.scope === "project").map((item) => item.id);
+    const previous = previousProjectIds.current;
+    previousProjectIds.current = new Set(projectIds);
+    if (!previous) return;
+    if (projectIds.some((id) => !previous.has(id))) {
+      setWorkspaceOpen(true);
+      setProjectWorkspacesOpen(true);
+    }
+  }, [state.items]);
 
   useEffect(() => {
     if (state.presetsScanned) return;
