@@ -2185,5 +2185,22 @@
   "backup.appContentsTooLarge": "应用备份内容过大。",
   "backup.appIncomplete": "请选择完整的 skillhub 应用备份。",
   "backup.appInvalidSettings": "应用备份中的设置无效。",
-  "backup.appInvalidUpdateSettings": "应用备份中的更新设置无效。"
+  "backup.appInvalidUpdateSettings": "应用备份中的更新设置无效。",
+  "feedback.exportedTo": "已导出到",
+  "picker.count": "{count} 项",
+  "picker.errorRetry": "{error}，请重试。",
+  "picker.list": "{name}列表",
+  "workspace.directoryResolutionIncomplete": "目录解析结果不完整",
+  "description.collapse": "收起简介",
+  "description.expand": "展开简介",
+  "githubBadge.removed": "上游已删除",
+  "githubBadge.checkError": "查看检查失败原因",
+  "githubBadge.saveError": "查看保存失败原因",
+  "githubBadge.viewUpdate": "查看更新",
+  "githubBadge.saved": "新版待切换",
+  "githubBadge.savedAria": "新版待切换，查看版本",
+  "githubBadge.sourceUpdate": "来源有更新",
+  "githubBadge.saveUncertain": "无法确认设置是否保存，请重新打开查看。",
+  "githubBadge.checkFailed": "无法启动检查或获取检查状态：{error}",
+  "source.zipFile": "ZIP 文件"
 }

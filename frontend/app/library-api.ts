@@ -74,6 +74,14 @@ export function sourceLabel(skill: Skill) {
     || "未标注";
 }
 
+export function localizedSourceName(name: string) {
+  if (name === "本机目录") return t("common.localDirectory");
+  if (name === "ZIP 直链") return t("library.dialog.sourceArchiveUrl");
+  if (name === "ZIP 文件") return t("source.zipFile");
+  if (name === "未标注") return t("intake.unspecifiedSource");
+  return name;
+}
+
 export function repositorySourceKey(repositoryUrl?: string): string | undefined {
   const trimmed = repositoryUrl?.trim();
   if (!trimmed) return undefined;

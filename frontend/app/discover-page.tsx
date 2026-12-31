@@ -44,7 +44,7 @@ export default function DiscoverPage() {
 }
 
 function DiscoveryLeaderboard() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { libraryRevision } = useOutletContext<{ libraryRevision: number }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get("q") ?? "";
@@ -465,7 +465,7 @@ function DiscoveryLeaderboard() {
                 const url = `https://www.skills.sh/${skill.source.includes("/") ? "" : "site/"}${skill.id.split("/").map(encodeURIComponent).join("/")}`;
                 const sourceURL = isGitHubSource(skill.source) ? `https://github.com/${skill.source}` : "";
                 const guide = skillGuide({ name: skill.name, repositoryUrl: sourceURL });
-                const installs = formatInstalls(skill.installs);
+                const installs = formatInstalls(skill.installs, locale);
                 const openSource = () => selectSource(sourceURL, skill.id.slice(skill.source.length + 1));
                 return (
                   <tr className="data-entry" key={skill.id} data-selected={selected.has(skill.id) || undefined}>

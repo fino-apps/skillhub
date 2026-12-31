@@ -115,4 +115,5 @@ test("formatInstalls unifies numeric and string install counts into compact nota
   assert.deepEqual(formatInstalls("4.4M"), { label: "4.4M" });
   assert.deepEqual(formatInstalls("1,234"), { label: "1.2K", exact: "1,234 次安装" });
   assert.deepEqual(formatInstalls(""), { label: "" });
+  assert.deepEqual(formatInstalls("1,234", "en-US"), { label: "1.2K", exact: "1,234 installs" });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { checkGitHubUpdates, getGitHubUpdate, listGitHubUpdates, setGitHubUpdate } from "@/generated/api-client";
+import { t } from "@/i18n";
 import { useI18n } from "@/i18n/context";
 import { isTimeoutError, message, withRequestTimeout } from "./library-api";
 import { Loading } from "./loading";
@@ -126,7 +127,7 @@ export function GitHubUpdateBadge({ skillId, library, update }: { skillId: strin
   if (!update || (update.state !== "available" && update.state !== "saved" && !update.checkError && !update.saveError && update.checkState !== "upstream_removed")) return null;
   const upstreamRemoved = update.checkState === "upstream_removed";
   const failed = upstreamRemoved || !!(update.checkError || update.saveError);
-  const label = upstreamRemoved ? "上游已删除" : update.checkError ? "查看检查失败原因" : update.saveError ? "查看保存失败原因" : update.state === "available" ? "查看更新" : "新版待切换";
+  const label = upstreamRemoved ? t("githubBadge.removed") : update.checkError ? t("githubBadge.checkError") : update.saveError ? t("githubBadge.saveError") : update.state === "available" ? t("githubBadge.viewUpdate") : t("githubBadge.saved");
   const status = failed ? "error" : update.state === "available" ? "available" : "saved";
   const destination = failed ? "&githubUpdate=1" : update.state === "available" ? "&update=1" : update.state === "saved" && update.matchingVersionId ? `&version=${encodeURIComponent(update.matchingVersionId)}` : "";
 
@@ -134,7 +135,7 @@ export function GitHubUpdateBadge({ skillId, library, update }: { skillId: strin
     <Link
       className={`update-badge is-${status}`}
       to={`/skills/${encodeURIComponent(skillId)}?tab=versions${destination}`}
-      aria-label={status === "saved" ? "新版待切换，查看版本" : undefined}
+      aria-label={status === "saved" ? t("githubBadge.savedAria") : undefined}
       state={{ library, updateCommit: update.commitSha, updateRef: update.sourceRef }}
     >
       {status === "saved" && <span aria-hidden="true">✓ </span>}
@@ -152,7 +153,7 @@ export function WorkspaceGitHubUpdate({ skillId, revision }: { skillId: string; 
       to={`/skills/${encodeURIComponent(skillId)}?tab=versions&update=1`}
       state={{ updateCommit: update.commitSha, updateRef: update.sourceRef }}
     >
-      来源有更新
+      {t("githubBadge.sourceUpdate")}
     </Link>
   );
 }
@@ -240,7 +241,7 @@ export function GitHubUpdateAction({
       setSaved(true);
       reload();
     } catch (err) {
-      setActionError(err instanceof DOMException && err.name === "TimeoutError" ? "无法确认设置是否保存，请重新打开查看。" : message(err));
+      setActionError(err instanceof DOMException && err.name === "TimeoutError" ? t("githubBadge.saveUncertain") : message(err));
     } finally {
       setBusy("");
     }
@@ -256,7 +257,7 @@ export function GitHubUpdateAction({
       );
       await refreshNow();
     } catch (err) {
-      setActionError(`无法启动检查或获取检查状态：${message(err)}`);
+      setActionError(t("githubBadge.checkFailed", { error: message(err) }));
       await refreshNow();
     } finally {
       setBusy("");

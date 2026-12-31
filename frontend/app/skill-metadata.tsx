@@ -1,7 +1,7 @@
 import { t } from "@/i18n";
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { batchUpdateSkillMetadata, updateSkill } from "@/generated/api-client";
-import { isWebURL, message, sourceLabel, tagsFrom, type Skill } from "./library-api";
+import { isWebURL, message, localizedSourceName, sourceLabel, tagsFrom, type Skill } from "./library-api";
 import { applyTagSuggestion, CURATED_TAG_GROUPS, matchTagSuggestions, mergeCategorySuggestions, toggleTagText, trailingTagQuery } from "./library-filter";
 import { Loading } from "./loading";
 import { Failure } from "./skill-ui";
@@ -252,7 +252,7 @@ export default function SkillMetadata({
         <label>{t("intake.short.purpose")}<input name="purpose" defaultValue={skill.purpose} maxLength={240} /></label>
         <label>
           {t("intake.source.name")}
-          <input name="upstreamName" defaultValue={skill.upstreamName} placeholder={sourceLabel({ ...skill, upstreamName: "" })} maxLength={120} />
+          <input name="upstreamName" defaultValue={skill.upstreamName} placeholder={localizedSourceName(sourceLabel({ ...skill, upstreamName: "" }))} maxLength={120} />
         </label>
         <label>{t("intake.source.url")}<input name="upstreamUrl" defaultValue={skill.upstreamUrl} type="url" maxLength={2048} /></label>
         <label>{t("library.table.colCategory")}<input name="category" value={categoryText} onChange={(event) => setCategoryText(event.target.value)} placeholder={t("intake.choose.a.category.below.or.enter")} maxLength={128} /></label>

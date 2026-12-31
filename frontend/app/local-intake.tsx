@@ -2,7 +2,7 @@ import { t } from "@/i18n";
 import { FileArchive, FolderPlus } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { commitUpload } from "@/generated/api-client";
-import { fetchAllSkills, fetchAllVersions, isWebURL, message, sourceLabel, sourceNames, stageZip, tagsFrom, type Candidate, type ImportResult, type Skill } from "./library-api";
+import { fetchAllSkills, fetchAllVersions, isWebURL, message, localizedSourceName, sourceLabel, stageZip, tagsFrom, type Candidate, type ImportResult, type Skill } from "./library-api";
 import { applyTagSuggestion, toggleTagText, trailingTagQuery } from "./library-filter";
 import { Loading } from "./loading";
 import { CategorySuggestions, TagSuggestions } from "./skill-metadata";
@@ -536,7 +536,7 @@ export function UploadIntake({
                           <span className="import-match-notice">{t("intake.identical.content.already.exists.no.import")}</span>
                         )}
                         <small>
-                          {t("intake.source", { source: sourceLabel(skill) === "未标注" ? t("intake.unspecifiedSource") : sourceLabel(skill) === sourceNames.folder ? t("common.localDirectory") : sourceLabel(skill) === sourceNames.zip_url ? t("library.dialog.sourceArchiveUrl") : sourceLabel(skill) })}
+                          {t("intake.source", { source: localizedSourceName(sourceLabel(skill)) })}
                           {skill.localPath ? ` · ${skill.localPath}` : skill.repositoryPath ? ` · ${skill.repositoryPath}` : ""}
                         </small>
                         {skill.defaultVersion && (

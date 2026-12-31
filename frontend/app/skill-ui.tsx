@@ -2,7 +2,7 @@ import { ArrowUp, Check, CircleAlert, CircleCheck, Copy, Ellipsis, Inbox, Search
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { exportVersionToDirectory } from "@/generated/api-client";
-import { archiveURL, canPickDirectory, message, sourceLabel, type Skill } from "./library-api";
+import { archiveURL, canPickDirectory, message, localizedSourceName, sourceLabel, type Skill } from "./library-api";
 import { t } from "@/i18n";
 import { useI18n } from "@/i18n/context";
 import { Loading } from "./loading";
@@ -543,7 +543,7 @@ export function LoadError({ title, error, retry, stale = false }: {
   if (stale) {
     return (
       <div className="inline-alert" role="alert">
-        <span>刷新失败，仍显示上次的内容。{error}</span>
+        <span>{t("discover.error.refreshFailed")} {error}</span>
         {button}
       </div>
     );
@@ -652,7 +652,7 @@ export function OperationFeedback({
       <div className="operation-feedback-content">
         <Failure error={error} />
         {notice && <p role="status">{notice}</p>}
-        {savedPath && <p role="status">已导出到 <code>{savedPath}</code></p>}
+        {savedPath && <p role="status">{t("feedback.exportedTo")} <code>{savedPath}</code></p>}
         {action}
       </div>
       {savedPath && <CopyButton value={savedPath} label={t("wm.trash.copyPath")} errorMessage={t("ui.unable.to.copy.select.the.path")} />}
@@ -664,7 +664,7 @@ export function OperationFeedback({
 }
 
 export function SkillTargetPicker({
-  label = "选择技能库条目",
+  label = t("ui.select.a.library.skill"),
   skills,
   selectedId,
   disabled = false,
@@ -705,34 +705,35 @@ export function SkillTargetPicker({
           {label}
           {skills && (
             <span className="skill-picker-count">
-              {needle ? `${filtered.length} / ${skills.length}` : `${skills.length} 项`}
+              {needle ? `${filtered.length} / ${skills.length}` : t("picker.count", { count: skills.length })}
             </span>
           )}
         </span>
         {selected && (
           <span className="skill-picker-selected">
-            <span className="badge is-accent">已选：{selected.name}</span>
+            <span className="badge is-accent">{t("library.filter.selected", { name: selected.name })}</span>
             <button type="button" className="text-button" disabled={disabled} onClick={() => onSelect("")}>{t("ui.clear")}</button>
           </span>
         )}
       </div>
       {!skills && !error && <p role="status"><Loading>{t("ui.loading.library")}</Loading></p>}
-      {error && <span className="error-text" role="alert">{error}，请重试。</span>}
+      {error && <span className="error-text" role="alert">{t("picker.errorRetry", { error })}</span>}
       {skills && (
         <>
           <SearchInput
             value={query}
             onChange={setQuery}
             placeholder={t("ui.search.by.name.category.source.or")}
-            label={`搜索${label}`}
+            label={t("library.filter.search", { name: label })}
             className="skill-picker-search"
           />
           {filtered.length > 0 ? (
-            <div className="skill-picker-list" role="listbox" aria-label={`${label}列表`}>
+            <div className="skill-picker-list" role="listbox" aria-label={t("picker.list", { name: label })}>
               {filtered.map((item) => {
                 const active = item.id === selectedId;
                 const source = sourceLabel(item);
-                const meta = [item.category, source && source !== "本机目录" ? source : item.upstreamName || source].filter(Boolean).join(" · ");
+                const sourceName = localizedSourceName(source);
+                const meta = [item.category, item.upstreamName || sourceName].filter(Boolean).join(" · ");
                 return (
                   <button
                     key={item.id}

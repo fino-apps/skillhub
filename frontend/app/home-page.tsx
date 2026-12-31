@@ -9,7 +9,7 @@ import GitHubIntake from "./github-intake";
 import SkillWizard from "./skill-wizard";
 import TeamSubscriptions from "./team-subscriptions";
 import { useGitHubUpdates, type GitHubUpdate } from "./github-update";
-import { invalidateLibraryCache, libraryNavigation, message, repositorySourceKey, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
+import { invalidateLibraryCache, libraryNavigation, message, repositorySourceKey, localizedSourceName, sourceLabel, sourceURL, type Facets, type ImportResult, type LibraryPage, type Skill } from "./library-api";
 import { buildLibraryFilter, LIBRARY_PAGE_SIZE, readFilterSelection, setFilterSelection, toggleFilterValue } from "./library-filter";
 import LibraryBackup from "./library-backup";
 import { Loading } from "./loading";
@@ -775,7 +775,7 @@ export default function HomePage() {
             {skills.map((skill, index) => {
               const version = skill.defaultVersion;
               const guide = skillGuide(skill);
-              const source = sourceLabel(skill);
+              const source = localizedSourceName(sourceLabel(skill));
               const repoKey = repositorySourceKey(skill.repositoryUrl);
               const url = sourceURL(skill);
               const skillTags = skill.tags ?? [];

@@ -3,9 +3,9 @@ import { LibraryBig } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useOutletContext } from "react-router-dom";
 import { listUserWorkspaces } from "@/generated/api-client";
-import { installWorkspaceSkill, message, sourceLabel, type Skill } from "./library-api";
+import { installWorkspaceSkill, message, localizedSourceName, sourceLabel, type Skill } from "./library-api";
 import { Loading } from "./loading";
-import { destination, InstalledSkills, SkillCheck, type Installed } from "./skill-check";
+import { destination, InstalledSkills, SkillCheck, workspaceDisplayName, type Installed } from "./skill-check";
 import { CopyButton, Dialog, Failure } from "./skill-ui";
 import { skillGuide, usageExample } from "./skill-guide";
 import { ProjectIcon } from "./workspace-icons";
@@ -56,7 +56,7 @@ function MultiInstalledSkills({ results, onClose }: {
           <select value={targetIndex} onChange={(event) => setTargetIndex(Number(event.target.value))}>
             {results.map((entry, index) => (
               <option key={entry.workspace.id} value={index}>
-                {entry.workspace.name}（{targetStatus(entry.items)}）
+                {workspaceDisplayName(entry.workspace)} · {targetStatus(entry.items)}
               </option>
             ))}
           </select>
@@ -178,7 +178,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
     };
     try {
       for (const { target, path } of readyTargets) {
-        activeTargetName = target.name;
+        activeTargetName = workspaceDisplayName(target);
         const installed: Installed[] = [];
         for (const item of installItems) {
           if (total > 1) {
@@ -222,7 +222,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
           const preset = item.scope === "user" && !item.icon ? findUserPreset(item) : undefined;
           const isSelected = selected.includes(item.id);
           return (
-            <button key={item.id} type="button" title={item.name} disabled={busy} aria-pressed={isSelected} onClick={() => toggleTarget(item.id)}>
+            <button key={item.id} type="button" title={workspaceDisplayName(item)} disabled={busy} aria-pressed={isSelected} onClick={() => toggleTarget(item.id)}>
               {preset ? (
                 <img className={"monochrome" in preset ? "workspace-brand-monochrome" : undefined} src={preset.icon} alt="" />
               ) : item.id === "user-agents" && !item.icon ? (
@@ -230,7 +230,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
               ) : (
                 <ProjectIcon icon={item.icon} color={item.iconColor} size={18} />
               )}
-              <span>{item.name}</span>
+              <span>{workspaceDisplayName(item)}</span>
             </button>
           );
         })}
@@ -239,7 +239,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
   }
 
   const submitLabel = targets.length === 1
-    ? t("install.addTo", { name: targets[0].name })
+    ? t("install.addTo", { name: workspaceDisplayName(targets[0]) })
     : targets.length > 1
       ? t("install.addToCount", { count: targets.length })
       : t("library.actions.addToAssistant");
@@ -249,7 +249,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
       <form className="form-stack" onSubmit={(event) => void submit(event)}>
         <div className="field-stack">
           <p>{t("install.where", { name: title || "" })}</p>
-          <span className="hint">{skill ? t("install.source", { source: sourceLabel(skill) }) : t("ui.you.can.select.multiple.assistants.or")}</span>
+          <span className="hint">{skill ? t("install.source", { source: localizedSourceName(sourceLabel(skill)) }) : t("ui.you.can.select.multiple.assistants.or")}</span>
         </div>
         <div className="workspace-install-targets">
           {choices([...assistants, ...users.filter((item) => item.id === "user-agents")], t("ui.my.assistants.and.shared.locations"))}
@@ -288,7 +288,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
               <div className="field-group">
                 {readyTargets.map(({ target, path }) => (
                   <div key={target.id}>
-                    <div className="hint">{target.name}</div>
+                    <div className="hint">{workspaceDisplayName(target)}</div>
                     <code>{path}</code>
                   </div>
                 ))}

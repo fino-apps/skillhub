@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { listUserWorkspaces, scanProject } from "@/generated/api-client";
 import { directoriesOverlap, projectRootOf } from "./recommendation-prompt";
 import { workspaceDirectories, type Workspace } from "./workspace-state";
@@ -16,7 +17,7 @@ export async function findWorkspaceConflict(item: Workspace, workspaces: Workspa
   const roots = item.scope === "project" ? [projectRootOf(item), ...projectWorkspaces.map(projectRootOf)] : [];
   const response = await scanProject<{ resolvedDirectories?: string[] }>({ projectPath: item.path, resolveDirectories: [...paths, ...roots] });
   const resolved = response.resolvedDirectories;
-  if (!resolved || resolved.length !== paths.length + roots.length) throw new Error("目录解析结果不完整");
+  if (!resolved || resolved.length !== paths.length + roots.length) throw new Error(t("workspace.directoryResolutionIncomplete"));
 
   const own = resolved.slice(0, ownPaths.length);
   if (own.some((dir, index) => own.slice(0, index).some((other) => directoriesOverlap(dir, other)))) {

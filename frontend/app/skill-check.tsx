@@ -13,6 +13,10 @@ import { workspaceNavigation, workspaceRecoveryURL, type Workspace } from "./wor
 export type Installed = { name: string; path: string; existing?: boolean; skill?: Skill };
 type FileCheck = { name: string; linked?: boolean; skillId?: string; state?: string; problem?: string };
 
+export function workspaceDisplayName(workspace: Workspace) {
+  return workspace.id === "user-agents" ? t("workspace.shared") : workspace.name;
+}
+
 export function destination(workspace: Workspace) {
   if (workspace.scope === "project") return t("check.projectDest");
   if (workspace.id === "user-agents") return t("check.sharedDest");
@@ -31,7 +35,7 @@ export function InstalledSkills({ workspace, items, onClose, inWorkspace = false
   const guide = item.skill && skillGuide(item.skill);
   const assistant = workspace.scope === "user" ? findUserPreset(workspace)?.id : undefined;
   const example = usageExample(item.name, guide, assistant);
-  const title = items.every((entry) => entry.existing) ? t("check.existing", { name: workspace.name }) : t("check.added", { name: workspace.name });
+  const title = items.every((entry) => entry.existing) ? t("check.existing", { name: workspaceDisplayName(workspace) }) : t("check.added", { name: workspaceDisplayName(workspace) });
 
   if (checking) return <SkillCheck workspace={workspace} item={item} onClose={onClose} onBack={() => setChecking(false)} />;
 
@@ -112,7 +116,7 @@ export function SkillCheck({ workspace, item, onClose, onBack }: {
       <div className="form-stack">
         <div className="field-card">
           <div className="field-card-heading">
-            <span>{workspace.name} · {item.name}</span>
+            <span>{workspaceDisplayName(workspace)} · {item.name}</span>
             <button type="button" className="text-button" disabled={!result && !error} onClick={() => setRevision((n) => n + 1)}>{t("check.recheck")}</button>
           </div>
           <div role="status">

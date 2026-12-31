@@ -9,7 +9,7 @@ import ComparePanel, { VersionCompare } from "./compare-panel";
 import GitHubIntake from "./github-intake";
 import GitHubSourceBind from "./github-source-bind";
 import { GitHubUpdateAction, type GitHubUpdate } from "./github-update";
-import { fetchAllVersions, isWebURL, invalidateLibraryCache, message, sourceLabel, sourceNames, sourceURL, type Skill } from "./library-api";
+import { fetchAllVersions, isWebURL, invalidateLibraryCache, message, localizedSourceName, sourceLabel, sourceNames, sourceURL, type Skill } from "./library-api";
 import { Loading } from "./loading";
 import { UploadIntake } from "./local-intake";
 import SkillContent from "./skill-content";
@@ -223,7 +223,7 @@ function Detail({ skillId }: { skillId: string }) {
           )}
           <dt className="detail-fact-primary">{t("detail.source")}</dt>
           <dd className="detail-fact-primary">
-            {url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}
+            {url ? <a href={url} target="_blank" rel="noreferrer">{localizedSourceName(sourceLabel(skill))}</a> : localizedSourceName(sourceLabel(skill))}
           </dd>
           {!!skill.contributionProjects?.length && (
             <>
@@ -236,7 +236,7 @@ function Detail({ skillId }: { skillId: string }) {
               </dd>
             </>
           )}
-          {skill.importKind && sourceNames[skill.importKind] && <><dt>{t("detail.importKind")}</dt><dd><span className="badge">{sourceNames[skill.importKind]}</span></dd></>}
+          {skill.importKind && sourceNames[skill.importKind] && <><dt>{t("detail.importKind")}</dt><dd><span className="badge">{localizedSourceName(sourceNames[skill.importKind])}</span></dd></>}
           {view?.createTime && <><dt>{t("detail.versionCreated")}</dt><dd><time dateTime={view.createTime}>{versionLabel(view)}</time></dd></>}
           {showRepository && (
             <>
@@ -343,7 +343,7 @@ function Detail({ skillId }: { skillId: string }) {
                   </Link>
                 </span>
               )}
-              <span>{url ? <a href={url} target="_blank" rel="noreferrer">{sourceLabel(skill)}</a> : sourceLabel(skill)}</span>
+              <span>{url ? <a href={url} target="_blank" rel="noreferrer">{localizedSourceName(sourceLabel(skill))}</a> : localizedSourceName(sourceLabel(skill))}</span>
             </div>
           )}
 

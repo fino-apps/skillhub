@@ -2185,5 +2185,22 @@
   "backup.appContentsTooLarge": "The application backup contents are too large.",
   "backup.appIncomplete": "Choose a complete skillhub application backup.",
   "backup.appInvalidSettings": "The application backup contains invalid settings.",
-  "backup.appInvalidUpdateSettings": "The application backup contains invalid update settings."
+  "backup.appInvalidUpdateSettings": "The application backup contains invalid update settings.",
+  "feedback.exportedTo": "Exported to",
+  "picker.count": "Total: {count}",
+  "picker.errorRetry": "{error} Please try again.",
+  "picker.list": "{name} list",
+  "workspace.directoryResolutionIncomplete": "Directory resolution returned incomplete results.",
+  "description.collapse": "Show less",
+  "description.expand": "Show more",
+  "githubBadge.removed": "Upstream removed",
+  "githubBadge.checkError": "View check error",
+  "githubBadge.saveError": "View save error",
+  "githubBadge.viewUpdate": "View update",
+  "githubBadge.saved": "Update saved",
+  "githubBadge.savedAria": "Update saved, view version",
+  "githubBadge.sourceUpdate": "Source update available",
+  "githubBadge.saveUncertain": "Could not confirm settings were saved. Reopen to check.",
+  "githubBadge.checkFailed": "Could not start the check or retrieve its status: {error}",
+  "source.zipFile": "ZIP file"
 }

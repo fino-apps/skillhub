@@ -307,7 +307,7 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
               const skillURL = kind === "topic" ? skillsShURL(item.id) : "";
               const guide = kind === "topic" ? skillGuide({ name: item.title, repositoryUrl: sourceURL }) : undefined;
               const topicCount = kind === "topics" ? formatTopicCount(item.count) : "";
-              const creatorInstalls = kind === "creator" ? formatInstalls(item.count) : null;
+              const creatorInstalls = kind === "creator" ? formatInstalls(item.count, locale) : null;
               const creatorRepoURL = kind === "creator" ? `https://github.com/${item.id}` : "";
 
               return (

@@ -9,6 +9,7 @@ const promptURL = `data:text/javascript;base64,${Buffer.from(prompt).toString("b
 const workspace = ts.transpileModule(await readFile(new URL("../app/workspace-state.ts", import.meta.url), "utf8"), options).outputText.replace('import { isDemo } from "@/lib/config";', "const isDemo = false;");
 const workspaceURL = `data:text/javascript;base64,${Buffer.from(workspace).toString("base64")}`;
 const source = ts.transpileModule(await readFile(new URL("../app/workspace-conflicts.ts", import.meta.url), "utf8"), options).outputText
+  .replace('import { t } from "@/i18n";', "const t = (key) => key;")
   .replace('import { listUserWorkspaces, scanProject } from "@/generated/api-client";', "const { listUserWorkspaces, scanProject } = globalThis.workspaceConflictAPI;")
   .replace('from "./recommendation-prompt"', `from "${promptURL}"`)
   .replace('from "./workspace-state"', `from "${workspaceURL}"`);

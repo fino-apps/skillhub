@@ -1,7 +1,7 @@
 import { t } from "@/i18n";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { commitLibraryImport, exportLibrary, previewDefaultLibraryImport, previewLibraryImport, previewSkillMerge } from "@/generated/api-client";
-import { sourceNames } from "./library-api";
+import { localizedSourceName, sourceNames } from "./library-api";
 import { Loading } from "./loading";
 import { MergeVersionDetails, mergeSummaryText, type VersionMergeSummary } from "./skill-merge";
 import { Failure, useSkillOperation } from "./skill-ui";
@@ -27,7 +27,7 @@ export async function downloadLibraryBackup() {
 
 function entryDetails(entry: MergeEntry) {
   return [
-    sourceNames[entry.source ?? ""] || entry.source || t("remaining.source.not.recorded"),
+    localizedSourceName(sourceNames[entry.source ?? ""] || entry.source || t("remaining.source.not.recorded")),
     t("backup.versions", { count: entry.versionCount ?? 0 }),
     entry.defaultVersion ? t("backup.default", { version: shortVersion({ id: entry.id, contentDigest: entry.defaultVersion }) }) : t("remaining.default.version.digest.unavailable"),
   ].join(" · ");

@@ -1,3 +1,4 @@
+import { t } from "@/i18n";
 import { useLayoutEffect, useRef, useState } from "react";
 
 export default function SkillDescription({ description }: { description: string }) {
@@ -25,7 +26,7 @@ export default function SkillDescription({ description }: { description: string 
           aria-expanded={expanded}
           onClick={() => setExpanded((value) => !value)}
         >
-          {expanded ? "收起简介" : "展开简介"}
+          {expanded ? t("description.collapse") : t("description.expand")}
         </button>
       )}
     </>
