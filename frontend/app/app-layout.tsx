@@ -1,11 +1,11 @@
-import { BadgeCheck, BarChart3, BookOpen, ChevronRight, Compass, Folder, FolderKanban, Layers3, LibraryBig, Plug, Plus, Settings, Sparkles, Trophy, UserRound, Pencil, X } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { BadgeCheck, BarChart3, BookOpen, ChevronRight, Compass, Folder, FolderKanban, Layers3, LibraryBig, Plug, Plus, Settings, Sparkles, Trophy, UserRound, Pencil } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { listUserWorkspaces } from "@/generated/api-client";
 import { useI18n } from "@/i18n/context";
 import { invalidateLibraryCache } from "./library-api";
 import { isDemo, isDesktop } from "@/lib/config";
-import { Loading } from "./loading";
+import SettingsDialog from "./settings-dialog";
 import { ThemeToggle } from "./theme-toggle";
 import { formatVersionLabel, useAppUpdate } from "./use-app-update";
 import { useGitHubLibraryCheck } from "./use-github-library-check";
@@ -28,46 +28,7 @@ const discoveryLinks = [
   { value: "official", labelKey: "nav.discoverOfficial", href: "/discover?view=official", icon: BadgeCheck },
 ] as const;
 
-const loadSettingsDialog = () => import("./settings-dialog");
-const SettingsDialog = lazy(loadSettingsDialog);
 const DemoBanner = lazy(() => import("@/demo/demo-banner").then((mod) => ({ default: mod.DemoBanner })));
-
-function preloadSettingsDialog() {
-  void loadSettingsDialog().catch(() => {});
-}
-
-function SettingsDialogFallback({ onClose }: { onClose: () => void }) {
-  const { t } = useI18n();
-  const ref = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog?.open) dialog?.showModal();
-  }, []);
-
-  return (
-    <dialog
-      ref={ref}
-      className="app-dialog settings-dialog settings-dialog-menu"
-      aria-label={t("settings.title.menu")}
-      onClose={onClose}
-      onCancel={(event) => {
-        event.stopPropagation();
-        onClose();
-      }}
-    >
-      <div className="dialog-header">
-        <h2>{t("settings.title.menu")}</h2>
-        <button className="dialog-close" type="button" onClick={onClose} aria-label={t("common.close")}>
-          <X size={17} strokeWidth={1.7} aria-hidden="true" />
-        </button>
-      </div>
-      <div className="dialog-body">
-        <p role="status"><Loading>{t("settings.loading")}</Loading></p>
-      </div>
-    </dialog>
-  );
-}
 
 const projectTitle = isDesktop ? "skillhub" : "skillhub | fino";
 
@@ -135,15 +96,10 @@ export default function AppLayout() {
   const [libraryRevision, setLibraryRevision] = useState(0);
   const appUpdate = useAppUpdate();
   const githubCheck = useGitHubLibraryCheck(pathname === "/" ? search : "");
-
-  useEffect(() => {
-    if (typeof window.requestIdleCallback === "function") {
-      const id = window.requestIdleCallback(preloadSettingsDialog, { timeout: 2000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = window.setTimeout(preloadSettingsDialog, 1000);
-    return () => window.clearTimeout(id);
-  }, []);
+  const outletContext = useMemo(
+    () => ({ state, setState, storageError, libraryRevision, githubCheck }),
+    [state, setState, storageError, libraryRevision, githubCheck],
+  );
 
   useEffect(() => {
     if (!isDemo) return;
@@ -475,8 +431,6 @@ export default function AppLayout() {
             aria-label={appUpdate.hasVisibleUpdate ? t("nav.settingsWithUpdateAria") : t("nav.settings")}
             aria-haspopup="dialog"
             aria-expanded={settingsOpen}
-            onPointerEnter={preloadSettingsDialog}
-            onFocus={preloadSettingsDialog}
             onClick={() => {
               setSettingsSubview("menu");
               setSettingsOpen(true);
@@ -521,33 +475,22 @@ export default function AppLayout() {
       <div className="desktop-content">
         {isDesktop && <div className="desktop-content-titlebar" aria-hidden="true" />}
         {isDemo && <Suspense fallback={null}><DemoBanner /></Suspense>}
-        <Outlet context={{ state, setState, storageError, libraryRevision, githubCheck }} />
+        <Outlet context={outletContext} />
       </div>
       {settingsOpen && (
-        <Suspense
-          fallback={
-            <SettingsDialogFallback
-              onClose={() => {
-                setSettingsOpen(false);
-                setSettingsSubview("menu");
-              }}
-            />
-          }
-        >
-          <SettingsDialog
-            appUpdate={appUpdate}
-            githubCheck={githubCheck}
-            initialSubview={settingsSubview}
-            onClose={() => {
-              setSettingsOpen(false);
-              setSettingsSubview("menu");
-            }}
-            onImported={() => {
-              invalidateLibraryCache();
-              setLibraryRevision((revision) => revision + 1);
-            }}
-          />
-        </Suspense>
+        <SettingsDialog
+          appUpdate={appUpdate}
+          githubCheck={githubCheck}
+          initialSubview={settingsSubview}
+          onClose={() => {
+            setSettingsOpen(false);
+            setSettingsSubview("menu");
+          }}
+          onImported={() => {
+            invalidateLibraryCache();
+            setLibraryRevision((revision) => revision + 1);
+          }}
+        />
       )}
     </div>
   );
