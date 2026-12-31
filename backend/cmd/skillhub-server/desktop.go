@@ -29,13 +29,30 @@ import (
 	"go.opentelemetry.io/otel/trace/noop"
 )
 
-const desktopMode = true
+const (
+	desktopMode        = true
+	defaultDesktopAddr = "127.0.0.1:31200"
+)
 
 //go:embed all:desktop-assets
 var desktopAssets embed.FS
 
 func loadConfig() (nserver.Config, error) {
-	return nserver.Config{HttpAddr: "127.0.0.1:0"}, nil
+	return nserver.Config{HttpAddr: defaultDesktopAddr}, nil
+}
+
+func listenDesktop(preferredAddr string) (net.Listener, error) {
+	addr := strings.TrimSpace(preferredAddr)
+	if addr == "" {
+		addr = defaultDesktopAddr
+	}
+	if listener, err := net.Listen("tcp4", addr); err == nil {
+		return listener, nil
+	} else {
+		logs.Warnw("preferred desktop port unavailable, falling back to ephemeral port", "address", addr, "error", err)
+	}
+
+	return net.Listen("tcp4", "127.0.0.1:0")
 }
 
 func serve(ctx context.Context, cfg nserver.Config) (err error) {
@@ -151,7 +168,7 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 		return err
 	}
 
-	listener, err := net.Listen("tcp4", cfg.HttpAddr)
+	listener, err := listenDesktop(cfg.HttpAddr)
 	if err != nil {
 		return err
 	}

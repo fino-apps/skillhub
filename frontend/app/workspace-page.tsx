@@ -23,7 +23,16 @@ import { WorkspaceAdd, WorkspaceBatchUpdate, WorkspaceSkillActions, WorkspaceTra
 import { findUserPreset, userPresets } from "./workspace-presets";
 import { GlobalInstructionsDialog } from "./global-instructions-dialog";
 import { findWorkspaceConflict } from "./workspace-conflicts";
-import { defaults, workspaceDirectories, workspaceNavigation, type Workspace, type WorkspaceContext } from "./workspace-state";
+import {
+  defaults,
+  persistCreateWorkspace,
+  persistDeleteWorkspace,
+  persistUpdateWorkspace,
+  workspaceDirectories,
+  workspaceNavigation,
+  type Workspace,
+  type WorkspaceContext,
+} from "./workspace-state";
 
 type UserResult = { id: string; name: string; path: string; skills?: Candidate[]; missing?: boolean; error?: string };
 const EmojiPicker = lazy(() => import("emoji-picker-react"));
@@ -482,12 +491,22 @@ export default function WorkspacePage() {
         setFeedback(t("ws.conflictError", { error: message(error) }));
         return;
       }
+      const exists = state.items.some((other) => other.id === item.id);
+      let saved: Workspace = item;
+      try {
+        saved = exists
+          ? await persistUpdateWorkspace(item, Math.max(0, state.items.findIndex((other) => other.id === item.id)))
+          : await persistCreateWorkspace(item, state.items.length);
+      } catch (error) {
+        setFeedback(message(error));
+        return;
+      }
       setState((previous) => ({
         ...previous,
-        items: previous.items.some((other) => other.id === item.id) ? previous.items.map((other) => other.id === item.id ? item : other) : [...previous.items, item],
-        selected: item.id,
+        items: previous.items.some((other) => other.id === saved.id) ? previous.items.map((other) => other.id === saved.id ? saved : other) : [...previous.items, saved],
+        selected: saved.id,
       }));
-      if (item.id !== selected.id || item.path !== selected.path) setResult(null);
+      if (saved.id !== selected.id || saved.path !== selected.path) setResult(null);
       setFeedback("");
       setEditing(null);
       setUndo(null);
@@ -508,6 +527,12 @@ export default function WorkspacePage() {
       danger: true,
     });
     if (!ok) return;
+    try {
+      await persistDeleteWorkspace(selected.id);
+    } catch (error) {
+      setFeedback(message(error));
+      return;
+    }
     setState((previous) => ({ ...previous, items: previous.items.filter((item) => item.id !== selected.id), selected: defaults[0].id }));
     setResult(null);
     setFeedback("");

@@ -2077,6 +2077,160 @@ GET /skillhub/v1/workspaces/user
 | `workspaces` | `Array<skillhub.v1.UserWorkspace>` |  | 否 |  |  |
 
 
+## List Workspaces
+
+### 请求路径
+
+```http
+GET /skillhub/v1/workspaces
+```
+
+### 请求参数
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `items` | `Array<skillhub.v1.WorkspaceView>` |  | 否 |  |  |
+
+
+## Create Workspace
+
+### 请求路径
+
+```http
+POST /skillhub/v1/workspaces
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  |  |
+| `name` | `string` |  | 否 |  |  |
+| `scope` | `string` |  | 否 |  |  |
+| `path` | `string` |  | 否 |  |  |
+| `extraDirectories` | `Array<string>` |  | 否 |  |  |
+| `projectRoot` | `string` |  | 否 |  |  |
+| `icon` | `string` |  | 否 |  |  |
+| `iconColor` | `string` |  | 否 |  |  |
+| `sortOrder` | `integer` | `Int32` | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  |  |
+| `name` | `string` |  | 否 |  |  |
+| `scope` | `string` |  | 否 |  |  |
+| `path` | `string` |  | 否 |  |  |
+| `extraDirectories` | `Array<string>` |  | 否 |  |  |
+| `projectRoot` | `string` |  | 否 |  |  |
+| `icon` | `string` |  | 否 |  |  |
+| `iconColor` | `string` |  | 否 |  |  |
+| `sortOrder` | `integer` | `Int32` | 否 |  |  |
+
+
+## Update Workspace
+
+### 请求路径
+
+```http
+PUT /skillhub/v1/workspaces/{id}
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `id` | `string` |  |  |
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `name` | `string` |  | 否 |  |  |
+| `scope` | `string` |  | 否 |  |  |
+| `path` | `string` |  | 否 |  |  |
+| `extraDirectories` | `Array<string>` |  | 否 |  |  |
+| `projectRoot` | `string` |  | 否 |  |  |
+| `icon` | `string` |  | 否 |  |  |
+| `iconColor` | `string` |  | 否 |  |  |
+| `sortOrder` | `integer` | `Int32` | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  |  |
+| `name` | `string` |  | 否 |  |  |
+| `scope` | `string` |  | 否 |  |  |
+| `path` | `string` |  | 否 |  |  |
+| `extraDirectories` | `Array<string>` |  | 否 |  |  |
+| `projectRoot` | `string` |  | 否 |  |  |
+| `icon` | `string` |  | 否 |  |  |
+| `iconColor` | `string` |  | 否 |  |  |
+| `sortOrder` | `integer` | `Int32` | 否 |  |  |
+
+
+## Delete Workspace
+
+### 请求路径
+
+```http
+DELETE /skillhub/v1/workspaces/{id}
+```
+
+### 请求参数
+
+#### Path 参数
+
+| 参数名 | 参数类型 | 格式类型 | 说明 |
+|---|---|---|---|
+| `id` | `string` |  |  |
+
+### 返回值
+
+#### 返回对象
+
+对象为空
+
+
+## Replace Workspaces
+
+### 请求路径
+
+```http
+PUT /skillhub/v1/workspaces
+```
+
+### 请求参数
+
+#### Body 请求对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `items` | `Array<skillhub.v1.WorkspaceView>` |  | 否 |  |  |
+
+### 返回值
+
+#### 返回对象
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `items` | `Array<skillhub.v1.WorkspaceView>` |  | 否 |  |  |
+
+
 ## List Discovery
 
 ### 请求路径
@@ -3524,6 +3678,20 @@ POST /skillhub/v1/global-instructions:restore-sync
 | `skills` | `Array<skillhub.v1.SkillCandidate>` |  | 否 |  |  |
 | `missing` | `boolean` |  | 否 |  |  |
 | `error` | `string` |  | 否 |  |  |
+
+### `skillhub.v1.WorkspaceView`
+
+| 字段 | 类型 | 格式 | 必填 | 默认值 | 说明 |
+|---|---|---|---|---|---|
+| `id` | `string` |  | 否 |  |  |
+| `name` | `string` |  | 否 |  |  |
+| `scope` | `string` |  | 否 |  |  |
+| `path` | `string` |  | 否 |  |  |
+| `extraDirectories` | `Array<string>` |  | 否 |  |  |
+| `projectRoot` | `string` |  | 否 |  |  |
+| `icon` | `string` |  | 否 |  |  |
+| `iconColor` | `string` |  | 否 |  |  |
+| `sortOrder` | `integer` | `Int32` | 否 |  |  |
 
 ### `skillhub.v1.DiscoverySkill`
 

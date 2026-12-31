@@ -10,7 +10,7 @@ import { CopyButton, Dialog, Failure } from "./skill-ui";
 import { skillGuide, usageExample } from "./skill-guide";
 import { ProjectIcon } from "./workspace-icons";
 import { findUserPreset, userPresets } from "./workspace-presets";
-import { workspaceDirectories, workspaceNavigation, type Workspace, type UserWorkspaceResult, type WorkspaceContext } from "./workspace-state";
+import { persistCreateWorkspace, workspaceDirectories, workspaceNavigation, type Workspace, type UserWorkspaceResult, type WorkspaceContext } from "./workspace-state";
 
 type InstalledTarget = {
   workspace: Workspace;
@@ -156,7 +156,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
     let done = 0;
     let activeTargetName = "";
     const completedTargets: InstalledTarget[] = [];
-    const syncCompletedTargets = (selectLast: boolean) => {
+    const syncCompletedTargets = async (selectLast: boolean) => {
       if (completedTargets.length === 0) return;
       if (selectLast) {
         const last = completedTargets[completedTargets.length - 1].workspace;
@@ -164,15 +164,27 @@ export function WorkspaceInstall({ skill, items, onClose }: {
         workspaceNavigation.directory = last.path;
         workspaceNavigation.scroll = 0;
       }
+      const existingIds = new Set(state.items.map((item) => item.id));
+      const added = completedTargets
+        .map((entry) => entry.workspace)
+        .filter((workspace) => !existingIds.has(workspace.id));
+      const persisted: Workspace[] = [];
+      for (let i = 0; i < added.length; i += 1) {
+        try {
+          persisted.push(await persistCreateWorkspace(added[i], state.items.length + i));
+        } catch {
+          // Skip adding unpersisted workspace to avoid UI/storage drift.
+        }
+      }
       setState((previous) => {
-        const existingIds = new Set(previous.items.map((item) => item.id));
-        const added = completedTargets
-          .map((entry) => entry.workspace)
-          .filter((workspace) => !existingIds.has(workspace.id));
+        const currentIds = new Set(previous.items.map((item) => item.id));
+        const nextAdded = persisted.filter((workspace) => !currentIds.has(workspace.id));
+        const targetId = completedTargets[completedTargets.length - 1].workspace.id;
+        const canSelect = selectLast && (currentIds.has(targetId) || nextAdded.some((item) => item.id === targetId));
         return {
           ...previous,
-          items: added.length > 0 ? [...previous.items, ...added] : previous.items,
-          selected: selectLast ? completedTargets[completedTargets.length - 1].workspace.id : previous.selected,
+          items: nextAdded.length > 0 ? [...previous.items, ...nextAdded] : previous.items,
+          selected: canSelect ? targetId : previous.selected,
         };
       });
     };
@@ -192,10 +204,10 @@ export function WorkspaceInstall({ skill, items, onClose }: {
           items: installed,
         });
       }
-      syncCompletedTargets(true);
+      await syncCompletedTargets(true);
       setResults(completedTargets);
     } catch (err) {
-      syncCompletedTargets(false);
+      await syncCompletedTargets(false);
       const detail = message(err);
       const targetHint = activeTargetName ? t("install.targetFailed", { name: activeTargetName }) : "";
       setError(done > 0 ? t("install.partial", { done, total, detail: `${targetHint}${detail}` }) : `${targetHint}${detail}`);

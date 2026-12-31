@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package skillhub;
+
+import "fino/core/time.proto";
+import "fino/options.proto";
+
+option go_package = "github.com/fino-apps/skillhub/go/skillhub;skillhub";
+
+// Workspace 保存侧边栏工作区与项目目录配置。
+message Workspace {
+  option (fino.model) = {generate: true services: "SkillhubService"};
+
+  string id = 1 [(fino.db) = {len: 128 comment: "工作区标识（兼容 user-agents、auto-* 与 UUID）"}];
+  string name = 2 [(fino.db) = {len: 128 comment: "显示名称"}];
+  string scope = 3 [(fino.db) = {len: 16 index: "" comment: "user 或 project"}];
+  string path = 4 [(fino.db) = {len: 2048 comment: "主技能目录"}];
+  string extra_directories_json = 5 [(fino.db) = {len: 65535 default: "'[]'" comment: "附加目录 JSON 字符串数组"}];
+  string project_root = 6 [(fino.db) = {len: 2048 default: "''" comment: "项目根目录（scope=project）"}];
+  string icon = 7 [(fino.db) = {len: 64 default: "''" comment: "图标标识"}];
+  string icon_color = 8 [(fino.db) = {len: 32 default: "''" comment: "图标颜色"}];
+  int32 sort_order = 9 [(fino.db) = {comment: "侧边栏排序"}];
+  fino.core.Timestamp create_time = 98 [(fino.db) = {comment: "创建时间"}];
+  fino.core.Timestamp update_time = 99 [(fino.db) = {comment: "更新时间"}];
+}

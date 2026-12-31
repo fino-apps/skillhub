@@ -475,6 +475,36 @@ func MakeGRPCServer(endpoints endpoint.Endpoints) pb.SkillhubServiceServer {
 			EncodeGRPCListUserWorkspacesResponse,
 			serverOptions...,
 		),
+		listWorkspaces: grpctransport.NewServer(
+			endpoints.ListWorkspacesEndpoint,
+			DecodeGRPCListWorkspacesRequest,
+			EncodeGRPCListWorkspacesResponse,
+			serverOptions...,
+		),
+		createWorkspace: grpctransport.NewServer(
+			endpoints.CreateWorkspaceEndpoint,
+			DecodeGRPCCreateWorkspaceRequest,
+			EncodeGRPCCreateWorkspaceResponse,
+			serverOptions...,
+		),
+		updateWorkspace: grpctransport.NewServer(
+			endpoints.UpdateWorkspaceEndpoint,
+			DecodeGRPCUpdateWorkspaceRequest,
+			EncodeGRPCUpdateWorkspaceResponse,
+			serverOptions...,
+		),
+		deleteWorkspace: grpctransport.NewServer(
+			endpoints.DeleteWorkspaceEndpoint,
+			DecodeGRPCDeleteWorkspaceRequest,
+			EncodeGRPCDeleteWorkspaceResponse,
+			serverOptions...,
+		),
+		replaceWorkspaces: grpctransport.NewServer(
+			endpoints.ReplaceWorkspacesEndpoint,
+			DecodeGRPCReplaceWorkspacesRequest,
+			EncodeGRPCReplaceWorkspacesResponse,
+			serverOptions...,
+		),
 		listDiscovery: grpctransport.NewServer(
 			endpoints.ListDiscoveryEndpoint,
 			DecodeGRPCListDiscoveryRequest,
@@ -757,6 +787,11 @@ type grpcServer struct {
 	listWorkspaceUpdates             grpctransport.Handler
 	restoreWorkspaceUpdate           grpctransport.Handler
 	listUserWorkspaces               grpctransport.Handler
+	listWorkspaces                   grpctransport.Handler
+	createWorkspace                  grpctransport.Handler
+	updateWorkspace                  grpctransport.Handler
+	deleteWorkspace                  grpctransport.Handler
+	replaceWorkspaces                grpctransport.Handler
 	listDiscovery                    grpctransport.Handler
 	getDiscoveryCatalog              grpctransport.Handler
 	searchDiscovery                  grpctransport.Handler
@@ -1361,6 +1396,46 @@ func (s *grpcServer) ListUserWorkspaces(ctx context.Context, req *pb.ListUserWor
 		return nil, err
 	}
 	return rep.(*pb.ListUserWorkspacesResponse), nil
+}
+
+func (s *grpcServer) ListWorkspaces(ctx context.Context, req *pb.ListWorkspacesRequest) (*pb.ListWorkspacesResponse, error) {
+	_, rep, err := s.listWorkspaces.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ListWorkspacesResponse), nil
+}
+
+func (s *grpcServer) CreateWorkspace(ctx context.Context, req *pb.CreateWorkspaceRequest) (*pb.WorkspaceView, error) {
+	_, rep, err := s.createWorkspace.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.WorkspaceView), nil
+}
+
+func (s *grpcServer) UpdateWorkspace(ctx context.Context, req *pb.UpdateWorkspaceRequest) (*pb.WorkspaceView, error) {
+	_, rep, err := s.updateWorkspace.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.WorkspaceView), nil
+}
+
+func (s *grpcServer) DeleteWorkspace(ctx context.Context, req *pb.DeleteWorkspaceRequest) (*core.Null, error) {
+	_, rep, err := s.deleteWorkspace.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*core.Null), nil
+}
+
+func (s *grpcServer) ReplaceWorkspaces(ctx context.Context, req *pb.ReplaceWorkspacesRequest) (*pb.ListWorkspacesResponse, error) {
+	_, rep, err := s.replaceWorkspaces.ServeGRPC(ctx, req)
+	if err != nil {
+		return nil, err
+	}
+	return rep.(*pb.ListWorkspacesResponse), nil
 }
 
 func (s *grpcServer) ListDiscovery(ctx context.Context, req *pb.ListDiscoveryRequest) (*pb.ListDiscoveryResponse, error) {
@@ -2134,6 +2209,41 @@ func DecodeGRPCListUserWorkspacesRequest(_ context.Context, grpcReq interface{})
 	return req, nil
 }
 
+// DecodeGRPCListWorkspacesRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ListWorkspaces request to a user-domain ListWorkspaces request. Primarily useful in a server.
+func DecodeGRPCListWorkspacesRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ListWorkspacesRequest)
+	return req, nil
+}
+
+// DecodeGRPCCreateWorkspaceRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC CreateWorkspace request to a user-domain CreateWorkspace request. Primarily useful in a server.
+func DecodeGRPCCreateWorkspaceRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.CreateWorkspaceRequest)
+	return req, nil
+}
+
+// DecodeGRPCUpdateWorkspaceRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC UpdateWorkspace request to a user-domain UpdateWorkspace request. Primarily useful in a server.
+func DecodeGRPCUpdateWorkspaceRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.UpdateWorkspaceRequest)
+	return req, nil
+}
+
+// DecodeGRPCDeleteWorkspaceRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC DeleteWorkspace request to a user-domain DeleteWorkspace request. Primarily useful in a server.
+func DecodeGRPCDeleteWorkspaceRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.DeleteWorkspaceRequest)
+	return req, nil
+}
+
+// DecodeGRPCReplaceWorkspacesRequest is a transport/grpc.DecodeRequestFunc that converts a
+// gRPC ReplaceWorkspaces request to a user-domain ReplaceWorkspaces request. Primarily useful in a server.
+func DecodeGRPCReplaceWorkspacesRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
+	req := grpcReq.(*pb.ReplaceWorkspacesRequest)
+	return req, nil
+}
+
 // DecodeGRPCListDiscoveryRequest is a transport/grpc.DecodeRequestFunc that converts a
 // gRPC ListDiscovery request to a user-domain ListDiscovery request. Primarily useful in a server.
 func DecodeGRPCListDiscoveryRequest(_ context.Context, grpcReq interface{}) (interface{}, error) {
@@ -2868,6 +2978,41 @@ func EncodeGRPCRestoreWorkspaceUpdateResponse(_ context.Context, response interf
 // user-domain ListUserWorkspaces response to a gRPC ListUserWorkspaces reply. Primarily useful in a server.
 func EncodeGRPCListUserWorkspacesResponse(_ context.Context, response interface{}) (interface{}, error) {
 	resp := response.(*pb.ListUserWorkspacesResponse)
+	return resp, nil
+}
+
+// EncodeGRPCListWorkspacesResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ListWorkspaces response to a gRPC ListWorkspaces reply. Primarily useful in a server.
+func EncodeGRPCListWorkspacesResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ListWorkspacesResponse)
+	return resp, nil
+}
+
+// EncodeGRPCCreateWorkspaceResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain CreateWorkspace response to a gRPC CreateWorkspace reply. Primarily useful in a server.
+func EncodeGRPCCreateWorkspaceResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.WorkspaceView)
+	return resp, nil
+}
+
+// EncodeGRPCUpdateWorkspaceResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain UpdateWorkspace response to a gRPC UpdateWorkspace reply. Primarily useful in a server.
+func EncodeGRPCUpdateWorkspaceResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.WorkspaceView)
+	return resp, nil
+}
+
+// EncodeGRPCDeleteWorkspaceResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain DeleteWorkspace response to a gRPC DeleteWorkspace reply. Primarily useful in a server.
+func EncodeGRPCDeleteWorkspaceResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*core.Null)
+	return resp, nil
+}
+
+// EncodeGRPCReplaceWorkspacesResponse is a transport/grpc.EncodeResponseFunc that converts a
+// user-domain ReplaceWorkspaces response to a gRPC ReplaceWorkspaces reply. Primarily useful in a server.
+func EncodeGRPCReplaceWorkspacesResponse(_ context.Context, response interface{}) (interface{}, error) {
+	resp := response.(*pb.ListWorkspacesResponse)
 	return resp, nil
 }
 

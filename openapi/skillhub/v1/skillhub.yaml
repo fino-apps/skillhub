@@ -1637,6 +1637,79 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/skillhub.v1.DeleteSkillUsageWorkspaceResponse'
+  /skillhub/v1/workspaces:
+    get:
+      operationId: ListWorkspaces
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ListWorkspacesResponse'
+    post:
+      operationId: CreateWorkspace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.CreateWorkspaceRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.WorkspaceView'
+    put:
+      operationId: ReplaceWorkspaces
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.ReplaceWorkspacesRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.ListWorkspacesResponse'
+  /skillhub/v1/workspaces/{id}:
+    put:
+      operationId: UpdateWorkspace
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/skillhub.v1.UpdateWorkspaceRequest'
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/skillhub.v1.WorkspaceView'
+    delete:
+      operationId: DeleteWorkspace
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: OK
   /skillhub/v1/workspaces/import:commit:
     post:
       operationId: CommitWorkspaceImport
@@ -2303,6 +2376,31 @@ components:
       properties:
         version:
           $ref: '#/components/schemas/skillhub.v1.VersionView'
+    skillhub.v1.CreateWorkspaceRequest:
+      title: skillhub.v1.CreateWorkspaceRequest
+      type: object
+      properties:
+        extraDirectories:
+          type: array
+          items:
+            type: string
+        icon:
+          type: string
+        iconColor:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        path:
+          type: string
+        projectRoot:
+          type: string
+        scope:
+          type: string
+        sortOrder:
+          type: integer
+          format: int32
     skillhub.v1.CustomSkillProposalView:
       title: skillhub.v1.CustomSkillProposalView
       type: object
@@ -2390,6 +2488,12 @@ components:
           maxLength: 2048
       required:
         - directory
+    skillhub.v1.DeleteWorkspaceRequest:
+      title: skillhub.v1.DeleteWorkspaceRequest
+      type: object
+      properties:
+        id:
+          type: string
     skillhub.v1.DiscoveryCatalogItem:
       title: skillhub.v1.DiscoveryCatalogItem
       type: object
@@ -3465,6 +3569,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/skillhub.v1.WorkspaceUpdateItem'
+    skillhub.v1.ListWorkspacesRequest:
+      title: skillhub.v1.ListWorkspacesRequest
+      type: object
+    skillhub.v1.ListWorkspacesResponse:
+      title: skillhub.v1.ListWorkspacesResponse
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.WorkspaceView'
     skillhub.v1.LocalSkillRecommendationView:
       title: skillhub.v1.LocalSkillRecommendationView
       type: object
@@ -4027,6 +4142,14 @@ components:
       required:
         - skillId
         - versionId
+    skillhub.v1.ReplaceWorkspacesRequest:
+      title: skillhub.v1.ReplaceWorkspacesRequest
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/skillhub.v1.WorkspaceView'
     skillhub.v1.RestoreGlobalInstructionsSyncRequest:
       title: skillhub.v1.RestoreGlobalInstructionsSyncRequest
       type: object
@@ -4641,6 +4764,31 @@ components:
       properties:
         skill:
           $ref: '#/components/schemas/skillhub.v1.SkillView'
+    skillhub.v1.UpdateWorkspaceRequest:
+      title: skillhub.v1.UpdateWorkspaceRequest
+      type: object
+      properties:
+        extraDirectories:
+          type: array
+          items:
+            type: string
+        icon:
+          type: string
+        iconColor:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        path:
+          type: string
+        projectRoot:
+          type: string
+        scope:
+          type: string
+        sortOrder:
+          type: integer
+          format: int32
     skillhub.v1.UploadZipRequest:
       title: skillhub.v1.UploadZipRequest
       type: object
@@ -4953,3 +5101,28 @@ components:
           type: boolean
         updatedAt:
           type: string
+    skillhub.v1.WorkspaceView:
+      title: skillhub.v1.WorkspaceView
+      type: object
+      properties:
+        extraDirectories:
+          type: array
+          items:
+            type: string
+        icon:
+          type: string
+        iconColor:
+          type: string
+        id:
+          type: string
+        name:
+          type: string
+        path:
+          type: string
+        projectRoot:
+          type: string
+        scope:
+          type: string
+        sortOrder:
+          type: integer
+          format: int32

@@ -91,6 +91,11 @@ const (
 	SkillhubService_ListWorkspaceUpdates_FullMethodName             = "/skillhub.v1.SkillhubService/ListWorkspaceUpdates"
 	SkillhubService_RestoreWorkspaceUpdate_FullMethodName           = "/skillhub.v1.SkillhubService/RestoreWorkspaceUpdate"
 	SkillhubService_ListUserWorkspaces_FullMethodName               = "/skillhub.v1.SkillhubService/ListUserWorkspaces"
+	SkillhubService_ListWorkspaces_FullMethodName                   = "/skillhub.v1.SkillhubService/ListWorkspaces"
+	SkillhubService_CreateWorkspace_FullMethodName                  = "/skillhub.v1.SkillhubService/CreateWorkspace"
+	SkillhubService_UpdateWorkspace_FullMethodName                  = "/skillhub.v1.SkillhubService/UpdateWorkspace"
+	SkillhubService_DeleteWorkspace_FullMethodName                  = "/skillhub.v1.SkillhubService/DeleteWorkspace"
+	SkillhubService_ReplaceWorkspaces_FullMethodName                = "/skillhub.v1.SkillhubService/ReplaceWorkspaces"
 	SkillhubService_ListDiscovery_FullMethodName                    = "/skillhub.v1.SkillhubService/ListDiscovery"
 	SkillhubService_GetDiscoveryCatalog_FullMethodName              = "/skillhub.v1.SkillhubService/GetDiscoveryCatalog"
 	SkillhubService_SearchDiscovery_FullMethodName                  = "/skillhub.v1.SkillhubService/SearchDiscovery"
@@ -202,6 +207,11 @@ type SkillhubServiceClient interface {
 	ListWorkspaceUpdates(ctx context.Context, in *ListWorkspaceUpdatesRequest, opts ...grpc.CallOption) (*ListWorkspaceUpdatesResponse, error)
 	RestoreWorkspaceUpdate(ctx context.Context, in *RestoreWorkspaceUpdateRequest, opts ...grpc.CallOption) (*GetWorkspaceLinkResponse, error)
 	ListUserWorkspaces(ctx context.Context, in *ListUserWorkspacesRequest, opts ...grpc.CallOption) (*ListUserWorkspacesResponse, error)
+	ListWorkspaces(ctx context.Context, in *ListWorkspacesRequest, opts ...grpc.CallOption) (*ListWorkspacesResponse, error)
+	CreateWorkspace(ctx context.Context, in *CreateWorkspaceRequest, opts ...grpc.CallOption) (*WorkspaceView, error)
+	UpdateWorkspace(ctx context.Context, in *UpdateWorkspaceRequest, opts ...grpc.CallOption) (*WorkspaceView, error)
+	DeleteWorkspace(ctx context.Context, in *DeleteWorkspaceRequest, opts ...grpc.CallOption) (*core.Null, error)
+	ReplaceWorkspaces(ctx context.Context, in *ReplaceWorkspacesRequest, opts ...grpc.CallOption) (*ListWorkspacesResponse, error)
 	ListDiscovery(ctx context.Context, in *ListDiscoveryRequest, opts ...grpc.CallOption) (*ListDiscoveryResponse, error)
 	GetDiscoveryCatalog(ctx context.Context, in *GetDiscoveryCatalogRequest, opts ...grpc.CallOption) (*GetDiscoveryCatalogResponse, error)
 	SearchDiscovery(ctx context.Context, in *SearchDiscoveryRequest, opts ...grpc.CallOption) (*SearchDiscoveryResponse, error)
@@ -885,6 +895,51 @@ func (c *skillhubServiceClient) ListUserWorkspaces(ctx context.Context, in *List
 	return out, nil
 }
 
+func (c *skillhubServiceClient) ListWorkspaces(ctx context.Context, in *ListWorkspacesRequest, opts ...grpc.CallOption) (*ListWorkspacesResponse, error) {
+	out := new(ListWorkspacesResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_ListWorkspaces_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) CreateWorkspace(ctx context.Context, in *CreateWorkspaceRequest, opts ...grpc.CallOption) (*WorkspaceView, error) {
+	out := new(WorkspaceView)
+	err := c.cc.Invoke(ctx, SkillhubService_CreateWorkspace_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) UpdateWorkspace(ctx context.Context, in *UpdateWorkspaceRequest, opts ...grpc.CallOption) (*WorkspaceView, error) {
+	out := new(WorkspaceView)
+	err := c.cc.Invoke(ctx, SkillhubService_UpdateWorkspace_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) DeleteWorkspace(ctx context.Context, in *DeleteWorkspaceRequest, opts ...grpc.CallOption) (*core.Null, error) {
+	out := new(core.Null)
+	err := c.cc.Invoke(ctx, SkillhubService_DeleteWorkspace_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *skillhubServiceClient) ReplaceWorkspaces(ctx context.Context, in *ReplaceWorkspacesRequest, opts ...grpc.CallOption) (*ListWorkspacesResponse, error) {
+	out := new(ListWorkspacesResponse)
+	err := c.cc.Invoke(ctx, SkillhubService_ReplaceWorkspaces_FullMethodName, in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *skillhubServiceClient) ListDiscovery(ctx context.Context, in *ListDiscoveryRequest, opts ...grpc.CallOption) (*ListDiscoveryResponse, error) {
 	out := new(ListDiscoveryResponse)
 	err := c.cc.Invoke(ctx, SkillhubService_ListDiscovery_FullMethodName, in, out, opts...)
@@ -1266,6 +1321,11 @@ type SkillhubServiceServer interface {
 	ListWorkspaceUpdates(context.Context, *ListWorkspaceUpdatesRequest) (*ListWorkspaceUpdatesResponse, error)
 	RestoreWorkspaceUpdate(context.Context, *RestoreWorkspaceUpdateRequest) (*GetWorkspaceLinkResponse, error)
 	ListUserWorkspaces(context.Context, *ListUserWorkspacesRequest) (*ListUserWorkspacesResponse, error)
+	ListWorkspaces(context.Context, *ListWorkspacesRequest) (*ListWorkspacesResponse, error)
+	CreateWorkspace(context.Context, *CreateWorkspaceRequest) (*WorkspaceView, error)
+	UpdateWorkspace(context.Context, *UpdateWorkspaceRequest) (*WorkspaceView, error)
+	DeleteWorkspace(context.Context, *DeleteWorkspaceRequest) (*core.Null, error)
+	ReplaceWorkspaces(context.Context, *ReplaceWorkspacesRequest) (*ListWorkspacesResponse, error)
 	ListDiscovery(context.Context, *ListDiscoveryRequest) (*ListDiscoveryResponse, error)
 	GetDiscoveryCatalog(context.Context, *GetDiscoveryCatalogRequest) (*GetDiscoveryCatalogResponse, error)
 	SearchDiscovery(context.Context, *SearchDiscoveryRequest) (*SearchDiscoveryResponse, error)
@@ -1519,6 +1579,21 @@ func (UnimplementedSkillhubServiceServer) RestoreWorkspaceUpdate(context.Context
 }
 func (UnimplementedSkillhubServiceServer) ListUserWorkspaces(context.Context, *ListUserWorkspacesRequest) (*ListUserWorkspacesResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListUserWorkspaces not implemented")
+}
+func (UnimplementedSkillhubServiceServer) ListWorkspaces(context.Context, *ListWorkspacesRequest) (*ListWorkspacesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListWorkspaces not implemented")
+}
+func (UnimplementedSkillhubServiceServer) CreateWorkspace(context.Context, *CreateWorkspaceRequest) (*WorkspaceView, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateWorkspace not implemented")
+}
+func (UnimplementedSkillhubServiceServer) UpdateWorkspace(context.Context, *UpdateWorkspaceRequest) (*WorkspaceView, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateWorkspace not implemented")
+}
+func (UnimplementedSkillhubServiceServer) DeleteWorkspace(context.Context, *DeleteWorkspaceRequest) (*core.Null, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteWorkspace not implemented")
+}
+func (UnimplementedSkillhubServiceServer) ReplaceWorkspaces(context.Context, *ReplaceWorkspacesRequest) (*ListWorkspacesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReplaceWorkspaces not implemented")
 }
 func (UnimplementedSkillhubServiceServer) ListDiscovery(context.Context, *ListDiscoveryRequest) (*ListDiscoveryResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListDiscovery not implemented")
@@ -2913,6 +2988,96 @@ func _SkillhubService_ListUserWorkspaces_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SkillhubService_ListWorkspaces_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListWorkspacesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).ListWorkspaces(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_ListWorkspaces_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).ListWorkspaces(ctx, req.(*ListWorkspacesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_CreateWorkspace_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateWorkspaceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).CreateWorkspace(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_CreateWorkspace_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).CreateWorkspace(ctx, req.(*CreateWorkspaceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_UpdateWorkspace_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateWorkspaceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).UpdateWorkspace(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_UpdateWorkspace_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).UpdateWorkspace(ctx, req.(*UpdateWorkspaceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_DeleteWorkspace_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteWorkspaceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).DeleteWorkspace(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_DeleteWorkspace_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).DeleteWorkspace(ctx, req.(*DeleteWorkspaceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SkillhubService_ReplaceWorkspaces_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReplaceWorkspacesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillhubServiceServer).ReplaceWorkspaces(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillhubService_ReplaceWorkspaces_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillhubServiceServer).ReplaceWorkspaces(ctx, req.(*ReplaceWorkspacesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SkillhubService_ListDiscovery_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListDiscoveryRequest)
 	if err := dec(in); err != nil {
@@ -3815,6 +3980,26 @@ var SkillhubService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListUserWorkspaces",
 			Handler:    _SkillhubService_ListUserWorkspaces_Handler,
+		},
+		{
+			MethodName: "ListWorkspaces",
+			Handler:    _SkillhubService_ListWorkspaces_Handler,
+		},
+		{
+			MethodName: "CreateWorkspace",
+			Handler:    _SkillhubService_CreateWorkspace_Handler,
+		},
+		{
+			MethodName: "UpdateWorkspace",
+			Handler:    _SkillhubService_UpdateWorkspace_Handler,
+		},
+		{
+			MethodName: "DeleteWorkspace",
+			Handler:    _SkillhubService_DeleteWorkspace_Handler,
+		},
+		{
+			MethodName: "ReplaceWorkspaces",
+			Handler:    _SkillhubService_ReplaceWorkspaces_Handler,
 		},
 		{
 			MethodName: "ListDiscovery",

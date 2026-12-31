@@ -118,6 +118,8 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 		SelfUpdater: newSelfUpdater(),
 	})
 
+	workspaceService := service.NewWorkspaceService(infrarepo.NewWorkspaceStore(deps.DB))
+
 	libraryApp := app.NewService(app.ServiceDeps{Library: libraryService})
 	runtime, err := mcpserver.NewRuntime(
 		filepath.Join(filepath.Dir(paths.snapshots), "mcp-settings.json"),
@@ -175,6 +177,7 @@ func buildServer(ctx context.Context, deps infra, paths libraryPaths, pickDirect
 			Usage:                 usageService,
 			GlobalInstructions:    globalInstructionsService,
 			AppUpdate:             appUpdateService,
+			Workspaces:            workspaceService,
 			DefaultLibraryArchive: archive,
 		}), func() {
 			recommendationRunner.Close()

@@ -1504,6 +1504,106 @@ func RegisterHttpHandler(router *mux.Router, endpoints endpoint.Endpoints, cfg *
 
 	{
 		route := httpmw.Route{
+			MethodName:  "ListWorkspaces",
+			BindingName: "ListWorkspaces",
+			Method:      "GET",
+			Path:        "/skillhub/v1/workspaces",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ListWorkspacesEndpoint,
+					DecodeHTTPListWorkspacesRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "CreateWorkspace",
+			BindingName: "CreateWorkspace",
+			Method:      "POST",
+			Path:        "/skillhub/v1/workspaces",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.CreateWorkspaceEndpoint,
+					DecodeHTTPCreateWorkspaceRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "UpdateWorkspace",
+			BindingName: "UpdateWorkspace",
+			Method:      "PUT",
+			Path:        "/skillhub/v1/workspaces/{id}",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.UpdateWorkspaceEndpoint,
+					DecodeHTTPUpdateWorkspaceRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "DeleteWorkspace",
+			BindingName: "DeleteWorkspace",
+			Method:      "DELETE",
+			Path:        "/skillhub/v1/workspaces/{id}",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.DeleteWorkspaceEndpoint,
+					DecodeHTTPDeleteWorkspaceRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
+			MethodName:  "ReplaceWorkspaces",
+			BindingName: "ReplaceWorkspaces",
+			Method:      "PUT",
+			Path:        "/skillhub/v1/workspaces",
+		}
+		router.Methods(route.Method).Path(route.Path).Handler(
+			httpmw.WrapRoute(
+				route,
+				httptransport.NewServer(
+					endpoints.ReplaceWorkspacesEndpoint,
+					DecodeHTTPReplaceWorkspacesRequest,
+					encodeResponse,
+					serverOptions...,
+				),
+			),
+		)
+	}
+
+	{
+		route := httpmw.Route{
 			MethodName:  "ListDiscovery",
 			BindingName: "ListDiscovery",
 			Method:      "GET",
@@ -4262,6 +4362,133 @@ func DecodeHTTPListUserWorkspacesRequest(_ context.Context, r *http.Request) (in
 	if err != nil && !core.IsNotFoundError(err) {
 		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the sharedOnly query parameter")
 	}
+
+	return &req, nil
+}
+
+// DecodeHTTPListWorkspacesRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded listworkspaces request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPListWorkspacesRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ListWorkspacesRequest
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+	return &req, nil
+}
+
+// DecodeHTTPCreateWorkspaceRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded createworkspace request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPCreateWorkspaceRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.CreateWorkspaceRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	return &req, nil
+}
+
+// DecodeHTTPUpdateWorkspaceRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded updateworkspace request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPUpdateWorkspaceRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.UpdateWorkspaceRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.Id, "id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the id path parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPDeleteWorkspaceRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded deleteworkspace request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPDeleteWorkspaceRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.DeleteWorkspaceRequest
+	var err error
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
+
+	err = unmarshalPathParam(pathParams, &req.Id, "id")
+	if err != nil && !core.IsNotFoundError(err) {
+		return nil, nhttp.WrapError(err, http.StatusBadRequest, "cannot unmarshal the id path parameter")
+	}
+
+	return &req, nil
+}
+
+// DecodeHTTPReplaceWorkspacesRequest is a transport/http.DecodeRequestFunc that
+// decodes a JSON-encoded replaceworkspaces request from the HTTP request
+// body. Primarily useful in a server.
+func DecodeHTTPReplaceWorkspacesRequest(_ context.Context, r *http.Request) (interface{}, error) {
+	var req pb.ReplaceWorkspacesRequest
+
+	buf, err := readHTTPBody(r)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(buf) > 0 {
+		if err = protojson.Unmarshal(buf, &req); err != nil {
+			return nil, nhttp.WrapError(err,
+				http.StatusBadRequest,
+				"cannot parse request body as JSON",
+			)
+		}
+	}
+
+	pathParams := mux.Vars(r)
+	_ = pathParams
+
+	queryParams := core.NewUrlQueryFrom(r.URL.Query())
+	_ = queryParams
 
 	return &req, nil
 }

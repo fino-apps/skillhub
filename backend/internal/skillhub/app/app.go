@@ -35,6 +35,7 @@ type ServiceDeps struct {
 	Usage                 *service.UsageService
 	GlobalInstructions    *service.GlobalInstructionsService
 	AppUpdate             *service.AppUpdateService
+	Workspaces            *service.WorkspaceService
 	DefaultLibraryArchive []byte
 }
 
@@ -50,6 +51,7 @@ type skillhubServer struct {
 	usage                 *service.UsageService
 	globalInstructions    *service.GlobalInstructionsService
 	appUpdate             *service.AppUpdateService
+	workspaces            *service.WorkspaceService
 	defaultLibraryArchive []byte
 }
 
@@ -67,6 +69,7 @@ func NewService(deps ServiceDeps) pb.SkillhubServiceServer {
 		usage:                 deps.Usage,
 		globalInstructions:    deps.GlobalInstructions,
 		appUpdate:             deps.AppUpdate,
+		workspaces:            deps.Workspaces,
 		defaultLibraryArchive: deps.DefaultLibraryArchive,
 	}
 }
@@ -2645,4 +2648,107 @@ func (s skillhubServer) CheckArchiveUrlUpdate(ctx context.Context, in *pb.CheckA
 		response.Skills = mapper.ToCandidateViews(result.Upload.Items)
 	}
 	return response, nil
+}
+
+// ListWorkspaces implements Interface. fino:req-fields
+func (s skillhubServer) ListWorkspaces(ctx context.Context, in *pb.ListWorkspacesRequest) (*pb.ListWorkspacesResponse, error) {
+	logs.Ctx(ctx).Debugw("ListWorkspaces")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid list_workspaces request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	items, err := s.workspaces.List(ctx)
+	if err != nil {
+		return nil, rpcError(ctx, "ListWorkspaces", err)
+	}
+
+	return &pb.ListWorkspacesResponse{
+		Items: mapper.ToWorkspaceItemViews(items),
+	}, nil
+}
+
+// CreateWorkspace implements Interface. fino:req-fields 1=Id,2=Name,3=Scope,4=Path,5=ExtraDirectories,6=ProjectRoot,7=Icon,8=IconColor,9=SortOrder
+func (s skillhubServer) CreateWorkspace(ctx context.Context, in *pb.CreateWorkspaceRequest) (*pb.WorkspaceView, error) {
+	logs.Ctx(ctx).Debugw("CreateWorkspace")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid create_workspace request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	created, err := s.workspaces.Create(ctx, service.WorkspaceItem{
+		ID:               in.GetId(),
+		Name:             in.GetName(),
+		Scope:            in.GetScope(),
+		Path:             in.GetPath(),
+		ExtraDirectories: in.GetExtraDirectories(),
+		ProjectRoot:      in.GetProjectRoot(),
+		Icon:             in.GetIcon(),
+		IconColor:        in.GetIconColor(),
+		SortOrder:        in.GetSortOrder(),
+	})
+	if err != nil {
+		return nil, rpcError(ctx, "CreateWorkspace", err)
+	}
+
+	return mapper.ToWorkspaceItemView(created), nil
+}
+
+// UpdateWorkspace implements Interface. fino:req-fields 1=Id,2=Name,3=Scope,4=Path,5=ExtraDirectories,6=ProjectRoot,7=Icon,8=IconColor,9=SortOrder
+func (s skillhubServer) UpdateWorkspace(ctx context.Context, in *pb.UpdateWorkspaceRequest) (*pb.WorkspaceView, error) {
+	logs.Ctx(ctx).Debugw("UpdateWorkspace")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid update_workspace request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	updated, err := s.workspaces.Update(ctx, service.WorkspaceItem{
+		ID:               in.GetId(),
+		Name:             in.GetName(),
+		Scope:            in.GetScope(),
+		Path:             in.GetPath(),
+		ExtraDirectories: in.GetExtraDirectories(),
+		ProjectRoot:      in.GetProjectRoot(),
+		Icon:             in.GetIcon(),
+		IconColor:        in.GetIconColor(),
+		SortOrder:        in.GetSortOrder(),
+	})
+	if err != nil {
+		return nil, rpcError(ctx, "UpdateWorkspace", err)
+	}
+
+	return mapper.ToWorkspaceItemView(updated), nil
+}
+
+// DeleteWorkspace implements Interface. fino:req-fields 1=Id
+func (s skillhubServer) DeleteWorkspace(ctx context.Context, in *pb.DeleteWorkspaceRequest) (*core.Null, error) {
+	logs.Ctx(ctx).Debugw("DeleteWorkspace")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid delete_workspace request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	if err := s.workspaces.Delete(ctx, in.GetId()); err != nil {
+		return nil, rpcError(ctx, "DeleteWorkspace", err)
+	}
+
+	return &core.Null{}, nil
+}
+
+// ReplaceWorkspaces implements Interface. fino:req-fields 1=Items
+func (s skillhubServer) ReplaceWorkspaces(ctx context.Context, in *pb.ReplaceWorkspacesRequest) (*pb.ListWorkspacesResponse, error) {
+	logs.Ctx(ctx).Debugw("ReplaceWorkspaces")
+	if in == nil {
+		logs.Ctx(ctx).Warnw("invalid replace_workspaces request", "reason", "request_missing")
+		return nil, errcode.NewSkillhubRequestMissing()
+	}
+
+	saved, err := s.workspaces.Replace(ctx, mapper.ToWorkspaceItems(in.GetItems()))
+	if err != nil {
+		return nil, rpcError(ctx, "ReplaceWorkspaces", err)
+	}
+
+	return &pb.ListWorkspacesResponse{
+		Items: mapper.ToWorkspaceItemViews(saved),
+	}, nil
 }

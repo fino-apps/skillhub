@@ -62,6 +62,9 @@ erDiagram
         id string PK "IDX · 主键"
         skill_id string "IDX · Skill ID"
     }
+    "skillhub.Workspace"["Workspace"] {
+        id string PK "工作区标识（兼容 use…"
+    }
     "skillhub.WorkspaceLink"["WorkspaceLink"] {
         id string PK "目录标识"
         skill_id string "IDX · 关联的技能 ID"
@@ -342,6 +345,24 @@ erDiagram
 | `upstream_path` | `string` | 长度 1024；默认值 `''` | 归档声明的仓库内路径 |
 | `create_time` | `timestamp` |  | 创建时间 |
 | `update_time` | `timestamp` |  | 最后更新时间 |
+
+### `skillhub.Workspace`
+
+来源：[skillhub/workspace.proto](../proto/skillhub/workspace.proto)
+
+| 字段 | 模型类型 | DB 标注 | 说明 |
+|---|---|---|---|
+| `id` | `string` | PK（默认约定）；长度 128 | 工作区标识（兼容 user-agents、auto-* 与 UUID） |
+| `name` | `string` | 长度 128 | 显示名称 |
+| `scope` | `string` | 长度 16；索引 （自动命名） | user 或 project |
+| `path` | `string` | 长度 2048 | 主技能目录 |
+| `extra_directories_json` | `string` | 长度 65535；默认值 `'[]'` | 附加目录 JSON 字符串数组 |
+| `project_root` | `string` | 长度 2048；默认值 `''` | 项目根目录（scope=project） |
+| `icon` | `string` | 长度 64；默认值 `''` | 图标标识 |
+| `icon_color` | `string` | 长度 32；默认值 `''` | 图标颜色 |
+| `sort_order` | `int32` |  | 侧边栏排序 |
+| `create_time` | `timestamp` |  | 创建时间 |
+| `update_time` | `timestamp` |  | 更新时间 |
 
 ### `skillhub.WorkspaceLink`
 

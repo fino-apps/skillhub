@@ -11,7 +11,17 @@ import { formatVersionLabel, useAppUpdate } from "./use-app-update";
 import { useGitHubLibraryCheck } from "./use-github-library-check";
 import { ProjectIcon, projectIconColors } from "./workspace-icons";
 import { findUserPreset } from "./workspace-presets";
-import { readWorkspaces, storageKey, syncUserWorkspaces, type UserWorkspaceResult, type Workspace } from "./workspace-state";
+import {
+  discoverPresetWorkspaces,
+  fetchWorkspaces,
+  persistReplaceWorkspaces,
+  readSelectedWorkspace,
+  readWorkspaces,
+  storageKey,
+  writeSelectedWorkspace,
+  type UserWorkspaceResult,
+  type Workspace,
+} from "./workspace-state";
 
 const discoveryLinks = [
   { value: "topics", labelKey: "nav.discoverTopics", href: "/discover?view=topics", icon: Layers3 },
@@ -136,6 +146,7 @@ export default function AppLayout() {
   }, []);
 
   useEffect(() => {
+    if (!isDemo) return;
     try {
       localStorage.setItem(storageKey, JSON.stringify(state));
       setStorageError(false);
@@ -143,6 +154,11 @@ export default function AppLayout() {
       setStorageError(true);
     }
   }, [state]);
+
+  useEffect(() => {
+    if (isDemo) return;
+    writeSelectedWorkspace(state.selected);
+  }, [state.selected]);
 
   useEffect(() => {
     const projectIds = state.items.filter((item) => item.scope === "project").map((item) => item.id);
@@ -156,25 +172,49 @@ export default function AppLayout() {
   }, [state.items]);
 
   useEffect(() => {
-    if (state.presetsScanned) return;
-    const controller = new AbortController();
-    void listUserWorkspaces<{ workspaces?: UserWorkspaceResult[] }>({}, { signal: controller.signal }).then((response) => {
-      if (!controller.signal.aborted && response.workspaces) {
-        setState((current) => syncUserWorkspaces(current, response.workspaces!));
-      }
-    }).catch(() => {});
-    const cancel = () => controller.abort();
-    window.addEventListener("skillhub-settings-restored", cancel);
-    return () => {
-      controller.abort();
-      window.removeEventListener("skillhub-settings-restored", cancel);
-    };
-  }, [state.presetsScanned]);
+    if (isDemo) return;
+    let activeController = new AbortController();
 
-  useEffect(() => {
-    const restore = () => setState({ ...readWorkspaces(), presetsScanned: true });
+    async function load(controller: AbortController) {
+      try {
+        const items = await fetchWorkspaces({ signal: controller.signal });
+        if (controller.signal.aborted) return;
+        let next = items;
+        if (next.length === 0) {
+          let discovered: Workspace[] = [];
+          try {
+            const presets = await listUserWorkspaces<{ workspaces?: UserWorkspaceResult[] }>({}, { signal: controller.signal });
+            discovered = discoverPresetWorkspaces(presets.workspaces ?? []);
+          } catch {
+            discovered = discoverPresetWorkspaces([]);
+          }
+          if (controller.signal.aborted) return;
+          next = await persistReplaceWorkspaces(discovered);
+          if (controller.signal.aborted) return;
+        }
+        const preferred = readSelectedWorkspace();
+        setState({
+          items: next,
+          selected: next.some((item) => item.id === preferred) ? preferred : (next[0]?.id ?? "user-agents"),
+          presetsScanned: true,
+        });
+        setStorageError(false);
+      } catch {
+        if (!controller.signal.aborted) setStorageError(true);
+      }
+    }
+
+    void load(activeController);
+    const restore = () => {
+      activeController.abort();
+      activeController = new AbortController();
+      void load(activeController);
+    };
     window.addEventListener("skillhub-settings-restored", restore);
-    return () => window.removeEventListener("skillhub-settings-restored", restore);
+    return () => {
+      activeController.abort();
+      window.removeEventListener("skillhub-settings-restored", restore);
+    };
   }, []);
 
   useEffect(() => {
@@ -377,17 +417,28 @@ export default function AppLayout() {
                       const dragged = draggedProject.current;
                       const after = event.clientY >= event.currentTarget.getBoundingClientRect().top + event.currentTarget.offsetHeight / 2;
                       if (dragged && dragged !== item.id) {
-                        setState((previous) => {
-                          const projects = previous.items.filter((entry) => entry.scope === "project");
-                          const source = projects.findIndex((entry) => entry.id === dragged);
-                          if (source < 0) return previous;
+                        const projects = state.items.filter((entry) => entry.scope === "project");
+                        const source = projects.findIndex((entry) => entry.id === dragged);
+                        const target = projects.findIndex((entry) => entry.id === item.id);
+                        if (source >= 0 && target >= 0) {
+                          const previousItems = state.items;
                           const [moved] = projects.splice(source, 1);
-                          const target = projects.findIndex((entry) => entry.id === item.id);
-                          if (target < 0) return previous;
                           projects.splice(target + Number(after), 0, moved);
                           let index = 0;
-                          return { ...previous, items: previous.items.map((entry) => entry.scope === "project" ? projects[index++] : entry) };
-                        });
+                          const reordered = state.items.map((entry) => entry.scope === "project" ? projects[index++] : entry);
+                          setState((previous) => ({ ...previous, items: reordered }));
+                          if (!isDemo) {
+                            void persistReplaceWorkspaces(reordered)
+                              .then((saved) => {
+                                setState((previous) => ({ ...previous, items: saved }));
+                                setStorageError(false);
+                              })
+                              .catch(() => {
+                                setState((previous) => ({ ...previous, items: previousItems }));
+                                setStorageError(true);
+                              });
+                          }
+                        }
                       }
                       draggedProject.current = null;
                       setDraggingProject(null);

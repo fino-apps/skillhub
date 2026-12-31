@@ -8,6 +8,7 @@ import { isDesktop } from "@/lib/config";
 import { AboutSettings } from "./about-settings";
 import { AppearanceSettings } from "./appearance-settings";
 import { downloadAppBackup, readAppBackup, type AppSettings } from "./app-backup";
+import { persistReplaceWorkspaces, writeSelectedWorkspace } from "./workspace-state";
 import { GitHubUpdateSettings } from "./github-update-settings";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
 import { formatVersionLabel, type AppUpdateState } from "./use-app-update";
@@ -163,7 +164,8 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
                     }
                     if (appBackup && restoreAppSettings && backupSettings) {
                       try {
-                        localStorage.setItem("skillhub-workspaces-v1", JSON.stringify(backupSettings.workspaces));
+                        await persistReplaceWorkspaces(backupSettings.workspaces.items);
+                        writeSelectedWorkspace(backupSettings.workspaces.selected);
                         if (backupSettings.theme) localStorage.setItem("fino-theme", backupSettings.theme);
                         else localStorage.removeItem("fino-theme");
                         localStorage.setItem("skillhub-palette", backupSettings.palette ?? "original");

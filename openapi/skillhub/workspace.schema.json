@@ -1,0 +1,43 @@
+{
+  "title": "skillhub.Workspace",
+  "description": "Workspace 保存侧边栏工作区与项目目录配置。",
+  "type": "object",
+  "properties": {
+    "createTime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "extraDirectoriesJson": {
+      "type": "string"
+    },
+    "icon": {
+      "type": "string"
+    },
+    "iconColor": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "projectRoot": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string"
+    },
+    "sortOrder": {
+      "type": "integer",
+      "format": "int32"
+    },
+    "updateTime": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

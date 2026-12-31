@@ -295,6 +295,26 @@ service SkillhubService {
     option (google.api.http) = {get: "/skillhub/v1/workspaces/user"};
   }
 
+  rpc ListWorkspaces(ListWorkspacesRequest) returns (ListWorkspacesResponse) {
+    option (google.api.http) = {get: "/skillhub/v1/workspaces"};
+  }
+
+  rpc CreateWorkspace(CreateWorkspaceRequest) returns (WorkspaceView) {
+    option (google.api.http) = {post: "/skillhub/v1/workspaces" body: "*"};
+  }
+
+  rpc UpdateWorkspace(UpdateWorkspaceRequest) returns (WorkspaceView) {
+    option (google.api.http) = {put: "/skillhub/v1/workspaces/{id}" body: "*"};
+  }
+
+  rpc DeleteWorkspace(DeleteWorkspaceRequest) returns (fino.core.Null) {
+    option (google.api.http) = {delete: "/skillhub/v1/workspaces/{id}"};
+  }
+
+  rpc ReplaceWorkspaces(ReplaceWorkspacesRequest) returns (ListWorkspacesResponse) {
+    option (google.api.http) = {put: "/skillhub/v1/workspaces" body: "*"};
+  }
+
   rpc ListDiscovery(ListDiscoveryRequest) returns (ListDiscoveryResponse) {
     option (google.api.http) = {get: "/skillhub/v1/discovery"};
   }
@@ -1806,3 +1826,53 @@ message AppUpdateStatusResponse {
 }
 
 message RelaunchAppRequest {}
+
+message WorkspaceView {
+  string id = 1;
+  string name = 2;
+  string scope = 3;
+  string path = 4;
+  repeated string extra_directories = 5;
+  string project_root = 6;
+  string icon = 7;
+  string icon_color = 8;
+  int32 sort_order = 9;
+}
+
+message ListWorkspacesRequest {}
+
+message ListWorkspacesResponse {
+  repeated WorkspaceView items = 1;
+}
+
+message CreateWorkspaceRequest {
+  string id = 1;
+  string name = 2;
+  string scope = 3;
+  string path = 4;
+  repeated string extra_directories = 5;
+  string project_root = 6;
+  string icon = 7;
+  string icon_color = 8;
+  int32 sort_order = 9;
+}
+
+message UpdateWorkspaceRequest {
+  string id = 1;
+  string name = 2;
+  string scope = 3;
+  string path = 4;
+  repeated string extra_directories = 5;
+  string project_root = 6;
+  string icon = 7;
+  string icon_color = 8;
+  int32 sort_order = 9;
+}
+
+message DeleteWorkspaceRequest {
+  string id = 1;
+}
+
+message ReplaceWorkspacesRequest {
+  repeated WorkspaceView items = 1;
+}

@@ -508,6 +508,26 @@ export function listUserWorkspaces<TResponse = unknown>(payload: ApiRequest = {}
   return requestApi<TResponse>(apiRoutes.listUserWorkspaces, payload, options);
 }
 
+export function listWorkspaces<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.listWorkspaces, payload, options);
+}
+
+export function createWorkspace<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.createWorkspace, payload, options);
+}
+
+export function updateWorkspace<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.updateWorkspace, payload, options);
+}
+
+export function deleteWorkspace<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.deleteWorkspace, payload, options);
+}
+
+export function replaceWorkspaces<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
+  return requestApi<TResponse>(apiRoutes.replaceWorkspaces, payload, options);
+}
+
 export function listDiscovery<TResponse = unknown>(payload: ApiRequest = {}, options: ApiRequestOptions = {}): Promise<TResponse> {
   return requestApi<TResponse>(apiRoutes.listDiscovery, payload, options);
 }

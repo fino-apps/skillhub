@@ -1,14 +1,14 @@
 {
-  "name": "skillhub",
   "identifier": "io.fino.skillhub",
-  "version": "0.2.0",
-  "main": "./cmd/skillhub-server",
-  "out": "../.fino/desktop",
   "macos": {
     "minimumSystemVersion": "13.0"
   },
+  "main": "./cmd/skillhub-server",
+  "name": "skillhub",
+  "out": "../.fino/desktop",
   "updates": {
     "publicKey": "ezxbwlqb2IIhQejQwlxqN7U5wXNiZdDwl0kH+SoWkTE=",
     "github": "fino-apps/skillhub"
-  }
+  },
+  "version": "1.0.0"
 }

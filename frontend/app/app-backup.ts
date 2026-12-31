@@ -2,7 +2,7 @@ import { t } from "@/i18n";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { exportLibrary, getGitHubUpdateSettings } from "@/generated/api-client";
 import { normalizeGitHubSettings, type GitHubSettings } from "./github-update-types";
-import { readWorkspaces, type WorkspaceState } from "./workspace-state";
+import { fetchWorkspaces, readSelectedWorkspace, type WorkspaceState } from "./workspace-state";
 
 const limit = 256 * 1024 * 1024;
 export type AppPalette = "original" | "chatgpt" | "goland" | "absolutely" | "ayu" | "catppuccin" | "dracula" | "everforest" | "github" | "gruvbox" | "linear" | "lobster" | "oscurange" | "raycast" | "rose-pine" | "sentry" | "solarized" | "temple" | "tokyo-night" | "vercel" | "vscode-plus" | "xcode";
@@ -15,7 +15,9 @@ export async function downloadAppBackup() {
   const rawPalette = localStorage.getItem("skillhub-palette");
   const savedPalette = rawPalette === "codex" ? "chatgpt" : rawPalette;
   const palette: AppPalette = savedPalette && (VALID_PALETTES as readonly string[]).includes(savedPalette) ? (savedPalette as AppPalette) : "original";
-  const settings: AppSettings = { workspaces: readWorkspaces(), theme: savedTheme === "light" || savedTheme === "dark" ? savedTheme : null, palette, githubUpdate: normalizeGitHubSettings(await getGitHubUpdateSettings<GitHubSettings>()) };
+  const items = await fetchWorkspaces();
+  const selected = readSelectedWorkspace();
+  const settings: AppSettings = { workspaces: { items, selected: items.some((item) => item.id === selected) ? selected : (items[0]?.id ?? "user-agents") }, theme: savedTheme === "light" || savedTheme === "dark" ? savedTheme : null, palette, githubUpdate: normalizeGitHubSettings(await getGitHubUpdateSettings<GitHubSettings>()) };
   const archive = zipSync({ "library.zip": library, "settings.json": strToU8(JSON.stringify({ format: 1, ...settings })) }, { level: 0 });
   if (archive.length > limit) throw new Error(t("backup.appTooLarge"));
   const url = URL.createObjectURL(new Blob([archive], { type: "application/zip" }));
