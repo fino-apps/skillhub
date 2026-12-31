@@ -21,7 +21,7 @@
   - `Enabled()`：返回 `mygo.Updater.Enabled()`，并透传给前端决定是否展示更新入口。
   - `Check(ctx)`：调用 `mygo.Updater.Check(ctx)`，转换为业务层的版本、说明、RFC3339 发布时间和 `Install` 回调。
   - `Relaunch()`：调用 `mygo.App.Relaunch()`。
-  - 若当前运行版本为预发布版（包含 `-`，如 `0.2.7-alpha.1`），初始化时调用 `mygo.Updater.SetPrereleases(true)`。
+  - 若当前运行版本为预发布版（包含 `-`，如 `0.1.0-alpha.1`），初始化时调用 `mygo.Updater.SetPrereleases(true)`。
   - 若 `selfUpdater.Check` 返回 `404`（例如尚未上传目标平台的 `update-<os>-<arch>.json`），可回退到 GitHub Releases API 提示手动下载。
 - 版本号优先读取 `mygo.App.Version()`，为空时回退构建注入的 `appVersion`，最终回退 `"dev"`。
 - 非桌面端（如 `version_default.go`）返回 `nil` updater 且 `IsDesktop: false`、`UpdateSupported: false`。

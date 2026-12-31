@@ -14,7 +14,7 @@
 - **SQLite DSN 路径规范化**：在 Windows 上 `filepath.Join` 会生成反斜杠和盘符（如 `C:\...`）。构造 `file:` URI 前应转为正斜杠并确保以 `/` 开头（得到 `file:///C:/...`），避免 URI 解析失败：
 
 ```go
-path := filepath.ToSlash(filepath.Join(data, "catalog.db"))
+path := filepath.ToSlash(filepath.Join(data, "<app>.db"))
 if !strings.HasPrefix(path, "/") {
     path = "/" + path
 }
