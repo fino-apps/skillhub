@@ -112,7 +112,7 @@
   "settings.proxy.noProxyHint": "多个域名或网段用逗号分隔，建议保留本机地址。",
   "settings.proxy.applyToSubprocesses": "同步用于 MCP（npx）与本地分析命令",
   "settings.proxy.githubMirror": "GitHub 镜像加速地址（选填）",
-  "settings.proxy.githubMirrorPlaceholder": "默认留空，例如 https://mirror.example.com",
+  "settings.proxy.githubMirrorPlaceholder": "https://mirror.example.com",
   "settings.proxy.githubMirrorHint": "仅对 GitHub 下载与检查请求生效，不会修改技能库中保存的原始仓库地址。请仅使用可信的第三方 HTTPS 镜像，镜像站点可能记录请求或返回非官方内容。",
   "settings.proxy.testing": "测试中…",
   "settings.proxy.testConnection": "测试连接",

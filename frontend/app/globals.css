@@ -1007,6 +1007,16 @@ button.secondary.danger-text:hover:where(:not(:disabled)) {
   padding: 0 10px;
 }
 
+:where(select) {
+  line-height: 34px;
+  cursor: pointer;
+}
+
+:where(select:disabled) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 :where(textarea) {
   min-height: 88px;
   padding: 8px 10px;

@@ -120,10 +120,7 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
               />
               <div className="settings-section">
                 <div className="settings-section-row">
-                  <div className="settings-section-meta">
-                    <span className="settings-section-title">{appBackup ? t("settings.backup.appTitle") : t("settings.backup.libraryTitle")}</span>
-                    <p className="hint">{appBackup ? t("settings.backup.appHint") : t("settings.backup.libraryHint")}</p>
-                  </div>
+                  <span className="settings-section-title">{appBackup ? t("settings.backup.appTitle") : t("settings.backup.libraryTitle")}</span>
                   <button
                     type="button"
                     className="secondary"
@@ -136,6 +133,7 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
                     {operation.busy === "export" ? <Loading>{t("settings.backup.exporting")}</Loading> : t("settings.backup.export")}
                   </button>
                 </div>
+                <p className="hint">{appBackup ? t("settings.backup.appHint") : t("settings.backup.libraryHint")}</p>
                 <p className="hint">{t("settings.backup.excludeHint")}</p>
               </div>
               <div className="settings-section">

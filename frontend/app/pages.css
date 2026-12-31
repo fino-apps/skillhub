@@ -14,14 +14,6 @@
   width: min(400px, calc(100% - var(--sidebar-size, 208px) - 16px));
 }
 
-.app-dialog.settings-dialog-backup {
-  width: min(520px, calc(100% - var(--sidebar-size, 208px) - 16px));
-}
-
-.app-dialog.settings-dialog-appearance {
-  width: min(380px, calc(100% - var(--sidebar-size, 208px) - 16px));
-}
-
 .app-dialog.settings-dialog::backdrop {
   background: transparent;
 }
@@ -45,6 +37,14 @@
 
 .settings-dialog-subview .dialog-body {
   padding: 12px 14px 14px;
+}
+
+.settings-dialog-subview .segmented-control button {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .settings-menu button,

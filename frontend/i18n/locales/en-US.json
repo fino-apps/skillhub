@@ -112,7 +112,7 @@
   "settings.proxy.noProxyHint": "Comma-separated domains or CIDRs. Keep localhost addresses.",
   "settings.proxy.applyToSubprocesses": "Apply to MCP (npx) and local analysis commands",
   "settings.proxy.githubMirror": "GitHub mirror URL (optional)",
-  "settings.proxy.githubMirrorPlaceholder": "Leave blank by default, e.g. https://mirror.example.com",
+  "settings.proxy.githubMirrorPlaceholder": "https://mirror.example.com",
   "settings.proxy.githubMirrorHint": "Only applies to GitHub downloads and checks without altering stored repository URLs. Use only trusted HTTPS mirrors, as mirrors may log requests or serve unofficial content.",
   "settings.proxy.testing": "Testing…",
   "settings.proxy.testConnection": "Test connection",
