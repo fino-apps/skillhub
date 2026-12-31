@@ -6,7 +6,7 @@ import ts from "typescript";
 const options = { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } };
 const prompt = ts.transpileModule(await readFile(new URL("../app/recommendation-prompt.ts", import.meta.url), "utf8"), options).outputText;
 const promptURL = `data:text/javascript;base64,${Buffer.from(prompt).toString("base64")}`;
-const workspace = ts.transpileModule(await readFile(new URL("../app/workspace-state.ts", import.meta.url), "utf8"), options).outputText.replace('import { isDemo } from "@/lib/config";', "const isDemo = false;");
+const workspace = ts.transpileModule(await readFile(new URL("../app/workspace-state.ts", import.meta.url), "utf8"), options).outputText.replace('import { isDemo } from "@/lib/config";', "const isDemo = false;").replace(/import \{[^}]+\} from "@\/generated\/api-client";/, "");
 const workspaceURL = `data:text/javascript;base64,${Buffer.from(workspace).toString("base64")}`;
 const source = ts.transpileModule(await readFile(new URL("../app/workspace-conflicts.ts", import.meta.url), "utf8"), options).outputText
   .replace('import { t } from "@/i18n";', "const t = (key) => key;")
