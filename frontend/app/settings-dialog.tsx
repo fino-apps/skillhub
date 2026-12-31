@@ -72,9 +72,25 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
     }
   }
 
+  const backLabel = usageExclusions ? t("settings.backToUsage") : t("settings.back");
+
   return (
     <Dialog
       title={subview === "usage" && usageExclusions ? t("settings.title.usageExclusions") : t(titleKeys[subview])}
+      headerLeading={subview !== "menu" ? (
+        <button
+          key={usageExclusions ? "exclusions" : subview}
+          type="button"
+          className="dialog-back"
+          aria-label={backLabel}
+          title={backLabel}
+          autoFocus
+          disabled={busy}
+          onClick={back}
+        >
+          <ArrowLeft size={16} strokeWidth={1.7} aria-hidden="true" />
+        </button>
+      ) : undefined}
       className={`settings-dialog${subview === "menu" ? " settings-dialog-menu" : ` settings-dialog-subview settings-dialog-${subview}`}`}
       disableClose={busy}
       dismissOnBackdrop
@@ -83,11 +99,6 @@ export default function SettingsDialog({ appUpdate, githubCheck, initialSubview 
     >
       {subview !== "menu" ? (
         <div className="settings-subview">
-          <div>
-            <button key={usageExclusions ? "exclusions" : subview} type="button" className="text-button settings-back" autoFocus disabled={busy} onClick={back}>
-              <ArrowLeft className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" /> {usageExclusions ? t("settings.backToUsage") : t("settings.back")}
-            </button>
-          </div>
           {subview === "appearance" && <AppearanceSettings />}
           {subview === "updates" && <GitHubUpdateSettings check={githubCheck} onBusyChange={setSubviewBusy} onFeedback={showFeedback} />}
           {subview === "proxy" && <ProxySettings onBusyChange={setSubviewBusy} onFeedback={showFeedback} />}

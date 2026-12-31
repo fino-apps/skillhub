@@ -9,6 +9,7 @@ import { Loading } from "./loading";
 
 export function Dialog({
   title,
+  headerLeading,
   children,
   onClose,
   compact,
@@ -20,6 +21,7 @@ export function Dialog({
   style,
 }: {
   title: string;
+  headerLeading?: ReactNode;
   children: ReactNode;
   onClose: () => void;
   compact?: boolean;
@@ -76,7 +78,14 @@ export function Dialog({
       aria-labelledby={titleId}
     >
       <div className="dialog-header">
-        <h2 id={titleId} tabIndex={-1}>{title}</h2>
+        {headerLeading ? (
+          <div className="dialog-header-title">
+            {headerLeading}
+            <h2 id={titleId} tabIndex={-1}>{title}</h2>
+          </div>
+        ) : (
+          <h2 id={titleId} tabIndex={-1}>{title}</h2>
+        )}
         <button className="dialog-close" type="button" disabled={disableClose} onClick={() => ref.current?.close()} aria-label={t("common.close")}>
           <X size={17} strokeWidth={1.7} aria-hidden="true" />
         </button>
@@ -497,7 +506,7 @@ export function SegmentedControl<T extends string>({
   className = "",
 }: {
   label: string;
-  items: readonly { value: T; label: string }[];
+  items: readonly { value: T; label: string; icon?: ReactNode }[];
   value: T;
   onChange: (value: T) => void;
   disabled?: boolean;
@@ -507,6 +516,7 @@ export function SegmentedControl<T extends string>({
     <div className={`segmented-control${className ? ` ${className}` : ""}`} role="group" aria-label={label}>
       {items.map((item) => (
         <button key={item.value} type="button" disabled={disabled} aria-pressed={item.value === value} onClick={() => onChange(item.value)}>
+          {item.icon}
           {item.label}
         </button>
       ))}

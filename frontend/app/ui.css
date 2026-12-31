@@ -1083,6 +1083,13 @@
   background: var(--surface);
 }
 
+.dialog-header-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .dialog-header h2 {
   font-size: 17px;
   line-height: 1.3;
@@ -1248,6 +1255,7 @@
   text-align: center;
 }
 
+.dialog-back,
 .dialog-close {
   display: grid;
   flex: none;
@@ -1261,6 +1269,7 @@
   color: var(--muted);
 }
 
+.dialog-back:hover:not(:disabled),
 .dialog-close:hover:not(:disabled) {
   background: var(--surface-muted);
   color: var(--text);
@@ -1291,7 +1300,14 @@
     padding: 12px 14px;
   }
 
-  .dialog-header h2 {
+  .dialog-header-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.dialog-header h2 {
     font-size: 16px;
   }
 

@@ -1,3 +1,4 @@
+import { ChevronRight, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { SUPPORTED_LOCALES } from "@/i18n";
 import { useI18n } from "@/i18n/context";
@@ -68,38 +69,56 @@ export function AppearanceSettings() {
     );
   }
 
+  const featuredBase = ["original", "chatgpt", "goland"] as const;
   const current = palettes.find(([id]) => id === palette);
   const currentName = current ? paletteName(current[0], current[1]) : t("settings.appearance.paletteOriginal");
+  const fourthId: AppPalette = current && !featuredBase.includes(current[0] as typeof featuredBase[number])
+    ? current[0]
+    : "github";
+  const featuredIds = new Set<AppPalette>([...featuredBase, fourthId]);
+  const featured = palettes.filter(([id]) => featuredIds.has(id));
+  const more = palettes.filter(([id]) => !featuredIds.has(id));
+
   return (
     <>
-      <div className="setting-row">
-        <span>{t("settings.appearance.language")}</span>
-        <SegmentedControl
-          label={t("settings.appearance.language")}
-          value={locale}
-          items={[...SUPPORTED_LOCALES]}
-          onChange={(value) => {
-            if (!setLocale(value)) setTemporary(true);
-          }}
-        />
+      <div className="appearance-controls">
+        <div className="appearance-control">
+          <span className="appearance-control-label">{t("settings.appearance.language")}</span>
+          <SegmentedControl
+            className="appearance-segmented"
+            label={t("settings.appearance.language")}
+            value={locale}
+            items={[...SUPPORTED_LOCALES]}
+            onChange={(value) => {
+              if (!setLocale(value)) setTemporary(true);
+            }}
+          />
+        </div>
+        <div className="appearance-control">
+          <span className="appearance-control-label">{t("settings.appearance.theme")}</span>
+          <SegmentedControl
+            className="appearance-segmented"
+            label={t("settings.appearance.theme")}
+            value={theme}
+            items={[
+              { value: "light", label: t("theme.light"), icon: <Sun size={13} strokeWidth={1.7} aria-hidden="true" /> },
+              { value: "dark", label: t("theme.dark"), icon: <Moon size={13} strokeWidth={1.7} aria-hidden="true" /> },
+            ]}
+            onChange={(value) => apply("theme", value)}
+          />
+        </div>
       </div>
-      <div className="setting-row">
-        <span>{t("settings.appearance.theme")}</span>
-        <SegmentedControl
-          label={t("settings.appearance.theme")}
-          value={theme}
-          items={[{ value: "light", label: t("theme.light") }, { value: "dark", label: t("theme.dark") }]}
-          onChange={(value) => apply("theme", value)}
-        />
+      <div className="appearance-section">
+        <span className="appearance-section-label" aria-live="polite">{t("settings.appearance.currentPalette", { name: currentName })}</span>
+        {grid(featured, t("settings.appearance.commonPalettes"))}
+        <details className="disclosure appearance-disclosure">
+          <summary>
+            <ChevronRight className="appearance-disclosure-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
+            <span>{t("settings.appearance.morePalettes", { count: more.length })}</span>
+          </summary>
+          {grid(more, t("settings.appearance.morePalettesLabel"))}
+        </details>
       </div>
-      <div className="field-stack">
-        <span className="field-label" aria-live="polite">{t("settings.appearance.currentPalette", { name: currentName })}</span>
-        {grid(palettes.slice(0, 3), t("settings.appearance.commonPalettes"))}
-      </div>
-      <details className="disclosure">
-        <summary>{t("settings.appearance.morePalettes", { count: palettes.length - 3 })}</summary>
-        {grid(palettes.slice(3), t("settings.appearance.morePalettesLabel"))}
-      </details>
       {temporary && <p role="status" className="hint">{t("settings.appearance.storageHint")}</p>}
     </>
   );
