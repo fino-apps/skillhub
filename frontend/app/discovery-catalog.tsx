@@ -18,6 +18,9 @@ import { WorkspaceInstall } from "./workspace-install";
 type Source = { url: string; skillId?: string };
 
 const topicKeys = {
+  office: ["catalog.topic.office.title", "catalog.topic.office.description"],
+  engineering: ["catalog.topic.engineering.title", "catalog.topic.engineering.description"],
+  writing: ["catalog.topic.writing.title", "catalog.topic.writing.description"],
   react: ["catalog.topic.react.title", "catalog.topic.react.description"],
   nextjs: ["catalog.topic.nextjs.title", "catalog.topic.nextjs.description"],
   design: ["catalog.topic.design.title", "catalog.topic.design.description"],

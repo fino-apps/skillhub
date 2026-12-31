@@ -23,6 +23,93 @@ function categoryLabel(value: string) {
   return key ? t(key) : value;
 }
 
+const tagKeys = {
+  "工程规范": "metadata.tag.engineeringStandards",
+  "代码审查": "metadata.tag.codeReview",
+  "质量门禁": "metadata.tag.qualityGate",
+  "架构设计": "metadata.tag.architecture",
+  "故障排查": "metadata.tag.troubleshooting",
+  "项目管理": "metadata.tag.projectManagement",
+  "Skill开发": "metadata.tag.skillDev",
+  "测试": "metadata.tag.testing",
+  "代码重构": "metadata.tag.refactoring",
+  "安全审计": "metadata.tag.securityAudit",
+  "精简开发": "metadata.tag.leanDev",
+  "全栈开发": "metadata.tag.fullStack",
+  "版本迁移": "metadata.tag.migration",
+  "动效": "metadata.tag.motion",
+  "性能优化": "metadata.tag.performance",
+  "前端开发": "metadata.tag.frontendDev",
+  "无障碍": "metadata.tag.accessibility",
+  "网站构建": "metadata.tag.websiteBuilder",
+  "移动开发": "metadata.tag.mobileDev",
+  "数据库": "metadata.tag.database",
+  "后端开发": "metadata.tag.backendDev",
+  "支付集成": "metadata.tag.payments",
+  "连接池": "metadata.tag.connectionPool",
+  "沙箱测试": "metadata.tag.sandboxTesting",
+  "多Agent": "metadata.tag.multiAgent",
+  "深度学习": "metadata.tag.deepLearning",
+  "科研复现": "metadata.tag.researchRepro",
+  "AI工具箱": "metadata.tag.aiToolkit",
+  "Python沙箱": "metadata.tag.pythonSandbox",
+  "代码执行": "metadata.tag.codeExecution",
+  "多模态": "metadata.tag.multimodal",
+  "Skill路由": "metadata.tag.skillRouting",
+  "上下文工程": "metadata.tag.contextEngineering",
+  "可观测性": "metadata.tag.observability",
+  "成本管理": "metadata.tag.costManagement",
+  "Agent评测": "metadata.tag.agentEval",
+  "身份认证": "metadata.tag.authentication",
+  "浏览器自动化": "metadata.tag.browserAutomation",
+  "网页抓取": "metadata.tag.webScraping",
+  "联网检索": "metadata.tag.webSearch",
+  "截图": "metadata.tag.screenshots",
+  "指纹反检测": "metadata.tag.antiDetect",
+  "元素定位": "metadata.tag.elementLocator",
+  "多账号": "metadata.tag.multiAccount",
+  "开发调试": "metadata.tag.debugging",
+  "图像生成": "metadata.tag.imageGen",
+  "图像编辑": "metadata.tag.imageEdit",
+  "视频生成": "metadata.tag.videoGen",
+  "视频编辑": "metadata.tag.videoEdit",
+  "视频渲染": "metadata.tag.videoRender",
+  "音频音乐": "metadata.tag.audioMusic",
+  "换脸与口型": "metadata.tag.faceLipSync",
+  "数字人": "metadata.tag.digitalHuman",
+  "智能路由": "metadata.tag.smartRouting",
+  "转化优化": "metadata.tag.cro",
+  "着陆页": "metadata.tag.landingPage",
+  "内容营销": "metadata.tag.contentMarketing",
+  "文案撰写": "metadata.tag.copywriting",
+  "GTM策略": "metadata.tag.gtm",
+  "产品变现": "metadata.tag.monetization",
+  "定价策略": "metadata.tag.pricing",
+  "留资转化": "metadata.tag.leadGen",
+  "冷启动": "metadata.tag.coldStart",
+  "获客推广": "metadata.tag.userAcquisition",
+  "社区运营": "metadata.tag.communityOps",
+  "数据分析": "metadata.tag.dataAnalysis",
+  "邮件营销": "metadata.tag.emailMarketing",
+  "A/B测试": "metadata.tag.abTesting",
+  "飞书": "metadata.tag.feishu",
+  "文档处理": "metadata.tag.docProcessing",
+  "知识库": "metadata.tag.knowledgeBase",
+  "写作": "metadata.tag.writing",
+  "可视化图表": "metadata.tag.charts",
+  "办公套件": "metadata.tag.officeSuite",
+  "会议纪要": "metadata.tag.meetingNotes",
+  "文件管理": "metadata.tag.fileManagement",
+  "邮件管理": "metadata.tag.emailManagement",
+  "幻灯片": "metadata.tag.slides",
+  "电子表格": "metadata.tag.spreadsheets",
+} as const;
+
+function tagLabel(value: string) {
+  const key = tagKeys[value as keyof typeof tagKeys];
+  return key ? t(key) : value;
+}
+
 const ALL_TAB = "全部";
 const OTHER_TAB = "其他已有";
 
@@ -159,7 +246,7 @@ export function TagSuggestions({
                   aria-pressed={active.has(tag)}
                   onClick={() => onToggle(tag, true)}
                 >
-                  {tag}
+                  {tagLabel(tag)}
                 </button>
               ))}
             </div>
@@ -193,7 +280,7 @@ export function TagSuggestions({
             aria-pressed={active.has(tag)}
             onClick={() => onToggle(tag)}
           >
-            {tag}
+            {tagLabel(tag)}
           </button>
         ))}
       </div>

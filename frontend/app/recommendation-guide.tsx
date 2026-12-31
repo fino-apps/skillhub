@@ -13,7 +13,8 @@ export function RecommendationGuide({ prompt, text, needsConnection, onClose, ch
   onClose?: () => void;
   children?: ReactNode;
 }) {
-  useI18n();
+  const { locale } = useI18n();
+  const sep = locale === "en-US" ? " " : "";
   return (
     <div className="form-stack">
       <div className="field-stack">
@@ -21,11 +22,12 @@ export function RecommendationGuide({ prompt, text, needsConnection, onClose, ch
         <p className="hint">{t("review.paste.the.prompt.into.an.assistant")}</p>
         <p className="hint">
           {needsConnection ? t("review.the.local.connection.service.is.not") : t("review.not.connected.yet")}
+          {sep}
           <Link to="/mcp" onClick={onClose}>{t("review.connect.ai.assistants")}</Link>
         </p>
       </div>
       {prompt.failed ? (
-        <p role="alert">{t("review.unable.to.load.the.recommendation.prompt")}<button type="button" className="text-button" onClick={prompt.retry}>{t("review.retry")}</button></p>
+        <p role="alert">{t("review.unable.to.load.the.recommendation.prompt")}{sep}<button type="button" className="text-button" onClick={prompt.retry}>{t("review.retry")}</button></p>
       ) : !prompt.template ? <Loading>{t("review.preparing.prompt")}</Loading> : text && (
         <details className="disclosure">
           <summary>{t("review.view.full.prompt")}</summary>
