@@ -58,7 +58,6 @@
   "theme.lightMode": "light mode",
   "theme.darkMode": "dark mode",
   "theme.switchTo": "Switch to {mode}",
-  "settings.loading": "Loading settings…",
   "settings.back": "Back to Settings",
   "settings.backToUsage": "Back to Usage Settings",
   "settings.title.menu": "Settings",

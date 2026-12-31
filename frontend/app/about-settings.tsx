@@ -1,11 +1,21 @@
 import { Download, ExternalLink, RefreshCw, RotateCw } from "lucide-react";
-import { useEffect } from "react";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { lazy, Suspense, useEffect } from "react";
 import type { Locale, TranslationKey } from "@/i18n";
 import { useI18n } from "@/i18n/context";
 import { Loading } from "./loading";
 import { formatVersionLabel, type AppUpdateState } from "./use-app-update";
+
+const ReleaseNotes = lazy(async () => {
+  const [{ default: ReactMarkdown }, { default: remarkGfm }] = await Promise.all([
+    import("react-markdown"),
+    import("remark-gfm"),
+  ]);
+  return {
+    default: ({ content }: { content: string }) => (
+      <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+    ),
+  };
+});
 
 function formatTimestamp(locale: Locale, value?: string): string {
   if (!value) return "";
@@ -174,7 +184,9 @@ export function AboutSettings({ appUpdate, onBusyChange }: { appUpdate: AppUpdat
 
           {update.releaseNotes && (
             <div className="about-release-notes skill-markdown">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{update.releaseNotes}</ReactMarkdown>
+              <Suspense fallback={<p className="hint"><Loading>{t("common.loading")}</Loading></p>}>
+                <ReleaseNotes content={update.releaseNotes} />
+              </Suspense>
             </div>
           )}
 

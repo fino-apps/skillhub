@@ -58,7 +58,6 @@
   "theme.lightMode": "浅色模式",
   "theme.darkMode": "深色模式",
   "theme.switchTo": "切换到{mode}",
-  "settings.loading": "正在加载设置…",
   "settings.back": "返回设置",
   "settings.backToUsage": "返回统计设置",
   "settings.title.menu": "设置",

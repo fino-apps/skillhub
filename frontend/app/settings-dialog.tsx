@@ -1,20 +1,18 @@
 import { ArrowLeft, BarChart3, ChevronRight, Download, Globe, Info, ListTodo, Palette, RefreshCw, TerminalSquare } from "lucide-react";
-import { lazy, Suspense, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import type { TranslationKey } from "@/i18n";
 import { useI18n } from "@/i18n/context";
 import { isDesktop } from "@/lib/config";
-import { Loading } from "./loading";
+import { AboutSettings } from "./about-settings";
+import { AppearanceSettings } from "./appearance-settings";
+import { BackupSettings } from "./backup-settings";
+import { GitHubUpdateSettings } from "./github-update-settings";
+import { ProxySettings } from "./proxy-settings";
 import { Dialog, OperationFeedback, OverlayStack, useSkillOperation } from "./skill-ui";
+import { UsageSettings } from "./usage-settings";
 import { formatVersionLabel, type AppUpdateState } from "./use-app-update";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
-
-const AppearanceSettings = lazy(() => import("./appearance-settings").then((m) => ({ default: m.AppearanceSettings })));
-const GitHubUpdateSettings = lazy(() => import("./github-update-settings").then((m) => ({ default: m.GitHubUpdateSettings })));
-const ProxySettings = lazy(() => import("./proxy-settings").then((m) => ({ default: m.ProxySettings })));
-const UsageSettings = lazy(() => import("./usage-settings").then((m) => ({ default: m.UsageSettings })));
-const BackupSettings = lazy(() => import("./backup-settings").then((m) => ({ default: m.BackupSettings })));
-const AboutSettings = lazy(() => import("./about-settings").then((m) => ({ default: m.AboutSettings })));
 
 type Subview = "menu" | "appearance" | "updates" | "proxy" | "usage" | "backup" | "about";
 
@@ -53,10 +51,9 @@ export default function SettingsDialog({
   const { t } = useI18n();
   const [subview, setSubview] = useState<Subview>(initialSubview);
   const [returned, setReturned] = useState<Exclude<Subview, "menu">>();
-  const [subviewBusy, setSubviewBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [usageExclusions, setUsageExclusions] = useState(false);
   const operation = useSkillOperation();
-  const busy = !!operation.busy || subviewBusy;
   const feedbackError = operation.error || (subview === "updates" ? githubCheck.error : "");
   const backLabel = usageExclusions ? t("settings.backToUsage") : t("settings.back");
 
@@ -105,25 +102,23 @@ export default function SettingsDialog({
     >
       {subview !== "menu" ? (
         <div className="settings-subview">
-          <Suspense fallback={<p role="status"><Loading>{t("settings.loading")}</Loading></p>}>
-            {subview === "appearance" && <AppearanceSettings />}
-            {subview === "updates" && <GitHubUpdateSettings check={githubCheck} onBusyChange={setSubviewBusy} onFeedback={showFeedback} />}
-            {subview === "proxy" && <ProxySettings onBusyChange={setSubviewBusy} onFeedback={showFeedback} />}
-            {subview === "usage" && <UsageSettings onBusyChange={setSubviewBusy} onFeedback={showFeedback} showExclusions={usageExclusions} onShowExclusions={() => setUsageExclusions(true)} />}
-            {subview === "about" && <AboutSettings appUpdate={appUpdate} onBusyChange={setSubviewBusy} />}
-            {subview === "backup" && (
-              <BackupSettings
-                defaultMode={initialSubview === "backup" ? "library" : "app"}
-                onBusyChange={setSubviewBusy}
-                onFeedback={showFeedback}
-                onRestored={(notice) => {
-                  back();
-                  onImported();
-                  operation.setNotice(notice);
-                }}
-              />
-            )}
-          </Suspense>
+          {subview === "appearance" && <AppearanceSettings />}
+          {subview === "updates" && <GitHubUpdateSettings check={githubCheck} onBusyChange={setBusy} onFeedback={showFeedback} />}
+          {subview === "proxy" && <ProxySettings onBusyChange={setBusy} onFeedback={showFeedback} />}
+          {subview === "usage" && <UsageSettings onBusyChange={setBusy} onFeedback={showFeedback} showExclusions={usageExclusions} onShowExclusions={() => setUsageExclusions(true)} />}
+          {subview === "about" && <AboutSettings appUpdate={appUpdate} onBusyChange={setBusy} />}
+          {subview === "backup" && (
+            <BackupSettings
+              defaultMode={initialSubview === "backup" ? "library" : "app"}
+              onBusyChange={setBusy}
+              onFeedback={showFeedback}
+              onRestored={(notice) => {
+                back();
+                onImported();
+                operation.setNotice(notice);
+              }}
+            />
+          )}
         </div>
       ) : (
         <div className="settings-menu">
