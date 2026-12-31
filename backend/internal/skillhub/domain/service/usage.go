@@ -576,6 +576,12 @@ func (s *UsageService) Stats(ctx context.Context, query UsageStatsQuery) (UsageS
 		return UsageStatsView{}, err
 	}
 
+	resolver, err := s.newSkillResolver(ctx)
+	if err != nil {
+		return UsageStatsView{}, err
+	}
+	resolveUsageEventsByDir(events, resolver)
+
 	workspaceSummaries, err := s.store.ListWorkspaceSummary(ctx)
 	if err != nil {
 		return UsageStatsView{}, err
@@ -730,30 +736,81 @@ func (s *UsageService) newSkillResolver(ctx context.Context) (*skillResolver, er
 	return r, nil
 }
 
+func (r *skillResolver) resolveByDir(skillDir string) (skillMeta, bool) {
+	if r == nil || skillDir == "" {
+		return skillMeta{}, false
+	}
+
+	cleanDir := filepath.Clean(skillDir)
+	if meta, ok := r.byLinkDir[cleanDir]; ok {
+		return meta, true
+	}
+	if meta, ok := r.byLocalPath[cleanDir]; ok {
+		return meta, true
+	}
+
+	if resolved, err := filepath.EvalSymlinks(cleanDir); err == nil {
+		cleanResolved := filepath.Clean(resolved)
+		if meta, ok := r.byLinkDir[cleanResolved]; ok {
+			return meta, true
+		}
+		if meta, ok := r.byLocalPath[cleanResolved]; ok {
+			return meta, true
+		}
+	}
+	return skillMeta{}, false
+}
+
 func (r *skillResolver) resolve(skillName, skillDir string) (string, string) {
-	if skillDir != "" {
-		cleanDir := filepath.Clean(skillDir)
-		if meta, ok := r.byLinkDir[cleanDir]; ok {
-			return meta.ID, meta.Name
-		}
-		if meta, ok := r.byLocalPath[cleanDir]; ok {
-			return meta.ID, meta.Name
-		}
-		if resolved, err := filepath.EvalSymlinks(cleanDir); err == nil {
-			cleanResolved := filepath.Clean(resolved)
-			if meta, ok := r.byLinkDir[cleanResolved]; ok {
-				return meta.ID, meta.Name
-			}
-			if meta, ok := r.byLocalPath[cleanResolved]; ok {
-				return meta.ID, meta.Name
-			}
-		}
+	if meta, ok := r.resolveByDir(skillDir); ok {
+		return meta.ID, meta.Name
 	}
 
 	if meta, ok := r.byLowerName[strings.ToLower(strings.TrimSpace(skillName))]; ok {
 		return meta.ID, meta.Name
 	}
 	return "", skillName
+}
+
+// resolveUsageEventsByDir applies exact directory-based bindings (workspace links and local paths)
+// at query time without falling back to name matching, so newly linked skills are reflected
+// consistently across rankings and charts without misattributing unrelated same-name directories.
+func resolveUsageEventsByDir(events []repo.UsageEventRecord, resolver *skillResolver) {
+	if resolver == nil || (len(resolver.byLinkDir) == 0 && len(resolver.byLocalPath) == 0) {
+		return
+	}
+
+	type cachedResolution struct {
+		meta skillMeta
+		ok   bool
+	}
+	cache := make(map[string]cachedResolution)
+
+	for i := range events {
+		fp := strings.TrimSpace(events[i].SkillFilePath)
+		if fp == "" {
+			continue
+		}
+
+		dir := filepath.Clean(filepath.Dir(fp))
+		cached, hit := cache[dir]
+		if !hit {
+			meta, ok := resolver.resolveByDir(dir)
+			cached = cachedResolution{
+				meta: meta,
+				ok:   ok,
+			}
+			cache[dir] = cached
+		}
+		if !cached.ok {
+			continue
+		}
+
+		events[i].SkillID = cached.meta.ID
+		if cached.meta.Name != "" {
+			events[i].SkillName = cached.meta.Name
+		}
+	}
 }
 
 func buildUsageSeries(startDay time.Time, days int, groupBy string, events []repo.UsageEventRecord) ([]UsageBreakdown, []UsageDailyBucket) {

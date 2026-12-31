@@ -209,15 +209,15 @@ export default function WorkspaceImport({ project, directories, onClose, onCompl
                         }}
                       >
                         <option value="" disabled>{t("remaining.select.an.action2")}</option>
-                        {directories.length > 1 && <option value="skip">{t("remaining.skip.for.now")}</option>}
-                        <option value="other">{t("remaining.link.another.library.entry")}</option>
-                        {row.preview.candidates?.map((item) => <option key={`link:${item.skillId}`} value={`link:${item.skillId}`}>{t("import.linkExisting", { name: item.name })}</option>)}
-                        {!row.preview.candidates?.some((item) => item.sameSource) && <option value="new">{t("remaining.save.separately")}</option>}
                         {row.preview.candidates?.map((item) => (
                           <option key={item.skillId} value={`version:${item.skillId}`}>
                             {item.matchingVersionId ? (item.snapshotAvailable ? t("remaining.use.existing.version") : t("remaining.restore.snapshot")) : t("remaining.save.as.a.new.version")} · {item.name}
                           </option>
                         ))}
+                        {!row.preview.candidates?.some((item) => item.sameSource) && <option value="new">{t("remaining.save.separately")}</option>}
+                        {row.preview.candidates?.map((item) => <option key={`link:${item.skillId}`} value={`link:${item.skillId}`}>{t("import.linkExisting", { name: item.name })}</option>)}
+                        <option value="other">{t("remaining.link.another.library.entry")}</option>
+                        {directories.length > 1 && <option value="skip">{t("remaining.skip.for.now")}</option>}
                       </select>
                     </label>
                   )}

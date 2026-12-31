@@ -1234,3 +1234,70 @@ func TestCodexZstdUsageLogMatchesPlainJSONL(t *testing.T) {
 		t.Fatalf("expected session id rollout-nometa, got %+v", noMetaEvents)
 	}
 }
+
+func TestResolveUsageEventsByDir(t *testing.T) {
+	linkedDir := filepath.Join(t.TempDir(), "linked-skill")
+	localDir := filepath.Join(t.TempDir(), "local-skill")
+	unlinkedDir := filepath.Join(t.TempDir(), "other-skill")
+
+	resolver := &skillResolver{
+		byLinkDir: map[string]skillMeta{
+			filepath.Clean(linkedDir): {
+				ID:   "skill-linked",
+				Name: "Linked Skill",
+			},
+		},
+		byLocalPath: map[string]skillMeta{
+			filepath.Clean(localDir): {
+				ID:   "skill-local",
+				Name: "Local Skill",
+			},
+		},
+		byLowerName: map[string]skillMeta{
+			"same-name": {
+				ID:   "skill-by-name",
+				Name: "Same Name",
+			},
+		},
+	}
+
+	events := []repo.UsageEventRecord{
+		{
+			ID:            "ev-linked",
+			SkillName:     "linked-skill",
+			SkillFilePath: filepath.Join(linkedDir, "SKILL.md"),
+		},
+		{
+			ID:            "ev-local",
+			SkillName:     "local-skill",
+			SkillFilePath: filepath.Join(localDir, "SKILL.md"),
+		},
+		{
+			ID:            "ev-unlinked-same-name",
+			SkillName:     "same-name",
+			SkillFilePath: filepath.Join(unlinkedDir, "SKILL.md"),
+		},
+	}
+
+	resolveUsageEventsByDir(events, resolver)
+
+	if events[0].SkillID != "skill-linked" || events[0].SkillName != "Linked Skill" {
+		t.Fatalf("expected linked event resolved by dir, got (%q, %q)", events[0].SkillID, events[0].SkillName)
+	}
+	if events[1].SkillID != "skill-local" || events[1].SkillName != "Local Skill" {
+		t.Fatalf("expected local event resolved by dir, got (%q, %q)", events[1].SkillID, events[1].SkillName)
+	}
+	if events[2].SkillID != "" || events[2].SkillName != "same-name" {
+		t.Fatalf("expected unlinked same-name event to remain unresolved, got (%q, %q)", events[2].SkillID, events[2].SkillName)
+	}
+
+	ranking := buildUsageRanking(events, int64(len(events)))
+	if len(ranking) != 3 {
+		t.Fatalf("expected 3 ranking rows, got %d", len(ranking))
+	}
+	for _, row := range ranking {
+		if row.SkillName == "same-name" && row.SkillID != "" {
+			t.Fatalf("expected same-name row to stay untracked, got SkillID=%q", row.SkillID)
+		}
+	}
+}
