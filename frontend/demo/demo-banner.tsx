@@ -1,11 +1,14 @@
+import { t } from "@/i18n";
+import { useI18n } from "@/i18n/context";
 import { RotateCcw, ExternalLink } from "lucide-react";
 
 export function DemoBanner() {
+  useI18n();
   return (
-    <div className="demo-banner" role="region" aria-label="在线演示提示">
+    <div className="demo-banner" role="region" aria-label={t("demo.banner.aria")}>
       <div className="demo-banner-info">
-        <span className="demo-banner-badge">在线演示</span>
-        <span>使用示例数据，仅在当前浏览器生效；本机扫描与 MCP 配置需使用桌面版。</span>
+        <span className="demo-banner-badge">{t("demo.banner.badge")}</span>
+        <span>{t("demo.banner.desc")}</span>
       </div>
       <div className="demo-banner-actions">
         <button
@@ -14,7 +17,7 @@ export function DemoBanner() {
           onClick={() => window.dispatchEvent(new CustomEvent("skillhub-demo-reset-request"))}
         >
           <RotateCcw size={13} strokeWidth={1.8} aria-hidden="true" />
-          <span>重置数据</span>
+          <span>{t("demo.banner.reset")}</span>
         </button>
         <a
           className="demo-banner-link"
@@ -22,7 +25,7 @@ export function DemoBanner() {
           target="_blank"
           rel="noreferrer"
         >
-          <span>下载桌面版</span>
+          <span>{t("demo.banner.download")}</span>
           <ExternalLink size={13} strokeWidth={1.8} aria-hidden="true" />
         </a>
       </div>

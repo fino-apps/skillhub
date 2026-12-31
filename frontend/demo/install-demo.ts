@@ -1,4 +1,5 @@
 import { strToU8, zipSync } from "fflate";
+import { t } from "@/i18n";
 import {
   createInitialDemoState,
   DISCOVERY_BOARD,
@@ -10,7 +11,7 @@ import {
 } from "./data";
 import { buildDemoUsageStats } from "./usage";
 
-const UNSUPPORTED = "在线演示环境暂不支持此本机操作，请下载 macOS 桌面版体验完整功能。";
+const unsupported = () => fail(t("demo.unsupported"), 501);
 
 let state: DemoState = createInitialDemoState();
 let installed = false;
@@ -171,7 +172,7 @@ function handleSkillRoute(skillId: string, rest: string, method: string, url: UR
   }
 
   const verMatch = rest.match(/^\/versions\/([^/:]+)(.*)$/);
-  if (!verMatch) return fail(UNSUPPORTED, 501);
+  if (!verMatch) return unsupported();
   const [, rawVerId, verRest] = verMatch;
   const versionId = decodeURIComponent(rawVerId);
   const version = findVersion(skillId, versionId);
@@ -202,7 +203,7 @@ function handleSkillRoute(skillId: string, rest: string, method: string, url: UR
     if (skill.defaultVersionId === versionId) skill.defaultVersionId = skill.versions[0].id;
     return json({});
   }
-  return fail(UNSUPPORTED, 501);
+  return unsupported();
 }
 
 async function handleRequest(url: URL, init?: RequestInit): Promise<Response> {
@@ -314,7 +315,7 @@ async function handleRequest(url: URL, init?: RequestInit): Promise<Response> {
         const skill = findSkill(String(body.skillId ?? ""));
         const ver = skill ? findVersion(skill.id, typeof body.versionId === "string" ? body.versionId : undefined) : undefined;
         const ws = state.workspaces.find((w) => norm(w.path) === dir);
-        if (!skill || !ver || !ws) return fail(UNSUPPORTED, 501);
+        if (!skill || !ver || !ws) return unsupported();
         if (ws.entries.some((e) => e.name === skill.name)) return fail(`目标目录已存在：${skill.name}`, 409);
         const targetDir = `${ws.path}/${skill.name}`;
         ws.entries.push({ directory: targetDir, name: skill.name, skillId: skill.id, versionId: ver.id, baseDigest: ver.digest, workspaceDigest: ver.digest, state: "equal", files: { ...ver.files }, description: skill.description });
@@ -336,7 +337,7 @@ async function handleRequest(url: URL, init?: RequestInit): Promise<Response> {
         ws?.entries.push({ directory: item.originalPath, name: item.name, workspaceDigest: "sha256:restored", state: "unlinked", files: { ...item.files }, description: item.description });
         return json({ directory: item.originalPath });
       }
-      return fail(UNSUPPORTED, 501);
+      return unsupported();
     }
     case "GET /skillhub/v1/workspaces/updates": {
       const dir = norm(params.get("directory") ?? "");
@@ -405,11 +406,11 @@ async function handleRequest(url: URL, init?: RequestInit): Promise<Response> {
     case "GET /skillhub/v1/project-recommendations":
       return json({ items: [] });
     case "GET /skillhub/v1/project-recommendations:runner-status":
-      return json({ available: false, running: false, message: UNSUPPORTED });
+      return json({ available: false, running: false, message: t("demo.unsupported") });
     case "GET /skillhub/v1/proxy/settings":
       return json({ mode: "system", url: "" });
     default:
-      return fail(UNSUPPORTED, 501);
+      return unsupported();
   }
 }
 

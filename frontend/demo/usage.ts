@@ -1,3 +1,5 @@
+import { t } from "@/i18n";
+
 const CLIENTS = [
   { key: "codex", label: "Codex", weight: 42 },
   { key: "claude", label: "Claude Code", weight: 31 },
@@ -5,10 +7,10 @@ const CLIENTS = [
   { key: "opencode", label: "OpenCode", weight: 11 },
 ];
 
-const PROJECTS = [
+const getProjects = () => [
   { key: "/demo-projects/acme-web", label: "acme-web", weight: 52 },
   { key: "/demo-projects/docs-site", label: "docs-site", weight: 28 },
-  { key: "", label: "用户级", weight: 20 },
+  { key: "", label: t("remaining.user"), weight: 20 },
 ];
 
 const SKILLS = [
@@ -42,10 +44,11 @@ export function buildDemoUsageStats(params: URLSearchParams) {
   const workspaceScope = params.get("workspaceScope") || "";
 
   const now = new Date();
+  const allProjects = getProjects();
   const projects = workspaceScope === "project" && workspacePath
-    ? PROJECTS.filter((project) => project.key === workspacePath)
-    : PROJECTS;
-  const scopedProjects = projects.length ? projects : [{ key: workspacePath, label: workspacePath.split("/").pop() || "项目未知", weight: 1 }];
+    ? allProjects.filter((project) => project.key === workspacePath)
+    : allProjects;
+  const scopedProjects = projects.length ? projects : [{ key: workspacePath, label: workspacePath.split("/").pop() || t("workspace.usage.unknownProject"), weight: 1 }];
   const pool = groupBy === "project" ? scopedProjects : groupBy === "skill" ? SKILLS : CLIENTS;
   const scale = (workspacePath || workspaceScope ? 0.45 : 1) * Math.max(0.5, 1 - offset * 0.12);
   const totals = new Map<string, number>();
