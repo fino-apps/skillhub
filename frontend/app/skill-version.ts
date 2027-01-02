@@ -1,5 +1,5 @@
 function currentLocale() {
-  return typeof document !== "undefined" && document.documentElement.lang.toLowerCase().startsWith("en") ? "en-US" : "zh-CN";
+  return typeof document !== "undefined" && document.documentElement.lang.toLowerCase().startsWith("zh") ? "zh-CN" : "en-US";
 }
 
 export type SkillVersion = {

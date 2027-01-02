@@ -204,7 +204,7 @@ function formatRelativeTime(unix: number) {
   if (diff < 86400) return translateGlobal("stats.time.hoursAgo", { count: Math.floor(diff / 3600) });
   const days = Math.floor(diff / 86400);
   if (days < 30) return translateGlobal("stats.time.daysAgo", { count: days });
-  return new Date(unix * 1000).toLocaleDateString(document.documentElement.lang || "zh-CN");
+  return new Date(unix * 1000).toLocaleDateString(document.documentElement.lang || "en-US");
 }
 
 function formatCallsLabel(count: number, formatted = String(count)) {
@@ -216,7 +216,7 @@ function formatDayDisplay(dayKey: string) {
   if (parts.length !== 3) return dayKey;
   const date = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
   if (Number.isNaN(date.getTime())) return dayKey;
-  const lang = typeof document !== "undefined" ? document.documentElement.lang || "zh-CN" : "zh-CN";
+  const lang = typeof document !== "undefined" ? document.documentElement.lang || "en-US" : "en-US";
   if (lang.toLowerCase().startsWith("en")) {
     return date.toLocaleDateString(lang, { year: "numeric", month: "short", day: "numeric" });
   }
@@ -274,7 +274,7 @@ function SkillTokenEstimate({ skillId, filePath, count }: {
   }, [skillId, filePath, count]);
 
   if (!estimate) return <span title={count === null || estimate === null ? translateGlobal("ws.contentUnavailable") : translateGlobal("ws.loadingContent")}>{count === null || estimate === null ? "—" : "…"}</span>;
-  const lang = typeof document !== "undefined" ? document.documentElement.lang || "zh-CN" : "zh-CN";
+  const lang = typeof document !== "undefined" ? document.documentElement.lang || "en-US" : "en-US";
   return <span title={tokenEstimateHint(estimate)}>{tokenEstimateTotal(estimate).toLocaleString(lang)}</span>;
 }
 

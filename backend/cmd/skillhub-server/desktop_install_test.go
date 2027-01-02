@@ -140,7 +140,7 @@ func TestInstallDesktopBundleRejectsForeignApplication(t *testing.T) {
 			return nil
 		},
 	})
-	if err == nil || !strings.Contains(err.Error(), "非 skillhub") {
+	if err == nil || !strings.Contains(err.Error(), "non-skillhub") {
 		t.Fatalf("expected foreign application error, got %v", err)
 	}
 	if contents, err := os.ReadFile(filepath.Join(destination, "app")); err != nil || string(contents) != "other app" {
@@ -186,7 +186,7 @@ func TestInstallDesktopBundleOpenFailureCanRetry(t *testing.T) {
 	err := installDesktopBundleWith(source, applications, desktopInstallOps{
 		openApp: func(string) error { return launchErr },
 	})
-	if !errors.Is(err, launchErr) || !strings.Contains(err.Error(), "已安装") {
+	if !errors.Is(err, launchErr) || !strings.Contains(err.Error(), "installed") {
 		t.Fatalf("expected installed but failed to open: %v", err)
 	}
 

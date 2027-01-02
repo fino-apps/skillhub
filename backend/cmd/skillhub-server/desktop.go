@@ -59,7 +59,7 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 	bundle, fromImage, err := desktopImageBundle()
 	if err != nil {
 		mygo.App.WhenReady(func() {
-			mygo.Dialog.Error("skillhub 安装提示", err.Error())
+			mygo.Dialog.Error("skillhub Installation", err.Error())
 			mygo.App.Quit()
 		})
 		return mygo.App.Run()
@@ -148,7 +148,7 @@ func serve(ctx context.Context, cfg nserver.Config) (err error) {
 
 		paths, err := mygo.Dialog.Open(mygo.OpenDialogOptions{
 			Parent:    window.Load(),
-			Title:     "选择文件夹",
+			Title:     "Select Folder",
 			Directory: true,
 		})
 		if err != nil || len(paths) == 0 {
@@ -294,7 +294,7 @@ func setDesktopTheme(theme string) {
 
 func showDesktopStartupError(err error, logPath string) {
 	logs.Errorw("failed to start desktop", "error", err)
-	mygo.Dialog.Error("skillhub 启动失败", err.Error()+"\n\n日志位置："+logPath)
+	mygo.Dialog.Error("Failed to Start skillhub", err.Error()+"\n\nLog file: "+logPath)
 	mygo.App.Quit()
 }
 

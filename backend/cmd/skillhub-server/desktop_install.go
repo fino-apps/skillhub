@@ -33,7 +33,7 @@ func runDesktopImageInstaller(ctx context.Context, bundle string) error {
 			defer mygo.App.Quit()
 
 			if err := installDesktopBundle(bundle, "/Applications", confirmDesktopReplace); err != nil {
-				mygo.Dialog.Error("skillhub 安装提示", err.Error())
+				mygo.Dialog.Error("skillhub Installation", err.Error())
 			}
 		}()
 	})
@@ -41,10 +41,10 @@ func runDesktopImageInstaller(ctx context.Context, bundle string) error {
 }
 
 func confirmDesktopReplace(existingVersion, newVersion string) (bool, error) {
-	message := "「应用程序」中已存在不同版本的 skillhub，是否替换为当前版本？"
+	message := "A different version of skillhub is already installed in Applications. Replace it with this version?"
 	if existingVersion != "" && newVersion != "" && existingVersion != newVersion {
 		message = fmt.Sprintf(
-			"「应用程序」中已安装 skillhub（v%s），是否替换为 v%s？",
+			"skillhub (v%s) is already installed in Applications. Replace it with v%s?",
 			strings.TrimPrefix(existingVersion, "v"),
 			strings.TrimPrefix(newVersion, "v"),
 		)
@@ -52,10 +52,10 @@ func confirmDesktopReplace(existingVersion, newVersion string) (bool, error) {
 
 	result, err := mygo.Dialog.Message(mygo.MessageOptions{
 		Type:          mygo.MessageQuestion,
-		Title:         "更新 skillhub",
+		Title:         "Update skillhub",
 		Message:       message,
-		Detail:        "替换前会自动退出正在运行的旧版本，本地技能库数据不会丢失。",
-		Buttons:       []string{"替换并打开", "取消"},
+		Detail:        "The running version will quit before replacing. Your local skill library data will not be lost.",
+		Buttons:       []string{"Replace and Open", "Cancel"},
 		DefaultButton: 0,
 		CancelButton:  1,
 	})
@@ -111,10 +111,10 @@ func installDesktopBundleWith(bundle, applications string, ops desktopInstallOps
 	if _, err := os.Lstat(destination); err == nil {
 		return openOrReplaceExistingDesktop(bundle, applications, destination, ops)
 	} else if !os.IsNotExist(err) {
-		return fmt.Errorf("无法检查已有应用：%w", err)
+		return fmt.Errorf("failed to inspect existing app: %w", err)
 	}
 
-	staging, copyPath, err := stageDesktopBundle(bundle, applications, "请打开 Finder 的「应用程序」，再将 skillhub 拖入")
+	staging, copyPath, err := stageDesktopBundle(bundle, applications, "Please open Applications in Finder and drag skillhub into it")
 	if err != nil {
 		return err
 	}
@@ -124,10 +124,10 @@ func installDesktopBundleWith(bundle, applications string, ops desktopInstallOps
 		if errors.Is(err, unix.EEXIST) {
 			return openOrReplaceExistingDesktop(bundle, applications, destination, ops)
 		}
-		return fmt.Errorf("安装应用失败：%w。请打开 Finder 的「应用程序」，再将 skillhub 拖入", err)
+		return fmt.Errorf("failed to install app: %w. Please open Applications in Finder and drag skillhub into it", err)
 	}
 	if err := ops.openApp(destination); err != nil {
-		return fmt.Errorf("应用已安装，但无法自动打开：%w。请从「应用程序」打开 skillhub", err)
+		return fmt.Errorf("app installed, but failed to open automatically: %w. Please open skillhub from Applications", err)
 	}
 	return nil
 }
@@ -135,11 +135,11 @@ func installDesktopBundleWith(bundle, applications string, ops desktopInstallOps
 func openOrReplaceExistingDesktop(bundle, applications, destination string, ops desktopInstallOps) error {
 	matches, err := desktopBundlesMatch(bundle, destination)
 	if err != nil {
-		return fmt.Errorf("无法比较已有应用：%w", err)
+		return fmt.Errorf("failed to compare existing app: %w", err)
 	}
 	if matches {
 		if err := ops.openApp(destination); err != nil {
-			return fmt.Errorf("无法打开已安装的 skillhub：%w。请从「应用程序」打开", err)
+			return fmt.Errorf("failed to open installed skillhub: %w. Please open it from Applications", err)
 		}
 		return nil
 	}
@@ -149,20 +149,20 @@ func openOrReplaceExistingDesktop(bundle, applications, destination string, ops 
 	}
 
 	if ops.confirmReplace == nil {
-		return fmt.Errorf("「应用程序」中已有 skillhub。请退出旧版本，打开 Finder 的「应用程序」，再将 skillhub 拖入并替换。")
+		return fmt.Errorf("skillhub already exists in Applications. Please quit the old version, open Applications in Finder, and drag skillhub in to replace it.")
 	}
 
 	existingVersion, _ := readBundlePlistValue(destination, "CFBundleShortVersionString")
 	newVersion, _ := readBundlePlistValue(bundle, "CFBundleShortVersionString")
 	confirmed, err := ops.confirmReplace(existingVersion, newVersion)
 	if err != nil {
-		return fmt.Errorf("无法确认是否替换已有应用：%w", err)
+		return fmt.Errorf("failed to confirm replacing existing app: %w", err)
 	}
 	if !confirmed {
 		return nil
 	}
 
-	staging, copyPath, err := stageDesktopBundle(bundle, applications, "请退出旧版本，打开 Finder 的「应用程序」，再将 skillhub 拖入并替换")
+	staging, copyPath, err := stageDesktopBundle(bundle, applications, "Please quit the old version, open Applications in Finder, and drag skillhub in to replace it")
 	if err != nil {
 		return err
 	}
@@ -176,15 +176,15 @@ func openOrReplaceExistingDesktop(bundle, applications, destination string, ops 
 
 	backupPath := filepath.Join(staging, "skillhub-previous.app")
 	if err := os.Rename(destination, backupPath); err != nil {
-		return fmt.Errorf("无法替换已有应用：%w。请退出旧版本，打开 Finder 的「应用程序」，再将 skillhub 拖入并替换", err)
+		return fmt.Errorf("failed to replace existing app: %w. Please quit the old version, open Applications in Finder, and drag skillhub in to replace it", err)
 	}
 	if err := os.Rename(copyPath, destination); err != nil {
 		_ = os.Rename(backupPath, destination)
-		return fmt.Errorf("替换应用失败：%w。请退出旧版本，打开 Finder 的「应用程序」，再将 skillhub 拖入并替换", err)
+		return fmt.Errorf("failed to replace app: %w. Please quit the old version, open Applications in Finder, and drag skillhub in to replace it", err)
 	}
 
 	if err := ops.openApp(destination); err != nil {
-		return fmt.Errorf("应用已更新，但无法自动打开：%w。请从「应用程序」打开 skillhub", err)
+		return fmt.Errorf("app updated, but failed to open automatically: %w. Please open skillhub from Applications", err)
 	}
 	return nil
 }
@@ -192,13 +192,13 @@ func openOrReplaceExistingDesktop(bundle, applications, destination string, ops 
 func stageDesktopBundle(bundle, applications, manualHint string) (string, string, error) {
 	staging, err := os.MkdirTemp(applications, ".skillhub-install-")
 	if err != nil {
-		return "", "", fmt.Errorf("无法写入「应用程序」：%w。%s", err, manualHint)
+		return "", "", fmt.Errorf("cannot write to Applications: %w. %s", err, manualHint)
 	}
 
 	copyPath := filepath.Join(staging, "skillhub.app")
 	if output, err := exec.Command("/usr/bin/ditto", bundle, copyPath).CombinedOutput(); err != nil {
 		os.RemoveAll(staging)
-		return "", "", fmt.Errorf("复制应用失败：%s (%w)。%s", strings.TrimSpace(string(output)), err, manualHint)
+		return "", "", fmt.Errorf("failed to copy app: %s (%w). %s", strings.TrimSpace(string(output)), err, manualHint)
 	}
 
 	return staging, copyPath, nil
@@ -207,12 +207,12 @@ func stageDesktopBundle(bundle, applications, manualHint string) (string, string
 func verifySameDesktopBundle(source, destination string) error {
 	sourceID, err := readBundlePlistValue(source, "CFBundleIdentifier")
 	if err != nil || sourceID == "" {
-		return fmt.Errorf("无法读取当前应用标识。请退出旧版本，打开 Finder 的「应用程序」，再将 skillhub 拖入并替换。")
+		return fmt.Errorf("failed to read current app identifier. Please quit the old version, open Applications in Finder, and drag skillhub in to replace it.")
 	}
 
 	destinationID, err := readBundlePlistValue(destination, "CFBundleIdentifier")
 	if err != nil || destinationID != sourceID {
-		return fmt.Errorf("「应用程序」中已存在非 skillhub 的同名应用。请先自行检查并处理「应用程序」中的 skillhub，再重新安装。")
+		return fmt.Errorf("a non-skillhub application with the same name already exists in Applications. Please inspect and handle it before reinstalling.")
 	}
 
 	return nil
@@ -236,7 +236,7 @@ func quitRunningDesktopBundle(destination string) error {
 
 	output, err := exec.Command("/bin/ps", "-axo", "pid=,comm=").Output()
 	if err != nil {
-		return fmt.Errorf("无法检查运行中的旧版本：%w。请先手动退出 skillhub 后再试", err)
+		return fmt.Errorf("failed to inspect running old version: %w. Please quit skillhub manually and try again", err)
 	}
 
 	pids := parseBundleProcessPIDs(string(output), os.Getpid(), prefixes...)
@@ -246,7 +246,7 @@ func quitRunningDesktopBundle(destination string) error {
 
 	for _, pid := range pids {
 		if err := syscall.Kill(pid, syscall.SIGTERM); err != nil && !errors.Is(err, syscall.ESRCH) {
-			return fmt.Errorf("无法退出正在运行的旧版本：%w。请先手动退出 skillhub 后再试", err)
+			return fmt.Errorf("failed to quit running old version: %w. Please quit skillhub manually and try again", err)
 		}
 	}
 
@@ -265,7 +265,7 @@ func quitRunningDesktopBundle(destination string) error {
 		time.Sleep(100 * time.Millisecond)
 	}
 
-	return fmt.Errorf("等待旧版本退出超时。请先手动退出 skillhub 后再试")
+	return fmt.Errorf("timed out waiting for the old version to quit. Please quit skillhub manually and try again")
 }
 
 func parseBundleProcessPIDs(output string, selfPID int, prefixes ...string) []int {

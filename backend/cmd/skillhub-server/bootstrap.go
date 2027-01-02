@@ -82,7 +82,7 @@ func serve(ctx context.Context, cfg nserver.Config) error {
 	for _, address := range []string{cfg.HttpAddr, cfg.GrpcAddr, cfg.DebugAddr} {
 		host, _, err := net.SplitHostPort(address)
 		if err != nil || host != "127.0.0.1" {
-			return errors.New("本机 Web 的 HTTP、gRPC 和调试服务必须绑定 127.0.0.1")
+			return errors.New("local web HTTP, gRPC, and debug servers must bind to 127.0.0.1")
 		}
 	}
 	server, closeLibrary, err := buildServer(ctx, infra, paths, nil)

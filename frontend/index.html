@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en-US">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -12,8 +12,8 @@
         const palette = localStorage.getItem("skillhub-palette");
         const locale = localStorage.getItem("skillhub-locale");
         if (locale === "en-US" || locale === "zh-CN") document.documentElement.lang = locale;
-        else if (locale && locale.toLowerCase().startsWith("en")) document.documentElement.lang = "en-US";
-        else document.documentElement.lang = "zh-CN";
+        else if (locale && locale.toLowerCase().startsWith("zh")) document.documentElement.lang = "zh-CN";
+        else document.documentElement.lang = "en-US";
         const validPalettes = ["chatgpt", "goland", "absolutely", "ayu", "catppuccin", "dracula", "everforest", "github", "gruvbox", "linear", "lobster", "oscurange", "raycast", "rose-pine", "sentry", "solarized", "temple", "tokyo-night", "vercel", "vscode-plus", "xcode"];
         if (palette === "codex") document.documentElement.dataset.palette = "chatgpt";
         else if (palette && validPalettes.includes(palette)) document.documentElement.dataset.palette = palette;

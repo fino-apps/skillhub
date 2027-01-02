@@ -108,12 +108,12 @@ test("installed discovery index distinguishes exact skill match from same-repo m
 });
 
 test("formatInstalls unifies numeric and string install counts into compact notation", () => {
-  assert.deepEqual(formatInstalls(4915331), { label: "4.9M", exact: "4,915,331 次安装" });
-  assert.deepEqual(formatInstalls(4000000), { label: "4M", exact: "4,000,000 次安装" });
-  assert.deepEqual(formatInstalls(701123), { label: "701.1K", exact: "701,123 次安装" });
-  assert.deepEqual(formatInstalls(999), { label: "999", exact: "999 次安装" });
+  assert.deepEqual(formatInstalls(4915331), { label: "4.9M", exact: "4,915,331 installs" });
+  assert.deepEqual(formatInstalls(4000000), { label: "4M", exact: "4,000,000 installs" });
+  assert.deepEqual(formatInstalls(701123), { label: "701.1K", exact: "701,123 installs" });
+  assert.deepEqual(formatInstalls(999), { label: "999", exact: "999 installs" });
   assert.deepEqual(formatInstalls("4.4M"), { label: "4.4M" });
-  assert.deepEqual(formatInstalls("1,234"), { label: "1.2K", exact: "1,234 次安装" });
+  assert.deepEqual(formatInstalls("1,234"), { label: "1.2K", exact: "1,234 installs" });
   assert.deepEqual(formatInstalls(""), { label: "" });
-  assert.deepEqual(formatInstalls("1,234", "en-US"), { label: "1.2K", exact: "1,234 installs" });
+  assert.deepEqual(formatInstalls("1,234", "zh-CN"), { label: "1.2K", exact: "1,234 次安装" });
 });

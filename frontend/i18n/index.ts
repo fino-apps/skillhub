@@ -5,7 +5,7 @@ export type Locale = "zh-CN" | "en-US";
 export type TranslationKey = keyof typeof zhCN;
 export type TranslationParams = Record<string, string | number>;
 
-export const DEFAULT_LOCALE: Locale = "zh-CN";
+export const DEFAULT_LOCALE: Locale = "en-US";
 export const LOCALE_STORAGE_KEY = "skillhub-locale";
 export const LOCALE_CHANGE_EVENT = "skillhub-locale-changed";
 

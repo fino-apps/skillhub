@@ -93,7 +93,7 @@ export function discoveryInstalledKind(skill: DiscoverySkill, index: InstalledDi
 
 const sourceKey = (url: string, path: string) => `${url.replace(/\.git\/?$/i, "").replace(/\/$/, "").toLowerCase()}\n${path || "."}`;
 
-export function formatInstalls(value: number | string | undefined, locale = "zh-CN"): { label: string; exact?: string } {
+export function formatInstalls(value: number | string | undefined, locale = "en-US"): { label: string; exact?: string } {
   if (typeof value === "number" && Number.isFinite(value)) {
     const count = Math.max(0, value);
     const formatted = Math.round(count).toLocaleString(locale);

@@ -12,7 +12,7 @@ import (
 	localemw "github.com/fino-io/gokit/middleware/locale"
 )
 
-const DefaultLocale = "zh-CN"
+const DefaultLocale = "en-US"
 
 //go:embed locales/*.yaml
 var localeFiles embed.FS

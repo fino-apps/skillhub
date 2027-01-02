@@ -11,7 +11,7 @@ test("version identity uses content digest for Git and workspace versions", () =
   const workspace = { id: "", contentDigest: "ae3cc0501234" };
   assert.equal(versionDigest(git), workspace.contentDigest);
   assert.equal(shortVersion(git, [git]), shortVersion(workspace, [git]));
-  assert.equal(shortVersion({ id: "legacy", commitSha: "ea7a3c90" }), "摘要不可用");
+  assert.equal(shortVersion({ id: "legacy", commitSha: "ea7a3c90" }), "Digest unavailable");
 });
 
 test("different content digests extend overlapping prefixes", () => {
@@ -28,9 +28,9 @@ test("版本按时间显示，仅在时间重复或缺失时补充标识", () =>
 });
 
 test("missing version digest follows the interface language", () => {
-  globalThis.document = { documentElement: { lang: "en-US" } };
+  globalThis.document = { documentElement: { lang: "zh-CN" } };
   try {
-    assert.equal(shortVersion({ id: "legacy" }), "Digest unavailable");
+    assert.equal(shortVersion({ id: "legacy" }), "摘要不可用");
   } finally {
     delete globalThis.document;
   }

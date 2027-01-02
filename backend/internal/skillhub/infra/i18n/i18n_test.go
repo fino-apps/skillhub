@@ -20,10 +20,10 @@ func TestResolveLocale(t *testing.T) {
 		raw  string
 		want string
 	}{
-		{name: "empty defaults", raw: "", want: "zh-CN"},
-		{name: "exact english", raw: "en-US", want: "en-US"},
-		{name: "accept language", raw: "fr-FR,en;q=0.9,zh-CN;q=0.5", want: "en-US"},
-		{name: "unsupported defaults", raw: "ja-JP", want: "zh-CN"},
+		{name: "empty defaults", raw: "", want: "en-US"},
+		{name: "exact chinese", raw: "zh-CN", want: "zh-CN"},
+		{name: "accept language", raw: "fr-FR,zh;q=0.9,en-US;q=0.5", want: "zh-CN"},
+		{name: "unsupported defaults", raw: "ja-JP", want: "en-US"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
