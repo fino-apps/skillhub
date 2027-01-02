@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/skillhub-icon.svg" width="120" alt="skillhub logo">
+  <img src="docs/images/skillhub-icon.svg" width="96" alt="skillhub logo">
 </p>
 
 <h1 align="center">skillhub</h1>
@@ -8,119 +8,102 @@
 
 <p align="center"><a href="README.md">English</a> | 中文</p>
 
-<p align="center"><a href="https://fino-apps.github.io/skillhub/demo/">在线体验</a> · <a href="https://github.com/fino-apps/skillhub/releases">下载 macOS 版</a> · <a href="#开始使用">开始使用</a> · <a href="#本地开发">源码运行</a></p>
-
-**skillhub** 将 429 个内置技能、社区收藏和项目里的技能集中到一个本地技能库。你可以把技能添加到 Codex、Claude Code 等助手，更新前先查看每个工作区的文件差异。
-
-在演示站搜索 `pptx`，查看技能说明和文件，再到「使用情况」查看调用趋势。演示使用示例数据，操作仅在当前浏览器生效，可随时点击「重置数据」。
+<p align="center">
+  <a href="https://fino-apps.github.io/skillhub/demo/">在线体验</a> ·
+  <a href="https://github.com/fino-apps/skillhub/releases">下载 macOS 版</a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="docs/guide.zh-CN.md">详细文档</a> ·
+  <a href="#本地开发">本地开发</a>
+</p>
 
 [![技能库首页的常用任务、搜索筛选和技能列表](docs/images/skillhub-library-zh.png)](https://fino-apps.github.io/skillhub/demo/)
 
-## 开始使用
+<p align="center"><sub>在演示站搜索 <code>pptx</code> 体验技能说明与文件预览，数据仅在当前浏览器生效，可随时重置。</sub></p>
 
-目前推荐使用 **macOS 桌面版** 或 **本地源码运行**：
+## 核心特性
 
-- **macOS 桌面版**：支持 macOS 13 及以上系统的 Apple Silicon 和 Intel Mac。前往 [Release 页面](https://github.com/fino-apps/skillhub/releases) 下载 DMG 安装包（拖入「应用程序」或从挂载镜像双击启动即可自动安装），或参照 [桌面版构建文档](deploy/desktop/README.md) 自行构建。
-  > **首次打开提示**：当前构建尚未配置 Apple Developer ID 签名与公证，若被系统拦截，可任选以下方式放行：
-  > - **图形化**：前往「系统设置 → 隐私与安全性」点击 **“仍要打开”**
-  > - **命令行**：拖入「应用程序」后执行 `xattr -cr /Applications/skillhub.app`（清除下载隔离属性）
-- **本地源码运行**：参照下方 [本地开发](#本地开发) 启动前后端服务。
-- **Docker Compose**：当前服务端仅支持本机回环监听，[现有 Compose 配置](deploy/compose/README.md) 尚未完成适配，暂不建议直接用于常规启动。
+- **内置 429 个精选技能** — 首次启动自动导入，支持常用任务快捷入口、检索筛选、Markdown 预览与目录/ZIP 导出。
+- **发现与收录** — 浏览 `skills.sh` 榜单、主题与官方发布者；支持 GitHub、本地文件夹/ZIP、团队 Git 订阅导入及向导式新建。
+- **工作区同步与回退** — 统一管理用户级与项目级技能目录，更新前预览差异，支持从更新记录或回收站恢复，并可单源同步全局指令（保留手写规则）。
+- **版本追踪与上游更新** — 保留历史版本，支持与默认版本或本地目录对比差异，并可后台检查 GitHub 上游更新。
+- **本地调用统计** — 可选开启的增量会话日志采集，提供 7/30 天趋势、多维度分布与目录排除。
+- **内置 MCP 服务** — 让 AI 助手检索技能库、搜索 `skills.sh` 并提交项目推荐供审阅安装；macOS 桌面版支持外部 MCP 管理。
+- **备份与主题** — 支持仅技能库备份或应用迁移，内置浅色/深色模式与 20+ 配色主题。
 
-1. 在 **「技能库」** 选择「制作 PPT」「写工作汇报」等常用任务，或搜索技能。点击技能名称可查看说明和示例。
-2. 点击 **「添加到助手」**，选择你使用的 AI 助手或项目并确认。预设位置不代表助手已安装，请先确认版本支持本地技能。
-3. 安装完成后，复制示例，在对应助手中打开新对话试用。也可以点 **「检查技能」**，或从 **「已安装」** 中技能旁的 **「…」** 再次检查。复制验证指令并发送，查看助手的调用提示和回答是否符合技能说明。
-4. 如果没有生效，先核对助手和项目，再检查文件与版本差异。误移出的技能可从回收站恢复，更新前的文件可在更新记录中恢复。检查不会自动开启统计，历史使用记录也不能确认当前对话已加载技能。
+## 快速开始
 
-如果还希望助手直接搜索技能库或提交项目推荐，可在 **「连接 AI 助手」** 中配置 MCP。本地安装技能无需先连接 MCP。
+### macOS 桌面版（推荐）
 
-## 核心功能
+支持 **macOS 13+**（Apple Silicon 与 Intel）。前往 [Releases](https://github.com/fino-apps/skillhub/releases) 下载 DMG 安装包，或按 [桌面版构建文档](deploy/desktop/README.md) 自行构建。
 
-### 技能库与内置精选
-- **内置 429 个精选技能**：首次启动自动导入，开箱可用；清空后可在空状态页或技能库右上角 **「... → 导入内置技能库」** 中随时一键重新导入（支持差异预览与冲突合并，老用户也可安全补充新增技能）。
-- **常用任务**：部分内置技能提供中文名称与可复制的示例，保留原始名称。展开「更多筛选」可查看来源、标签和更新状态。新建技能（支持创作向导）、文件导入、GitHub 导入和团队订阅集中在「添加技能」菜单。
-- **高效检索与预览**：支持按名称、来源、分类和标签多维度筛选（每批 100 项懒加载），在线查看 Markdown 说明与文件树。
-- **对比与导出**：对相似或重复的技能可先对比内容差异，再决定合并或保留为独立条目；支持导出为目录或 ZIP 压缩包，方便分享与迁移。
+<details>
+<summary>首次打开被 macOS Gatekeeper 拦截？</summary>
 
-### 发现与收录
-- 在 **「发现」** 浏览 `skills.sh` 总榜、主题分类和官方发布者；进入主题或发布者可查看对应技能或仓库并预览导入。也可按办公任务或关键词搜索（优先提示技能库中已有的可用技能），支持勾选多个 GitHub 结果批量导入。
-- 总榜缓存约 1 小时；主题与官方技能数据缓存 24 小时，并内置两个列表作为首次离线兜底。访问过的详情在网络不可用时可使用上次数据；页面右上角可手动刷新。
-- 点击「预览」查看单个 GitHub 技能的用途和来源，可以「仅保存」或「保存并添加到助手」。取消后续安装仍保留已保存的技能。
-- 在「添加技能」可选择向导式新建技能、本机文件或 GitHub 链接，也可切换到团队 Git 订阅源统一拉取。预览后可补充用途、分类、标签与来源。导入文件夹或 ZIP 遇到同名技能时，可单独保存或添加到已有技能的版本记录。
-- 在「发现 → 项目推荐」中选择项目文件夹，将推荐指令复制给已连接 skillhub 的 AI 助手。助手通过 MCP 提交建议后，返回此页审阅。社区技能可在预览后保存并继续安装，确认前可展开「安装位置」调整文件夹。
+当前构建尚未配置 Apple Developer ID 签名与公证，可通过任一方式放行：
 
-### 工作区管理
-- 在同一界面统一查看用户级与项目级技能目录（按目录修改时间从新到旧排序）；左侧栏支持拖拽调整宽度，项目列表支持拖拽排序、过长名称自动滚动显示及快捷编辑入口。
-- 将技能库中的默认版本批量添加到工作区（应用前可预览差异），或将工作区中的技能反向保存至技能库（自动记录来源项目名称与路径）。
-- 在「已安装」中查看与技能库的差异。批量更新默认只勾选仅技能库版本变动的技能，本地改动需要手动确认。
-- 更新后想回退，可在「更新记录」中恢复操作前的文件。恢复本身也会留一份备份，可从最新记录撤销。如果当前文件或关联与记录不符，应用会拒绝覆盖。只有升级后产生的更新才有对应记录，旧版的 `workspace-recovery` 备份仍需手动处理。
-- 误移出的技能可在原工作区的「回收站」中恢复。
-- **平台级全局指令**：在「已安装 → 我的助手」工具栏打开「全局指令」，维护一份主文本并按托管块（`managed_block`）单源同步至 Codex、Claude Code、Gemini CLI 与 Antigravity（共用 `~/.gemini/GEMINI.md`）、OpenCode、WorkBuddy（`~/.workbuddy/WORKBUDDY.md`）、GitHub Copilot、Qwen Code、Pi 的用户级指令文件，保留各平台专属手写规则；支持差异预览、从现有文件一键导入为主文本及自动备份恢复（项目级 `AGENTS.md` 仍由项目 Git 维护）。
+- **图形化**：**系统设置 → 隐私与安全性 → 仍要打开**
+- **命令行**：拖入「应用程序」后执行：
+  ```bash
+  xattr -cr /Applications/skillhub.app
+  ```
 
-### 使用情况（调用统计）
-- 在「已安装」中查看最近 30 天的使用情况。「无记录」仅表示在当前统计范围内未找到匹配记录，不能据此判断技能从未使用。
-- 「我的助手」可按近 30 天有无记录、仅一个项目或多个项目筛选，「最近使用」下直接显示单个项目和次数，多个项目可展开查看，悬停项目名可查看完整工作目录。缺少目录的记录标为「项目未知」，有未知记录的技能不会归入「仅一个项目使用」。筛选后可沿用批量移除操作。
-- 在「已安装」点击「描述长度」列头可依次切换降序、升序和默认顺序。技能库和已安装详情的使用说明中可查看描述与正文（不含文件头）的 Token 数及两者的占比条。均使用 cl100k_base 在本地估算，不代表助手实际加载量。
-- **多平台本地采集**：从 Claude Code、Codex、GitHub Copilot CLI、WorkBuddy、Pi、Gemini CLI、Antigravity、Cursor、Junie 和 OpenCode 2.x 的本机会话日志中增量采集 Skill 调用记录；可在统计设置中开关统计或按平台勾选采集范围。
-- **趋势、对比与排行**：支持按全部或指定工作区（用户级、已添加项目、其他工作目录）筛选，切换 7 天 / 30 天时间窗口并翻阅历史时段；展示区间调用汇总与上一同长度区间对比、按平台 / 项目 / Skill 维度的每日分布柱状图，以及可筛选并跳转到 Skill 详情的调用排行。
-- **记录清理与目录排除**：支持删除指定工作区的统计记录或排除特定目录（可在统计设置中恢复排除并全量重扫历史日志），不影响原目录与会话文件。重建历史统计会按当前回溯天数重新读取已选助手的可用日志，扫描成功后一次性替换这些助手的旧统计。检测到旧版统计时，增量更新会要求手动重建，已有记录会保留到重建完成。
+</details>
 
-### 版本对比与上游更新
-- 技能详情提供可复制的示例和使用说明，展开「技能文件」可查看其他文件。在「版本」中点击保存时间查看历史内容。添加到助手始终使用默认版本。
-- 从详情导入新版本时，已有可用的默认版本会保留，勾选「同时将新版本设为默认版本」可切换。切换不会修改已安装的文件。
-- 「查看差异」以默认版本为基准，汇总新增、修改和删除的文件。使用说明有变化时优先展示。通过「自定义对比」还可比较任意两个可用版本、其他技能或本地目录。
-- 支持自动或手动检查 GitHub 来源技能的上游更新，实时展示复查进度与「有更新」状态，支持一键批量更新或自动保存新版本。
+### 从源码运行
 
-### 备份、恢复与外观设置
-- 从技能库右上角「… → 备份与恢复」或「设置 → 备份与恢复」进入。选择「仅技能库」可迁移技能和版本，恢复前可预览新增、合并和跳过的条目。
-- 「应用迁移」还包含工作区位置与关联、外观和技能更新设置。恢复会补充缺失的关联，默认保留本机工作区列表和设置。预览后可勾选替换。项目文件、更新记录、回收站、使用统计和助手连接配置不在备份内。
-- **外观与偏好**：支持浅色 / 深色模式及 20+ 款配色主题（含 VS Code Plus、GitHub、Tokyo Night、Catppuccin、Dracula、GoLand 等），并可通过「设置 → 外观」切换显示模式或展开「更多配色」，在「技能更新」设置自动检查，在「网络连接」配置代理。
+```bash
+# 终端 1 —— 后端服务（仅监听本机回环地址）
+cd backend && go run ./cmd/skillhub-server
 
-### MCP 服务集成
-- **内置 MCP 服务**：首次运行时默认启用，可在 **「连接 AI 助手」** 中调整开关、本机端口、测试服务连接并复制客户端配置（skillhub 关闭后服务停止）。
-  - 技能库本体默认只读；在桌面界面开启元信息写入授权后，客户端可更新技能的分类、用途和标签。
-  - 客户端可搜索 `skills.sh` 公开技能并提交**项目推荐草稿**，用户可在 **「发现 → 项目推荐」** 或项目工作区中审阅并确认安装。
-- **多客户端接入与令牌管理**：支持为 **Codex、Claude Code、Gemini CLI、Antigravity、Cursor、GitHub Copilot、OpenCode、WorkBuddy、Qwen Code、Qoder、Trae、Cline、Roo Code** 以及其他支持 Streamable HTTP 的客户端生成或一键写入配置（Claude Code、OpenCode、Qwen Code 另提供脱敏预览与一键复制 CLI 添加命令）；支持在页面编辑各平台配置目录路径并直接校验配置状态，也支持访问令牌（Bearer Token）一键轮换（带二次确认，轮换后旧令牌立即失效）。
-- **外部 MCP 管理（macOS 桌面版）**：支持保存本地命令或远程 HTTP MCP 服务定义（敏感凭据加密存储），扫描导入与预览同步上述 13 个客户端的用户级配置，并测试连接与查看工具列表。
+# 终端 2 —— 前端开发服务
+cd frontend && npm ci && npm run dev
+```
 
-> 更多关于权限边界、Codex 配置校验、明文存储提醒及排查步骤，请阅读 [MCP 服务集成说明](docs/mcp.md)。
+### 首次使用
 
-## 工作区与数据
+1. 在 **「技能库」** 选择常用任务或搜索技能，点击 **「添加到助手」**。
+2. 选择目标 AI 助手或项目并确认。
+3. 在对应助手的新对话中复制示例试用，或点击 **「检查技能」** 进行验证。
 
-- **预设目录（桌面版）**：内置检查共享目录 `~/.agents/skills`，以及 Codex、Claude Code、Gemini CLI、Antigravity、Cursor、GitHub Copilot、OpenCode、WorkBuddy（`~/.workbuddy/skills`）、Junie、Pi、Trae、Qoder、Qwen Code、Cline 和 Roo Code 的用户级技能目录（不存在的目录会显示为缺失；这些预设仅表示扫描路径，不代表已验证所有 Agent 的每个版本）。项目目录也可作为工作区扫描。
-- **项目工作区目录**：选择项目目录或首次输入路径时，按 `.agents/skills`、`.claude/skills`、`.codex/skills`、`.github/skills`、`skills` 的顺序查找已有目录；没有找到则保留原路径。一个项目可配置多个技能目录，并在工作区切换或安装时选择目标。保存时解析符号链接，检查重复项目和相互包含的技能目录；已有工作区保持不变，可自行编辑或移除重复项。
-- **调用统计**：支持从 Claude Code、Codex、GitHub Copilot CLI、WorkBuddy、Pi、Gemini CLI、Antigravity、Cursor、Junie 和 OpenCode 2.x 本地会话采集；Cursor 识别转录中的绝对路径读取，调用时间近似为前一条提问时间（分钟精度）；Junie 识别已完成的文件查看步骤并合并重复更新。Codex 从匹配的工具输出或可确认读取成功的命令执行记录识别间接读取。对于复杂脚本，仅有进程成功退出的记录时不计为技能读取。WorkBuddy（`~/.workbuddy/projects`）识别带时间戳的 `Skill` 和 `Read` 调用，Gemini 识别成功的 `activate_skill`，Antigravity 识别会话转录中的 Skill 文件读取，OpenCode 读取 SQLite 中的 Skill 激活记录和已完成的 `skill` 工具调用。Copilot CLI 识别 `skill.invoked`，Pi 识别通过 `read` 工具读取 `SKILL.md` 的记录。已有配置需在统计设置中勾选新增平台后扫描。
+> **提示：** [Docker Compose 配置](deploy/compose/README.md) 尚未完成回环监听适配，暂不建议用于常规启动。
 
-  新安装默认关闭采集，需由用户在「使用情况」页面或设置中开启；可全选或全部取消采集平台，未选择平台时不扫描。「使用情况」页面可删除指定工作区的统计记录，也可排除目录以阻止后续扫描导入；统计设置中可以恢复排除，恢复后可全量重扫历史日志。统计保留 skill 归属及会话工作目录，历史调用需重扫补齐会话目录。
-- **数据与日志路径（macOS 桌面版）**：
-  - 数据库与快照：`~/Library/Application Support/skillhub/`
-  - 运行日志：`~/Library/Logs/skillhub/app.log`
-- **网络与离线能力**：在线发现、GitHub 收录与上游更新检查需要网络连接；本地技能与已保存版本可离线查看和导出。 手动更新检查可在关闭弹窗后继续；全库检查逐项执行，每项等待与检查合计最多 2 分钟，失败项可在对应技能中查看原因。
+## 支持的助手
+
+| 能力 | 支持范围 |
+| --- | --- |
+| **用户级技能目录预设 (16)** | 共享目录 (`~/.agents/skills`)、Codex、Claude Code、Gemini CLI、Antigravity、Cursor、GitHub Copilot、OpenCode、WorkBuddy、Junie、Pi、Trae、Qoder、Qwen Code、Cline、Roo Code |
+| **项目目录自动探测 (5)** | `.agents/skills`、`.claude/skills`、`.codex/skills`、`.github/skills`、`skills` |
+| **调用日志采集 (10)** | Claude Code、Codex、GitHub Copilot CLI、WorkBuddy、Pi、Gemini CLI、Antigravity、Cursor、Junie、OpenCode 2.x |
+| **全局指令同步 (8)** | Codex、Claude Code、Gemini CLI & Antigravity（共用 `~/.gemini/GEMINI.md`）、OpenCode、WorkBuddy、GitHub Copilot、Qwen Code、Pi |
+| **MCP 配置生成与导入 (13+)** | Codex、Claude Code、Gemini CLI、Antigravity、Cursor、GitHub Copilot、OpenCode、WorkBuddy、Qwen Code、Qoder、Trae、Cline、Roo Code 及其他 Streamable HTTP 客户端 |
+
+## 数据与隐私
+
+- **本地存储**（macOS）：数据库与快照位于 `~/Library/Application Support/skillhub/`，日志位于 `~/Library/Logs/skillhub/app.log`。
+- **离线可用**：查看、对比与导出本地技能无需联网；在线发现、GitHub 收录与上游更新检查需要网络。
+- **调用统计**：新安装默认关闭，采集数据仅保存在本机。
+
+## 文档导航
+
+- [使用指南](docs/guide.zh-CN.md) — 详细功能说明、工作区规则、备份范围与统计解析细节
+- [MCP 服务集成说明](docs/mcp.md) — 权限边界、客户端校验、令牌管理与问题排查
+- [桌面版构建文档](deploy/desktop/README.md) — macOS 桌面应用构建与打包
+- [更新日志](CHANGELOG.md) — 版本发布记录
 
 ## 本地开发
 
-> 协作规范、文件归属及代码风格要求见 [AGENTS.md](AGENTS.md)。
+skillhub 基于 [Fino](https://fino-apps.github.io/) 从 `proto/` 契约生成。协作规范、文件归属与 Go 排版规则见 [AGENTS.md](AGENTS.md)。
 
-1. **启动后端**（绑定本机回环地址）：
-   ```bash
-   cd backend
-   go run ./cmd/skillhub-server
-   ```
-2. **启动前端**：
-   ```bash
-   cd frontend
-   npm ci      # 首次运行或依赖变更时执行
-   npm run dev
-   ```
-3. **验证与契约生成**：
-   - 后端测试：在 `backend/`（或 `go/`）下运行 `go test ./...`
-   - 前端构建：在 `frontend/` 下运行 `npm run build`
-   - 契约重新生成：在项目根目录运行 `fino build --output=. --targets=<targets>`
+```bash
+# 测试与构建
+cd backend && go test ./...
+cd go && go test ./...
+cd frontend && npm run build
 
-## 技术
-
-skillhub 基于 [Fino](https://fino-apps.github.io/) 构建，通过 `proto/` 契约自动生成 Go 服务端、前端应用骨架与部署配置。
+# 重新生成契约代码（项目根目录）
+fino build --output=. --targets=<targets>
+```
 
 ## 开源协议
 
-`skillhub` 本体源码采用 [Apache License 2.0](LICENSE) 开源。内置的 429 个精选技能（以及用户从社区或 GitHub 导入的技能）版权与开源协议归各自原作者所有。
+`skillhub` 本体源码采用 [Apache License 2.0](LICENSE) 开源。内置的 429 个精选技能及导入的社区/GitHub 技能版权与协议归各自原作者所有。
