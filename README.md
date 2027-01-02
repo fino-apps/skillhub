@@ -4,123 +4,122 @@
 
 <h1 align="center">skillhub</h1>
 
-<p align="center">本地 AI 技能管理器 —— 收集、对比，并同步到你的每个助手</p>
+<p align="center">Local-first skill manager for AI agents — collect, compare, and sync skills to every assistant you use.</p>
 
-<p align="center">中文 | <a href="README.en.md">English</a></p>
+<p align="center">English | <a href="README.zh-CN.md">中文</a></p>
 
-<p align="center"><a href="https://fino-apps.github.io/skillhub/demo/">在线体验</a> · <a href="https://github.com/fino-apps/skillhub/releases">下载 macOS 版</a> · <a href="#开始使用">开始使用</a> · <a href="#本地开发">源码运行</a></p>
+<p align="center"><a href="https://fino-apps.github.io/skillhub/demo/">Try the live demo</a> · <a href="https://github.com/fino-apps/skillhub/releases">Download for macOS</a> · <a href="#getting-started">Getting started</a> · <a href="#local-development">Run from source</a></p>
 
-**skillhub** 将 429 个内置技能、社区收藏和项目里的技能集中到一个本地技能库。你可以把技能添加到 Codex、Claude Code 等助手，更新前先查看每个工作区的文件差异。
+**skillhub** brings 429 built-in skills, community finds, and your own project skills into one local library. Install skills in Codex, Claude Code, or other assistants and review changes before updating each workspace.
 
-在演示站搜索 `pptx`，查看技能说明和文件，再到「使用情况」查看调用趋势。演示使用示例数据，操作仅在当前浏览器生效，可随时点击「重置数据」。
+Search for `pptx` in the demo to explore its instructions and files, then check usage trends. The demo uses sample data. Changes stay in your browser and you can reset them at any time.
 
-[![技能库首页的常用任务、搜索筛选和技能列表](docs/images/skillhub-library.png)](https://fino-apps.github.io/skillhub/demo/)
+[![The skill library with task shortcuts and a searchable list of skills](docs/images/skillhub-library.png)](https://fino-apps.github.io/skillhub/demo/)
 
-## 开始使用
+## Getting started
 
-目前推荐使用 **macOS 桌面版** 或 **本地源码运行**：
+The recommended ways to run skillhub right now are the **macOS desktop app** or **running from source**:
 
-- **macOS 桌面版**：支持 macOS 13 及以上系统的 Apple Silicon 和 Intel Mac。前往 [Release 页面](https://github.com/fino-apps/skillhub/releases) 下载 DMG 安装包（拖入「应用程序」或从挂载镜像双击启动即可自动安装），或参照 [桌面版构建文档](deploy/desktop/README.md) 自行构建。
-  > **首次打开提示**：当前构建尚未配置 Apple Developer ID 签名与公证，若被系统拦截，可任选以下方式放行：
-  > - **图形化**：前往「系统设置 → 隐私与安全性」点击 **“仍要打开”**
-  > - **命令行**：拖入「应用程序」后执行 `xattr -cr /Applications/skillhub.app`（清除下载隔离属性）
-- **本地源码运行**：参照下方 [本地开发](#本地开发) 启动前后端服务。
-- **Docker Compose**：当前服务端仅支持本机回环监听，[现有 Compose 配置](deploy/compose/README.md) 尚未完成适配，暂不建议直接用于常规启动。
+- **macOS desktop**: Supports macOS 13 or later on Apple Silicon and Intel Macs. Download the DMG installer from the [Releases page](https://github.com/fino-apps/skillhub/releases) (drag to Applications or double-click from the mounted image to install), or follow the [desktop build instructions](deploy/desktop/README.md).
+  > **First-launch note**: Current builds are not signed or notarized with an Apple Developer ID. If blocked by macOS Gatekeeper, allow it via either option:
+  > - **GUI**: Open **System Settings → Privacy & Security** and click **Open Anyway**
+  > - **Terminal**: After dragging to Applications, run `xattr -cr /Applications/skillhub.app` (clears `com.apple.quarantine`)
+- **Run from source**: Follow [Local development](#local-development) below to start the backend and frontend.
+- **Docker Compose**: The server currently only supports loopback listeners, and the [existing Compose configuration](deploy/compose/README.md) has not been adapted yet, so it is not recommended for regular startup.
 
-1. 在 **「技能库」** 选择「制作 PPT」「写工作汇报」等常用任务，或搜索技能。点击技能名称可查看说明和示例。
-2. 点击 **「添加到助手」**，选择你使用的 AI 助手或项目并确认。预设位置不代表助手已安装，请先确认版本支持本地技能。
-3. 安装完成后，复制示例，在对应助手中打开新对话试用。也可以点 **「检查技能」**，或从 **「已安装」** 中技能旁的 **「…」** 再次检查。复制验证指令并发送，查看助手的调用提示和回答是否符合技能说明。
-4. 如果没有生效，先核对助手和项目，再检查文件与版本差异。误移出的技能可从回收站恢复，更新前的文件可在更新记录中恢复。检查不会自动开启统计，历史使用记录也不能确认当前对话已加载技能。
+1. In **Library**, pick a common task (such as presentations or status reports) or search for a skill. Click a skill name to view its guide and examples.
+2. Click **Add to Assistant**, select your AI assistant or project, and confirm. Preset paths do not mean the assistant is installed; make sure your version supports local skills.
+3. After installation, copy an example and try it in a new chat with that assistant. You can also click **Check Skill** (or reopen it from **…** next to the skill in **Installed**) to copy a verification prompt and confirm the assistant's behavior matches the skill guide.
+4. If it does not take effect, double-check the target assistant/project and inspect file and version diffs. Accidentally removed skills can be restored from the Trash, and files replaced by updates can be restored from Update History. Checks do not enable usage collection automatically, and historical logs cannot confirm whether the current chat loaded the skill.
 
-如果还希望助手直接搜索技能库或提交项目推荐，可在 **「连接 AI 助手」** 中配置 MCP。本地安装技能无需先连接 MCP。
+If you also want assistants to search your library or submit project recommendations directly, configure MCP in **Connect AI Assistant**. Installing local skills does not require MCP.
 
-## 核心功能
+The application UI supports both English (default) and Chinese; deployment and MCP guides include English followed by Chinese.
 
-### 技能库与内置精选
-- **内置 429 个精选技能**：首次启动自动导入，开箱可用；清空后可在空状态页或技能库右上角 **「... → 导入内置技能库」** 中随时一键重新导入（支持差异预览与冲突合并，老用户也可安全补充新增技能）。
-- **常用任务**：部分内置技能提供中文名称与可复制的示例，保留原始名称。展开「更多筛选」可查看来源、标签和更新状态。新建技能（支持创作向导）、文件导入、GitHub 导入和团队订阅集中在「添加技能」菜单。
-- **高效检索与预览**：支持按名称、来源、分类和标签多维度筛选（每批 100 项懒加载），在线查看 Markdown 说明与文件树。
-- **对比与导出**：对相似或重复的技能可先对比内容差异，再决定合并或保留为独立条目；支持导出为目录或 ZIP 压缩包，方便分享与迁移。
+## Features
 
-### 发现与收录
-- 在 **「发现」** 浏览 `skills.sh` 总榜、主题分类和官方发布者；进入主题或发布者可查看对应技能或仓库并预览导入。也可按办公任务或关键词搜索（优先提示技能库中已有的可用技能），支持勾选多个 GitHub 结果批量导入。
-- 总榜缓存约 1 小时；主题与官方技能数据缓存 24 小时，并内置两个列表作为首次离线兜底。访问过的详情在网络不可用时可使用上次数据；页面右上角可手动刷新。
-- 点击「预览」查看单个 GitHub 技能的用途和来源，可以「仅保存」或「保存并添加到助手」。取消后续安装仍保留已保存的技能。
-- 在「添加技能」可选择向导式新建技能、本机文件或 GitHub 链接，也可切换到团队 Git 订阅源统一拉取。预览后可补充用途、分类、标签与来源。导入文件夹或 ZIP 遇到同名技能时，可单独保存或添加到已有技能的版本记录。
-- 在「发现 → 项目推荐」中选择项目文件夹，将推荐指令复制给已连接 skillhub 的 AI 助手。助手通过 MCP 提交建议后，返回此页审阅。社区技能可在预览后保存并继续安装，确认前可展开「安装位置」调整文件夹。
+### Library & curated collection
+- **429 curated skills built in**: Auto-imported on first launch and ready to use; if cleared, re-import anytime from the empty state or **... → Import Skill Library** in the top-right corner of Library (supports diff preview and conflict merging, so existing users can safely add newly added skills).
+- **Common tasks**: Selected curated skills include localized task names and copyable prompts while keeping their original names. Expand **More Filters** for source, tags, and update status. New skill creation (with a guided wizard), file import, GitHub import, and team subscriptions are grouped under **Add Skill**.
+- **Fast search & preview**: Filter by name, source, category, and tags (lazy-loaded in batches of 100), and inspect Markdown documentation and file trees online.
+- **Compare & export**: Compare content diffs between similar or duplicate skills before merging or keeping them separate; export skills as directories or ZIP archives for sharing and migration.
 
-### 工作区管理
-- 在同一界面统一查看用户级与项目级技能目录（按目录修改时间从新到旧排序）；左侧栏支持拖拽调整宽度，项目列表支持拖拽排序、过长名称自动滚动显示及快捷编辑入口。
-- 将技能库中的默认版本批量添加到工作区（应用前可预览差异），或将工作区中的技能反向保存至技能库（自动记录来源项目名称与路径）。
-- 在「已安装」中查看与技能库的差异。批量更新默认只勾选仅技能库版本变动的技能，本地改动需要手动确认。
-- 更新后想回退，可在「更新记录」中恢复操作前的文件。恢复本身也会留一份备份，可从最新记录撤销。如果当前文件或关联与记录不符，应用会拒绝覆盖。只有升级后产生的更新才有对应记录，旧版的 `workspace-recovery` 备份仍需手动处理。
-- 误移出的技能可在原工作区的「回收站」中恢复。
-- **平台级全局指令**：在「已安装 → 我的助手」工具栏打开「全局指令」，维护一份主文本并按托管块（`managed_block`）单源同步至 Codex、Claude Code、Gemini CLI 与 Antigravity（共用 `~/.gemini/GEMINI.md`）、OpenCode、WorkBuddy（`~/.workbuddy/WORKBUDDY.md`）、GitHub Copilot、Qwen Code、Pi 的用户级指令文件，保留各平台专属手写规则；支持差异预览、从现有文件一键导入为主文本及自动备份恢复（项目级 `AGENTS.md` 仍由项目 Git 维护）。
+### Discover and import
+- Browse `skills.sh` All-Time, Trending, and Hot boards in **Discover** or search by task or keyword (existing library matches are highlighted first); select multiple GitHub results to batch-scan candidate directories per repository and import.
+- Preview individual GitHub skills before importing to choose **Save only** or **Save and add to assistant**. Canceling the install step keeps the saved skill.
+- Under **Add Skill**, use the guided wizard, local folder/ZIP import, GitHub URLs, or team Git subscriptions. Enrich purpose, category, tags, and source metadata before saving. When importing a folder or ZIP with a duplicate name, save it separately or add it as a new version of an existing skill.
+- In **Discover → Project Recommendations**, pick a project folder and copy the recommendation prompt to an MCP-connected assistant. Review suggestions returned by the assistant and expand **Install location** to adjust the target folder before confirming.
 
-### 使用情况（调用统计）
-- 在「已安装」中查看最近 30 天的使用情况。「无记录」仅表示在当前统计范围内未找到匹配记录，不能据此判断技能从未使用。
-- 「我的助手」可按近 30 天有无记录、仅一个项目或多个项目筛选，「最近使用」下直接显示单个项目和次数，多个项目可展开查看，悬停项目名可查看完整工作目录。缺少目录的记录标为「项目未知」，有未知记录的技能不会归入「仅一个项目使用」。筛选后可沿用批量移除操作。
-- 在「已安装」点击「描述长度」列头可依次切换降序、升序和默认顺序。技能库和已安装详情的使用说明中可查看描述与正文（不含文件头）的 Token 数及两者的占比条。均使用 cl100k_base 在本地估算，不代表助手实际加载量。
-- **多平台本地采集**：从 Claude Code、Codex、GitHub Copilot CLI、WorkBuddy、Pi、Gemini CLI、Antigravity、Cursor、Junie 和 OpenCode 2.x 的本机会话日志中增量采集 Skill 调用记录；可在统计设置中开关统计或按平台勾选采集范围。
-- **趋势、对比与排行**：支持按全部或指定工作区（用户级、已添加项目、其他工作目录）筛选，切换 7 天 / 30 天时间窗口并翻阅历史时段；展示区间调用汇总与上一同长度区间对比、按平台 / 项目 / Skill 维度的每日分布柱状图，以及可筛选并跳转到 Skill 详情的调用排行。
-- **记录清理与目录排除**：支持删除指定工作区的统计记录或排除特定目录（可在统计设置中恢复排除并全量重扫历史日志），不影响原目录与会话文件。重建历史统计会按当前回溯天数重新读取已选助手的可用日志，扫描成功后一次性替换这些助手的旧统计。检测到旧版统计时，增量更新会要求手动重建，已有记录会保留到重建完成。
+### Manage workspaces
+- View user-level and project-level skill directories in one interface (sorted by directory modification time from newest to oldest); drag the right edge of the sidebar to resize its width, drag projects to reorder them, and use auto-scrolling names and quick edit icons for long project titles.
+- Batch-apply default versions from your library to workspaces (with diff preview), or save workspace skills back to the library (automatically recording source project name and path).
+- Inspect diffs against your library under **Installed**. Batch updates only pre-select skills with library version changes; local edits require manual confirmation.
+- Roll back updates from **Update History** (restoring creates its own backup so it can be undone). If current files or links no longer match the record, skillhub refuses to overwrite them. Only updates made after upgrading create history records; older `workspace-recovery` backups still need manual handling.
+- Restore accidentally deleted workspace skills from the workspace **Trash**.
+- **Global instructions**: Open **Global Instructions** from the **Installed → My Assistants** toolbar to maintain one source document and sync it via managed blocks (`managed_block`) to user-level instruction files for Codex, Claude Code, Gemini CLI & Antigravity (shared `~/.gemini/GEMINI.md`), OpenCode, and Pi while keeping platform-specific handwritten rules. Supports diff preview, one-click import from an existing platform file, and automatic backup/restore (project-level `AGENTS.md` remains managed in project Git).
 
-### 版本对比与上游更新
-- 技能详情提供可复制的示例和使用说明，展开「技能文件」可查看其他文件。在「版本」中点击保存时间查看历史内容。添加到助手始终使用默认版本。
-- 从详情导入新版本时，已有可用的默认版本会保留，勾选「同时将新版本设为默认版本」可切换。切换不会修改已安装的文件。
-- 「查看差异」以默认版本为基准，汇总新增、修改和删除的文件。使用说明有变化时优先展示。通过「自定义对比」还可比较任意两个可用版本、其他技能或本地目录。
-- 支持自动或手动检查 GitHub 来源技能的上游更新，实时展示复查进度与「有更新」状态，支持一键批量更新或自动保存新版本。
+### Usage statistics
+- View 30-day usage under **Installed**. "No records" only means no matching records were found in the current collection scope—it does not guarantee a skill was never used.
+- **Multi-platform local collection**: Incrementally collects skill invocation records from local session logs of Claude Code, Codex, GitHub Copilot CLI, WorkBuddy, Pi, Gemini CLI, Antigravity, Cursor, Junie, and OpenCode 2.x; toggle collection or select platforms in collection settings.
+- **Trends, comparisons & rankings**: Scope by all or a specific workspace (user-level, added projects, or other working directories), switch between 7-day and 30-day windows and browse historical periods; view period totals compared against the previous equal-length period, daily stacked bar charts grouped by platform / project / skill, and a filterable skill ranking with links to skill details.
+- **Record cleanup & directory exclusion**: Delete statistics for a specific workspace or exclude directories (can be restored in collection settings with a full history rescan), without touching original directories or session files.
 
-### 备份、恢复与外观设置
-- 从技能库右上角「… → 备份与恢复」或「设置 → 备份与恢复」进入。选择「仅技能库」可迁移技能和版本，恢复前可预览新增、合并和跳过的条目。
-- 「应用迁移」还包含工作区位置与关联、外观和技能更新设置。恢复会补充缺失的关联，默认保留本机工作区列表和设置。预览后可勾选替换。项目文件、更新记录、回收站、使用统计和助手连接配置不在备份内。
-- **外观与偏好**：支持浅色 / 深色模式及 20+ 款配色主题（含 VS Code Plus、GitHub、Tokyo Night、Catppuccin、Dracula、GoLand 等），并可通过「设置 → 外观」切换显示模式或展开「更多配色」，在「技能更新」设置自动检查，在「网络连接」配置代理。
+### Track versions and updates
+- Skill details provide copyable examples and instructions; expand **Skill Files** to browse additional files. Click a saved timestamp under **Versions** to inspect history. Adding to an assistant always uses the default version.
+- When importing a new version from skill details, the current default version is kept unless you check **Set new version as default**. Switching defaults does not modify already installed files.
+- **View Diff** summarizes added, modified, and removed files relative to the default version, prioritizing instruction changes. Use **Custom Compare** to diff any two available versions, another skill, or a local directory.
+- Automatically or manually check upstream updates for GitHub-sourced skills with live check progress and "Update available" status, supporting one-click batch updates or automatic saving of new versions.
 
-### MCP 服务集成
-- **内置 MCP 服务**：首次运行时默认启用，可在 **「连接 AI 助手」** 中调整开关、本机端口、测试服务连接并复制客户端配置（skillhub 关闭后服务停止）。
-  - 技能库本体默认只读；在桌面界面开启元信息写入授权后，客户端可更新技能的分类、用途和标签。
-  - 客户端可搜索 `skills.sh` 公开技能并提交**项目推荐草稿**，用户可在 **「发现 → 项目推荐」** 或项目工作区中审阅并确认安装。
-- **多客户端接入与令牌管理**：支持为 **Codex、Claude Code、Gemini CLI、Antigravity、Cursor、GitHub Copilot、OpenCode、WorkBuddy、Qwen Code、Qoder、Trae、Cline、Roo Code** 以及其他支持 Streamable HTTP 的客户端生成或一键写入配置（Claude Code、OpenCode、Qwen Code 另提供脱敏预览与一键复制 CLI 添加命令）；支持在页面编辑各平台配置目录路径并直接校验配置状态，也支持访问令牌（Bearer Token）一键轮换（带二次确认，轮换后旧令牌立即失效）。
-- **外部 MCP 管理（macOS 桌面版）**：支持保存本地命令或远程 HTTP MCP 服务定义（敏感凭据加密存储），扫描导入与预览同步上述 13 个客户端的用户级配置，并测试连接与查看工具列表。
+### Backup, restore, and appearance
+- Open **Backup & Restore** from the Library top-right **…** menu or **Settings → Backup & Restore**. Choose **Library only** to migrate skills and versions with a preview of added, merged, and skipped items.
+- **App Migration** also includes workspace locations/links, appearance, and update settings. Restoring fills missing links and keeps existing local workspaces and settings by default unless you choose to replace them after previewing. Project files, update history, trash, usage statistics, and assistant connection configs are not included in backups.
+- **Appearance & preferences**: Supports light / dark modes and 20+ color themes (including VS Code Plus, GitHub, Tokyo Night, Catppuccin, Dracula, GoLand, etc.), plus GitHub update policy and network proxy settings.
 
-> 更多关于权限边界、Codex 配置校验、明文存储提醒及排查步骤，请阅读 [MCP 服务集成说明](docs/mcp.md)。
+### MCP integration
+- **Built-in MCP server**: Enabled by default on first run. Toggle the server, adjust the local port, test the connection, and copy client configurations in **Connect AI Assistant** (the server stops when skillhub closes).
+  - The skill library itself is read-only by default. Explicitly enabling metadata write access in the desktop UI allows clients to update skill categories, purposes, and tags.
+  - Clients can search public `skills.sh` skills and submit **project recommendation drafts**, which users review and confirm in **Discover → Project Recommendations** or in a project workspace before installation.
+- **Multi-client setup & token management**: Generate, copy, or one-click write configurations for **Codex, Claude Code, Gemini CLI, Antigravity, Cursor**, and other Streamable HTTP clients (Claude Code also provides a one-click CLI command); edit each platform's config directory path directly in the UI to verify configuration status, and rotate the Bearer Token with a confirmation dialog (old tokens are invalidated immediately).
+- **External MCP management (macOS desktop)**: Save local command or remote HTTP MCP definitions (with encrypted credential storage), scan and import supported user configurations from Codex, Claude Code, and Cursor, and test connections to inspect available tools.
 
-## 工作区与数据
+> For permission boundaries, client configuration checks, plaintext storage notes, and troubleshooting, see [MCP integration notes](docs/mcp.md).
 
-- **预设目录（桌面版）**：内置检查共享目录 `~/.agents/skills`，以及 Codex、Claude Code、Gemini CLI、Antigravity、Cursor、GitHub Copilot、OpenCode、WorkBuddy（`~/.workbuddy/skills`）、Junie、Pi、Trae、Qoder、Qwen Code、Cline 和 Roo Code 的用户级技能目录（不存在的目录会显示为缺失；这些预设仅表示扫描路径，不代表已验证所有 Agent 的每个版本）。项目目录也可作为工作区扫描。
-- **项目工作区目录**：选择项目目录或首次输入路径时，按 `.agents/skills`、`.claude/skills`、`.codex/skills`、`.github/skills`、`skills` 的顺序查找已有目录；没有找到则保留原路径。一个项目可配置多个技能目录，并在工作区切换或安装时选择目标。保存时解析符号链接，检查重复项目和相互包含的技能目录；已有工作区保持不变，可自行编辑或移除重复项。
-- **调用统计**：支持从 Claude Code、Codex、GitHub Copilot CLI、WorkBuddy、Pi、Gemini CLI、Antigravity、Cursor、Junie 和 OpenCode 2.x 本地会话采集；Cursor 识别转录中的绝对路径读取，调用时间近似为前一条提问时间（分钟精度）；Junie 识别已完成的文件查看步骤并合并重复更新。Codex 从匹配的工具输出或可确认读取成功的命令执行记录识别间接读取。对于复杂脚本，仅有进程成功退出的记录时不计为技能读取。WorkBuddy（`~/.workbuddy/projects`）识别带时间戳的 `Skill` 和 `Read` 调用，Gemini 识别成功的 `activate_skill`，Antigravity 识别会话转录中的 Skill 文件读取，OpenCode 读取 SQLite 中的 Skill 激活记录和已完成的 `skill` 工具调用。Copilot CLI 识别 `skill.invoked`，Pi 识别通过 `read` 工具读取 `SKILL.md` 的记录。已有配置需在统计设置中勾选新增平台后扫描。
+## Workspaces and data
 
-  新安装默认关闭采集，需由用户在「使用情况」页面或设置中开启；可全选或全部取消采集平台，未选择平台时不扫描。「使用情况」页面可删除指定工作区的统计记录，也可排除目录以阻止后续扫描导入；统计设置中可以恢复排除，恢复后可全量重扫历史日志。统计保留 skill 归属及会话工作目录，历史调用需重扫补齐会话目录。
-- **数据与日志路径（macOS 桌面版）**：
-  - 数据库与快照：`~/Library/Application Support/skillhub/`
-  - 运行日志：`~/Library/Logs/skillhub/app.log`
-- **网络与离线能力**：在线发现、GitHub 收录与上游更新检查需要网络连接；本地技能与已保存版本可离线查看和导出。 手动更新检查可在关闭弹窗后继续；全库检查逐项执行，每项等待与检查合计最多 2 分钟，失败项可在对应技能中查看原因。
+- **User-directory presets (desktop)**: Checks shared `~/.agents/skills`, plus user skill directories for Codex, Claude Code, Cursor, GitHub Copilot, OpenCode, WorkBuddy (`~/.workbuddy/skills`), Junie, and Pi (missing directories are shown as missing; presets indicate checked paths and do not imply every agent version has been tested). Project directories can also be scanned as workspaces.
+- **Project workspace directories**: When selecting or first entering a path, the app checks for existing `.agents/skills`, `.claude/skills`, `.codex/skills`, `.github/skills`, and `skills` directories in that order. If none exists, it keeps the original path. A project can contain multiple skill directories; switch between them in the workspace or select a destination when installing. Saving resolves symlinks and checks for duplicate projects or overlapping skill directories. Existing workspaces are left unchanged.
+- **Usage statistics**: Collects local session events for Claude Code, Codex, GitHub Copilot CLI, WorkBuddy, Pi, Gemini CLI, Antigravity, Cursor, Junie, and OpenCode 2.x. Cursor identifies absolute-path skill reads in transcripts and approximates their time using the preceding prompt (minute precision); Junie records completed file-view steps and folds repeated updates; WorkBuddy (`~/.workbuddy/projects`) recognizes timestamped `Skill` and `Read` calls; Gemini recognizes successful `activate_skill` calls; Antigravity reads skill file reads in session transcripts; OpenCode reads skill activations and completed `skill` tool calls from SQLite; Copilot CLI recognizes `skill.invoked`; Pi recognizes `SKILL.md` reads via the `read` tool. Existing setups must enable newly added platforms in collection settings before scanning.
 
-## 本地开发
+  Collection is off by default on fresh installs and can be enabled on the Usage Statistics page or in settings; platforms can be selected or cleared together, and no scanning occurs when none are selected. You can delete statistics for a specific workspace or exclude a directory from future scans on the Usage Statistics page, and restore excluded directories in collection settings for a full history rescan. Statistics preserve skill attribution and session working directories (historical records require a rescan to backfill session directories).
+- **Data and logs (macOS desktop)**:
+  - Database and snapshots: `~/Library/Application Support/skillhub/`
+  - Logs: `~/Library/Logs/skillhub/app.log`
+- **Network vs. offline**: Discovery, GitHub imports, and upstream update checks require network access. Local skills and saved versions can be viewed and exported offline. Manual update checks continue in the background after closing the dialog; full-library checks run sequentially with up to 2 minutes total per item for waiting and checking, and failed items display reasons on the corresponding skill.
 
-> 协作规范、文件归属及代码风格要求见 [AGENTS.md](AGENTS.md)。
+## Local development
 
-1. **启动后端**（绑定本机回环地址）：
+> Collaboration rules, file ownership, and Go style guidelines are documented in [AGENTS.md](AGENTS.md).
+
+1. **Start the backend** (binds to loopback only):
    ```bash
    cd backend
    go run ./cmd/skillhub-server
    ```
-2. **启动前端**：
+2. **Start the frontend**:
    ```bash
    cd frontend
-   npm ci      # 首次运行或依赖变更时执行
+   npm ci      # On first run or after dependency changes
    npm run dev
    ```
-3. **验证与契约生成**：
-   - 后端测试：在 `backend/`（或 `go/`）下运行 `go test ./...`
-   - 前端构建：在 `frontend/` 下运行 `npm run build`
-   - 契约重新生成：在项目根目录运行 `fino build --output=. --targets=<targets>`
+3. **Verification and code generation**:
+   - Backend tests: run `go test ./...` in `backend/` (or `go/`)
+   - Frontend build: run `npm run build` in `frontend/`
+   - Regenerate from contracts: run `fino build --output=. --targets=<targets>` at the repository root
 
-## 技术
+## Technology
 
-skillhub 基于 [Fino](https://fino-apps.github.io/) 构建，通过 `proto/` 契约自动生成 Go 服务端、前端应用骨架与部署配置。
+skillhub is built with [Fino](https://fino-apps.github.io/), which generates Go services, frontend application scaffolding, and deployment configuration from `proto/` contracts.
 
-## 开源协议
+## License
 
-`skillhub` 本体源码采用 [Apache License 2.0](LICENSE) 开源。内置的 429 个精选技能（以及用户从社区或 GitHub 导入的技能）版权与开源协议归各自原作者所有。
+The `skillhub` source code is licensed under the [Apache License 2.0](LICENSE). The 429 built-in curated skills (as well as skills imported from community sources or GitHub) remain subject to the copyrights and licenses of their respective original authors.

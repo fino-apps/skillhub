@@ -10,7 +10,7 @@
 | :--- | :--- | :---: | :---: | :--- |
 | **1A. 内置 MCP 客户端一键合并配置** | **通过** | **P0** | ✅ 已完成 (`768b362`) | 复用现有只读校验路径解析，增加 `PreviewSkillhubMcpConfig` / `ApplySkillhubMcpConfig`、宽屏 diff 弹窗（`TextDiffViewer`）、自动备份与原子写入；JSON 写入保持多行缩进，Codex TOML 保留原有注释与配置表。 |
 | **1B. 结构化 Skill 创作向导** | **通过（限缩范围）** | **P1** | ✅ 已完成 (`fc12fb3`) | 定位为“轻量表单生成 `SKILL.md` 并复用现有 `stageZip` / `commitUpload` 接口”（`skill-wizard.tsx`），内置 5 类职场模板与双栏 `.wizard-grid` 实时预览。 |
-| **2A. macOS 签名与放行指引** | **通过（先放行指引）** | **P0** | ✅ 指引已完成 (`768b362`) | 暂未接入 Apple Developer ID 签名与公证；已在 `README.md`、`README.en.md` 与 `release.yml` 补充图形化“仍要打开”与命令行 `xattr -cr /Applications/skillhub.app` 放行指引。 |
+| **2A. macOS 签名与放行指引** | **通过（先放行指引）** | **P0** | ✅ 指引已完成 (`768b362`) | 暂未接入 Apple Developer ID 签名与公证；已在 `README.md`、`README.zh-CN.md` 与 `release.yml` 补充图形化“仍要打开”与命令行 `xattr -cr /Applications/skillhub.app` 放行指引。 |
 | **2B. Win/Linux 桌面端与 Docker 适配** | **部分通过（拆分）** | **P1 / P2** | ✅ 边界已梳理 | 已在 `deploy/compose/README.md` 明确 macOS / Docker / Win & Linux 的适用边界与限制；Win/Linux 桌面端待 macOS 主流程稳定后按需推进。 |
 | **3A. 外部 MCP 同步闭环** | **通过** | **P0** | ✅ 已完成 (`768b362`) | `library.go` 默认启用 `mcp.SetSynchronizer`（共用 `mcp-backups` 目录），`docs/mcp.md` 已移除“仍在开发中”状态说明。 |
 | **3B. 外部 MCP 凭据安全与加密备份** | **通过（分步实施）** | **P1** | ✅ 本地加密已完成 (`fc12fb3`) | 已通过 `WithMcpCredentialEncryption` 对 `env_json` / `headers_json` 使用 AES-256-GCM（`enc:v1:`）落盘加密，macOS 优先 Keychain 保管主密钥并支持 `0600` 本地文件回退，兼容历史明文读取。 |

@@ -289,6 +289,23 @@ jobs:
 
             cat <<'EOF'
 
+          ### First-Launch Notes (macOS)
+
+          Current builds are not signed or notarized with an Apple Developer ID. If macOS Gatekeeper blocks `skillhub.app` after dragging it to **Applications**, allow it via either option:
+
+          - **GUI**: Open **System Settings → Privacy & Security** and click **Open Anyway**.
+          - **Terminal**: Run:
+            ```sh
+            xattr -cr /Applications/skillhub.app
+            ```
+            (clears the `com.apple.quarantine` attribute)
+
+          ### First-Launch Notes (Windows)
+
+          Current builds are not code-signed. If Windows SmartScreen blocks `windows-amd64.exe`, click **More info → Run anyway**. The desktop window requires WebView2 Runtime (typically pre-installed on Windows 10/11).
+
+          ---
+
           ### macOS 首次打开指引
 
           当前构建尚未配置 Apple Developer ID 签名与公证，将 `skillhub.app` 拖入「应用程序」后若被系统拦截，可任选以下方式放行：

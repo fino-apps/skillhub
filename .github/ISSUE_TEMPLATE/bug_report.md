@@ -5,19 +5,19 @@ title: "[Bug]: "
 labels: bug
 ---
 
-**问题描述 / Describe the bug**
-清晰描述你遇到的问题。
+**Describe the bug / 问题描述**
+A clear and concise description of the bug. / 清晰描述你遇到的问题。
 
-**复现步骤 / To Reproduce**
-1. 打开页面 / 执行操作 '...'
-2. 点击 '...'
-3. 看到错误 '...'
+**To Reproduce / 复现步骤**
+1. Open page or run action / 打开页面或执行操作 '...'
+2. Click / 点击 '...'
+3. See error / 看到错误 '...'
 
-**预期行为 / Expected behavior**
-描述你期望的结果。
+**Expected behavior / 预期行为**
+Describe what you expected to happen. / 描述你期望的结果。
 
-**运行环境 / Environment**
-- 运行方式：macOS 桌面版（DMG） / 本地源码运行
-- 版本（Tag / Commit）：例如 `v0.2.0`
-- 系统版本：例如 `macOS 15.x (Apple Silicon / Intel)`
-- 相关日志（如桌面版可附 `~/Library/Logs/skillhub/app.log` 关键片段，注意脱敏）：
+**Environment / 运行环境**
+- Distribution / 运行方式: macOS desktop (DMG) / Windows desktop / Run from source（本地源码运行）
+- Version (Tag / Commit) / 版本: e.g. `v0.2.0`
+- OS / 系统版本: e.g. `macOS 15.x (Apple Silicon / Intel)`
+- Relevant logs / 相关日志 (for desktop, attach sanitized snippets from `~/Library/Logs/skillhub/app.log`):

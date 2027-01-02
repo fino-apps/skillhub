@@ -5,11 +5,11 @@ title: "[Feat]: "
 labels: enhancement
 ---
 
-**功能背景 / Problem or motivation**
-描述你希望解决的问题或使用场景。
+**Problem or motivation / 功能背景**
+Describe the problem or use case you want to solve. / 描述你希望解决的问题或使用场景。
 
-**期望方案 / Proposed solution**
-描述你希望 skillhub 如何支持该功能。
+**Proposed solution / 期望方案**
+Describe how you would like skillhub to support this feature. / 描述你希望 skillhub 如何支持该功能。
 
-**补充信息 / Additional context**
-可附上参考截图、目标 Agent 平台（如 Codex、Claude Code、Cursor、Gemini CLI 等）或相关文档链接。
+**Additional context / 补充信息**
+Attach screenshots, target agent platforms (e.g. Codex, Claude Code, Cursor, Gemini CLI), or related links. / 可附上参考截图、目标 Agent 平台或相关文档链接。
