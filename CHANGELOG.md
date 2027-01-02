@@ -6,6 +6,32 @@
 
 ## [Unreleased]
 
+## [0.5.1] - 2027-01-02
+
+### Changed
+- Switched the default language to English across the desktop app, backend, and frontend while keeping Chinese fully selectable in settings.
+- Converted the live browser demo data and API messages to English.
+
+### Fixed
+- Displayed original skill names consistently in English mode and refined onboarding title matching.
+
+### Documentation
+- Switched the default `README.md` to English (with Chinese in `README.zh-CN.md`), updated docs, issue templates, and release notes templates to English-first bilingual format.
+- Simplified `README.md` and `README.zh-CN.md` into concise GitHub/npm-style landing pages, moved detailed reference content to `docs/guide.md` and `docs/guide.zh-CN.md`, and aligned supported assistant lists with the codebase.
+
+---
+
+### 变更
+- 将桌面端、后端与前端的默认语言切换为英文，仍可在设置中切换回中文。
+- 将在线演示数据与接口提示转换为英文。
+
+### 修复
+- 英文模式下统一展示技能原始名称，并收口引导标题判断逻辑。
+
+### 文档
+- 默认使用英文 `README.md`（中文迁移至 `README.zh-CN.md`），并统一文档、Issue 模板与发布指引为先英后中格式。
+- 简化收敛 `README.md` 与 `README.zh-CN.md` 为精简的项目门面文档，将详细说明拆分至 `docs/guide.md` 与 `docs/guide.zh-CN.md`，并对齐支持助手列表与代码现状。
+
 ## [0.5.0] - 2026-12-31
 
 ### 新增
