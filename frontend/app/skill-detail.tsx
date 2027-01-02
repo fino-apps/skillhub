@@ -19,7 +19,7 @@ import SkillMetadata from "./skill-metadata";
 import { CopyButton, Dialog, ExportVersionDialog, Failure, LoadError, Menu, OperationFeedback, OverlayStack, PageState, SegmentedControl, Tabs, useConfirm, useSkillOperation } from "./skill-ui";
 import { shortVersion, versionDigest, versionLabel, versionTitle, type SkillVersion } from "./skill-version";
 import { useDetailTabScroll } from "./use-detail-tab-scroll";
-import { skillGuide } from "./skill-guide";
+import { localizedGuideTitle, showGuideOriginalName, skillGuide } from "./skill-guide";
 import { WorkspaceInstall } from "./workspace-install";
 
 const VersionPanel = lazy(() => import("./version-panel"));
@@ -36,7 +36,7 @@ export default function SkillDetail() {
 }
 
 function Detail({ skillId }: { skillId: string }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const { libraryRevision } = useOutletContext<{ libraryRevision: number }>();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -280,7 +280,7 @@ function Detail({ skillId }: { skillId: string }) {
         <>
           <div className="page-detail-heading">
             <div className="detail-identity">
-              <h1>{guide?.title ?? skill.name} {guide && <span className="skill-original-name">{skill.name}</span>}</h1>
+              <h1>{localizedGuideTitle(guide, skill.name, locale)} {showGuideOriginalName(guide, locale) && <span className="skill-original-name">{skill.name}</span>}</h1>
               {purpose ? <p className="detail-purpose">{purpose}</p> : description && <SkillDescription key={description} description={description} />}
               {purpose && description && description !== purpose && (
                 <details className="skill-description-details">

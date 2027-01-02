@@ -43,6 +43,16 @@ const guides: Record<string, Guide> = {
   "gws-drive": { repository: "googleworkspace/cli", title: "查找 Google 云端文件", task: "查找最近一周更新的项目文件，按更新时间排序。" },
 };
 
+export function localizedGuideTitle(guide: Guide | undefined, fallbackName: string, locale?: string) {
+  const en = locale ? locale.toLowerCase().startsWith("en") : isEnglish();
+  return !en && guide?.title ? guide.title : fallbackName;
+}
+
+export function showGuideOriginalName(guide: Guide | undefined, locale?: string) {
+  const en = locale ? locale.toLowerCase().startsWith("en") : isEnglish();
+  return Boolean(guide && !en);
+}
+
 export function skillGuide({ name, repositoryUrl }: { name: string; repositoryUrl?: string }) {
   if (!hasTaskGuide(name)) return;
   const guide = guides[name];

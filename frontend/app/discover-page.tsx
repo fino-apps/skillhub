@@ -13,7 +13,7 @@ import {
 } from "./discovery-batch-state";
 import GitHubIntake from "./github-intake";
 import DiscoveryCatalog from "./discovery-catalog";
-import { skillGuide, taskKeyword } from "./skill-guide";
+import { localizedGuideTitle, showGuideOriginalName, skillGuide, taskKeyword } from "./skill-guide";
 import { WorkspaceInstall } from "./workspace-install";
 import { fetchAllSkills, invalidateLibraryCache, type Skill } from "./library-api";
 import { Loading } from "./loading";
@@ -380,7 +380,7 @@ function DiscoveryLeaderboard() {
       {localMatch && (
         <div className="discover-examples">
           <span>{t("discover.localMatch.label")}</span>
-          <Link to={`/skills/${encodeURIComponent(localMatch.id)}`}>{skillGuide(localMatch)?.title}</Link>
+          <Link to={`/skills/${encodeURIComponent(localMatch.id)}`}>{localizedGuideTitle(skillGuide(localMatch), localMatch.name, locale)}</Link>
           <button type="button" className="text-button" onClick={() => setInstall(localMatch)}>{t("discover.actions.addToAssistant")}</button>
         </div>
       )}
@@ -488,9 +488,9 @@ function DiscoveryLeaderboard() {
                     <td>
                       <div className="entry-headline">
                         <a className="entry-title" href={url} target="_blank" rel="noreferrer">
-                          {guide?.title ?? skill.name} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
+                          {localizedGuideTitle(guide, skill.name, locale)} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
                         </a>
-                        {guide && <span className="skill-original-name">{skill.name}</span>}
+                        {showGuideOriginalName(guide, locale) && <span className="skill-original-name">{skill.name}</span>}
                         {installed?.kind === "skill" && (
                           <Link
                             className="badge is-ok discover-installed-link"

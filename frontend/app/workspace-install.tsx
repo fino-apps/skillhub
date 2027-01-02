@@ -7,7 +7,7 @@ import { installWorkspaceSkill, message, localizedSourceName, sourceLabel, type 
 import { Loading } from "./loading";
 import { destination, InstalledSkills, SkillCheck, workspaceDisplayName, type Installed } from "./skill-check";
 import { CopyButton, Dialog, Failure } from "./skill-ui";
-import { skillGuide, usageExample } from "./skill-guide";
+import { localizedGuideTitle, skillGuide, usageExample } from "./skill-guide";
 import { ProjectIcon } from "./workspace-icons";
 import { findUserPreset, userPresets } from "./workspace-presets";
 import { persistCreateWorkspace, workspaceDirectories, workspaceNavigation, type Workspace, type UserWorkspaceResult, type WorkspaceContext } from "./workspace-state";
@@ -66,14 +66,14 @@ function MultiInstalledSkills({ results, onClose }: {
             <select value={skillIndex} onChange={(event) => setSkillIndex(Number(event.target.value))}>
               {current.items.map((entry, index) => (
                 <option key={entry.path} value={index}>
-                  {(entry.skill && skillGuide(entry.skill)?.title) || entry.name}{entry.existing ? t("install.already") : ""}
+                  {localizedGuideTitle(entry.skill && skillGuide(entry.skill), entry.name)}{entry.existing ? t("install.already") : ""}
                 </option>
               ))}
             </select>
           </label>
         )}
         <p role="status">
-          {t(item.existing ? "install.alreadyHere" : "install.installedHere", { name: guide?.title ?? item.name })}
+          {t(item.existing ? "install.alreadyHere" : "install.installedHere", { name: localizedGuideTitle(guide, item.name) })}
           {destination(current.workspace)}{t("install.try")}
         </p>
         <div className="field-card">{example}</div>
@@ -219,7 +219,7 @@ export function WorkspaceInstall({ skill, items, onClose }: {
 
   const first = installItems[0];
   const isBatch = installItems.length > 1;
-  const title = isBatch ? t("install.skills", { count: installItems.length }) : guide?.title ?? first?.name;
+  const title = isBatch ? t("install.skills", { count: installItems.length }) : localizedGuideTitle(guide, first?.name ?? "");
   if (results.length === 1) {
     return <InstalledSkills workspace={results[0].workspace} items={results[0].items} onClose={onClose} />;
   }

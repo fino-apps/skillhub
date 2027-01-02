@@ -18,7 +18,7 @@ import { UploadIntake } from "./local-intake";
 import { mergeSummaryText } from "./skill-merge";
 import SkillMetadata, { BatchMetadata } from "./skill-metadata";
 import { BackToTop, PageState, Dialog, ExportVersionDialog, LoadError, Menu, OperationFeedback, OverlayStack, Popover, SearchInput, SegmentedControl, useConfirm, useSkillOperation } from "./skill-ui";
-import { commonTasks, skillGuide, taskKeyword } from "./skill-guide";
+import { commonTasks, localizedGuideTitle, showGuideOriginalName, skillGuide, taskKeyword } from "./skill-guide";
 import { WorkspaceInstall } from "./workspace-install";
 import type { GitHubLibraryCheck } from "./use-github-library-check";
 
@@ -237,7 +237,7 @@ function LibraryToolbar({
 }
 
 export default function HomePage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { libraryRevision, githubCheck } = useOutletContext<{ libraryRevision: number; githubCheck: GitHubLibraryCheck }>();
   const [params, setParams] = useSearchParams();
   const scope = params.toString();
@@ -813,9 +813,9 @@ export default function HomePage() {
                           libraryNavigation.returning = { scope, skills, total: display?.total ?? 0, token, scroll: window.scrollY, skillId: skill.id, revision: libraryNavigation.revision };
                         }}
                       >
-                        {guide?.title ?? skill.name}
+                        {localizedGuideTitle(guide, skill.name, locale)}
                       </Link>
-                      {guide && <span className="skill-original-name">{skill.name}</span>}
+                      {showGuideOriginalName(guide, locale) && <span className="skill-original-name">{skill.name}</span>}
                       {skill.repositoryUrl && <SkillUpdateBadge skillId={skill.id} library={library} update={update} />}
                       {batchOutcomes[skill.id]?.status === "failed" && (
                         <Link

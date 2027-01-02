@@ -5,7 +5,7 @@ import { t, type TranslationKey } from "@/i18n";
 import { useI18n } from "@/i18n/context";
 import { type GitHubUpdate } from "./github-update";
 import { fetchAllSkills, installWorkspaceSkill, localCandidate, message, type Skill } from "./library-api";
-import { matchesTask, skillGuide, taskKeyword } from "./skill-guide";
+import { matchesTask, showGuideOriginalName, skillGuide, taskKeyword } from "./skill-guide";
 import { InstalledSkills, type Installed } from "./skill-check";
 import { workspaceNavigation, type Workspace } from "./workspace-state";
 import { Loading } from "./loading";
@@ -402,7 +402,7 @@ export function WorkspaceAdd({
   onClose: () => void;
   onChanged: () => void;
 }) {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [installed, setInstalled] = useState<Installed[]>([]);
   const [mode, setMode] = useState<"library" | "create">("library");
   const [revision, setRevision] = useState(0);
@@ -514,7 +514,7 @@ export function WorkspaceAdd({
                           onChange={(event) => setChosen((previous) => event.target.checked ? [...previous, skill.id] : previous.filter((id) => id !== skill.id))}
                         />
                         <span>
-                          <strong>{guide ? `${guide.title} · ${skill.name}` : skill.name}</strong>
+                          <strong>{showGuideOriginalName(guide, locale) ? `${guide!.title} · ${skill.name}` : skill.name}</strong>
                           <small title={purpose}>{purpose}</small>
                         </span>
                       </label>

@@ -7,7 +7,7 @@ import { getWorkspaceSkill, getSkillhubMcp, listProjectRecommendations, listUser
 import { useI18n } from "@/i18n/context";
 import { cachedFetch } from "./request-cache";
 import { canPickDirectory, fetchAllSkills, localCandidate, message, pickDirectory, type Candidate, type Skill } from "./library-api";
-import { hasTaskGuide, matchesTask, skillGuide } from "./skill-guide";
+import { hasTaskGuide, localizedGuideTitle, matchesTask, showGuideOriginalName, skillGuide } from "./skill-guide";
 import { Loading } from "./loading";
 import { formatRecommendationPrompt, normalizeProjectPath, projectRootOf, workspaceProjectRoot } from "./recommendation-prompt";
 import { RecommendationGuide } from "./recommendation-guide";
@@ -1233,9 +1233,9 @@ function SkillList({
                         to={`/workspace/skill?${query}`}
                         onClick={() => { workspaceNavigation.workspaceId = workspaceId; workspaceNavigation.directory = root; workspaceNavigation.scroll = window.scrollY; }}
                       >
-                        {guide?.title ?? skill.name}
+                        {localizedGuideTitle(guide, skill.name, locale)}
                       </Link>
-                      {guide && <span className="skill-original-name">{skill.name}</span>}
+                      {showGuideOriginalName(guide, locale) && <span className="skill-original-name">{skill.name}</span>}
                       {skill.disabled && (
                         <span
                           className="badge entry-update-badge is-accent"

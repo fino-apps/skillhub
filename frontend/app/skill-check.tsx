@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { getWorkspaceLink, getWorkspaceSkill } from "@/generated/api-client";
 import { localCandidate, message, type Skill } from "./library-api";
 import { Loading } from "./loading";
-import { skillGuide, usageExample, verificationExample } from "./skill-guide";
+import { localizedGuideTitle, skillGuide, usageExample, verificationExample } from "./skill-guide";
 import { CopyButton, Dialog } from "./skill-ui";
 import { useWorkspaceUsage } from "./use-workspace-usage";
 import { findUserPreset } from "./workspace-presets";
@@ -45,11 +45,11 @@ export function InstalledSkills({ workspace, items, onClose, inWorkspace = false
         {items.length > 1 && (
           <label>{t("install.chooseSkill", { count: items.length })}
             <select value={index} onChange={(event) => setIndex(Number(event.target.value))}>
-              {items.map((entry, i) => <option key={entry.path} value={i}>{(entry.skill && skillGuide(entry.skill)?.title) || entry.name}{entry.existing ? t("install.already") : ""}</option>)}
+              {items.map((entry, i) => <option key={entry.path} value={i}>{localizedGuideTitle(entry.skill && skillGuide(entry.skill), entry.name)}{entry.existing ? t("install.already") : ""}</option>)}
             </select>
           </label>
         )}
-        <p role="status">{t(item.existing ? "install.alreadyHere" : "install.installedHere", { name: guide?.title ?? item.name })}{destination(workspace)}{t("install.try")}</p>
+        <p role="status">{t(item.existing ? "install.alreadyHere" : "install.installedHere", { name: localizedGuideTitle(guide, item.name) })}{destination(workspace)}{t("install.try")}</p>
         <div className="field-card">{example}</div>
         {guide?.inputHint && <p className="hint">{guide.inputHint}</p>}
         <div className="action-row">

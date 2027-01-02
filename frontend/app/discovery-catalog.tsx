@@ -10,7 +10,7 @@ import { buildInstalledDiscoveryIndex, discoveryInstalledMatch, formatInstalls }
 import GitHubIntake from "./github-intake";
 import { fetchAllSkills, invalidateLibraryCache, type Skill } from "./library-api";
 import { Loading } from "./loading";
-import { skillGuide } from "./skill-guide";
+import { localizedGuideTitle, showGuideOriginalName, skillGuide } from "./skill-guide";
 import { Dialog, Menu, OperationFeedback, OverlayStack, PageState, SearchInput, useSkillOperation } from "./skill-ui";
 import { useLibraryFacets } from "./use-library-facets";
 import { WorkspaceInstall } from "./workspace-install";
@@ -321,14 +321,14 @@ export default function DiscoveryCatalog({ view }: { view: "topics" | "official"
                         <Link className="entry-title" to={detailLink}>{topic?.title ?? item.title}</Link>
                       ) : kind === "topic" ? (
                         <a className="entry-title" href={skillURL} target="_blank" rel="noreferrer">
-                          {getLocale() === "en-US" ? item.title : guide?.title ?? item.title} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
+                          {localizedGuideTitle(guide, item.title, locale)} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
                         </a>
                       ) : (
                         <a className="entry-title" href={creatorRepoURL} target="_blank" rel="noreferrer">
                           {item.title} <ExternalLink className="inline-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
                         </a>
                       )}
-                      {guide && getLocale() !== "en-US" && <span className="skill-original-name">{item.title}</span>}
+                      {showGuideOriginalName(guide, locale) && <span className="skill-original-name">{item.title}</span>}
                       {installed?.kind === "skill" && (
                         <Link className="badge is-ok discover-installed-link" to={`/skills/${encodeURIComponent(installed.skillId)}`} title={t("review.view.saved.skill")}>
                           {t("review.saved")}
