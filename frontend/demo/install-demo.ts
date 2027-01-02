@@ -148,7 +148,7 @@ function computeFacets() {
 
 function handleSkillRoute(skillId: string, rest: string, method: string, url: URL, body: Record<string, unknown>) {
   const skill = findSkill(skillId);
-  if (!skill) return fail("技能不存在", 404);
+  if (!skill) return fail("Skill not found", 404);
 
   if (rest === "" && method === "GET") return json({ skill: toSkill(skill) });
   if (rest === "" && method === "DELETE") {
@@ -176,7 +176,7 @@ function handleSkillRoute(skillId: string, rest: string, method: string, url: UR
   const [, rawVerId, verRest] = verMatch;
   const versionId = decodeURIComponent(rawVerId);
   const version = findVersion(skillId, versionId);
-  if (!version) return fail("版本不存在", 404);
+  if (!version) return fail("Version not found", 404);
 
   if (verRest === "/default") {
     skill.defaultVersionId = version.id;
@@ -187,7 +187,7 @@ function handleSkillRoute(skillId: string, rest: string, method: string, url: UR
   }
   if (verRest === "/file" && method === "GET") {
     const text = version.files[url.searchParams.get("path") ?? "SKILL.md"];
-    if (text === undefined) return fail("文件不存在", 404);
+    if (text === undefined) return fail("File not found", 404);
     return json({ text, size: new TextEncoder().encode(text).length, binary: false, tooLarge: false });
   }
   if (verRest === "/archive" && method === "GET") {
@@ -198,7 +198,7 @@ function handleSkillRoute(skillId: string, rest: string, method: string, url: UR
     });
   }
   if (verRest === "" && method === "DELETE") {
-    if (skill.versions.length <= 1) return fail("至少保留一个版本", 400);
+    if (skill.versions.length <= 1) return fail("Keep at least one version", 400);
     skill.versions = skill.versions.filter((v) => v.id !== versionId);
     if (skill.defaultVersionId === versionId) skill.defaultVersionId = skill.versions[0].id;
     return json({});
@@ -279,7 +279,7 @@ async function handleRequest(url: URL, init?: RequestInit): Promise<Response> {
     }
     case "GET /skillhub/v1/workspaces/skill": {
       const found = findEntry(params.get("directory") ?? "");
-      if (!found) return fail("未找到工作区技能", 404);
+      if (!found) return fail("Workspace skill not found", 404);
       const text = found.entry.files[params.get("filePath") ?? "SKILL.md"] ?? found.entry.files["SKILL.md"] ?? "";
       return json({ name: found.entry.name, description: found.entry.description, files: Object.keys(found.entry.files).sort(), text, size: new TextEncoder().encode(text).length });
     }
@@ -303,7 +303,7 @@ async function handleRequest(url: URL, init?: RequestInit): Promise<Response> {
       const found = findEntry(String(body.directory ?? ""));
       const skill = found?.entry.skillId ? findSkill(found.entry.skillId) : undefined;
       const target = skill ? findVersion(skill.id, typeof body.versionId === "string" ? body.versionId : undefined) : undefined;
-      if (!found || !skill || !target) return fail("目标版本不存在", 404);
+      if (!found || !skill || !target) return fail("Target version not found", 404);
       state.updates.unshift({ id: `upd-${Date.now()}`, directory: found.entry.directory, updatedAt: new Date().toISOString(), restored: false, previousFiles: { ...found.entry.files }, previousVersionId: found.entry.versionId ?? "" });
       Object.assign(found.entry, { files: { ...target.files }, versionId: target.id, baseDigest: target.digest, workspaceDigest: target.digest, state: "equal" });
       return json({ linked: true, skillId: skill.id, skillName: skill.name, baseDigest: target.digest, workspaceDigest: target.digest, targetVersionId: target.id, targetDigest: target.digest, state: "equal" });
@@ -316,14 +316,14 @@ async function handleRequest(url: URL, init?: RequestInit): Promise<Response> {
         const ver = skill ? findVersion(skill.id, typeof body.versionId === "string" ? body.versionId : undefined) : undefined;
         const ws = state.workspaces.find((w) => norm(w.path) === dir);
         if (!skill || !ver || !ws) return unsupported();
-        if (ws.entries.some((e) => e.name === skill.name)) return fail(`目标目录已存在：${skill.name}`, 409);
+        if (ws.entries.some((e) => e.name === skill.name)) return fail(`Target directory already exists: ${skill.name}`, 409);
         const targetDir = `${ws.path}/${skill.name}`;
         ws.entries.push({ directory: targetDir, name: skill.name, skillId: skill.id, versionId: ver.id, baseDigest: ver.digest, workspaceDigest: ver.digest, state: "equal", files: { ...ver.files }, description: skill.description });
         return json({ directory: targetDir });
       }
       if (action === "remove" || action === "delete") {
         const found = findEntry(dir);
-        if (!found) return fail("未找到要移出的技能", 404);
+        if (!found) return fail("Skill to remove not found", 404);
         found.workspace.entries = found.workspace.entries.filter((e) => e.directory !== found.entry.directory);
         const trashPath = `${found.workspace.path}/.trash/${found.entry.name}`;
         state.trash.unshift({ path: trashPath, name: found.entry.name, originalPath: found.entry.directory, deletedAt: new Date().toISOString(), state: "restorable", snapshotPath: trashPath, files: { ...found.entry.files }, description: found.entry.description });
@@ -331,7 +331,7 @@ async function handleRequest(url: URL, init?: RequestInit): Promise<Response> {
       }
       if (action === "restore") {
         const idx = state.trash.findIndex((t) => t.path === dir || t.originalPath === dir);
-        if (idx < 0) return fail("未找到可恢复的记录", 404);
+        if (idx < 0) return fail("No restorable item found", 404);
         const [item] = state.trash.splice(idx, 1);
         const ws = state.workspaces.find((w) => w.path === item.originalPath.replace(/\/[^/]+$/, ""));
         ws?.entries.push({ directory: item.originalPath, name: item.name, workspaceDigest: "sha256:restored", state: "unlinked", files: { ...item.files }, description: item.description });
@@ -346,7 +346,7 @@ async function handleRequest(url: URL, init?: RequestInit): Promise<Response> {
     case "POST /skillhub/v1/workspaces/updates:restore": {
       const upd = state.updates.find((u) => u.id === body.id || u.directory === body.directory);
       const found = upd ? findEntry(upd.directory) : undefined;
-      if (!upd || !found) return fail("未找到对应的更新记录", 404);
+      if (!upd || !found) return fail("Update record not found", 404);
       upd.restored = true;
       Object.assign(found.entry, { files: { ...upd.previousFiles }, versionId: upd.previousVersionId, state: "library_changed" });
       return json({ linked: Boolean(found.entry.skillId), skillId: found.entry.skillId ?? "", skillName: found.entry.name, state: "library_changed" });
@@ -360,8 +360,8 @@ async function handleRequest(url: URL, init?: RequestInit): Promise<Response> {
     case "GET /skillhub/v1/discovery:catalog": {
       const kind = params.get("kind") ?? "topics";
       return kind === "official"
-        ? json({ title: "官方发布者", description: "以下为演示环境预置的官方技能仓库快照。", items: DISCOVERY_OFFICIAL })
-        : json({ title: "主题分类", description: "按常见使用场景浏览精选技能。", items: DISCOVERY_TOPICS });
+        ? json({ title: "Official Publishers", description: "Snapshot of official skill repositories preset for the demo.", items: DISCOVERY_OFFICIAL })
+        : json({ title: "Topics", description: "Browse curated skills by common workflows.", items: DISCOVERY_TOPICS });
     }
     case "GET /skillhub/v1/discovery:search": {
       const q = (params.get("query") ?? "").trim().toLowerCase();
@@ -390,10 +390,10 @@ async function handleRequest(url: URL, init?: RequestInit): Promise<Response> {
     case "GET /skillhub/v1/mcp-access":
       return json({ metadataWriteEnabled: false });
     case "GET /skillhub/v1/mcp-servers":
-      return json({ servers: [{ id: "mcp-demo-docs", name: "示例文档服务", transport: "http", url: "https://example.com/mcp", enabled: true, syncedClients: ["codex", "claude"] }] });
+      return json({ servers: [{ id: "mcp-demo-docs", name: "Demo Docs Server", transport: "http", url: "https://example.com/mcp", enabled: true, syncedClients: ["codex", "claude"] }] });
     case "GET /skillhub/v1/global-instructions":
       return json({
-        content: "# 全局工作约定（演示示例）\n\n- 回复保持简洁，先给结论再补充关键依据。\n- 修改代码前先确认受影响范围，完成后执行对应校验。\n",
+        content: "# Global Working Conventions (Demo)\n\n- Keep replies concise: lead with the conclusion, then key evidence.\n- Check impacted scope before editing code, and run relevant verification afterward.\n",
         updatedAt: new Date().toISOString(),
         revision: "demo-rev-1",
         sourcePath: "/demo-home/.skillhub/instructions.md",
@@ -425,7 +425,7 @@ function seedDemoWorkspaces() {
         selected: "user-agents",
         presetsScanned: false,
         items: [
-          { id: "user-agents", name: "共享技能", scope: "user", path: "/demo-home/.agents/skills" },
+          { id: "user-agents", name: "Shared Skills", scope: "user", path: "/demo-home/.agents/skills" },
           { id: "demo-acme-web", name: "acme-web", scope: "project", path: "/demo-projects/acme-web", icon: "lucide:code", iconColor: "blue" },
           { id: "demo-docs-site", name: "docs-site", scope: "project", path: "/demo-projects/docs-site", icon: "lucide:book", iconColor: "green" },
         ],
